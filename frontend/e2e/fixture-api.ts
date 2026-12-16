@@ -1849,6 +1849,65 @@ const server = Bun.serve({
       return json(
         foods.find((item) => item.id === path.split("/").at(-1)) ?? null,
       );
+    if (path === "/api/Recipes" && method === "POST") {
+      // CreateRecipeCommand: nutrition is summed from the lines that name a
+      // food and grams; a note such as "salt to taste" is left out (#213).
+      const body = (await request.json()) as Record<string, unknown>;
+      const ingredients = (body.ingredients ?? []) as {
+        foodId?: string;
+        amount?: number;
+        ingredientText: string;
+        unit?: string;
+      }[];
+      const servings = Number(body.servings);
+      if (
+        !String(body.title ?? "").trim() ||
+        !(servings > 0) ||
+        !ingredients.length
+      )
+        return json(
+          { error: "Title, servings and ingredients are required" },
+          400,
+        );
+      const sum = { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
+      for (const ingredient of ingredients) {
+        const item = foods.find(
+          (candidate) => candidate.id === ingredient.foodId,
+        );
+        if (!item || ingredient.amount == null) continue;
+        const factor = ingredient.amount / 100 / servings;
+        sum.calories += item.caloriesPer100g * factor;
+        sum.protein += item.proteinPer100g * factor;
+        sum.carbs += item.carbsPer100g * factor;
+        sum.fat += item.fatPer100g * factor;
+        sum.fiber += (item.fiberPer100g ?? 0) * factor;
+      }
+      const recipe = {
+        id: crypto.randomUUID(),
+        title: String(body.title).trim(),
+        servings,
+        instructions: body.instructions ?? null,
+        isOwner: true,
+        isFavorited: false,
+        nutritionSource: "calculated",
+        ingredients: ingredients.map((ingredient) => ({
+          ...ingredient,
+          foodName:
+            foods.find((item) => item.id === ingredient.foodId)?.name ??
+            ingredient.ingredientText,
+        })),
+        nutrition: {
+          caloriesPerServing: Math.round(sum.calories * 10) / 10,
+          proteinGrams: Math.round(sum.protein * 10) / 10,
+          carbsGrams: Math.round(sum.carbs * 10) / 10,
+          fatGrams: Math.round(sum.fat * 10) / 10,
+          fiberGrams: Math.round(sum.fiber * 10) / 10,
+        },
+      };
+      state.recipes.push(recipe);
+      state.writes.push({ path, body });
+      return json({ id: recipe.id, title: recipe.title }, 201);
+    }
     if (path === "/api/Recipes") {
       const query = parameter(url, "searchTerm")?.toLowerCase() ?? "";
       const favoritesOnly = parameter(url, "favoritesOnly") === "true";

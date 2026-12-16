@@ -214,6 +214,7 @@ public sealed class TelegramClient
                 new { command = "shop", description = "Your shopping list, ten items at a time" },
                 new { command = "fit", description = "Your recipes that best fit what is left today" },
                 new { command = "planme", description = "Draft a week of meals, e.g. /planme high protein, cheap" },
+                new { command = "recipe", description = "Write out a recipe: title | servings, then one ingredient per line" },
                 new { command = "notifications", description = "Get the app's notifications here, and choose which kinds" },
                 new { command = "remind", description = "Set a reminder" },
                 new { command = "reminders", description = "Your reminders, and stop one" },

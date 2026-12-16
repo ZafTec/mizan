@@ -78,6 +78,10 @@ internal sealed class TelegramFakeWorld : HttpMessageHandler
     /// <summary>The surface header on each call the bot made as the user, null where it was missing.</summary>
     public List<string?> SurfacesSent { get; } = [];
     public string GenerateJson { get; set; } = "{}";
+    public static readonly Guid RecipeId = Guid.Parse("66666666-6666-4666-8666-666666666666");
+    public List<(Guid Id, string Name)> Foods { get; } = [];
+    public HttpStatusCode CreateRecipeStatus { get; set; } = HttpStatusCode.Created;
+    public string RecipeDetailJson { get; set; } = """{"nutrition":null,"unresolvedIngredients":[]}""";
 
     // ---- the meal plan the API holds ----
 
@@ -135,6 +139,8 @@ internal sealed class TelegramFakeWorld : HttpMessageHandler
     public List<(string Url, JsonElement Body)> PlanLogsPosted { get; } = [];
     public List<(string Url, JsonElement Body)> TogglesPatched { get; } = [];
     public List<JsonElement> PlansGenerated { get; } = [];
+    public List<JsonElement> RecipesPosted { get; } = [];
+    public List<string> FoodSearches { get; } = [];
     public List<string> PlanDecisions { get; } = [];
     public List<JsonElement> SessionsPosted { get; } = [];
     public List<JsonElement> ProfilePuts { get; } = [];
@@ -437,6 +443,22 @@ internal sealed class TelegramFakeWorld : HttpMessageHandler
                 : Json("""{"errorCode":"not_found","error":"That photo was not found."}""", PhotoDeleteStatus);
         }
         if (url.Contains("api/Recipes/fit")) return Json(FitJson);
+        if (url.Contains("api/Foods/search"))
+        {
+            var term = Uri.UnescapeDataString(System.Web.HttpUtility.ParseQueryString(request.RequestUri!.Query)["SearchTerm"] ?? string.Empty);
+            FoodSearches.Add(term);
+            var hits = Foods.Where(f => f.Name.Contains(term, StringComparison.OrdinalIgnoreCase) || term.Contains(f.Name, StringComparison.OrdinalIgnoreCase))
+                .Select(f => $$"""{"id":"{{f.Id}}","name":"{{f.Name}}"}""");
+            return Json($$"""{"items":[{{string.Join(',', hits)}}],"totalCount":0,"page":1,"pageSize":5}""");
+        }
+        if (url.EndsWith("api/Recipes") && request.Method == HttpMethod.Post)
+        {
+            RecipesPosted.Add(JsonDocument.Parse(body).RootElement.Clone());
+            return CreateRecipeStatus == HttpStatusCode.Created
+                ? Json($$"""{"id":"{{RecipeId}}","title":"{{RecipesPosted[^1].GetProperty("title").GetString()}}"}""", HttpStatusCode.Created)
+                : Json("""{"errorCode":"validation_failed","error":"Title is required."}""", CreateRecipeStatus);
+        }
+        if (url.Contains($"api/Recipes/{RecipeId}")) return Json(RecipeDetailJson);
         if (url.Contains("api/Nutrition/ai/analyze-image") && AnalysisJson is not null) return Json(AnalysisJson);
         if (url.Contains("api/Nutrition/ai/analyze-image"))
             return Json($$"""

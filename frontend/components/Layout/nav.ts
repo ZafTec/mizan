@@ -167,6 +167,12 @@ export const MORE_GROUPS: NavGroup[] = [
         description: "Saved meals you log in one tap",
       },
       {
+        href: "/recipes/add",
+        label: "New Recipe",
+        icon: "cookingPot",
+        description: "Write out a recipe from its ingredients",
+      },
+      {
         href: "/meal-plan",
         label: "Meal Plan",
         icon: "calendarCheck",
