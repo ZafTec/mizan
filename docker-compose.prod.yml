@@ -32,7 +32,7 @@ x-backend-environment: &backend-environment
 
 services:
   mizan-db-backup:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     container_name: mizan-db-backup
     restart: "no"
     env_file:
@@ -81,6 +81,7 @@ services:
         condition: service_completed_successfully
     networks:
       - database
+      - proxy
 
   mizan-backend:
     image: zaftec/mizan-backend:latest
