@@ -38,6 +38,8 @@ export interface WorkoutExerciseSummary {
   exerciseName: string;
   category: string;
   muscleGroup: string | null;
+  /** How its sets are recorded: WeightReps, Reps, Time or Distance. */
+  tracking?: string;
   sortOrder: number;
   sets: WorkoutSetSummary[];
 }
@@ -50,6 +52,9 @@ export interface WorkoutSummary {
   caloriesBurned: number | null;
   notes: string | null;
   createdAt: string;
+  /** Ticked sets only, and their kilos times reps. */
+  completedSets?: number;
+  volumeKg?: number;
   exercises: WorkoutExerciseSummary[];
 }
 

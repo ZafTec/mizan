@@ -1,5 +1,11 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createEmptyDraft, type WorkoutDraft } from "@/lib/workouts/draft";
 import { clientApi } from "@/lib/api.client";
 import ActiveWorkout from "./ActiveWorkout";
@@ -19,6 +25,7 @@ const draft: WorkoutDraft = {
       exerciseId: "exercise-id",
       name: "Bench Press",
       category: "Strength",
+      tracking: "WeightReps",
       supersetWithNext: false,
       sets: [
         { uid: "set-a", targetReps: 5, weightKg: 80 },
@@ -27,6 +34,8 @@ const draft: WorkoutDraft = {
     },
   ],
 };
+
+afterEach(cleanup);
 
 describe("reviewed workout UI", () => {
   it("dispatches the selected weight scope", () => {
@@ -92,5 +101,56 @@ describe("reviewed workout UI", () => {
       ),
     );
     expect(onClose).toHaveBeenCalledOnce();
+  });
+  it("asks what to log when sets are not ticked", async () => {
+    const onFinish = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ActiveWorkout
+        draft={draft}
+        dispatch={vi.fn()}
+        restRemaining={null}
+        onFinish={onFinish}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Finish workout" }));
+    expect(await screen.findByText("No set is ticked yet")).toBeTruthy();
+    expect(onFinish).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Mark all done" }));
+    expect(onFinish).toHaveBeenCalledWith("all-done");
+  });
+
+  it("shows a record in the unit it measures", () => {
+    render(
+      <PostWorkout
+        defaultPublish={false}
+        summary={{
+          id: "workout-id",
+          exercises: 2,
+          sets: 4,
+          personalRecords: [
+            {
+              exerciseId: "plank",
+              exerciseName: "Plank",
+              measure: "Time",
+              value: 90,
+              previousBest: 60,
+            },
+            {
+              exerciseId: "situp",
+              exerciseName: "Sit-Up",
+              measure: "Reps",
+              value: 30,
+            },
+          ],
+        }}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("1:30")).toBeTruthy();
+    expect(screen.getByText("was 1:00")).toBeTruthy();
+    expect(screen.getByText("30 reps")).toBeTruthy();
+    expect(screen.getByText("first record")).toBeTruthy();
   });
 });
