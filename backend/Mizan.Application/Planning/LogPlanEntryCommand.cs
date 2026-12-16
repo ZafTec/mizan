@@ -8,6 +8,7 @@ using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
 using Mizan.Domain.Constants;
 using Mizan.Domain.Entities;
+using Mizan.Domain.Nutrition;
 using Mizan.Domain.Planning;
 
 namespace Mizan.Application.Planning;
@@ -79,6 +80,9 @@ public class LogPlanEntryCommandHandler : IRequestHandler<LogPlanEntryCommand, L
         var date = request.Date
             ?? (plan.StartDate is { } start ? PlanSchedule.DateOf(start, entry.DayIndex)
                 : throw new DomainValidationException("The plan has no start date, so pass the date to log on."));
+        // The same days the diary takes for a food (#178), whether the date came from the request or the plan.
+        if (DiaryDates.Problem(date, DateOnly.FromDateTime(DateTime.UtcNow)) is { } dateProblem)
+            throw new DomainValidationException(dateProblem);
         var mealType = MealTypes.Normalize(string.IsNullOrWhiteSpace(request.MealType) ? entry.Slot : request.MealType);
         var now = DateTime.UtcNow;
         var entries = new List<FoodDiaryEntry>();

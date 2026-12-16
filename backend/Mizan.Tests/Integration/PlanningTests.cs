@@ -176,6 +176,33 @@ public class PlanningTests
     }
 
     [Fact]
+    public async Task APlanEntryOnADateTheDiaryRefuses_IsRefusedWithThatDate()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var (me, client) = await _world.PersonAsync("far-planner");
+        var rice = await _world.FoodAsync("Rice", 130, 2.7m, 28, 0.3m);
+        var start = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(3);
+
+        var planId = await CreatePlanAsync(client, new CreateMealPlanRequest
+        {
+            Name = "Far",
+            StartDate = start,
+            DurationDays = 7,
+            Entries = [FoodEntry(rice.Id, 150, day: 0, slot: "LUNCH")],
+        });
+        var entry = Entries((await PlanAsync(client, planId)).Days[0]).Single();
+
+        var refused = await client.PostAsJsonAsync($"/api/MealPlans/{planId}/entries/{entry.Id}/log", new LogPlanEntryRequest());
+        refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await refused.Content.ReadAsStringAsync()).Should().Contain("up to a year ahead").And.Contain(start.ToString("yyyy-MM-dd"));
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        (await client.PostAsJsonAsync($"/api/MealPlans/{planId}/entries/{entry.Id}/log", new LogPlanEntryRequest { Date = today }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+        (await _fixture.GetFoodDiaryEntriesByUserId(me)).Should().ContainSingle(d => d.EntryDate == today);
+    }
+
+    [Fact]
     public async Task GeneratingTheShoppingList_MergesEachItemAcrossRecipesAndPrepSessions_AndFlagsUnconvertibleLines()
     {
         await _fixture.ResetDatabaseAsync();
