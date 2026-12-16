@@ -33,10 +33,16 @@ public record GetRecipesQuery : IRequest<PagedResult<RecipeDto>>, IPagedQuery, I
     /// <summary>Prep plus cook time, in minutes. A recipe with neither time never passes it.</summary>
     public int? MaxTotalMinutes { get; init; }
 
+    // Days in UTC, both ends included.
+    public DateOnly? AddedFrom { get; init; }
+    public DateOnly? AddedTo { get; init; }
+    public DateOnly? EditedFrom { get; init; }
+    public DateOnly? EditedTo { get; init; }
+
     public int Page { get; init; } = 1;
     public int PageSize { get; init; } = 20;
     /// <summary>
-    /// title, createdAt, frequent, totalTime, or a nutrition key: calories, protein, carbs, fat,
+    /// title, createdAt, updatedAt, frequent, totalTime, or a nutrition key: calories, protein, carbs, fat,
     /// proteinCalorieRatio. Without a sortOrder, protein and protein per calorie sort highest first,
     /// the rest lowest first.
     /// </summary>
@@ -50,7 +56,7 @@ public record GetRecipesQuery : IRequest<PagedResult<RecipeDto>>, IPagedQuery, I
 
     /// <summary>The query's filters as one cache-key part.</summary>
     public string FilterKey =>
-        $"{MinProteinCalorieRatio}:{MinCalories}-{MaxCalories}:{MinProtein}-{MaxProtein}:{MinCarbs}-{MaxCarbs}:{MinFat}-{MaxFat}:{MaxTotalMinutes}";
+        $"{MinProteinCalorieRatio}:{MinCalories}-{MaxCalories}:{MinProtein}-{MaxProtein}:{MinCarbs}-{MaxCarbs}:{MinFat}-{MaxFat}:{MaxTotalMinutes}:{AddedFrom:O}-{AddedTo:O}:{EditedFrom:O}-{EditedTo:O}";
 }
 
 public record RecipeDto
@@ -66,6 +72,7 @@ public record RecipeDto
     public bool IsOwner { get; init; }
     public bool IsFavorited { get; init; }
     public DateTime? LastUsedAt { get; init; }
+    public DateTime UpdatedAt { get; init; }
 
     /// <summary>How many times the viewer has logged this recipe. Drives the "often logged" list.</summary>
     public int TimesLogged { get; init; }
@@ -88,7 +95,8 @@ public class GetRecipesQueryHandler : IRequestHandler<GetRecipesQuery, PagedResu
     private static readonly Dictionary<string, Expression<Func<Domain.Entities.Recipe, object>>> SortMappings = new(StringComparer.OrdinalIgnoreCase)
     {
         ["title"] = r => r.Title,
-        ["createdat"] = r => r.CreatedAt
+        ["createdat"] = r => r.CreatedAt,
+        ["updatedat"] = r => r.UpdatedAt
         // Nutrition keys sort in memory over every match, not here: nutrition is summed from the
         // ingredients on read (docs/ARCHITECTURE.md#navigation-and-logging), or stated, and sorting
         // only the page after paging would order only that page.
@@ -191,6 +199,28 @@ public class GetRecipesQueryHandler : IRequestHandler<GetRecipesQuery, PagedResu
                 r.Title.ToLower().Contains(searchTerm) ||
                 (r.Description != null && r.Description.ToLower().Contains(searchTerm)) ||
                 r.Ingredients.Any(i => i.IngredientText.ToLower().Contains(searchTerm)));
+        }
+
+        // Day bounds in UTC: from the start of the first day to the end of the last.
+        if (request.AddedFrom is { } addedFrom)
+        {
+            var from = addedFrom.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            query = query.Where(r => r.CreatedAt >= from);
+        }
+        if (request.AddedTo is { } addedTo)
+        {
+            var before = addedTo.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            query = query.Where(r => r.CreatedAt < before);
+        }
+        if (request.EditedFrom is { } editedFrom)
+        {
+            var from = editedFrom.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            query = query.Where(r => r.UpdatedAt >= from);
+        }
+        if (request.EditedTo is { } editedTo)
+        {
+            var before = editedTo.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            query = query.Where(r => r.UpdatedAt < before);
         }
 
         if (request.MaxTotalMinutes is { } maxMinutes)
@@ -328,7 +358,8 @@ public class GetRecipesQueryHandler : IRequestHandler<GetRecipesQuery, PagedResu
         IsFavorited = _context.FavoriteRecipes.Any(f => f.RecipeId == r.Id && f.UserId == _currentUser.UserId),
         LastUsedAt = r.DiaryEntries.Where(e => e.UserId == _currentUser.UserId).Max(e => (DateTime?)e.LoggedAt),
         TimesLogged = r.DiaryEntries.Count(e => e.UserId == _currentUser.UserId),
-        CreatedAt = r.CreatedAt
+        CreatedAt = r.CreatedAt,
+        UpdatedAt = r.UpdatedAt
     });
 
     private static RecipeDto WithNutrition(RecipeDto recipe, IReadOnlyDictionary<Guid, RecipeNutritionTotals> totals) =>

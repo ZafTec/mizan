@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import type { User } from "@/lib/auth";
 import { LogEntryButton } from "@/components/logging/LogEntryButton";
 import AppShell from "./AppShell";
@@ -226,5 +232,34 @@ describe("global logging date context", () => {
       await vi.waitFor(() => expect(assign).toHaveBeenCalledWith("/login"));
       vi.unstubAllGlobals();
     });
+  });
+});
+
+describe("the person's mark in the side and top nav", () => {
+  it("shows the profile photo when one is set (#244)", () => {
+    render(
+      <AppShell
+        user={{
+          ...user,
+          image: "https://storage.zaftech.co/mizan/legacy-media/a.jpg",
+        }}
+      >
+        Today
+      </AppShell>,
+    );
+    expect(screen.getAllByTestId("user-photo")).toHaveLength(2);
+    expect(
+      within(screen.getByRole("link", { name: "Your profile" })).queryByText(
+        "T",
+      ),
+    ).toBeNull();
+  });
+
+  it("shows the initial when there is no photo", () => {
+    render(<AppShell user={user}>Today</AppShell>);
+    expect(screen.queryAllByTestId("user-photo")).toHaveLength(0);
+    expect(
+      within(screen.getByRole("link", { name: "Your profile" })).getByText("T"),
+    ).toBeTruthy();
   });
 });

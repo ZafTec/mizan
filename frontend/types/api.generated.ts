@@ -9495,6 +9495,10 @@ export interface paths {
                     MinFat?: number;
                     MaxFat?: number;
                     MaxTotalMinutes?: number;
+                    AddedFrom?: string;
+                    AddedTo?: string;
+                    EditedFrom?: string;
+                    EditedTo?: string;
                     Page?: number;
                     PageSize?: number;
                     SortBy?: string;
@@ -16203,6 +16207,8 @@ export interface components {
             instructions?: string | null;
             /** Format: date-time */
             createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
         };
         RecipeDto: {
             /** Format: uuid */
@@ -16221,6 +16227,8 @@ export interface components {
             isFavorited: boolean;
             /** Format: date-time */
             lastUsedAt?: string | null;
+            /** Format: date-time */
+            updatedAt: string;
             /** Format: int32 */
             timesLogged: number;
             nutrition?: components["schemas"]["RecipeNutritionDto"];

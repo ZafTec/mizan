@@ -26,6 +26,8 @@ const SORTS = [
   { value: "fat", label: "Least fat" },
   { value: "totalTime", label: "Quickest" },
   { value: "frequent", label: "Most logged" },
+  { value: "createdAt", label: "Newest" },
+  { value: "updatedAt", label: "Recently edited" },
   { value: "title", label: "Name" },
 ] as const;
 
@@ -65,13 +67,27 @@ const FILTERS = [
   },
 ] as const;
 
-type FilterName = (typeof FILTERS)[number]["name"];
+/** Day filters (#243): the first and last day added or edited, both included. */
+const DATE_FILTERS = [
+  { name: "addedFrom", api: "AddedFrom", label: "Added from" },
+  { name: "addedTo", api: "AddedTo", label: "Added to" },
+  { name: "editedFrom", api: "EditedFrom", label: "Edited from" },
+  { name: "editedTo", api: "EditedTo", label: "Edited to" },
+] as const;
+
+type FilterName =
+  (typeof FILTERS)[number]["name"] | (typeof DATE_FILTERS)[number]["name"];
 type RecipeSearchParams = Partial<Record<FilterName, string>> & {
   search?: string;
   page?: string;
   pinned?: string;
   sort?: string;
 };
+
+/** A day typed into a date filter, as YYYY-MM-DD, or null. */
+function dayValue(raw: string | undefined): string | null {
+  return raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null;
+}
 
 /** A non-negative number typed into a filter, or null. */
 function filterValue(raw: string | undefined): string | null {
@@ -107,10 +123,18 @@ export default async function RecipesPage({
   });
   if (sort) query.set("SortBy", sort);
   if (sort === "title") query.set("SortOrder", "asc");
-  const active = FILTERS.flatMap((filter) => {
-    const value = filterValue(params[filter.name]);
-    return value === null ? [] : [{ ...filter, value }];
-  });
+  if (sort === "createdAt" || sort === "updatedAt")
+    query.set("SortOrder", "desc");
+  const active = [
+    ...FILTERS.flatMap((filter) => {
+      const value = filterValue(params[filter.name]);
+      return value === null ? [] : [{ ...filter, value }];
+    }),
+    ...DATE_FILTERS.flatMap((filter) => {
+      const value = dayValue(params[filter.name]);
+      return value === null ? [] : [{ ...filter, value }];
+    }),
+  ];
   for (const filter of active) query.set(filter.api, filter.value);
   const result = await serverApi<{
     items: RecipeDto[];
@@ -186,6 +210,17 @@ export default async function RecipesPage({
                     min={0}
                     step="any"
                     inputMode="decimal"
+                    defaultValue={params[filter.name] ?? ""}
+                    className="input mt-1 w-full"
+                  />
+                </label>
+              ))}
+              {DATE_FILTERS.map((filter) => (
+                <label key={filter.name} className="text-sm">
+                  {filter.label}
+                  <input
+                    name={filter.name}
+                    type="date"
                     defaultValue={params[filter.name] ?? ""}
                     className="input mt-1 w-full"
                   />

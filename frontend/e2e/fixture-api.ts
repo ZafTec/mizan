@@ -609,6 +609,8 @@ function initialState(empty = false): FixtureState {
             isOwner: true,
             timesLogged: 6,
             isPublic: true,
+            createdAt: "2026-09-01T12:00:00Z",
+            updatedAt: "2026-11-20T08:30:00Z",
             description: "A breakfast to come back to.",
             instructions: "Stir the yogurt and oats together. Serve chilled.",
             ingredients: [
@@ -646,6 +648,8 @@ function initialState(empty = false): FixtureState {
             isOwner: true,
             timesLogged: 0,
             isPublic: true,
+            createdAt: "2026-09-01T12:00:00Z",
+            updatedAt: "2026-11-20T08:30:00Z",
             description: null,
             instructions: null,
             lastUsedAt: null,
@@ -1895,6 +1899,8 @@ const server = Bun.serve({
         instructions: body.instructions ?? null,
         isOwner: true,
         isFavorited: false,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
         nutritionSource: "calculated",
         ingredients: ingredients.map((ingredient) => ({
           ...ingredient,

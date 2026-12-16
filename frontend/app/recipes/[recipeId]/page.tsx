@@ -21,6 +21,22 @@ export async function generateMetadata({
   return { title: `${recipe?.title || "Recipe not found"} · Mizan` };
 }
 
+/** A recipe's date as the API stores it, in UTC: "Sep 1, 2026". */
+function recipeDate(iso: string): string {
+  if (Number.isNaN(Date.parse(iso))) return "";
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(iso));
+}
+
+/** Changed after it was added; a save in the same minute is the add itself. */
+function edited(recipe: { createdAt: string; updatedAt: string }): boolean {
+  return Date.parse(recipe.updatedAt) - Date.parse(recipe.createdAt) > 60_000;
+}
+
 export default async function RecipePage({
   params,
 }: {
@@ -66,6 +82,15 @@ export default async function RecipePage({
                 ? ` · ${recipe.cookTimeMinutes} min cook`
                 : ""}
             </p>
+            {recipeDate(recipe.createdAt) && (
+              <p
+                className="text-muted-foreground mt-1 text-sm"
+                data-testid="recipe-dates"
+              >
+                Added {recipeDate(recipe.createdAt)}
+                {edited(recipe) && ` · Edited ${recipeDate(recipe.updatedAt)}`}
+              </p>
+            )}
           </div>
           {user && (
             <LogEntryButton

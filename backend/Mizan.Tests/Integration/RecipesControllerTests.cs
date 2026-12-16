@@ -294,6 +294,34 @@ public class RecipesControllerTests(ApiTestFixture fixture)
         page.TotalCount.Should().Be(4);
         page.Items.Select(r => r.Id).Should().Equal(plainRice, mystery);
         page.Items[0].Nutrition!.ProteinGrams.Should().Be(8.1m);
+
+        // #243: the date added and the date edited show on the recipe, and sort and filter the list.
+        using (var scope = fixture.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MizanDbContext>();
+            foreach (var (id, added, edited) in new[]
+            {
+                (grilled, new DateTime(2026, 9, 1, 12, 0, 0, DateTimeKind.Utc), new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc)),
+                (plainRice, new DateTime(2026, 10, 1, 12, 0, 0, DateTimeKind.Utc), new DateTime(2026, 10, 1, 12, 0, 0, DateTimeKind.Utc)),
+                (alfredo, new DateTime(2026, 11, 1, 12, 0, 0, DateTimeKind.Utc), new DateTime(2026, 11, 2, 12, 0, 0, DateTimeKind.Utc)),
+                (mystery, new DateTime(2026, 11, 15, 12, 0, 0, DateTimeKind.Utc), new DateTime(2026, 11, 15, 12, 0, 0, DateTimeKind.Utc)),
+            })
+            {
+                var recipe = await db.Recipes.FindAsync(id);
+                recipe!.CreatedAt = added;
+                recipe.UpdatedAt = edited;
+            }
+            await db.SaveChangesAsync();
+            // Written behind the API's back, so the cached lists are cleared as an edit would clear them.
+            await scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Caching.Hybrid.HybridCache>().RemoveByTagAsync(CacheTags.Recipes);
+        }
+
+        (await Ids("addedFrom=2026-10-01&addedTo=2026-11-01")).Should().BeEquivalentTo([plainRice, alfredo], "both ends are whole days");
+        (await Ids("editedFrom=2026-11-02")).Should().BeEquivalentTo([grilled, alfredo, mystery]);
+        (await Ids("sortBy=updatedAt&sortOrder=desc")).Should().Equal(grilled, mystery, alfredo, plainRice);
+        (await Ids("sortBy=createdAt&sortOrder=asc&minProtein=40")).Should().Equal(grilled, alfredo);
+        var detail = await client.GetFromJsonAsync<RecipeDetailDto>($"/api/Recipes/{grilled}");
+        (detail!.CreatedAt, detail.UpdatedAt).Should().Be((new DateTime(2026, 9, 1, 12, 0, 0, DateTimeKind.Utc), new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc)));
     }
 
     [Fact]

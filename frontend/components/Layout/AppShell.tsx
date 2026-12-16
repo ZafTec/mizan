@@ -86,6 +86,31 @@ export interface AppShellProps {
   children: React.ReactNode;
 }
 
+/** The person's photo when they set one, else their initial (#244). Decorative: the link or button names it. */
+function UserMark({ user }: { user: User }) {
+  if (user.image)
+    return (
+      <span
+        className="relative size-[30px] shrink-0 overflow-hidden rounded-full border border-border"
+        data-testid="user-photo"
+        aria-hidden="true"
+      >
+        <Image
+          src={user.image}
+          alt=""
+          fill
+          sizes="30px"
+          className="object-cover"
+        />
+      </span>
+    );
+  return (
+    <span className={USER_INITIAL} aria-hidden="true">
+      {(user.name || user.email).charAt(0).toUpperCase()}
+    </span>
+  );
+}
+
 export default function AppShell({ user, children }: AppShellProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -231,9 +256,7 @@ export default function AppShell({ user, children }: AppShellProps) {
               )}
               aria-label="Your profile"
             >
-              <span className={USER_INITIAL} aria-hidden="true">
-                {(user.name || user.email).charAt(0).toUpperCase()}
-              </span>
+              <UserMark user={user} />
               {!collapsed && (
                 <span className="truncate text-sm">
                   {user.name || user.email}
@@ -270,9 +293,7 @@ export default function AppShell({ user, children }: AppShellProps) {
                     className="flex min-h-11 items-center gap-2 rounded-[3px] p-1.5 text-[13px] hover:bg-muted hover:text-foreground"
                     aria-label="Account"
                   >
-                    <span className={USER_INITIAL} aria-hidden="true">
-                      {(user.name || user.email).charAt(0).toUpperCase()}
-                    </span>
+                    <UserMark user={user} />
                     <span className="max-sm:hidden">
                       {user.name?.split(" ")[0] || "Account"}
                     </span>
