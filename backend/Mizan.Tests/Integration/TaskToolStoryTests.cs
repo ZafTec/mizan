@@ -106,6 +106,44 @@ public class TaskToolStoryTests
     }
 
     [Fact]
+    public async Task AConnectedApp_WritesOutARecipeFromScratch_AndItCountsTheLinkedFoods()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var user = Guid.NewGuid();
+        await _fixture.SeedUserAsync(user, $"u-{user:N}@example.com");
+        var steak = await _fixture.SeedFoodAsync("Top round steak", 150m, 26m, 0m, 4.5m);
+        var pasta = await _fixture.SeedFoodAsync("Protein pasta, dry", 350m, 20m, 60m, 2m);
+        using var app = AppClient(user, await GrantAsync(user, [McpScopes.NutritionWrite, McpScopes.NutritionRead]));
+
+        var saved = await CallAsync(app, "save_food", new
+        {
+            kind = "recipe",
+            title = "  Steak pasta ",
+            servings = 4,
+            instructions = "Sear the steak.\nBoil the pasta.",
+            recipeId = Guid.Empty,
+            ingredients = new object[]
+            {
+                new { ingredientText = "400 g top round", foodId = steak.Id, amount = 400, unit = "g" },
+                new { ingredientText = "200 g protein pasta, dry", foodId = pasta.Id, amount = 200, unit = "g" },
+                new { ingredientText = "chives to finish" },
+            },
+        });
+
+        saved.GetProperty("isError").GetBoolean().Should().BeFalse(saved.ToString());
+        var recipeId = saved.GetProperty("data").GetProperty("recipeId").GetGuid();
+        saved.GetProperty("data").GetProperty("title").GetString().Should().Be("Steak pasta");
+
+        var found = await CallAsync(app, "find_food", new { kind = "recipe", recipeId });
+        found.GetProperty("isError").GetBoolean().Should().BeFalse(found.ToString());
+        found.GetProperty("data").ToString().Should().Contain("Steak pasta").And.Contain("325"); // (600 + 700) / 4
+
+        var missing = await CallAsync(app, "save_food", new { kind = "recipe", servings = 2 });
+        missing.GetProperty("isError").GetBoolean().Should().BeTrue();
+        missing.GetProperty("text").GetString().Should().Contain("title and ingredients");
+    }
+
+    [Fact]
     public async Task DeletingARecipe_ShowsWhatGoes_AndRunsOnlyOnceWhenConfirmed()
     {
         await _fixture.ResetDatabaseAsync();

@@ -103,7 +103,7 @@ public sealed class MizanTaskPrompts
         $"""
         I have these ingredients: {ingredients}
 
-        Suggest one or two meals I can make. Check my own recipes first (find_food, kind recipe). For anything new, tell me the method and an estimate of the nutrition, and be clear that it is an estimate. Once I cook and log it, offer to save it as a recipe with save_food (kind recipe, fromLog).
+        Suggest one or two meals I can make. Check my own recipes first (find_food, kind recipe). For anything new, tell me the method and an estimate of the nutrition, and be clear that it is an estimate. If I want to keep one, save it with save_food (kind recipe, with its ingredients linked to foods), or once I cook and log it, with fromLog.
         """;
 
     [McpServerPrompt(Name = "trainer_checkin", Title = "Client check-in")]

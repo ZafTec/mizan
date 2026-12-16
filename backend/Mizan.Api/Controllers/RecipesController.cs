@@ -45,16 +45,16 @@ public class RecipesController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>Creates a recipe from its ingredients. A logged meal becomes one through <c>POST /api/Recipes/promote</c>.</summary>
     [HttpPost]
     [Authorize(Policy = "UserOrMcp")]
-    public IActionResult CreateRecipe()
+    [ProducesResponseType<CreateRecipeResult>(StatusCodes.Status201Created)]
+    public async Task<ActionResult<CreateRecipeResult>> CreateRecipe([FromBody] CreateRecipeCommand command)
     {
-        return StatusCode(StatusCodes.Status410Gone, new
-        {
-            errorCode = "recipe_creation_requires_logged_meal",
-            error = "Log a meal with at least two items, then save it with POST /api/Recipes/promote."
-        });
+        var result = await _mediator.Send(command);
+        return CreatedAtAction(nameof(GetRecipeById), new { id = result.Id }, result);
     }
+
     [HttpPut("{id}")]
     [Authorize(Policy = "UserOrMcp")]
     public async Task<ActionResult<UpdateRecipeResult>> UpdateRecipe(Guid id, [FromBody] UpdateRecipeCommand command)

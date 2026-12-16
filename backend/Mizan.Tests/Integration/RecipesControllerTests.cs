@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
 using Mizan.Application.Common;
 using Mizan.Application.Queries;
+using Mizan.Infrastructure.Data;
 using Xunit;
 
 namespace Mizan.Tests.Integration;
@@ -117,16 +119,67 @@ public class RecipesControllerTests(ApiTestFixture fixture)
     }
 
     [Fact]
-    public async Task StandaloneCreationReturnsGone_AndCannotBypassMealPromotion()
+    public async Task APersonWritesOutARecipe_AndItsNutritionIsSummedFromTheIngredients()
     {
         await fixture.ResetDatabaseAsync();
         var id = Guid.NewGuid();
-        await fixture.SeedUserAsync(id, $"retired-{id}@example.com");
-        using var client = fixture.CreateAuthenticatedClient(id, $"retired-{id}@example.com");
-        var response = await client.PostAsJsonAsync("/api/Recipes", new { title = "Unlogged meal", servings = 1 });
-        response.StatusCode.Should().Be(HttpStatusCode.Gone);
-        (await response.Content.ReadAsStringAsync()).Should().Contain("recipe_creation_requires_logged_meal");
-        (await fixture.GetRecipesByUserId(id)).Should().BeEmpty();
+        var email = $"writer-{id:N}@example.com";
+        await fixture.SeedUserAsync(id, email);
+        var rice = await fixture.SeedFoodAsync("Rice", 130m, 2.7m, 28m, 0.3m);
+        var chicken = await fixture.SeedFoodAsync("Chicken Breast", 165m, 31m, 0m, 3.6m);
+        using var client = fixture.CreateAuthenticatedClient(id, email);
+
+        var response = await client.PostAsJsonAsync("/api/Recipes", new
+        {
+            title = "Chicken and rice",
+            servings = 2,
+            ingredients = new object[]
+            {
+                new { ingredientText = "200 g chicken breast", foodId = chicken.Id, amount = 200, unit = "g" },
+                new { ingredientText = "300 g cooked rice", foodId = rice.Id, amount = 300, unit = "g" },
+                new { ingredientText = "salt to taste" },
+            },
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var created = (await response.Content.ReadFromJsonAsync<CreatedRecipe>())!;
+        var detail = await client.GetFromJsonAsync<RecipeDetailDto>($"/api/Recipes/{created.Id}");
+        detail!.Title.Should().Be("Chicken and rice");
+        detail.IsOwner.Should().BeTrue();
+        detail.NutritionSource.Should().Be("calculated");
+        detail.Nutrition!.CaloriesPerServing.Should().Be(360); // (330 + 390) / 2
+        detail.UnmeasuredIngredients.Should().Equal("salt to taste");
+
+        var noIngredients = await client.PostAsJsonAsync("/api/Recipes", new { title = "Empty", servings = 1 });
+        noIngredients.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task ARecipeCannotBeWrittenWithAnotherPersonsPrivateFood()
+    {
+        await fixture.ResetDatabaseAsync();
+        var owner = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        await fixture.SeedUserAsync(owner, $"owner-{owner:N}@example.com");
+        await fixture.SeedUserAsync(other, $"other-{other:N}@example.com");
+        var privateFood = await fixture.SeedFoodAsync("Secret sauce", 100m, 1m, 10m, 5m);
+        using (var scope = fixture.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MizanDbContext>();
+            (await db.Foods.FindAsync(privateFood.Id))!.UserId = owner;
+            await db.SaveChangesAsync();
+        }
+        using var client = fixture.CreateAuthenticatedClient(other, "other@example.com");
+
+        var response = await client.PostAsJsonAsync("/api/Recipes", new
+        {
+            title = "Borrowed",
+            servings = 1,
+            ingredients = new[] { new { ingredientText = "50 g sauce", foodId = privateFood.Id, amount = 50, unit = "g" } },
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await fixture.GetRecipesByUserId(other)).Should().BeEmpty();
     }
 
     [Fact]
@@ -165,4 +218,5 @@ public class RecipesControllerTests(ApiTestFixture fixture)
     }
 
     private sealed record PromotionResponse(Guid RecipeId);
+    private sealed record CreatedRecipe(Guid Id, string Title);
 }

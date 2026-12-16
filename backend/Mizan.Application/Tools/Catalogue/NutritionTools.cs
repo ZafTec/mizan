@@ -308,7 +308,7 @@ public static class NutritionTools
         {
             Name = "save_food",
             Title = "Save a food, recipe or price",
-            Description = "Create or change the person's own foods and recipes: a custom food, a recipe saved from a logged meal or edited, a favourite, "
+            Description = "Create or change the person's own foods and recipes: a custom food, a recipe written out or saved from a logged meal or edited, a favourite, "
                 + "an ingredient made from a recipe, a recipe photo, or a report that a food's price is wrong. Never guess nutrition or weights; ask the person.",
             Kind = ToolKind.Write,
             OpenWorld = true,
@@ -348,7 +348,8 @@ public static class NutritionTools
                 ["instructions"] = ToolSchema.String("recipe: the method; newlines separate steps."),
                 ["isPublic"] = ToolSchema.Boolean("recipe: share it publicly."),
                 ["imageUrl"] = ToolSchema.String("recipe: the photo's address (from kind image). image: a public https address of the image to store."),
-                ["ingredients"] = ToolSchema.Array("recipe, when changing it: every ingredient (the list is replaced).", ToolSchema.Object(
+                ["ingredients"] = ToolSchema.Array("recipe, when creating it from scratch or changing it: every ingredient (on a change the list is replaced). "
+                    + "Link each to a catalogue food (find_food) with its grams, or its nutrition cannot be counted.", ToolSchema.Object(
                     "One ingredient.",
                     new JsonObject
                     {
@@ -358,7 +359,7 @@ public static class NutritionTools
                         ["unit"] = ToolSchema.String("The unit of amount."),
                     },
                     "ingredientText")),
-                ["householdId"] = ToolSchema.Id("recipe with fromLog: a household to share the new recipe with."),
+                ["householdId"] = ToolSchema.Id("recipe, when creating it: a household to share the new recipe with."),
                 ["favorite"] = ToolSchema.Boolean("recipe with recipeId and no title: true to make it a favourite, false to remove it."),
                 ["yieldGrams"] = ToolSchema.Number("ingredient: the finished weight of the whole recipe, g. Never guess it."),
                 ["suggestedPrice"] = ToolSchema.Number("price_report: what the person paid, in the region's currency."),
@@ -385,9 +386,10 @@ public static class NutritionTools
                 new ToolMode
                 {
                     Name = "recipe",
-                    Summary = "With fromLog, save a logged meal as a recipe; with recipeId and title, change a recipe (ingredients are replaced); with recipeId and favorite, set it as a favourite or not.",
+                    Summary = "With title, servings and ingredients and no recipeId, create a recipe from scratch; with fromLog, save a logged meal as a recipe; "
+                        + "with recipeId and title, change a recipe (ingredients are replaced); with recipeId and favorite, set it as a favourite or not.",
                     Area = McpScopes.NutritionWrite,
-                    Requests = [typeof(PromoteMealToRecipeCommand), typeof(UpdateRecipeCommand), typeof(ToggleFavoriteRecipeCommand)],
+                    Requests = [typeof(CreateRecipeCommand), typeof(PromoteMealToRecipeCommand), typeof(UpdateRecipeCommand), typeof(ToggleFavoriteRecipeCommand)],
                     Replaces = ["promote_to_recipe", "update_recipe", "toggle_favorite_recipe"],
                     Build = (args, context) =>
                     {
@@ -403,15 +405,31 @@ public static class NutritionTools
                                 log.As<Dictionary<Guid, decimal>>("entryWeightsGrams"));
                         }
 
-                        var recipeId = args.OptionalGuid("recipeId")
-                            ?? throw new DomainValidationException("Give fromLog to save a logged meal, or recipeId to change a recipe.");
+                        if (args.OptionalGuid("recipeId") is not { } recipeId)
+                        {
+                            if (!args.Has("title") || !args.Has("ingredients"))
+                                throw new DomainValidationException(
+                                    "Give title and ingredients to create a recipe, fromLog to save a logged meal, or recipeId to change a recipe.");
+                            var create = args.Body<CreateRecipeCommand>();
+                            return create with
+                            {
+                                Title = create.Title.Trim(),
+                                HouseholdId = context.Surface == ToolSurface.Mcp ? create.HouseholdId : null,
+                            };
+                        }
+
                         if (args.OptionalBool("favorite") is { } favorite && !args.Has("title"))
                             return new ToggleFavoriteRecipeCommand { RecipeId = recipeId, Favorite = favorite };
 
                         args.RequiredString("title");
                         return args.Body<UpdateRecipeCommand>() with { Id = recipeId };
                     },
-                    Shape = result => result is Guid id ? new { recipeId = id } : result,
+                    Shape = result => result switch
+                    {
+                        Guid id => new { recipeId = id },
+                        CreateRecipeResult created => new { recipeId = created.Id, title = created.Title },
+                        _ => result,
+                    },
                 },
                 new ToolMode
                 {

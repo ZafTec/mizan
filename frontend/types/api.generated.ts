@@ -9488,14 +9488,24 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CreateRecipeCommand"];
+                    "text/json": components["schemas"]["CreateRecipeCommand"];
+                    "application/*+json": components["schemas"]["CreateRecipeCommand"];
+                };
+            };
             responses: {
-                /** @description OK */
-                200: {
+                /** @description Created */
+                201: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["CreateRecipeResult"];
+                        "application/json": components["schemas"]["CreateRecipeResult"];
+                        "text/json": components["schemas"]["CreateRecipeResult"];
+                    };
                 };
             };
         };
@@ -14159,6 +14169,22 @@ export interface components {
             unit: string;
             note?: string | null;
         };
+        CreateRecipeCommand: {
+            title: string;
+            description?: string | null;
+            instructions?: string | null;
+            /** Format: int32 */
+            servings: number;
+            /** Format: int32 */
+            prepTimeMinutes?: number | null;
+            /** Format: int32 */
+            cookTimeMinutes?: number | null;
+            imageUrl?: string | null;
+            isPublic: boolean;
+            /** Format: uuid */
+            householdId?: string | null;
+            ingredients: components["schemas"]["CreateRecipeIngredientDto"][];
+        };
         CreateRecipeIngredientDto: {
             /** Format: uuid */
             foodId?: string | null;
@@ -14166,6 +14192,11 @@ export interface components {
             /** Format: double */
             amount?: number | null;
             unit?: string | null;
+        };
+        CreateRecipeResult: {
+            /** Format: uuid */
+            id: string;
+            title: string;
         };
         CreateReminderRequest: {
             kind: string;
@@ -15143,10 +15174,8 @@ export interface components {
             id: string;
             status: string;
             statusMessage?: string | null;
-            /** @enum {unknown|null} */
-            result?: null;
-            /** @enum {unknown|null} */
-            error?: null;
+            result?: unknown;
+            error?: unknown;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -16896,16 +16925,14 @@ export interface components {
         };
         ToolCallRequest: {
             surface?: string | null;
-            /** @enum {unknown|null} */
-            arguments?: null;
+            arguments?: unknown;
         };
         ToolCallResultDto: {
             tool: string;
             mode?: string | null;
             isError: boolean;
             text: string;
-            /** @enum {unknown|null} */
-            data?: null;
+            data?: unknown;
             errorCode?: string | null;
             needs?: string | null;
             confirmation?: components["schemas"]["ToolConfirmationDto"];
