@@ -184,7 +184,9 @@ public sealed class SaveWorkoutTemplateCommandValidator : AbstractValidator<Save
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(100);
         RuleFor(x => x.Notes).MaximumLength(500);
-        RuleFor(x => x.Exercises).NotEmpty().Must(x => x.Count <= 30);
+        // A change that leaves out the exercises keeps the ones the template has.
+        RuleFor(x => x.Exercises).NotEmpty().When(x => x.Id is null);
+        RuleFor(x => x.Exercises).Must(x => x.Count <= 30);
         RuleForEach(x => x.Exercises).ChildRules(exercise =>
         {
             exercise.RuleFor(x => x.ExerciseId).NotEmpty();
@@ -217,7 +219,14 @@ public sealed class SaveWorkoutTemplateCommandHandler : IRequestHandler<SaveWork
         {
             template = await _context.WorkoutTemplates.Include(t => t.Exercises).FirstOrDefaultAsync(t => t.Id == request.Id && (t.UserId == userId || (_currentUser.IsInRole("admin") && t.IsBuiltIn)), ct)
                 ?? throw new EntityNotFoundException("Template not found");
-            _context.WorkoutTemplateExercises.RemoveRange(template.Exercises);
+            if (request.Exercises.Count > 0)
+            {
+                // Remove the old rows and add the new ones explicitly: a new row with a key set
+                // reads to EF Core as an existing row, so replacing the collection sent an UPDATE
+                // for rows that did not exist (#179).
+                _context.WorkoutTemplateExercises.RemoveRange(template.Exercises);
+                _context.WorkoutTemplateExercises.AddRange(request.Exercises.Select(e => Map(template.Id, e)));
+            }
         }
         else
         {
@@ -226,7 +235,8 @@ public sealed class SaveWorkoutTemplateCommandHandler : IRequestHandler<SaveWork
         }
         template.Name = request.Name; template.ProgramName = request.ProgramName; template.SessionOrder = request.SessionOrder;
         template.Notes = request.Notes; template.SortOrder = request.SortOrder; template.IsBuiltIn = request.IsBuiltIn && _currentUser.IsInRole("admin"); template.UpdatedAt = DateTime.UtcNow;
-        template.Exercises = request.Exercises.Select(e => Map(template.Id, e)).ToList();
+        if (!request.Id.HasValue)
+            template.Exercises = request.Exercises.Select(e => Map(template.Id, e)).ToList();
         await _context.SaveChangesAsync(ct);
         return template.Id;
     }
