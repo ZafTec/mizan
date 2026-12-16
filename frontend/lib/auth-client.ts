@@ -113,6 +113,9 @@ export function startExternalSignIn(
   // The backend re-validates this before redirecting; sanitising here too
   // keeps a hostile link from ever reaching it.
   target.searchParams.set("returnUrl", safeRedirectPath(returnUrl));
+  // A new account starts on the browser's time zone, as one made with a password does.
+  const timeZone = browserTimeZone();
+  if (timeZone) target.searchParams.set("timeZone", timeZone);
   window.location.href = target.toString();
 }
 

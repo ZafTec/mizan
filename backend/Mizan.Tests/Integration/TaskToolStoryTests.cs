@@ -144,6 +144,20 @@ public class TaskToolStoryTests
     }
 
     [Fact]
+    public async Task AConnectedApp_SetsThePersonsTimeZone()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var user = Guid.NewGuid();
+        await _fixture.SeedUserAsync(user, $"u-{user:N}@example.com");
+        using var app = AppClient(user, await GrantAsync(user, [McpScopes.NutritionWrite]));
+
+        var saved = await CallAsync(app, "update_my_settings", new { section = "profile", profile = new { timeZoneId = "Africa/Addis_Ababa" } });
+
+        saved.GetProperty("isError").GetBoolean().Should().BeFalse(saved.ToString());
+        await WithDbAsync(async db => (await db.Users.SingleAsync(u => u.Id == user)).TimeZoneId.Should().Be("Africa/Addis_Ababa"));
+    }
+
+    [Fact]
     public async Task DeletingARecipe_ShowsWhatGoes_AndRunsOnlyOnceWhenConfirmed()
     {
         await _fixture.ResetDatabaseAsync();

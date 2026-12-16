@@ -148,6 +148,7 @@ public static class AccountTools
                         ["compactMode"] = ToolSchema.Boolean("Denser layout."),
                         ["reduceAnimations"] = ToolSchema.Boolean("Less motion."),
                         ["priceRegionCode"] = ToolSchema.String("Price region, from mizan://reference/price-regions."),
+                        ["timeZoneId"] = ToolSchema.String("IANA time zone, such as Africa/Addis_Ababa. The person's day ends at midnight there."),
                         ["notifyByTelegram"] = ToolSchema.Boolean("Also send notifications to the linked Telegram chat; refused until a chat is linked."),
                     }),
                 ["notifications"] = ToolSchema.Object(
@@ -190,6 +191,7 @@ public static class AccountTools
                             profile.ThemePreference,
                             profile.CompactMode,
                             profile.ReduceAnimations,
+                            TimeZoneId: profile.TimeZoneId,
                             PriceRegionCode: profile.PriceRegionCode,
                             NotifyByTelegram: profile.NotifyByTelegram);
                     },

@@ -150,12 +150,12 @@ public static class NutritionTools
                     Surfaces = ToolSurface.Both,
                     Requests = [typeof(GetNutritionDayQuery)],
                     Replaces = ["get_nutrition_summary", "get_daily_nutrition", "get_food_diary", "get_current_goal"],
-                    Build = (args, _) =>
+                    Build = (args, context) =>
                     {
                         var include = args.StringList("include").Select(i => i.Trim().ToLowerInvariant()).ToHashSet();
                         var unknown = include.Except(["entries", "goal"]).FirstOrDefault();
                         if (unknown is not null) throw new DomainValidationException($"'include' takes entries and goal, not '{unknown}'.");
-                        return new GetNutritionDayQuery(Today(args.OptionalDate("date")), include.Contains("entries"), include.Contains("goal"));
+                        return new GetNutritionDayQuery(context.TodayOr(args.OptionalDate("date")), include.Contains("entries"), include.Contains("goal"));
                     },
                     // With entries or the goal asked for, the whole result: a summary line would drop them.
                     Describe = result => result is NutritionDayResult { Diary: not null } or NutritionDayResult { HasGoal: not null }
@@ -173,9 +173,9 @@ public static class NutritionTools
                     Area = McpScopes.NutritionRead,
                     Requests = [typeof(GetDailyNutritionRangeQuery)],
                     Replaces = ["get_nutrition_range"],
-                    Build = (args, _) =>
+                    Build = (args, context) =>
                     {
-                        var to = Today(args.OptionalDate("to"));
+                        var to = context.TodayOr(args.OptionalDate("to"));
                         var from = args.OptionalDate("from") ?? to.AddDays(-6);
                         if (from > to) throw new DomainValidationException("'from' must be on or before 'to'.");
                         return new GetDailyNutritionRangeQuery
@@ -192,9 +192,9 @@ public static class NutritionTools
                     Area = McpScopes.NutritionRead,
                     Requests = [typeof(GetGoalOverviewQuery)],
                     Replaces = ["get_goal_history", "get_goal_progress"],
-                    Build = (args, _) =>
+                    Build = (args, context) =>
                     {
-                        var today = Today(null);
+                        var today = context.TodayOr(null);
                         var from = args.OptionalDate("from") ?? today.AddDays(-29);
                         return new GetGoalOverviewQuery(Math.Max(1, today.DayNumber - from.DayNumber + 1));
                     },
@@ -632,7 +632,6 @@ public static class NutritionTools
         },
     ];
 
-    private static DateOnly Today(DateOnly? date) => date ?? DateOnly.FromDateTime(DateTime.UtcNow);
 
     private static string FoodLine(FoodDto f) =>
         $"{f.Id} — {f.Name}, one serving {f.ServingSize:0.##} {f.ServingUnit}; per 100g: {f.CaloriesPer100g} kcal, P{f.ProteinPer100g} C{f.CarbsPer100g} F{f.FatPer100g}";

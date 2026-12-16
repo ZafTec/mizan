@@ -59,6 +59,7 @@ public class UsersController : ControllerBase
             request.ThemePreference,
             request.CompactMode,
             request.ReduceAnimations,
+            TimeZoneId: request.TimeZoneId,
             PriceRegionCode: request.PriceRegionCode,
             NotifyByTelegram: request.NotifyByTelegram);
         var success = await _mediator.Send(command);

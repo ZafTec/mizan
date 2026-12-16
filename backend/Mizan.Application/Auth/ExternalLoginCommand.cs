@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
 using Mizan.Domain.Entities;
+using Mizan.Domain.Streaks;
 
 namespace Mizan.Application.Auth;
 
@@ -17,11 +18,12 @@ public record ExternalLoginCommand(
     string? Name,
     string? Image,
     string? IpAddress,
-    string? UserAgent) : IRequest<string>, IRedactedAudit
+    string? UserAgent,
+    string? TimeZoneId = null) : IRequest<string>, IRedactedAudit
 {
     // ProviderKey is the provider's subject id, not a credential, but it is named like one, so
     // the details are spelled out rather than left to the serializer.
-    object IRedactedAudit.AuditDetails => new { Provider, ProviderKey, Email, Name, IpAddress, UserAgent };
+    object IRedactedAudit.AuditDetails => new { Provider, ProviderKey, Email, Name, IpAddress, UserAgent, TimeZoneId };
 }
 
 public class ExternalLoginCommandHandler : IRequestHandler<ExternalLoginCommand, string>
@@ -58,7 +60,7 @@ public class ExternalLoginCommandHandler : IRequestHandler<ExternalLoginCommand,
         else
         {
             user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email, cancellationToken)
-                ?? CreateUser(email, request.Name, request.Image, now);
+                ?? CreateUser(email, request.Name, request.Image, request.TimeZoneId, now);
 
             // Linking on a matching email is only safe because the provider
             // asserts the address and both providers we accept verify it.
@@ -95,7 +97,7 @@ public class ExternalLoginCommandHandler : IRequestHandler<ExternalLoginCommand,
         return await _sessions.CreateAsync(user.Id, request.IpAddress, request.UserAgent, cancellationToken);
     }
 
-    private User CreateUser(string email, string? name, string? image, DateTime now)
+    private User CreateUser(string email, string? name, string? image, string? timeZoneId, DateTime now)
     {
         var user = new User
         {
@@ -103,6 +105,8 @@ public class ExternalLoginCommandHandler : IRequestHandler<ExternalLoginCommand,
             Email = email,
             Name = string.IsNullOrWhiteSpace(name) ? null : name.Trim(),
             Image = image,
+            // The browser's zone is a hint, kept only when the server knows it, as at registration.
+            TimeZoneId = StreakClock.IsKnownZone(timeZoneId) ? timeZoneId : null,
             EmailVerified = true,
             Role = "user",
             CreatedAt = now,

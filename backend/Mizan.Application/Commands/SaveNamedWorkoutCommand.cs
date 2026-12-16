@@ -1,3 +1,4 @@
+using Mizan.Application.Interfaces;
 using System.Text.Json;
 using MediatR;
 using Mizan.Application.Exceptions;
@@ -50,8 +51,15 @@ public sealed class SaveNamedWorkoutCommandHandler : IRequestHandler<SaveNamedWo
     private static readonly JsonSerializerOptions DraftJson = new(JsonSerializerDefaults.Web);
 
     private readonly ISender _sender;
+    private readonly ICurrentUserService _currentUser;
+    private readonly IUserClock _clock;
 
-    public SaveNamedWorkoutCommandHandler(ISender sender) => _sender = sender;
+    public SaveNamedWorkoutCommandHandler(ISender sender, ICurrentUserService currentUser, IUserClock clock)
+    {
+        _sender = sender;
+        _currentUser = currentUser;
+        _clock = clock;
+    }
 
     public async Task<NamedWorkoutResult> Handle(SaveNamedWorkoutCommand request, CancellationToken cancellationToken)
     {
@@ -75,7 +83,7 @@ public sealed class SaveNamedWorkoutCommandHandler : IRequestHandler<SaveNamedWo
                     var logged = await _sender.Send(new LogWorkoutCommand
                     {
                         Name = request.Name,
-                        WorkoutDate = request.WorkoutDate ?? DateOnly.FromDateTime(DateTime.UtcNow),
+                        WorkoutDate = request.WorkoutDate ?? await TodayAsync(cancellationToken),
                         DurationMinutes = request.DurationMinutes,
                         BodyweightKg = request.BodyweightKg,
                         CaloriesBurned = request.CaloriesBurned,
@@ -184,4 +192,9 @@ public sealed class SaveNamedWorkoutCommandHandler : IRequestHandler<SaveNamedWo
         var options = (exact.Count > 1 ? exact : candidates).Take(5).Select(e => $"{e.Name} ({e.Id})");
         return (null, $"it could be {string.Join(", ", options)}; send the exerciseId or the full name.");
     }
+
+    private async Task<DateOnly> TodayAsync(CancellationToken cancellationToken) =>
+        _currentUser.UserId is { } userId
+            ? await _clock.TodayAsync(userId, cancellationToken)
+            : DateOnly.FromDateTime(DateTime.UtcNow);
 }

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Mizan.Application.Ai;
 using Mizan.Application.Commands;
+using Mizan.Application.Interfaces;
 using Mizan.Application.Queries;
 using Mizan.Contracts.Media;
 using Mizan.Contracts.Nutrition;
@@ -17,11 +18,20 @@ namespace Mizan.Api.Controllers;
 public class NutritionController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly IUserClock _clock;
+    private readonly ICurrentUserService _currentUser;
 
-    public NutritionController(IMediator mediator)
+    public NutritionController(IMediator mediator, IUserClock clock, ICurrentUserService currentUser)
     {
         _mediator = mediator;
+        _clock = clock;
+        _currentUser = currentUser;
     }
+
+    /// <summary>The person's date where they are, for a read that names no date (#180).</summary>
+    private async Task<DateOnly> TodayAsync() => _currentUser.UserId is { } userId
+        ? await _clock.TodayAsync(userId, HttpContext.RequestAborted)
+        : DateOnly.FromDateTime(DateTime.UtcNow);
 
     [HttpPost("log")]
     public async Task<ActionResult<LogFoodResult>> LogFood([FromBody] LogFoodCommand command)
@@ -35,7 +45,7 @@ public class NutritionController : ControllerBase
     {
         var query = new GetDailyNutritionQuery
         {
-            Date = date ?? DateOnly.FromDateTime(DateTime.UtcNow)
+            Date = date ?? await TodayAsync()
         };
 
         var result = await _mediator.Send(query);

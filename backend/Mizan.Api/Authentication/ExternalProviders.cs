@@ -26,6 +26,11 @@ public static class ExternalProviders
 
     /// <summary>Key under which the validated return path rides in the OAuth state.</summary>
     public const string ReturnUrlKey = "mizan.returnUrl";
+    public const string TimeZoneKey = "mizan.timeZone";
+
+    /// <summary>The browser's time zone that the sign-in started with, if it named one.</summary>
+    public static string? TimeZone(AuthenticateResult result) =>
+        result.Properties?.Items.TryGetValue(TimeZoneKey, out var zone) == true ? zone : null;
 
     public static string? Resolve(string provider) => provider?.ToLowerInvariant() switch
     {
