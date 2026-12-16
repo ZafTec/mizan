@@ -8,10 +8,11 @@ namespace Mizan.Domain.Entities;
 /// person stated when creating a recipe.
 ///
 /// It stands in for a calculation that cannot be done (a measured line with no
-/// linked food) and never overrides one that can. It describes one exact set of
-/// ingredient lines and one serving count: <see cref="Describes"/> is false the
-/// moment either changes, so an edit retires it without any code having to
-/// remember to.
+/// linked food) and never overrides one that can. Imported values describe one
+/// exact set of ingredient lines and one serving count: <see cref="Describes"/>
+/// is false the moment either changes, so an edit retires them without any code
+/// having to remember to. Stated values are the person's own word for a serving,
+/// so they stay through edits until the person changes or clears them (#239).
 /// </summary>
 public class RecipeNutritionSnapshot
 {
@@ -36,7 +37,7 @@ public class RecipeNutritionSnapshot
     public DateTime CapturedAt { get; set; }
 
     public bool Describes(IEnumerable<RecipeIngredient> ingredients, int servings) =>
-        servings == Servings && RecipeFingerprint.Of(ingredients) == IngredientsFingerprint;
+        Source == StatedSource || (servings == Servings && RecipeFingerprint.Of(ingredients) == IngredientsFingerprint);
 
     public RecipeNutritionTotals PerServing =>
         new(Calories, ProteinGrams, CarbsGrams, FatGrams, FiberGrams ?? 0m);

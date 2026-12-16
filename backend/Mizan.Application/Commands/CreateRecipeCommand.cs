@@ -39,19 +39,25 @@ public class CreateRecipeCommandValidator : AbstractValidator<CreateRecipeComman
         {
             ingredient.RuleFor(i => i.IngredientText).NotEmpty();
         });
-        RuleFor(x => x.StatedNutritionPerServing!).ChildRules(stated =>
-        {
-            stated.RuleFor(n => n.Calories).InclusiveBetween(0m, 5000m);
-            stated.RuleFor(n => n.ProteinGrams).InclusiveBetween(0m, 500m);
-            stated.RuleFor(n => n.CarbsGrams).InclusiveBetween(0m, 500m);
-            stated.RuleFor(n => n.FatGrams).InclusiveBetween(0m, 500m);
-            stated.RuleFor(n => n.FiberGrams).InclusiveBetween(0m, 200m).When(n => n.FiberGrams.HasValue);
-            // Swapped or mistyped fields show as macros worth far more energy than the calories.
-            stated.RuleFor(n => n)
-                .Must(n => n.ProteinGrams * 4m + n.CarbsGrams * 4m + n.FatGrams * 9m <= n.Calories * 1.3m + 20m)
-                .WithName("StatedNutritionPerServing")
-                .WithMessage("The protein, carbs and fat stated come to more energy than the calories stated. Check the numbers.");
-        }).When(x => x.StatedNutritionPerServing is not null);
+        RuleFor(x => x.StatedNutritionPerServing!).SetValidator(new StatedRecipeNutritionValidator()).When(x => x.StatedNutritionPerServing is not null);
+    }
+}
+
+/// <summary>The limits on nutrition a person states for a recipe, when they create it and when they change it.</summary>
+public class StatedRecipeNutritionValidator : AbstractValidator<StatedRecipeNutrition>
+{
+    public StatedRecipeNutritionValidator()
+    {
+        RuleFor(n => n.Calories).InclusiveBetween(0m, 5000m);
+        RuleFor(n => n.ProteinGrams).InclusiveBetween(0m, 500m);
+        RuleFor(n => n.CarbsGrams).InclusiveBetween(0m, 500m);
+        RuleFor(n => n.FatGrams).InclusiveBetween(0m, 500m);
+        RuleFor(n => n.FiberGrams).InclusiveBetween(0m, 200m).When(n => n.FiberGrams.HasValue);
+        // Swapped or mistyped fields show as macros worth far more energy than the calories.
+        RuleFor(n => n)
+            .Must(n => n.ProteinGrams * 4m + n.CarbsGrams * 4m + n.FatGrams * 9m <= n.Calories * 1.3m + 20m)
+            .WithName("StatedNutritionPerServing")
+            .WithMessage("The protein, carbs and fat stated come to more energy than the calories stated. Check the numbers.");
     }
 }
 
@@ -132,8 +138,8 @@ public class CreateRecipeCommandHandler : IRequestHandler<CreateRecipeCommand, C
         // run: reuse goes through preparations, which reference a derived Food.
         _context.Recipes.Add(recipe);
 
-        // Stated nutrition stands in only while these lines cannot be summed, and only for these
-        // lines and this serving count: an edit retires it (#215).
+        // Stated nutrition stands in only while the lines cannot be summed. It is the person's word
+        // for a serving, so it stays through edits until they change or clear it (#239).
         if (request.StatedNutritionPerServing is { } stated)
         {
             _context.RecipeNutritionSnapshots.Add(new RecipeNutritionSnapshot

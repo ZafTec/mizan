@@ -171,6 +171,57 @@ public class RecipesControllerTests(ApiTestFixture fixture)
         detail.Nutrition!.CaloriesPerServing.Should().Be(255);
     }
 
+    /// <summary>
+    /// #239: the stated nutrition is the creator's word for a serving, so an edit to the ingredient
+    /// text or the servings keeps it. Only new values or a clear change it.
+    /// </summary>
+    [Fact]
+    public async Task AnIngredientEdit_KeepsTheStatedNutrition_UntilThePersonChangesOrClearsIt()
+    {
+        await fixture.ResetDatabaseAsync();
+        var userId = Guid.NewGuid();
+        var email = $"stated-edit-{userId:N}@example.com";
+        await fixture.SeedUserAsync(userId, email);
+        using var client = fixture.CreateAuthenticatedClient(userId, email);
+
+        var created = await client.PostAsJsonAsync("/api/Recipes", new
+        {
+            title = "Chipotle Steak Alfredo",
+            servings = 10,
+            ingredients = new object[] { new { ingredientText = "1700 g lean top round", amount = 1700, unit = "g" } },
+            statedNutritionPerServing = new { calories = 500, proteinGrams = 50, carbsGrams = 40, fatGrams = 16 },
+        });
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        var id = (await created.Content.ReadFromJsonAsync<Mizan.Application.Commands.CreateRecipeResult>())!.Id;
+
+        object Edit(string text, int servings, object? stated = null, bool clear = false) => new
+        {
+            id,
+            title = "Chipotle Steak Alfredo",
+            servings,
+            isPublic = false,
+            ingredients = new object[] { new { ingredientText = text, amount = 1700, unit = "g" }, new { ingredientText = "garlic salt to taste" } },
+            statedNutritionPerServing = stated,
+            clearStatedNutrition = clear,
+        };
+
+        (await client.PutAsJsonAsync($"/api/Recipes/{id}", Edit("1.7 kg lean top round, sliced", 8))).EnsureSuccessStatusCode();
+        var detail = await client.GetFromJsonAsync<RecipeDetailDto>($"/api/Recipes/{id}");
+        detail!.NutritionSource.Should().Be("retained");
+        detail.Nutrition!.CaloriesPerServing.Should().Be(500, "an edit to the lines or the servings keeps what the creator stated");
+
+        (await client.PutAsJsonAsync($"/api/Recipes/{id}", Edit("1.7 kg lean top round, sliced", 8, new { calories = 520, proteinGrams = 52, carbsGrams = 40, fatGrams = 17 })))
+            .EnsureSuccessStatusCode();
+        (await client.GetFromJsonAsync<RecipeDetailDto>($"/api/Recipes/{id}"))!.Nutrition!.CaloriesPerServing.Should().Be(520);
+
+        var both = await client.PutAsJsonAsync($"/api/Recipes/{id}", Edit("x", 8, new { calories = 1, proteinGrams = 0, carbsGrams = 0, fatGrams = 0 }, clear: true));
+        both.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        (await client.PutAsJsonAsync($"/api/Recipes/{id}", Edit("1.7 kg lean top round, sliced", 8, clear: true))).EnsureSuccessStatusCode();
+        detail = await client.GetFromJsonAsync<RecipeDetailDto>($"/api/Recipes/{id}");
+        detail!.Nutrition.Should().BeNull("the person cleared it and the lines cannot be summed");
+    }
+
     [Fact]
     public async Task StatedNutritionWhoseMacrosOutweighItsCalories_IsRefused()
     {

@@ -73,4 +73,13 @@ public record UpdateRecipeRequest
     public string? ImageUrl { get; init; }
     public bool IsPublic { get; init; }
     public List<CreateRecipeIngredientDto> Ingredients { get; init; } = new();
+
+    /// <summary>
+    /// New stated nutrition per serving, replacing what the recipe carries. Left out, the stated
+    /// nutrition stays as it is through the edit; it is the person's word, not the ingredients'.
+    /// </summary>
+    public StatedRecipeNutrition? StatedNutritionPerServing { get; init; }
+
+    /// <summary>True removes the stated nutrition, so the recipe shows only what its ingredients sum to.</summary>
+    public bool ClearStatedNutrition { get; init; }
 }
