@@ -60,7 +60,11 @@ public class NutritionAiService : INutritionAiService
         }
         """;
 
-    private const string SuggestionSchemaV1 = """
+    /// <summary>
+    /// The model names what to eat by a recipe id from the context or a catalogue food's name, with
+    /// an amount. It writes no nutrition: Mizan works that out from the recipe or food (#175).
+    /// </summary>
+    private const string SuggestionSchemaV2 = """
         {
           "type": "object",
           "additionalProperties": false,
@@ -71,15 +75,15 @@ public class NutritionAiService : INutritionAiService
               "items": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["title", "description", "calories", "protein", "carbs", "fat", "reason"],
+                "required": ["title", "description", "reason", "recipeId", "servings", "foodName", "grams"],
                 "properties": {
                   "title": { "type": "string" },
                   "description": { "type": "string" },
-                  "calories": { "type": "number" },
-                  "protein": { "type": "number" },
-                  "carbs": { "type": "number" },
-                  "fat": { "type": "number" },
-                  "reason": { "type": "string" }
+                  "reason": { "type": "string" },
+                  "recipeId": { "type": ["string", "null"] },
+                  "servings": { "type": ["number", "null"] },
+                  "foodName": { "type": ["string", "null"] },
+                  "grams": { "type": ["number", "null"] }
                 }
               }
             },
@@ -87,6 +91,10 @@ public class NutritionAiService : INutritionAiService
           }
         }
         """;
+
+    private const string SuggestionContract =
+        "Name each meal by a recipeId from \"Your recipes\" with servings, or by a catalogue food's exact name with grams. "
+        + "Leave the other pair null. Do not write calories or macros: Mizan works them out from what you name.";
 
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
@@ -378,6 +386,7 @@ public class NutritionAiService : INutritionAiService
         {
             messages.Add(new AiMessage(AiRole.System, "What the person can make from:\n" + choices.Text));
         }
+        messages.Add(new AiMessage(AiRole.System, SuggestionContract));
         messages.Add(new AiMessage(AiRole.User, "Propose meals for the rest of today."));
 
         var response = await CallAsync(
@@ -387,16 +396,34 @@ public class NutritionAiService : INutritionAiService
             new AiCompletionRequest
             {
                 Messages = messages,
-                ResponseSchema = new AiJsonSchema("meal_suggestions_v1", SuggestionSchemaV1),
+                ResponseSchema = new AiJsonSchema("meal_suggestions_v2", SuggestionSchemaV2),
                 Temperature = 0.4,
             },
             EstimateTokens(context.Summary.Length + choices.Text.Length),
             prompt.VersionId,
             cancellationToken);
 
-        return Parse<MealSuggestionResult>(
+        var raw = Parse<RawSuggestions>(
             response.Content, "meal suggestions", "The assistant could not put a list together. Try again.");
+        return new MealSuggestionResult
+        {
+            Note = raw.Note,
+            Suggestions = (raw.Suggestions ?? []).Select(s => new MealSuggestion
+            {
+                Title = s.Title ?? string.Empty,
+                Description = s.Description ?? string.Empty,
+                Reason = s.Reason ?? string.Empty,
+                RecipeId = Guid.TryParse(s.RecipeId, out var recipeId) ? recipeId : null,
+                Servings = s.Servings,
+                FoodName = string.IsNullOrWhiteSpace(s.FoodName) ? null : s.FoodName.Trim(),
+                Grams = s.Grams,
+            }).ToList(),
+        };
     }
+
+    private sealed record RawSuggestions(List<RawSuggestion>? Suggestions, string? Note);
+    private sealed record RawSuggestion(
+        string? Title, string? Description, string? Reason, string? RecipeId, decimal? Servings, string? FoodName, decimal? Grams);
 
     /// <summary>
     /// Each round is a metered call, so the ceiling is low. Three is enough for

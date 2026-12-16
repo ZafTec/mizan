@@ -105,6 +105,10 @@ public record MealSuggestionResult
     public string? Note { get; init; }
 }
 
+/// <summary>
+/// One proposal. It names a recipe by <see cref="RecipeId"/> or a food by <see cref="FoodId"/>, and its
+/// nutrition is Mizan's for that recipe or food at that amount, never the model's (#175).
+/// </summary>
 public record MealSuggestion
 {
     public string Title { get; init; } = string.Empty;
@@ -116,6 +120,22 @@ public record MealSuggestion
 
     /// <summary>The gap this fills, in the user's own numbers.</summary>
     public string Reason { get; init; } = string.Empty;
+
+    /// <summary>The recipe, with <see cref="Servings"/>.</summary>
+    public Guid? RecipeId { get; init; }
+    public decimal? Servings { get; init; }
+
+    /// <summary>The food, with <see cref="Grams"/>. <see cref="FoodName"/> is the name the model wrote, until Mizan finds it.</summary>
+    public Guid? FoodId { get; init; }
+    public string? FoodName { get; init; }
+    public decimal? Grams { get; init; }
+
+    /// <summary>A meal the active plan has for today and that is not logged yet; these come first.</summary>
+    public Guid? PlanEntryId { get; init; }
+    public Guid? PlanId { get; init; }
+
+    /// <summary>It goes over what is left of a ceiling target, such as a low-carb limit; such suggestions come last.</summary>
+    public bool OverTarget { get; init; }
 }
 
 /// <summary>An earlier turn, replayed into the next call.</summary>
