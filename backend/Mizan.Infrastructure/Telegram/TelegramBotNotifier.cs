@@ -52,7 +52,8 @@ public sealed class TelegramBotNotifier : ITelegramBotNotifier
     {
         _httpClientFactory = httpClientFactory;
         _settings = settings;
-        _serviceKey = configuration["Mcp:ServiceApiKey"];
+        // The bot's own key when it has one (#211); otherwise the shared key, as before.
+        _serviceKey = configuration["Mcp:TelegramServiceApiKey"] is { Length: > 0 } own ? own : configuration["Mcp:ServiceApiKey"];
     }
 
     public async Task<bool> IsConfiguredAsync(CancellationToken cancellationToken = default) =>

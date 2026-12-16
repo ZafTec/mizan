@@ -1,3 +1,4 @@
+using Mizan.Api.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
@@ -152,6 +153,16 @@ if (string.Equals(mcpServiceApiKey, mcpAdminServiceApiKey, StringComparison.Ordi
     throw new InvalidOperationException("MCP service and admin API keys must be different");
 }
 
+// Optional keys of their own for the bot service and the prices worker (#211). Until one is set, the
+// shared service key keeps doing that service's work, so a deployment without them runs as before.
+var telegramServiceApiKey = builder.Configuration["Mcp:TelegramServiceApiKey"] is { Length: > 0 } telegramKey ? telegramKey : null;
+var pricesServiceApiKey = builder.Configuration["Mcp:PricesServiceApiKey"] is { Length: > 0 } pricesKey ? pricesKey : null;
+var serviceKeys = new[] { mcpServiceApiKey, mcpAdminServiceApiKey, telegramServiceApiKey, pricesServiceApiKey }.OfType<string>().ToList();
+if (serviceKeys.Distinct(StringComparer.Ordinal).Count() != serviceKeys.Count)
+{
+    throw new InvalidOperationException("Every service API key must be different");
+}
+
 // The native app's credential: an OAuth access token issued for the API.
 authBuilder.AddScheme<OAuthBearerAuthenticationSchemeOptions, OAuthBearerAuthenticationHandler>(
     OAuthBearerAuthenticationSchemeOptions.DefaultScheme,
@@ -163,55 +174,11 @@ authBuilder.AddScheme<ApiKeyAuthenticationSchemeOptions, ApiKeyAuthenticationHan
     {
         options.ApiKey = mcpServiceApiKey;
         options.AdminApiKey = mcpAdminServiceApiKey;
+        options.TelegramApiKey = telegramServiceApiKey ?? string.Empty;
+        options.PricesApiKey = pricesServiceApiKey ?? string.Empty;
     });
 
-builder.Services.AddAuthorization(options =>
-{
-    options.DefaultPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
-        .AddAuthenticationSchemes(SessionCookieAuthenticationSchemeOptions.DefaultScheme, OAuthBearerAuthenticationSchemeOptions.DefaultScheme)
-        .RequireAuthenticatedUser()
-        .Build();
-
-    options.AddPolicy("McpService", policy => policy
-        .AddAuthenticationSchemes(ApiKeyAuthenticationSchemeOptions.DefaultScheme)
-        .RequireAuthenticatedUser());
-
-    // The prices worker: the service key acting for nobody. A session cookie, a
-    // bearer token, or a service call impersonating a user never qualifies.
-    options.AddPolicy("PricesWorker", policy => policy
-        .AddAuthenticationSchemes(ApiKeyAuthenticationSchemeOptions.DefaultScheme)
-        .RequireAuthenticatedUser()
-        .RequireClaim("type", "service"));
-
-    // The bot service and the prices worker reading their runtime settings: the same rule.
-    options.AddPolicy("InternalService", policy => policy
-        .AddAuthenticationSchemes(ApiKeyAuthenticationSchemeOptions.DefaultScheme)
-        .RequireAuthenticatedUser()
-        .RequireClaim("type", "service"));
-
-    options.AddPolicy("UserOrMcp", policy => policy
-        .AddAuthenticationSchemes(SessionCookieAuthenticationSchemeOptions.DefaultScheme, OAuthBearerAuthenticationSchemeOptions.DefaultScheme, ApiKeyAuthenticationSchemeOptions.DefaultScheme)
-        .RequireAuthenticatedUser());
-
-    options.AddPolicy("OptionalUserOrMcp", policy => policy
-        .AddAuthenticationSchemes(SessionCookieAuthenticationSchemeOptions.DefaultScheme, OAuthBearerAuthenticationSchemeOptions.DefaultScheme, ApiKeyAuthenticationSchemeOptions.DefaultScheme)
-        .RequireAssertion(_ => true));
-
-    options.AddPolicy("RequireAdmin", policy => policy
-        .AddAuthenticationSchemes(SessionCookieAuthenticationSchemeOptions.DefaultScheme, OAuthBearerAuthenticationSchemeOptions.DefaultScheme, ApiKeyAuthenticationSchemeOptions.DefaultScheme)
-        .RequireAuthenticatedUser()
-        .RequireRole("admin"));
-
-    options.AddPolicy("RequireTrainer", policy => policy
-        .AddAuthenticationSchemes(SessionCookieAuthenticationSchemeOptions.DefaultScheme, OAuthBearerAuthenticationSchemeOptions.DefaultScheme, ApiKeyAuthenticationSchemeOptions.DefaultScheme)
-        .RequireAuthenticatedUser()
-        .RequireRole("trainer"));
-
-    options.AddPolicy("RequirePro", policy => policy
-        .AddAuthenticationSchemes(SessionCookieAuthenticationSchemeOptions.DefaultScheme, OAuthBearerAuthenticationSchemeOptions.DefaultScheme, ApiKeyAuthenticationSchemeOptions.DefaultScheme)
-        .RequireAuthenticatedUser()
-        .AddRequirements(new Mizan.Api.Authorization.ProRequirement()));
-});
+builder.Services.AddAuthorization(options => options.AddMizanPolicies());
 
 builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, Mizan.Api.Authorization.ProAuthorizationHandler>();
 builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler, Mizan.Api.Authorization.UpgradeRequiredResultHandler>();

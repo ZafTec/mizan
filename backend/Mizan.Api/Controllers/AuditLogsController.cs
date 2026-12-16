@@ -1,3 +1,4 @@
+using Mizan.Api.Authorization;
 using System.Text;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -9,7 +10,7 @@ namespace Mizan.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Policy = "RequireAdmin")]
+[Authorize(Policy = AuthPolicies.RequireAdmin)]
 public class AuditLogsController : ControllerBase
 {
     private readonly IMediator _mediator;

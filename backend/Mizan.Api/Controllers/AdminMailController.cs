@@ -1,3 +1,4 @@
+using Mizan.Api.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,7 +14,7 @@ namespace Mizan.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/admin/mail")]
-[Authorize(Policy = "RequireAdmin")]
+[Authorize(Policy = AuthPolicies.RequireAdmin)]
 public class AdminMailController : ControllerBase
 {
     private readonly IMediator _mediator;

@@ -1,3 +1,4 @@
+using Mizan.Api.Authorization;
 using System.Text.Json;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -9,7 +10,7 @@ namespace Mizan.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Policy = "UserOrMcp")]
+[Authorize(Policy = AuthPolicies.UserOrMcp)]
 public class ProfileController : ControllerBase
 {
     private static readonly JsonSerializerOptions ExportJson = new()

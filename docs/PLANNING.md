@@ -186,7 +186,7 @@ Records live in `Mizan.Contracts/Prices`; handlers in `Application/Prices`. `Pri
 
 | Route | Command or query |
 | --- | --- |
-| `GET /api/internal/prices/sources`, `POST /observations`, `POST /sources/{id}/runs` | `GetWorkerPriceSourcesQuery`, `RecordPriceObservationsCommand`, `RecordPriceSourceRunCommand`. Policy `PricesWorker`: the service key with no `X-Impersonate-User`. |
+| `GET /api/internal/prices/sources`, `POST /observations`, `POST /sources/{id}/runs` | `GetWorkerPriceSourcesQuery`, `RecordPriceObservationsCommand`, `RecordPriceSourceRunCommand`. Policy `PricesWorker` (`AuthPolicies.PricesWorker`): the worker's key, or the shared key while the worker has none, with no `X-Impersonate-User`. |
 | `GET /api/Foods/{id}/price` | `GetFoodPriceQuery`. `priced: false` and null price fields when the region has none. |
 | `POST /api/Foods/{id}/price-reports` | `CreatePriceReportCommand`. Records the shown price, notifies every administrator (`price_report`, opening `/admin/prices#reports`). Takes `Idempotency-Key`. |
 | `GET /api/Prices/regions`; `PUT /api/Users/me` with `priceRegionCode` | `GetPriceRegionsQuery`; `UpdateUserCommand` refuses a region that is missing or disabled. `GET /api/Users/me` returns the region. |

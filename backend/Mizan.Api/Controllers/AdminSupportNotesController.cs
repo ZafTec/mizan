@@ -1,3 +1,4 @@
+using Mizan.Api.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +10,7 @@ namespace Mizan.Api.Controllers;
 /// <summary>Administrators' notes on a user or a household. Never served to anyone else.</summary>
 [ApiController]
 [Route("api/admin/support-notes")]
-[Authorize(Policy = "RequireAdmin")]
+[Authorize(Policy = AuthPolicies.RequireAdmin)]
 public class AdminSupportNotesController : ControllerBase
 {
     private readonly IMediator _mediator;

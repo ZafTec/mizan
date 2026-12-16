@@ -1,3 +1,4 @@
+using Mizan.Api.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,7 +20,7 @@ public class RecipesController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Policy = "OptionalUserOrMcp")]
+    [Authorize(Policy = AuthPolicies.OptionalUserOrMcp)]
     public async Task<ActionResult<PagedResult<RecipeDto>>> GetRecipes([FromQuery] GetRecipesQuery query)
     {
         var result = await _mediator.Send(query);
@@ -31,12 +32,12 @@ public class RecipesController : ControllerBase
     /// day's targets (docs/AI.md#recipes-that-fit). The day defaults to today in their zone.
     /// </summary>
     [HttpGet("fit")]
-    [Authorize(Policy = "UserOrMcp")]
+    [Authorize(Policy = AuthPolicies.UserOrMcp)]
     public async Task<ActionResult<Mizan.Contracts.Nutrition.RecipeFitResult>> GetRecipesThatFit([FromQuery] DateOnly? date, [FromQuery] int count = 5) =>
         Ok(await _mediator.Send(new RankRecipesForDayQuery { Date = date, Count = count }));
 
     [HttpGet("{id:guid}")]
-    [Authorize(Policy = "OptionalUserOrMcp")]
+    [Authorize(Policy = AuthPolicies.OptionalUserOrMcp)]
     public async Task<ActionResult<RecipeDetailDto>> GetRecipeById(Guid id)
     {
         var result = await _mediator.Send(new GetRecipeByIdQuery(id));
@@ -47,7 +48,7 @@ public class RecipesController : ControllerBase
 
     /// <summary>Creates a recipe from its ingredients. A logged meal becomes one through <c>POST /api/Recipes/promote</c>.</summary>
     [HttpPost]
-    [Authorize(Policy = "UserOrMcp")]
+    [Authorize(Policy = AuthPolicies.UserOrMcp)]
     [ProducesResponseType<CreateRecipeResult>(StatusCodes.Status201Created)]
     public async Task<ActionResult<CreateRecipeResult>> CreateRecipe([FromBody] CreateRecipeCommand command)
     {
@@ -56,7 +57,7 @@ public class RecipesController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    [Authorize(Policy = "UserOrMcp")]
+    [Authorize(Policy = AuthPolicies.UserOrMcp)]
     public async Task<ActionResult<UpdateRecipeResult>> UpdateRecipe(Guid id, [FromBody] UpdateRecipeCommand command)
     {
         if (id != command.Id)
@@ -69,7 +70,7 @@ public class RecipesController : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    [Authorize(Policy = "UserOrMcp")]
+    [Authorize(Policy = AuthPolicies.UserOrMcp)]
     public async Task<ActionResult<DeleteRecipeResult>> DeleteRecipe(Guid id)
     {
         var result = await _mediator.Send(new DeleteRecipeCommand { Id = id });
@@ -84,7 +85,7 @@ public class RecipesController : ControllerBase
     /// recipe is authored. See docs/ARCHITECTURE.md#navigation-and-logging.
     /// </summary>
     [HttpPost("promote")]
-    [Authorize(Policy = "UserOrMcp")]
+    [Authorize(Policy = AuthPolicies.UserOrMcp)]
     public async Task<ActionResult<object>> PromoteMeal([FromBody] PromoteMealToRecipeCommand command)
     {
         var id = await _mediator.Send(command);
@@ -96,7 +97,7 @@ public class RecipesController : ControllerBase
     /// used as an ingredient elsewhere and logged on its own. See §4.
     /// </summary>
     [HttpPost("{id:guid}/preparation")]
-    [Authorize(Policy = "UserOrMcp")]
+    [Authorize(Policy = AuthPolicies.UserOrMcp)]
     public async Task<ActionResult<object>> PromoteToPreparation(Guid id, [FromBody] PromoteToPreparationRequest? request)
     {
         var foodId = await _mediator.Send(
@@ -105,7 +106,7 @@ public class RecipesController : ControllerBase
     }
 
     [HttpPost("{id}/favorite")]
-    [Authorize(Policy = "UserOrMcp")]
+    [Authorize(Policy = AuthPolicies.UserOrMcp)]
     public async Task<ActionResult<ToggleFavoriteRecipeResult>> ToggleFavorite(Guid id)
     {
         var result = await _mediator.Send(new ToggleFavoriteRecipeCommand { RecipeId = id });

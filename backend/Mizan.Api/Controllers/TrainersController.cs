@@ -1,3 +1,4 @@
+using Mizan.Api.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,7 +14,7 @@ namespace Mizan.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Policy = "UserOrMcp")]
+[Authorize(Policy = AuthPolicies.UserOrMcp)]
 public class TrainersController : ControllerBase
 {
     private readonly IMediator _mediator;
@@ -50,7 +51,7 @@ public class TrainersController : ControllerBase
     }
 
     [HttpPost("respond")]
-    [Authorize(Policy = "RequireTrainer")]
+    [Authorize(Policy = AuthPolicies.RequireTrainer)]
     public async Task<IActionResult> Respond([FromBody] RespondRequest request)
     {
         var command = new RespondToTrainerRequestCommand(request.RelationshipId, request.Accept);
@@ -86,7 +87,7 @@ public class TrainersController : ControllerBase
     }
 
     [HttpGet("clients")]
-    [Authorize(Policy = "RequireTrainer")]
+    [Authorize(Policy = AuthPolicies.RequireTrainer)]
     public async Task<ActionResult<PagedResult<TrainerClientDto>>> GetClients([FromQuery] GetTrainerClientsQuery query)
     {
         var result = await _mediator.Send(query);
@@ -97,7 +98,7 @@ public class TrainersController : ControllerBase
     }
 
     [HttpGet("requests")]
-    [Authorize(Policy = "RequireTrainer")]
+    [Authorize(Policy = AuthPolicies.RequireTrainer)]
     public async Task<ActionResult<PagedResult<TrainerPendingRequestDto>>> GetPendingRequests([FromQuery] GetTrainerPendingRequestsQuery query)
     {
         var result = await _mediator.Send(query);
@@ -108,7 +109,7 @@ public class TrainersController : ControllerBase
     }
 
     [HttpGet("clients/{clientId}/nutrition")]
-    [Authorize(Policy = "RequireTrainer")]
+    [Authorize(Policy = AuthPolicies.RequireTrainer)]
     public async Task<ActionResult<ClientNutritionDto>> GetClientNutrition(Guid clientId, [FromQuery] DateTime? date = null)
     {
         var query = new GetClientNutritionQuery(clientId, date);
@@ -165,7 +166,7 @@ public class TrainersController : ControllerBase
     /// plan is the client's, waits as a draft, and the client is notified.
     /// </summary>
     [HttpPost("clients/{clientId:guid}/meal-plans")]
-    [Authorize(Policy = "RequireTrainer")]
+    [Authorize(Policy = AuthPolicies.RequireTrainer)]
     public async Task<ActionResult<MealPlanCreatedResult>> CreatePlanForClient(Guid clientId, [FromBody] CreateMealPlanRequest request)
     {
         var result = await _mediator.Send(new CreatePlanForClientCommand(clientId, request));
@@ -178,7 +179,7 @@ public class TrainersController : ControllerBase
     /// The copy is the client's draft, as with a plan written by hand.
     /// </summary>
     [HttpPost("clients/{clientId:guid}/meal-plans/from-template")]
-    [Authorize(Policy = "RequireTrainer")]
+    [Authorize(Policy = AuthPolicies.RequireTrainer)]
     public async Task<ActionResult<MealPlanCreatedResult>> ApplyTemplateForClient(Guid clientId, [FromBody] ApplyTemplateForClientRequest request)
     {
         var result = await _mediator.Send(new ApplyTemplateForClientCommand(clientId, request.TemplateId, request.StartDate, request.Name));
@@ -188,7 +189,7 @@ public class TrainersController : ControllerBase
     }
 
     [HttpGet("clients/{clientId:guid}/workouts")]
-    [Authorize(Policy = "RequireTrainer")]
+    [Authorize(Policy = AuthPolicies.RequireTrainer)]
     public async Task<ActionResult<PagedResult<WorkoutSummaryDto>>> GetClientWorkouts(Guid clientId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
         => Ok(await _mediator.Send(new GetClientWorkoutsQuery(clientId, page, pageSize)));
 }

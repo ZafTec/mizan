@@ -1,3 +1,4 @@
+using Mizan.Api.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -57,7 +58,7 @@ public class McpConnectionsController : ControllerBase
 
     /// <summary>Reported by the MCP service for each call it served on a connection's behalf.</summary>
     [HttpPost("usage")]
-    [Authorize(Policy = "McpService")]
+    [Authorize(Policy = AuthPolicies.McpService)]
     public async Task<IActionResult> LogUsage([FromBody] Mizan.Application.Commands.LogMcpUsageCommand command)
     {
         await _mediator.Send(command);

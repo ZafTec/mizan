@@ -1,3 +1,4 @@
+using Mizan.Api.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,7 +11,7 @@ namespace Mizan.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Policy = "UserOrMcp")]
+[Authorize(Policy = AuthPolicies.UserOrMcp)]
 public class HouseholdsController : ControllerBase
 {
     private readonly IMediator _mediator;
@@ -145,7 +146,7 @@ public class HouseholdsController : ControllerBase
     // ---------- Admin endpoints ----------
 
     [HttpGet("admin/all")]
-    [Authorize(Policy = "RequireAdmin")]
+    [Authorize(Policy = AuthPolicies.RequireAdmin)]
     public async Task<ActionResult<PagedResult<AdminHouseholdSummary>>> AdminListAll([FromQuery] GetAllHouseholdsQuery query)
     {
         var result = await _mediator.Send(query);
@@ -154,12 +155,12 @@ public class HouseholdsController : ControllerBase
 
     /// <summary>One household for support: members with roles and join dates, the owner, invitations, plan and list counts.</summary>
     [HttpGet("admin/{id:guid}")]
-    [Authorize(Policy = "RequireAdmin")]
+    [Authorize(Policy = AuthPolicies.RequireAdmin)]
     public async Task<ActionResult<Mizan.Contracts.Admin.AdminHouseholdDetailDto>> AdminGet(Guid id)
         => Ok(await _mediator.Send(new GetAdminHouseholdQuery(id)));
 
     [HttpDelete("admin/{id:guid}")]
-    [Authorize(Policy = "RequireAdmin")]
+    [Authorize(Policy = AuthPolicies.RequireAdmin)]
     public async Task<ActionResult<AdminDeleteHouseholdResult>> AdminDelete(Guid id)
     {
         var result = await _mediator.Send(new AdminDeleteHouseholdCommand(id));
@@ -168,7 +169,7 @@ public class HouseholdsController : ControllerBase
     }
 
     [HttpDelete("admin/{id:guid}/members/{userId:guid}")]
-    [Authorize(Policy = "RequireAdmin")]
+    [Authorize(Policy = AuthPolicies.RequireAdmin)]
     public async Task<ActionResult<RemoveHouseholdMemberResult>> AdminRemoveMember(Guid id, Guid userId)
     {
         if (!_currentUser.UserId.HasValue) return Unauthorized();

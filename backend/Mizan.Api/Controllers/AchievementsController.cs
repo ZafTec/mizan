@@ -1,3 +1,4 @@
+using Mizan.Api.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -8,7 +9,7 @@ namespace Mizan.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Policy = "UserOrMcp")]
+[Authorize(Policy = AuthPolicies.UserOrMcp)]
 public class AchievementsController : ControllerBase
 {
     private readonly IMediator _mediator;
@@ -33,7 +34,7 @@ public class AchievementsController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Policy = "RequireAdmin")]
+    [Authorize(Policy = AuthPolicies.RequireAdmin)]
     public async Task<ActionResult<CreateAchievementResult>> Create([FromBody] CreateAchievementCommand command)
     {
         var result = await _mediator.Send(command);
@@ -41,7 +42,7 @@ public class AchievementsController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
-    [Authorize(Policy = "RequireAdmin")]
+    [Authorize(Policy = AuthPolicies.RequireAdmin)]
     public async Task<ActionResult<AchievementDto>> GetById(Guid id)
     {
         var match = await _mediator.Send(new Mizan.Application.Tools.Admin.GetAdminAchievementQuery(id));
@@ -49,7 +50,7 @@ public class AchievementsController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = "RequireAdmin")]
+    [Authorize(Policy = AuthPolicies.RequireAdmin)]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateAchievementCommand command)
     {
         if (id != command.Id) return BadRequest("Route id and body id must match.");
@@ -58,7 +59,7 @@ public class AchievementsController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
-    [Authorize(Policy = "RequireAdmin")]
+    [Authorize(Policy = AuthPolicies.RequireAdmin)]
     public async Task<IActionResult> Delete(Guid id)
     {
         await _mediator.Send(new DeleteAchievementCommand(id));
@@ -66,7 +67,7 @@ public class AchievementsController : ControllerBase
     }
 
     [HttpGet("analytics")]
-    [Authorize(Policy = "RequireAdmin")]
+    [Authorize(Policy = AuthPolicies.RequireAdmin)]
     public async Task<ActionResult<GetAchievementAnalyticsResult>> Analytics([FromQuery] GetAchievementAnalyticsQuery query)
     {
         var result = await _mediator.Send(query);
