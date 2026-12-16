@@ -135,4 +135,7 @@ public record RecipeFitItem
     public decimal? ProteinLeftAfter { get; init; }
     public decimal? CarbsLeftAfter { get; init; }
     public decimal? FatLeftAfter { get; init; }
+
+    /// <summary>One serving goes over a ceiling target, such as a low-carb limit; such a recipe ranks after every one that does not.</summary>
+    public bool OverTarget { get; init; }
 }

@@ -51,7 +51,7 @@ public class RankRecipesForDayQueryHandler : IRequestHandler<RankRecipesForDayQu
             PageSize = MaxRecipes,
         }, cancellationToken);
 
-        var targets = new DayTargets(day.TargetCalories, day.TargetProtein, day.TargetCarbs, day.TargetFat);
+        var targets = DayTargets.From(day.TargetCalories, day.TargetProtein, day.TargetCarbs, day.TargetFat);
         var eaten = new Macros(day.TotalCalories, day.TotalProtein, day.TotalCarbs, day.TotalFat);
         var known = recipes.Items.Where(r => r.Nutrition?.CaloriesPerServing is not null).ToList();
         var ranked = RecipeFit.Rank(eaten, targets, known, r => new Macros(
@@ -84,6 +84,7 @@ public class RankRecipesForDayQueryHandler : IRequestHandler<RankRecipesForDayQu
                 ProteinLeftAfter = Left(targets.Protein, r.LeftAfter.Protein),
                 CarbsLeftAfter = Left(targets.Carbs, r.LeftAfter.Carbs),
                 FatLeftAfter = Left(targets.Fat, r.LeftAfter.Fat),
+                OverTarget = r.OverCeiling,
             }).ToList(),
         };
     }
