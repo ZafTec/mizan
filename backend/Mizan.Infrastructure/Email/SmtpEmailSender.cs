@@ -1,3 +1,4 @@
+using MailKit;
 using MailKit.Net.Smtp;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -70,7 +71,7 @@ public class SmtpEmailSender : IEmailSender
             await client.AuthenticateAsync(options.Username, options.Password ?? string.Empty, cancellationToken);
         }
 
-        await client.SendAsync(mime, cancellationToken);
+        await client.SendAsync(new SendRequest(mime), cancellationToken);
         _logger.LogInformation("Email accepted by the SMTP server");
 
         // SendAsync returns after the server accepts DATA. A failed QUIT must
