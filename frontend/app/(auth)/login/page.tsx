@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { UserInput } from "@/types/user";
 import Loading from "@/components/Loading";
@@ -24,6 +24,19 @@ function rememberMethod(method: string) {
   }
 }
 
+function subscribeToNothing() {
+  return () => {};
+}
+
+function readLastMethod(): string | null {
+  try {
+    return localStorage.getItem(LAST_METHOD_KEY);
+  } catch {
+    // Private mode or blocked storage: no hint, no problem.
+    return null;
+  }
+}
+
 export default function Page() {
   const router = useRouter();
   const searchParam = useSearchParams();
@@ -36,17 +49,14 @@ export default function Page() {
   const [error, setError] = useState("");
   const [unverified, setUnverified] = useState(false);
   const [resent, setResent] = useState(false);
-  const [lastMethod, setLastMethod] = useState<string | null>(null);
-
   // BetterAuth's lastLoginMethod plugin went with the rest of it; the hint is
-  // worth one localStorage key. Read after mount so the markup matches SSR.
-  useEffect(() => {
-    try {
-      setLastMethod(localStorage.getItem(LAST_METHOD_KEY));
-    } catch {
-      // Private mode or blocked storage: no hint, no problem.
-    }
-  }, []);
+  // worth one localStorage key. The server snapshot is null, so the markup
+  // matches SSR and the hint appears once the page hydrates.
+  const lastMethod = useSyncExternalStore(
+    subscribeToNothing,
+    readLastMethod,
+    () => null,
+  );
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     setUser({

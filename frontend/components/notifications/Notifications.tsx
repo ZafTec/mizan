@@ -177,6 +177,7 @@ function NotificationsInbox({
   useEffect(() => {
     if (!focusToken) return;
     focusPending.current = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- each opening reloads the list; state changes come from the request
     void load();
   }, [focusToken, load]);
   useEffect(() => {
@@ -190,6 +191,7 @@ function NotificationsInbox({
 
   // The bell's count moved while the panel was open: something arrived or was read elsewhere.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the count moved while open: reload; state changes come from the request
     if (items && unread !== listUnread) void load(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a change in the count reloads
   }, [unread]);

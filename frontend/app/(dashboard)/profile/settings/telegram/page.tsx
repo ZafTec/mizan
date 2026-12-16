@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -50,8 +50,6 @@ export default function TelegramSettingsPage() {
   });
 
   const waiting = code !== null && link?.linked !== true;
-  const waitingRef = useRef(waiting);
-  waitingRef.current = waiting;
 
   const load = useCallback(async () => {
     try {
@@ -103,10 +101,7 @@ export default function TelegramSettingsPage() {
   }, [waiting, load]);
 
   useEffect(() => {
-    if (code === null) {
-      setRemaining(null);
-      return;
-    }
+    if (code === null) return;
 
     const tick = () => {
       const left = new Date(code.expiresAt).getTime() - Date.now();
@@ -123,9 +118,12 @@ export default function TelegramSettingsPage() {
       );
     };
 
-    tick();
+    const first = setTimeout(tick, 0);
     const timer = setInterval(tick, 1000);
-    return () => clearInterval(timer);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
   }, [code]);
 
   async function onConnect() {
@@ -211,7 +209,7 @@ export default function TelegramSettingsPage() {
       ) : (
         <Connect
           code={code}
-          remaining={remaining}
+          remaining={code === null ? null : remaining}
           issuing={issuing}
           botUsername={link.botUsername}
           onConnect={guard(onConnect)}

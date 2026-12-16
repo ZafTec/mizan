@@ -105,6 +105,7 @@ export function ClientNutritionView({ clientId }: ClientNutritionViewProps) {
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- refetches when the client or day changes; state changes come from the request
     fetchNutritionData(date);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchNutritionData is stable; we only want to refetch on id/date changes
   }, [clientId, date]);

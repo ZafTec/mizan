@@ -94,6 +94,7 @@ export function AiSettings() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads once on mount; state changes come from the request
     void load();
   }, [load]);
 

@@ -7,48 +7,33 @@ import Loading from "@/components/Loading";
 import { verifyEmail, type AuthError } from "@/lib/auth-client";
 
 export default function Page() {
-  const [token, setToken] = useState("");
+  const searchParams = useSearchParams();
+  const token = searchParams.get("token") ?? "";
   const [verified, setVerified] = useState(false);
-  const [error, setError] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [settled, setSettled] = useState(false);
   const router = useRouter();
 
   const [countdown, setCountdown] = useState(5);
 
-  const searchParams = useSearchParams();
-
-  async function verifyUserEmail() {
-    try {
-      await verifyEmail(token);
-      setVerified(true);
-    } catch (err) {
-      setError(true);
-      setErrorMessage(
-        (err as AuthError).message ||
-          "Failed to verify email. The link may be invalid or expired.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
+  // With no token there is nothing to verify: the page says so straight away.
+  const errorMessage = !token
+    ? "No verification token provided"
+    : (failure ?? "");
+  const loading = Boolean(token) && !settled;
 
   useEffect(() => {
-    const tokenParam = searchParams.get("token");
-    if (tokenParam) {
-      setToken(tokenParam);
-    } else {
-      setError(true);
-      setErrorMessage("No verification token provided");
-      setLoading(false);
-    }
-  }, [searchParams]);
-
-  useEffect(() => {
-    if (token.length > 0) {
-      verifyUserEmail();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- verifyUserEmail is stable in this component; we only want to fire once per token change
+    if (!token) return;
+    verifyEmail(token)
+      .then(
+        () => setVerified(true),
+        (err: unknown) =>
+          setFailure(
+            (err as AuthError).message ||
+              "Failed to verify email. The link may be invalid or expired.",
+          ),
+      )
+      .finally(() => setSettled(true));
   }, [token]);
 
   useEffect(() => {
