@@ -18,7 +18,8 @@ jobs:
     # Every action is pinned to a full commit SHA; Dependabot moves the pins.
     - name: Check that actions are pinned to commit SHAs
       run: |
-        unpinned=$(grep -nE '^\s*-?\s*uses:' .github/workflows/*.yml | grep -vE 'uses:\s*[^@]+@[0-9a-f]{40}(\s|$)' || true)
+        # A workflow in this repository (uses: ./...) is pinned by the commit itself.
+        unpinned=$(grep -nE '^\s*-?\s*uses:' .github/workflows/*.yml | grep -vE 'uses:\s*\./' | grep -vE 'uses:\s*[^@]+@[0-9a-f]{40}(\s|$)' || true)
         if [ -n "$unpinned" ]; then
           echo "::error::Pin these actions to a full commit SHA:"
           echo "$unpinned"
@@ -243,5 +244,5 @@ jobs:
         check backend ./backend ./backend/Dockerfile.prod || status=1
         check mcp ./backend ./backend/Dockerfile.mcp || status=1
         check telegram ./backend ./backend/Dockerfile.telegram || status=1
-        check prices ./prices ./prices/Dockerfile || status=1
+        check prices . ./prices/Dockerfile || status=1
         exit $status
