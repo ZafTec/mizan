@@ -1,3 +1,4 @@
+using Mizan.Api.Authorization;
 using System.Text.Json;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -14,7 +15,7 @@ namespace Mizan.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/tools")]
-[Authorize(Policy = "UserOrMcp")]
+[Authorize(Policy = AuthPolicies.UserOrMcp)]
 public class ToolsController : ControllerBase
 {
     private readonly IMediator _mediator;

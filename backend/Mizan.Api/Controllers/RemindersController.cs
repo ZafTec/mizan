@@ -1,3 +1,4 @@
+using Mizan.Api.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +10,7 @@ namespace Mizan.Api.Controllers;
 /// <summary>The signed-in person's reminders (docs/ARCHITECTURE.md#reminders). The bot's buttons use done, snooze and skip.</summary>
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Policy = "UserOrMcp")]
+[Authorize(Policy = AuthPolicies.UserOrMcp)]
 public sealed class RemindersController : ControllerBase
 {
     private readonly IMediator _mediator;

@@ -4964,6 +4964,7 @@ export interface paths {
             parameters: {
                 query?: {
                     returnUrl?: string;
+                    timeZone?: string;
                 };
                 header?: never;
                 path: {
@@ -9488,14 +9489,24 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CreateRecipeCommand"];
+                    "text/json": components["schemas"]["CreateRecipeCommand"];
+                    "application/*+json": components["schemas"]["CreateRecipeCommand"];
+                };
+            };
             responses: {
-                /** @description OK */
-                200: {
+                /** @description Created */
+                201: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["CreateRecipeResult"];
+                        "application/json": components["schemas"]["CreateRecipeResult"];
+                        "text/json": components["schemas"]["CreateRecipeResult"];
+                    };
                 };
             };
         };
@@ -13291,6 +13302,7 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+            roles: string[];
         };
         AdminUserDtoPagedResult: {
             items: components["schemas"]["AdminUserDto"][];
@@ -13614,6 +13626,7 @@ export interface components {
             hasPassword: boolean;
             timeZoneId?: string | null;
             impersonation?: components["schemas"]["ImpersonationDto"];
+            roles?: string[] | null;
         };
         AuthorizationRequestView: {
             clientName: string;
@@ -14159,6 +14172,23 @@ export interface components {
             unit: string;
             note?: string | null;
         };
+        CreateRecipeCommand: {
+            title: string;
+            description?: string | null;
+            instructions?: string | null;
+            /** Format: int32 */
+            servings: number;
+            /** Format: int32 */
+            prepTimeMinutes?: number | null;
+            /** Format: int32 */
+            cookTimeMinutes?: number | null;
+            imageUrl?: string | null;
+            isPublic: boolean;
+            /** Format: uuid */
+            householdId?: string | null;
+            ingredients: components["schemas"]["CreateRecipeIngredientDto"][];
+            statedNutritionPerServing?: components["schemas"]["StatedRecipeNutrition"];
+        };
         CreateRecipeIngredientDto: {
             /** Format: uuid */
             foodId?: string | null;
@@ -14166,6 +14196,11 @@ export interface components {
             /** Format: double */
             amount?: number | null;
             unit?: string | null;
+        };
+        CreateRecipeResult: {
+            /** Format: uuid */
+            id: string;
+            title: string;
         };
         CreateReminderRequest: {
             kind: string;
@@ -14285,6 +14320,8 @@ export interface components {
             fat: number;
             /** Format: double */
             fiber: number;
+            /** Format: int32 */
+            entriesWithoutFiber: number;
         };
         DailyUsageDto: {
             /** Format: date */
@@ -15143,10 +15180,8 @@ export interface components {
             id: string;
             status: string;
             statusMessage?: string | null;
-            /** @enum {unknown|null} */
-            result?: null;
-            /** @enum {unknown|null} */
-            error?: null;
+            result?: unknown;
+            error?: unknown;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -15299,6 +15334,20 @@ export interface components {
             /** Format: double */
             fat: number;
             reason: string;
+            /** Format: uuid */
+            recipeId?: string | null;
+            /** Format: double */
+            servings?: number | null;
+            /** Format: uuid */
+            foodId?: string | null;
+            foodName?: string | null;
+            /** Format: double */
+            grams?: number | null;
+            /** Format: uuid */
+            planEntryId?: string | null;
+            /** Format: uuid */
+            planId?: string | null;
+            overTarget: boolean;
         };
         MealSuggestionResult: {
             suggestions: components["schemas"]["MealSuggestion"][];
@@ -16171,6 +16220,7 @@ export interface components {
             carbsLeftAfter?: number | null;
             /** Format: double */
             fatLeftAfter?: number | null;
+            overTarget: boolean;
         };
         RecipeFitResult: {
             /** Format: date */
@@ -16215,6 +16265,9 @@ export interface components {
             foodId?: string | null;
             /** Format: uuid */
             recipeId?: string | null;
+            /** Format: uuid */
+            suggestedRecipeId?: string | null;
+            matchReason?: string | null;
             /** Format: double */
             servings?: number | null;
             source: string;
@@ -16228,6 +16281,8 @@ export interface components {
             carbs: number;
             /** Format: double */
             fat: number;
+            /** Format: double */
+            fiber?: number | null;
             per100g?: components["schemas"]["NutritionPer100g"];
         };
         RecordGoalProgressCommand: {
@@ -16714,6 +16769,18 @@ export interface components {
             value?: number | null;
             source: string;
         };
+        StatedRecipeNutrition: {
+            /** Format: double */
+            calories: number;
+            /** Format: double */
+            proteinGrams: number;
+            /** Format: double */
+            carbsGrams: number;
+            /** Format: double */
+            fatGrams: number;
+            /** Format: double */
+            fiberGrams?: number | null;
+        };
         /**
          * Format: int32
          * @enum {integer}
@@ -16896,16 +16963,14 @@ export interface components {
         };
         ToolCallRequest: {
             surface?: string | null;
-            /** @enum {unknown|null} */
-            arguments?: null;
+            arguments?: unknown;
         };
         ToolCallResultDto: {
             tool: string;
             mode?: string | null;
             isError: boolean;
             text: string;
-            /** @enum {unknown|null} */
-            data?: null;
+            data?: unknown;
             errorCode?: string | null;
             needs?: string | null;
             confirmation?: components["schemas"]["ToolConfirmationDto"];
@@ -17072,6 +17137,7 @@ export interface components {
             banExpires?: string | null;
             emailVerified?: boolean | null;
             newPassword?: string | null;
+            roles?: string[] | null;
         };
         UpdateAiConsentCommand: {
             enabled: boolean;
@@ -17241,6 +17307,7 @@ export interface components {
             reduceAnimations?: boolean | null;
             priceRegionCode?: string | null;
             notifyByTelegram?: boolean | null;
+            timeZoneId?: string | null;
         };
         UpdateWorkoutCommand: {
             name?: string | null;

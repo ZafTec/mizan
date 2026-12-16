@@ -16,6 +16,21 @@ public class ApiKeyAuthenticationSchemeOptions : AuthenticationSchemeOptions
     public string HeaderName { get; set; } = "X-Api-Key";
     public string ApiKey { get; set; } = string.Empty;
     public string AdminApiKey { get; set; } = string.Empty;
+
+    /// <summary>The bot service's own key. Empty: the shared key does the bot's work.</summary>
+    public string TelegramApiKey { get; set; } = string.Empty;
+
+    /// <summary>The prices worker's own key. Empty: the shared key does the worker's work.</summary>
+    public string PricesApiKey { get; set; } = string.Empty;
+}
+
+/// <summary>Which service a call's key belongs to (#211). Policies admit a service by these claims.</summary>
+public static class ServiceClaims
+{
+    public const string Service = "mizan_service";
+    public const string Mcp = "mcp";
+    public const string Telegram = "telegram";
+    public const string Prices = "prices";
 }
 
 public class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKeyAuthenticationSchemeOptions>
@@ -53,14 +68,34 @@ public class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKeyAuthentic
         }
 
         var providedBytes = Encoding.UTF8.GetBytes(extractedApiKey.ToString());
-        var regularBytes = Encoding.UTF8.GetBytes(Options.ApiKey);
-        var adminBytes = Encoding.UTF8.GetBytes(Options.AdminApiKey);
-        var isRegularKey = providedBytes.Length == regularBytes.Length && CryptographicOperations.FixedTimeEquals(providedBytes, regularBytes);
-        var isAdminKey = adminBytes.Length > 0 && providedBytes.Length == adminBytes.Length && CryptographicOperations.FixedTimeEquals(providedBytes, adminBytes);
-        if (!isRegularKey && !isAdminKey)
+        var isRegularKey = Matches(providedBytes, Options.ApiKey);
+        var isAdminKey = Matches(providedBytes, Options.AdminApiKey);
+        var isTelegramKey = Matches(providedBytes, Options.TelegramApiKey);
+        var isPricesKey = Matches(providedBytes, Options.PricesApiKey);
+        if (!isRegularKey && !isAdminKey && !isTelegramKey && !isPricesKey)
         {
             _logger.LogWarning("Invalid API Key provided.");
             return AuthenticateResult.Fail("Invalid API Key");
+        }
+
+        // Each key reaches its own service's endpoints. The shared key also covers a service that has
+        // no key of its own yet, so a deployment without the new keys runs as before (#211).
+        var services = new List<string>();
+        if (isRegularKey || isAdminKey) services.Add(ServiceClaims.Mcp);
+        if (isTelegramKey || (isRegularKey && string.IsNullOrEmpty(Options.TelegramApiKey))) services.Add(ServiceClaims.Telegram);
+        if (isPricesKey || (isRegularKey && string.IsNullOrEmpty(Options.PricesApiKey))) services.Add(ServiceClaims.Prices);
+        var keyClaims = services.Select(s => new Claim(ServiceClaims.Service, s)).ToList();
+
+        // The prices worker acts for nobody, and only the MCP service names a connection.
+        if (isPricesKey && Request.Headers.ContainsKey("X-Impersonate-User"))
+        {
+            _logger.LogWarning("Refused the prices worker's key acting for a person.");
+            return AuthenticateResult.Fail("This key cannot act for a person");
+        }
+        if ((isTelegramKey || isPricesKey) && Request.Headers.ContainsKey(GrantHeader))
+        {
+            _logger.LogWarning("Refused a connection header with a key that is not the MCP service's.");
+            return AuthenticateResult.Fail("Invalid connection");
         }
 
         // The hosted assistant's path (docs/MCP.md): the regular key only, and never for a connection, so the
@@ -88,19 +123,20 @@ public class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKeyAuthentic
             // administrator is served as an ordinary user, so the bot, the usage call and every other
             // adapter work for them while admin endpoints stay closed. Only the admin key, which the
             // MCP service alone holds, carries the role through.
-            var role = ServiceRole(status.Role, isAdminKey);
+            var roles = ServiceRoles(status.RoleSet, isAdminKey);
+            var role = roles[0];
 
             var claims = new List<Claim>
             {
                 new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
                 new Claim("sub", userId.ToString()),
                 new Claim("type", "service_impersonation"),
-                new Claim(ClaimTypes.Role, role),
                 new Claim("role", role),
-                // Add standard role claim for Identity
-                new Claim("http://schemas.microsoft.com/ws/2008/06/identity/claims/role", role)
             };
+            // ClaimTypes.Role is the Identity role claim: one for each role the call may act with (#211).
+            claims.AddRange(roles.Select(r => new Claim(ClaimTypes.Role, r)));
 
+            claims.AddRange(keyClaims);
             if (viaGateway) claims.Add(new Claim(GatewayAccess.Claim, GatewayAccess.Path));
 
             // The MCP service names the connection a call came from. What that
@@ -131,8 +167,8 @@ public class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKeyAuthentic
             var identity = new ClaimsIdentity(claims, Scheme.Name, ClaimTypes.NameIdentifier, ClaimTypes.Role);
             var principal = new ClaimsPrincipal(identity);
 
-            _logger.LogInformation("ApiKey Impersonation Success. User: {UserId}, Role: {Role}, Claims: {Claims}",
-                userId, role, string.Join(", ", claims.Select(c => $"{c.Type}={c.Value}")));
+            // The claims hold grant scopes and household ids; the line keeps only who and as what (#214).
+            _logger.LogDebug("ApiKey impersonation for user {UserId} as {Role}.", userId, role);
 
             var ticket = new AuthenticationTicket(principal, Scheme.Name);
 
@@ -145,6 +181,7 @@ public class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKeyAuthentic
             new Claim(ClaimTypes.NameIdentifier, "service"),
             new Claim("type", "service")
         };
+        serviceClaims.AddRange(keyClaims);
         // The gateway lists tools before any person is named (docs/MCP.md).
         if (viaGateway) serviceClaims.Add(new Claim(GatewayAccess.Claim, GatewayAccess.Path));
         var serviceIdentity = new ClaimsIdentity(serviceClaims, Scheme.Name);
@@ -154,7 +191,18 @@ public class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKeyAuthentic
         return AuthenticateResult.Success(serviceTicket);
     }
 
+    private static bool Matches(byte[] provided, string key)
+    {
+        if (string.IsNullOrEmpty(key)) return false;
+        var expected = Encoding.UTF8.GetBytes(key);
+        return provided.Length == expected.Length && CryptographicOperations.FixedTimeEquals(provided, expected);
+    }
+
     /// <summary>The role a service call acts with: the person's own, except that only the admin key carries <c>admin</c>.</summary>
-    public static string ServiceRole(string accountRole, bool isAdminKey) =>
-        string.Equals(accountRole, "admin", StringComparison.OrdinalIgnoreCase) && !isAdminKey ? "user" : accountRole;
+    public static string ServiceRole(string accountRole, bool isAdminKey) => ServiceRoles([accountRole], isAdminKey)[0];
+
+    /// <summary>The roles a service call acts with, highest first: the person's own, without <c>admin</c> unless the admin key is used.</summary>
+    public static List<string> ServiceRoles(IEnumerable<string> accountRoles, bool isAdminKey) =>
+        Mizan.Domain.Users.AccountRoles.Normalize(accountRoles.Where(r =>
+            isAdminKey || !string.Equals(r, Mizan.Domain.Users.AccountRoles.Admin, StringComparison.OrdinalIgnoreCase)));
 }

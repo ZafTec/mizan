@@ -23,7 +23,7 @@ public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, A
     {
         if (_currentUser.UserId is not { } userId) return null;
 
-        var user = await _context.Users.AsNoTracking()
+        var user = await _context.Users.AsNoTracking().Include(u => u.RoleGrants)
             .FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
 
         if (user is null) return null;

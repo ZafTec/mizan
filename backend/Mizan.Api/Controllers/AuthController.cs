@@ -183,7 +183,7 @@ public class AuthController : ControllerBase
     /// </summary>
     [HttpGet("external/{provider}")]
     [AllowAnonymous]
-    public async Task<IActionResult> ExternalLogin(string provider, [FromQuery] string? returnUrl)
+    public async Task<IActionResult> ExternalLogin(string provider, [FromQuery] string? returnUrl, [FromQuery] string? timeZone)
     {
         var scheme = ExternalProviders.Resolve(provider)
             ?? throw new DomainValidationException($"Unknown sign-in provider '{provider}'.");
@@ -200,6 +200,8 @@ public class AuthController : ControllerBase
             RedirectUri = Url.Action(nameof(ExternalCallback), "Auth") ?? ExternalProviders.CallbackPath,
         };
         properties.Items[ExternalProviders.ReturnUrlKey] = _urls.SafeReturnUrl(returnUrl);
+        // A hint for a new account only; the command keeps it only when the server knows the zone.
+        if (timeZone is { Length: > 0 and <= 64 }) properties.Items[ExternalProviders.TimeZoneKey] = timeZone;
 
         return Challenge(properties, scheme);
     }
@@ -223,7 +225,7 @@ public class AuthController : ControllerBase
 
         var token = await _mediator.Send(new ExternalLoginCommand(
             identity.Provider, identity.ProviderKey, identity.Email, identity.Name, identity.Image,
-            ClientIp(), UserAgent()));
+            ClientIp(), UserAgent(), ExternalProviders.TimeZone(result)));
 
         await HttpContext.SignOutAsync(ExternalProviders.CookieScheme);
         _cookie.Write(Response, token, DateTimeOffset.UtcNow.Add(SessionService.Lifetime));

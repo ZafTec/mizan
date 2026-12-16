@@ -7,6 +7,7 @@ using Mizan.Application.Common;
 using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
 using Mizan.Domain.Entities;
+using Mizan.Domain.Recipes;
 using Mizan.Contracts.Recipes;
 
 namespace Mizan.Application.Commands;
@@ -38,26 +39,39 @@ public class CreateRecipeCommandValidator : AbstractValidator<CreateRecipeComman
         {
             ingredient.RuleFor(i => i.IngredientText).NotEmpty();
         });
+        RuleFor(x => x.StatedNutritionPerServing!).ChildRules(stated =>
+        {
+            stated.RuleFor(n => n.Calories).InclusiveBetween(0m, 5000m);
+            stated.RuleFor(n => n.ProteinGrams).InclusiveBetween(0m, 500m);
+            stated.RuleFor(n => n.CarbsGrams).InclusiveBetween(0m, 500m);
+            stated.RuleFor(n => n.FatGrams).InclusiveBetween(0m, 500m);
+            stated.RuleFor(n => n.FiberGrams).InclusiveBetween(0m, 200m).When(n => n.FiberGrams.HasValue);
+            // Swapped or mistyped fields show as macros worth far more energy than the calories.
+            stated.RuleFor(n => n)
+                .Must(n => n.ProteinGrams * 4m + n.CarbsGrams * 4m + n.FatGrams * 9m <= n.Calories * 1.3m + 20m)
+                .WithName("StatedNutritionPerServing")
+                .WithMessage("The protein, carbs and fat stated come to more energy than the calories stated. Check the numbers.");
+        }).When(x => x.StatedNutritionPerServing is not null);
     }
 }
 
 public class CreateRecipeCommandHandler : IRequestHandler<CreateRecipeCommand, CreateRecipeResult>
 {
     private readonly IMizanDbContext _context;
-    private readonly IHouseholdAccess _households;
+    private readonly IResourceAccess _resources;
     private readonly ICurrentUserService _currentUser;
     private readonly ILogger<CreateRecipeCommandHandler> _logger;
     private readonly IAchievementEvaluator? _achievements;
     private readonly HybridCache _cache;
 
     public CreateRecipeCommandHandler(
-        IMizanDbContext context, IHouseholdAccess households,
+        IMizanDbContext context, IResourceAccess resources,
         ICurrentUserService currentUser,
         ILogger<CreateRecipeCommandHandler> logger,
         HybridCache cache,
         IAchievementEvaluator? achievements = null)
     {
-        _households = households;
+        _resources = resources;
         _context = context;
         _currentUser = currentUser;
         _logger = logger;
@@ -78,8 +92,7 @@ public class CreateRecipeCommandHandler : IRequestHandler<CreateRecipeCommand, C
             f => foodIds.Contains(f.Id) && (f.UserId == null || f.UserId == userId), cancellationToken);
         if (accessible != foodIds.Count)
             throw new ForbiddenAccessException("One or more ingredients are unavailable to you");
-        if (request.HouseholdId.HasValue && !await _households.CanAccessAsync(request.HouseholdId.Value, cancellationToken))
-            throw new ForbiddenAccessException("You are not a member of this household");
+        await _resources.EnsureHouseholdAsync(request.HouseholdId, "You are not a member of this household", cancellationToken);
 
         var recipe = new Recipe
         {
@@ -118,6 +131,26 @@ public class CreateRecipeCommandHandler : IRequestHandler<CreateRecipeCommand, C
         // see docs/ARCHITECTURE.md#navigation-and-logging. Nor is there a circular-dependency check to
         // run: reuse goes through preparations, which reference a derived Food.
         _context.Recipes.Add(recipe);
+
+        // Stated nutrition stands in only while these lines cannot be summed, and only for these
+        // lines and this serving count: an edit retires it (#215).
+        if (request.StatedNutritionPerServing is { } stated)
+        {
+            _context.RecipeNutritionSnapshots.Add(new RecipeNutritionSnapshot
+            {
+                RecipeId = recipe.Id,
+                Calories = stated.Calories,
+                ProteinGrams = stated.ProteinGrams,
+                CarbsGrams = stated.CarbsGrams,
+                FatGrams = stated.FatGrams,
+                FiberGrams = stated.FiberGrams,
+                Servings = recipe.Servings,
+                IngredientsFingerprint = RecipeFingerprint.Of(recipe.Ingredients),
+                Source = RecipeNutritionSnapshot.StatedSource,
+                CapturedAt = DateTime.UtcNow,
+            });
+        }
+
         await _context.SaveChangesAsync(cancellationToken);
 
         await _cache.RemoveByTagAsync(CacheTags.Recipes, cancellationToken);

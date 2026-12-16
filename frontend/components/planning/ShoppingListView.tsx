@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useId, useState, ViewTransition } from "react";
+import {
+  useEffect,
+  useId,
+  useState,
+  useSyncExternalStore,
+  ViewTransition,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -157,6 +163,10 @@ function ItemForm({
  * One shopping list. Ticks are optimistic and revert only when the API
  * refuses. Every other write reads the list back so counts stay the API's.
  */
+function subscribeToNothing() {
+  return () => {};
+}
+
 export default function ShoppingListView({
   list: initialList,
   embedded = false,
@@ -182,8 +192,11 @@ export default function ShoppingListView({
   );
   const [busy, setBusy] = useState(false);
   // Ticks before hydration would be lost; the page says when it listens.
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
+  const hydrated = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
   const title = list.name || "Shopping list";
   const left = list.items.filter((item) => !item.isChecked).length;
   const checked = list.items.length - left;

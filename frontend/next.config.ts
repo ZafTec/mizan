@@ -1,5 +1,10 @@
 import type { NextConfig } from "next";
 import { version } from "./package.json";
+import {
+  contentSecurityPolicy,
+  securityHeaderEnv,
+  strictTransportSecurity,
+} from "./security-headers";
 
 function hostnameOf(url: string | undefined): string | undefined {
   if (!url) return undefined;
@@ -47,6 +52,8 @@ const nextConfig: NextConfig = {
 
   // Headers for security
   async headers() {
+    const env = securityHeaderEnv();
+    const hsts = strictTransportSecurity(env);
     const shared = [
       {
         key: "X-Content-Type-Options",
@@ -56,6 +63,7 @@ const nextConfig: NextConfig = {
         key: "Referrer-Policy",
         value: "strict-origin-when-cross-origin",
       },
+      ...(hsts ? [{ key: "Strict-Transport-Security", value: hsts }] : []),
     ];
     return [
       {
@@ -66,6 +74,10 @@ const nextConfig: NextConfig = {
             key: "X-Frame-Options",
             value: "DENY",
           },
+          {
+            key: "Content-Security-Policy",
+            value: contentSecurityPolicy(env, ["'none'"]),
+          },
           ...shared,
         ],
       },
@@ -75,7 +87,10 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: "Content-Security-Policy",
-            value: "frame-ancestors 'self' https://web.telegram.org",
+            value: contentSecurityPolicy(env, [
+              "'self'",
+              "https://web.telegram.org",
+            ]),
           },
           ...shared,
         ],

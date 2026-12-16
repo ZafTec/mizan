@@ -59,6 +59,28 @@ public class StarterFoodImport
         return await ImportAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Fills a fiber value left empty on a starter food already in the catalogue, from the starter list.
+    /// An empty value reads as unknown, so a food with no fiber carries 0 (#177). Returns how many it filled.
+    /// </summary>
+    public async Task<int> FillMissingFiberAsync(CancellationToken cancellationToken)
+    {
+        var known = StarterFoods.All.Where(f => f.Fiber is not null).ToDictionary(f => StarterFoods.IdFor(f.Name), f => f.Fiber!.Value);
+        var ids = known.Keys.ToList();
+        var foods = await _context.Foods.Where(f => ids.Contains(f.Id) && f.FiberPer100g == null).ToListAsync(cancellationToken);
+        foreach (var food in foods)
+        {
+            food.FiberPer100g = known[food.Id];
+            food.UpdatedAt = DateTime.UtcNow;
+        }
+        if (foods.Count > 0)
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+            await _cache.RemoveByTagAsync(CacheTags.Foods, cancellationToken);
+        }
+        return foods.Count;
+    }
+
     public async Task<ImportStarterFoodsResult> ImportAsync(CancellationToken cancellationToken)
     {
         var ids = StarterFoods.All.Select(f => StarterFoods.IdFor(f.Name)).ToList();

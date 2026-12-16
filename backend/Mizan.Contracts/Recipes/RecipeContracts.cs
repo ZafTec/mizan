@@ -38,6 +38,23 @@ public record CreateRecipeRequest
     public bool IsPublic { get; init; }
     public Guid? HouseholdId { get; init; }
     public List<CreateRecipeIngredientDto> Ingredients { get; init; } = new();
+
+    /// <summary>
+    /// Nutrition per serving as the person states it (from a label or the recipe's source). It is kept
+    /// and shown only while the ingredients cannot be summed; once every measured line is linked to a
+    /// food, the calculation replaces it. The recipe then says its nutrition is "retained".
+    /// </summary>
+    public StatedRecipeNutrition? StatedNutritionPerServing { get; init; }
+}
+
+/// <summary>Nutrition per serving that a person states for a recipe.</summary>
+public record StatedRecipeNutrition
+{
+    public decimal Calories { get; init; }
+    public decimal ProteinGrams { get; init; }
+    public decimal CarbsGrams { get; init; }
+    public decimal FatGrams { get; init; }
+    public decimal? FiberGrams { get; init; }
 }
 
 /// <summary>Body of PUT /api/Recipes/{id}.</summary>

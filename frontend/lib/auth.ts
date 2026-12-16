@@ -17,7 +17,10 @@ export interface User {
   email: string;
   name?: string | null;
   image?: string | null;
+  /** The highest role the account holds. */
   role: string;
+  /** Every role the account holds, highest first (#211). */
+  roles?: string[] | null;
   emailVerified: boolean;
   themePreference: string;
   compactMode: boolean;

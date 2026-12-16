@@ -122,7 +122,7 @@ public class McpParityCoverageTests
         // Web forms whose job a tool already does another way.
         ["POST api/meals/preview"] = "The meal form's running total; log_food, log_meal and log_day compute on the server.",
         ["POST api/nutrition/log"] = "The web's quick log; log_food and log_meal reach the same diary rules.",
-        ["POST api/recipes"] = "Answers 410: recipes are made from logged meals (promote_to_recipe).",
+        ["POST api/recipes"] = "Writing out a recipe is the task tool save_food (kind recipe); the legacy tools save one from the meal log (promote_to_recipe).",
         ["POST api/ai/chat/image"] = "The web chat's photo upload; upload_image and analyze_food_image do it for an app.",
         ["GET api/ai/onboarding"] = Onboarding,
         ["GET api/ai/onboarding/tools"] = Onboarding,

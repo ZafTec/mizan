@@ -9,7 +9,7 @@ Section `Prices`, as environment variables `Prices__<Key>`:
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `ApiUrl` | | The API on the internal network, for example `http://backend:8080`. Empty keeps the worker idle. |
-| `ServiceApiKey` | | The non-admin service key (`MCP_SERVICE_KEY`). Sent as `X-Api-Key`; also required on `POST /run/{sourceId}`. |
+| `ServiceApiKey` | | The worker's own key (`PRICES_SERVICE_KEY`) when set, otherwise the non-admin service key (`MCP_SERVICE_KEY`). Sent as `X-Api-Key`; also required on `POST /run/{sourceId}`. |
 | `Redis` | | StackExchange.Redis connection string for the per-source run lock. Empty uses an in-process lock, which is only safe with one instance. |
 
 How it crawls is a runtime setting in **Admin → Settings → Price crawler** ([runtime settings](../docs/ADMIN.md#runtime-settings)), not configuration. The worker reads it from `GET /api/internal/settings/prices` before each scheduled run, and **Run now** sends it in the body of `POST /run/{sourceId}`, so a change applies to the next run without a restart:

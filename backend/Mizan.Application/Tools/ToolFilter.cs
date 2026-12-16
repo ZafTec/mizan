@@ -13,6 +13,9 @@ namespace Mizan.Application.Tools;
 /// </summary>
 public static class ToolFilter
 {
+    /// <summary>Whether any role the caller holds allows the mode (#211).</summary>
+    public static bool RoleAllows(ToolRole minimum, IEnumerable<string> roles) => roles.Any(role => RoleAllows(minimum, role));
+
     public static bool RoleAllows(ToolRole minimum, string role) => minimum switch
     {
         ToolRole.User => true,
@@ -64,7 +67,7 @@ public static class ToolFilter
         // Seeing the site as someone else never reaches administration, whatever role the session holds.
         if (mode.MinimumRole == ToolRole.Admin && context.Impersonating) return NotImpersonating;
         if (mode.MinimumRole == ToolRole.Admin && context.Gateway) return NotGateway;
-        if (!RoleAllows(mode.MinimumRole, context.Role)) return $"role:{mode.MinimumRole.ToString().ToLowerInvariant()}";
+        if (!RoleAllows(mode.MinimumRole, context.RoleSet)) return $"role:{mode.MinimumRole.ToString().ToLowerInvariant()}";
         if (!mode.Surfaces.HasFlag(context.Surface)) return $"surface:{SurfaceName(context.Surface)}";
         return GrantAllows(mode, context.Grant) ? null : mode.Area;
     }

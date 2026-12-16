@@ -55,6 +55,15 @@ public record RecognizedFood
     /// </summary>
     public Guid? RecipeId { get; init; }
 
+    /// <summary>
+    /// The person's own recipe of the same name, when it was not used for the numbers because its
+    /// batch weight is unknown, so a portion in grams cannot be turned into servings. Offer it.
+    /// </summary>
+    public Guid? SuggestedRecipeId { get; init; }
+
+    /// <summary>Why the numbers come from a recipe or a catalogue food, in words a client can show.</summary>
+    public string? MatchReason { get; init; }
+
     /// <summary>Servings of <see cref="RecipeId"/>: from the portion when the recipe's yield is known, else one.</summary>
     public decimal? Servings { get; init; }
 
@@ -69,6 +78,9 @@ public record RecognizedFood
     public decimal Carbs { get; init; }
     public decimal Fat { get; init; }
 
+    /// <summary>Fiber in the portion, g; null when neither the catalogue nor the model knows it.</summary>
+    public decimal? Fiber { get; init; }
+
     /// <summary>
     /// The same numbers for 100 g, derived from the portion. A client sends
     /// these with the grams the person confirmed and the server does the
@@ -82,6 +94,7 @@ public record RecognizedFood
             ProteinGrams = Math.Round(Protein / PortionGrams * 100, 2),
             CarbsGrams = Math.Round(Carbs / PortionGrams * 100, 2),
             FatGrams = Math.Round(Fat / PortionGrams * 100, 2),
+            FiberGrams = Fiber is { } fiber ? Math.Round(fiber / PortionGrams * 100, 2) : null,
         }
         : null;
 }
@@ -122,4 +135,7 @@ public record RecipeFitItem
     public decimal? ProteinLeftAfter { get; init; }
     public decimal? CarbsLeftAfter { get; init; }
     public decimal? FatLeftAfter { get; init; }
+
+    /// <summary>One serving goes over a ceiling target, such as a low-carb limit; such a recipe ranks after every one that does not.</summary>
+    public bool OverTarget { get; init; }
 }

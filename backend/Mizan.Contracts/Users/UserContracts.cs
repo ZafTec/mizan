@@ -39,4 +39,5 @@ public record UpdateUserRequest(
     bool? CompactMode = null,
     bool? ReduceAnimations = null,
     string? PriceRegionCode = null,
-    bool? NotifyByTelegram = null);
+    bool? NotifyByTelegram = null,
+    string? TimeZoneId = null);

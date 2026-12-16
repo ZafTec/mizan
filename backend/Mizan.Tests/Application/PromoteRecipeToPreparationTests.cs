@@ -54,7 +54,7 @@ public class PromoteRecipeToPreparationTests
         db.SaveChanges();
 
         var cache = new ServiceCollection().AddHybridCache().Services.BuildServiceProvider().GetRequiredService<HybridCache>();
-        return (db, new PromoteRecipeToPreparationCommandHandler(db, new FakeCurrentUser { UserId = UserId }, cache));
+        return (db, new PromoteRecipeToPreparationCommandHandler(db, new FakeCurrentUser { UserId = UserId }, cache, TestAccess.For(db, new FakeCurrentUser { UserId = UserId })));
     }
 
     [Fact]

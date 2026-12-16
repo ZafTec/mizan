@@ -222,7 +222,7 @@ public static class TrainingTools
                 ["programName"] = ToolSchema.String("template: the program it belongs to."),
                 ["sessionOrder"] = ToolSchema.Integer("template: its place in the program."),
                 ["notes"] = ToolSchema.String("template: a note."),
-                ["exercises"] = ToolSchema.Array("template: the exercises in order (every one is replaced on a change).", ToolSchema.Object(
+                ["exercises"] = ToolSchema.Array("template: the exercises in order. On a change, the list replaces every exercise; leave it out to keep them.", ToolSchema.Object(
                     "One template exercise.",
                     new JsonObject
                     {

@@ -48,12 +48,14 @@ public sealed class TaskToolRunner : ITaskToolRunner
     private readonly ISender _sender;
     private readonly IMizanDbContext _context;
     private readonly ILogger<TaskToolRunner> _logger;
+    private readonly IUserClock _clock;
 
-    public TaskToolRunner(ISender sender, IMizanDbContext context, ILogger<TaskToolRunner> logger)
+    public TaskToolRunner(ISender sender, IMizanDbContext context, ILogger<TaskToolRunner> logger, IUserClock clock)
     {
         _sender = sender;
         _context = context;
         _logger = logger;
+        _clock = clock;
     }
 
     public async Task<ToolRunResult> RunAsync(string name, ToolArgs args, ToolCallContext context, CancellationToken cancellationToken = default)
@@ -78,6 +80,10 @@ public sealed class TaskToolRunner : ITaskToolRunner
         }
 
         if (await ConsentRefusalAsync(tool, mode, context, cancellationToken) is { } refused) return refused;
+
+        // A date left out means the person's today, where they are, as it does on the web (#180).
+        if (context.Today is null && context.UserId != Guid.Empty)
+            context = context with { Today = await _clock.TodayAsync(context.UserId, cancellationToken) };
 
         return mode.Confirm is not null
             ? await PreviewAsync(tool, mode, args, context, cancellationToken)

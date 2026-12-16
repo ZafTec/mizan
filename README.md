@@ -56,6 +56,7 @@ The environment holds only what a process needs before it can read the database,
 | `ConnectionStrings__Redis`, `Prices__Redis` | backend, prices | Caching, the settings-changed signal and the crawl lock; read before the settings. |
 | `DataProtection__KeysPath` | backend | Where the key ring that decrypts stored secrets lives. Empty keeps it in the database. |
 | `Mcp__ServiceApiKey`, `Mcp__AdminServiceApiKey` | backend, MCP, Telegram, prices | How the other services prove themselves to the API before they can read settings. |
+| `Mcp__TelegramServiceApiKey`, `Mcp__PricesServiceApiKey` | backend, Telegram, prices | Optional keys of their own for the bot and the prices worker. Each reaches only its service's routes; the prices key acts for nobody. Unset, `Mcp__ServiceApiKey` does their work. |
 | `App__PublicUrl`, `App__CookieDomain`, `Mcp__PublicUrl`, `Mcp__AuthorizationServer`, `TelegramBot__PublicUrl` | backend, MCP, Telegram | The public origin: cookies, the OAuth issuer, the MCP resource and the webhook address, fixed per deployment. |
 | `Cors__Origins__*`, `ReverseProxy__KnownProxy`, `TelegramBot__TrustedProxies` | backend, Telegram | Built into the CORS and forwarded-headers middleware at startup. |
 | `API_URL`, `BACKEND_API_URL`, `TELEGRAM_BOT_URL`, `TelegramBot__ApiUrl`, `Prices__ApiUrl`, `Prices__WorkerUrl` | all | Addresses on the internal network. |

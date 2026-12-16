@@ -1,3 +1,4 @@
+using Mizan.Api.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,7 +14,7 @@ namespace Mizan.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/admin")]
-[Authorize(Policy = "RequireAdmin")]
+[Authorize(Policy = AuthPolicies.RequireAdmin)]
 public class AdminUsersController : ControllerBase
 {
     private readonly IMediator _mediator;
@@ -49,7 +50,7 @@ public class AdminUsersController : ControllerBase
     {
         await _mediator.Send(new UpdateAdminUserCommand(
             userId, request.Role, request.Banned, request.BanReason,
-            request.BanExpires, request.EmailVerified, request.NewPassword));
+            request.BanExpires, request.EmailVerified, request.NewPassword, request.Roles));
         return NoContent();
     }
 
@@ -102,5 +103,6 @@ public class AdminUsersController : ControllerBase
         string? BanReason,
         DateTime? BanExpires,
         bool? EmailVerified,
-        string? NewPassword);
+        string? NewPassword,
+        IReadOnlyList<string>? Roles = null);
 }

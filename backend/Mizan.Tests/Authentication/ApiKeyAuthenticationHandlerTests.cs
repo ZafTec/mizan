@@ -141,4 +141,40 @@ public class ApiKeyAuthenticationHandlerTests
         Assert.True(result.Succeeded);
         Assert.True(result.Principal?.IsInRole("admin"));
     }
+
+    /// <summary>
+    /// #214: an impersonated call is logged at Debug with the user and the role, and never with the
+    /// claim values, which hold grant scopes and household ids.
+    /// </summary>
+    [Fact]
+    public async Task AnImpersonatedCall_IsLoggedWithoutItsClaims()
+    {
+        var userId = Guid.NewGuid();
+        var lines = new List<(LogLevel Level, string Text)>();
+        var factory = new Mock<ILoggerFactory>();
+        factory.Setup(x => x.CreateLogger(It.IsAny<string>())).Returns(new ListLogger(lines));
+        var handler = new ApiKeyAuthenticationHandler(_options.Object, factory.Object, _encoder.Object, _userStatusService.Object, Mock.Of<IMizanDbContext>());
+        var context = new DefaultHttpContext();
+        context.Request.Headers["X-Api-Key"] = "test-api-key";
+        context.Request.Headers["X-Impersonate-User"] = userId.ToString();
+        _userStatusService.Setup(x => x.GetStatusAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new UserAccessStatus(true, true, false));
+        await handler.InitializeAsync(new AuthenticationScheme("ApiKey", null, typeof(ApiKeyAuthenticationHandler)), context);
+
+        var result = await handler.AuthenticateAsync();
+
+        Assert.True(result.Succeeded);
+        var line = Assert.Single(lines, l => l.Text.Contains(userId.ToString()));
+        Assert.Equal(LogLevel.Debug, line.Level);
+        Assert.DoesNotContain("=", line.Text);
+        Assert.DoesNotContain("service_impersonation", line.Text);
+    }
+
+    private sealed class ListLogger(List<(LogLevel Level, string Text)> lines) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            => lines.Add((logLevel, formatter(state, exception)));
+    }
 }

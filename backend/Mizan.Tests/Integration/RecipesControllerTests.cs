@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
 using Mizan.Application.Common;
 using Mizan.Application.Queries;
+using Mizan.Infrastructure.Data;
 using Xunit;
 
 namespace Mizan.Tests.Integration;
@@ -116,17 +118,142 @@ public class RecipesControllerTests(ApiTestFixture fixture)
         (await refused.Content.ReadAsStringAsync()).Should().Contain("1 lemon (50g)");
     }
 
+    /// <summary>
+    /// #215: a recipe copied from a video has stated nutrition and ingredients with no foods yet. The
+    /// stated values stand in, labelled retained, until every measured line is linked; then the sum
+    /// replaces them.
+    /// </summary>
     [Fact]
-    public async Task StandaloneCreationReturnsGone_AndCannotBypassMealPromotion()
+    public async Task ARecipeWithStatedNutrition_ShowsItUntilItsIngredientsCanBeSummed()
+    {
+        await fixture.ResetDatabaseAsync();
+        var userId = Guid.NewGuid();
+        var email = $"stated-{userId:N}@example.com";
+        await fixture.SeedUserAsync(userId, email);
+        var steak = await fixture.SeedFoodAsync("Top round steak", 150m, 26m, 0m, 4.5m);
+        using var client = fixture.CreateAuthenticatedClient(userId, email);
+
+        var created = await client.PostAsJsonAsync("/api/Recipes", new
+        {
+            title = "Chipotle Steak Alfredo",
+            servings = 10,
+            ingredients = new object[]
+            {
+                new { ingredientText = "1700 g lean top round", amount = 1700, unit = "g" },
+                new { ingredientText = "garlic salt to taste" },
+            },
+            statedNutritionPerServing = new { calories = 500, proteinGrams = 50, carbsGrams = 40, fatGrams = 16 },
+        });
+
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        var id = (await created.Content.ReadFromJsonAsync<Mizan.Application.Commands.CreateRecipeResult>())!.Id;
+        var detail = await client.GetFromJsonAsync<RecipeDetailDto>($"/api/Recipes/{id}");
+        detail!.NutritionSource.Should().Be("retained");
+        detail.Nutrition!.CaloriesPerServing.Should().Be(500);
+        detail.Nutrition.ProteinGrams.Should().Be(50);
+        detail.UnresolvedIngredients.Should().Equal("1700 g lean top round");
+
+        (await client.PutAsJsonAsync($"/api/Recipes/{id}", new
+        {
+            id,
+            title = "Chipotle Steak Alfredo",
+            servings = 10,
+            isPublic = false,
+            ingredients = new object[]
+            {
+                new { foodId = steak.Id, ingredientText = "1700 g lean top round", amount = 1700, unit = "g" },
+                new { ingredientText = "garlic salt to taste" },
+            },
+        })).EnsureSuccessStatusCode();
+
+        detail = await client.GetFromJsonAsync<RecipeDetailDto>($"/api/Recipes/{id}");
+        detail!.NutritionSource.Should().Be("calculated");
+        detail.Nutrition!.CaloriesPerServing.Should().Be(255);
+    }
+
+    [Fact]
+    public async Task StatedNutritionWhoseMacrosOutweighItsCalories_IsRefused()
+    {
+        await fixture.ResetDatabaseAsync();
+        var userId = Guid.NewGuid();
+        var email = $"stated-bad-{userId:N}@example.com";
+        await fixture.SeedUserAsync(userId, email);
+        using var client = fixture.CreateAuthenticatedClient(userId, email);
+
+        var refused = await client.PostAsJsonAsync("/api/Recipes", new
+        {
+            title = "Swapped numbers",
+            servings = 2,
+            ingredients = new object[] { new { ingredientText = "pasta" } },
+            statedNutritionPerServing = new { calories = 50, proteinGrams = 500, carbsGrams = 40, fatGrams = 16 },
+        });
+
+        refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await refused.Content.ReadAsStringAsync()).Should().Contain("more energy than the calories");
+    }
+
+    [Fact]
+    public async Task APersonWritesOutARecipe_AndItsNutritionIsSummedFromTheIngredients()
     {
         await fixture.ResetDatabaseAsync();
         var id = Guid.NewGuid();
-        await fixture.SeedUserAsync(id, $"retired-{id}@example.com");
-        using var client = fixture.CreateAuthenticatedClient(id, $"retired-{id}@example.com");
-        var response = await client.PostAsJsonAsync("/api/Recipes", new { title = "Unlogged meal", servings = 1 });
-        response.StatusCode.Should().Be(HttpStatusCode.Gone);
-        (await response.Content.ReadAsStringAsync()).Should().Contain("recipe_creation_requires_logged_meal");
-        (await fixture.GetRecipesByUserId(id)).Should().BeEmpty();
+        var email = $"writer-{id:N}@example.com";
+        await fixture.SeedUserAsync(id, email);
+        var rice = await fixture.SeedFoodAsync("Rice", 130m, 2.7m, 28m, 0.3m);
+        var chicken = await fixture.SeedFoodAsync("Chicken Breast", 165m, 31m, 0m, 3.6m);
+        using var client = fixture.CreateAuthenticatedClient(id, email);
+
+        var response = await client.PostAsJsonAsync("/api/Recipes", new
+        {
+            title = "Chicken and rice",
+            servings = 2,
+            ingredients = new object[]
+            {
+                new { ingredientText = "200 g chicken breast", foodId = chicken.Id, amount = 200, unit = "g" },
+                new { ingredientText = "300 g cooked rice", foodId = rice.Id, amount = 300, unit = "g" },
+                new { ingredientText = "salt to taste" },
+            },
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var created = (await response.Content.ReadFromJsonAsync<CreatedRecipe>())!;
+        var detail = await client.GetFromJsonAsync<RecipeDetailDto>($"/api/Recipes/{created.Id}");
+        detail!.Title.Should().Be("Chicken and rice");
+        detail.IsOwner.Should().BeTrue();
+        detail.NutritionSource.Should().Be("calculated");
+        detail.Nutrition!.CaloriesPerServing.Should().Be(360); // (330 + 390) / 2
+        detail.UnmeasuredIngredients.Should().Equal("salt to taste");
+
+        var noIngredients = await client.PostAsJsonAsync("/api/Recipes", new { title = "Empty", servings = 1 });
+        noIngredients.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task ARecipeCannotBeWrittenWithAnotherPersonsPrivateFood()
+    {
+        await fixture.ResetDatabaseAsync();
+        var owner = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        await fixture.SeedUserAsync(owner, $"owner-{owner:N}@example.com");
+        await fixture.SeedUserAsync(other, $"other-{other:N}@example.com");
+        var privateFood = await fixture.SeedFoodAsync("Secret sauce", 100m, 1m, 10m, 5m);
+        using (var scope = fixture.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MizanDbContext>();
+            (await db.Foods.FindAsync(privateFood.Id))!.UserId = owner;
+            await db.SaveChangesAsync();
+        }
+        using var client = fixture.CreateAuthenticatedClient(other, "other@example.com");
+
+        var response = await client.PostAsJsonAsync("/api/Recipes", new
+        {
+            title = "Borrowed",
+            servings = 1,
+            ingredients = new[] { new { ingredientText = "50 g sauce", foodId = privateFood.Id, amount = 50, unit = "g" } },
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await fixture.GetRecipesByUserId(other)).Should().BeEmpty();
     }
 
     [Fact]
@@ -165,4 +292,5 @@ public class RecipesControllerTests(ApiTestFixture fixture)
     }
 
     private sealed record PromotionResponse(Guid RecipeId);
+    private sealed record CreatedRecipe(Guid Id, string Title);
 }

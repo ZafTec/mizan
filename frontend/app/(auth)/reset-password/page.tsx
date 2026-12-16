@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { resetPassword, type AuthError } from "@/lib/auth-client";
 import Loading from "@/components/Loading";
@@ -15,20 +15,14 @@ export default function ResetPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
-  const [tokenError, setTokenError] = useState("");
-
   const token = searchParams.get("token");
-
-  useEffect(() => {
-    const errorParam = searchParams.get("error");
-    if (errorParam === "INVALID_TOKEN") {
-      setTokenError("This password reset link is invalid or has expired.");
-    } else if (!token && !errorParam) {
-      setTokenError(
-        "No reset token provided. Please request a new password reset.",
-      );
-    }
-  }, [token, searchParams]);
+  const errorParam = searchParams.get("error");
+  const tokenError =
+    errorParam === "INVALID_TOKEN"
+      ? "This password reset link is invalid or has expired."
+      : !token && !errorParam
+        ? "No reset token provided. Please request a new password reset."
+        : "";
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

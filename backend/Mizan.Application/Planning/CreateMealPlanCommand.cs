@@ -33,15 +33,15 @@ public class CreateMealPlanCommandValidator : AbstractValidator<CreateMealPlanCo
 public class CreateMealPlanCommandHandler : IRequestHandler<CreateMealPlanCommand, MealPlanCreatedResult>
 {
     private readonly IMizanDbContext _context;
-    private readonly IHouseholdAccess _households;
+    private readonly IResourceAccess _resources;
     private readonly PlanAccess _access;
     private readonly PlanEntryBuilder _entries;
     private readonly HybridCache _cache;
 
-    public CreateMealPlanCommandHandler(IMizanDbContext context, IHouseholdAccess households, PlanAccess access, PlanEntryBuilder entries, HybridCache cache)
+    public CreateMealPlanCommandHandler(IMizanDbContext context, IResourceAccess resources, PlanAccess access, PlanEntryBuilder entries, HybridCache cache)
     {
         _context = context;
-        _households = households;
+        _resources = resources;
         _access = access;
         _entries = entries;
         _cache = cache;
@@ -52,8 +52,7 @@ public class CreateMealPlanCommandHandler : IRequestHandler<CreateMealPlanComman
         var userId = _access.RequireUserId();
 
         // Without this a plan could be filed under someone else's household.
-        if (request.HouseholdId.HasValue && !await _households.CanAccessAsync(request.HouseholdId.Value, cancellationToken))
-            throw new ForbiddenAccessException("You are not a member of this household");
+        await _resources.EnsureHouseholdAsync(request.HouseholdId, "You are not a member of this household", cancellationToken);
 
         var plan = await PlanFactory.BuildAsync(_entries, request, userId, request.HouseholdId, authoredBy: null, PlanStatus.Active, cancellationToken);
         _context.MealPlans.Add(plan);

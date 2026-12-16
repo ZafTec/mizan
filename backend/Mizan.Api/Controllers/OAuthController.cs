@@ -1,3 +1,4 @@
+using Mizan.Api.Authorization;
 using System.Text.Json.Serialization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -185,7 +186,7 @@ public class OAuthController : ControllerBase
 
     /// <summary>Called by the MCP server with its service key for every access token it has not seen recently.</summary>
     [HttpPost("introspect")]
-    [Authorize(Policy = "McpService")]
+    [Authorize(Policy = AuthPolicies.McpService)]
     public async Task<ActionResult<OAuthIntrospection>> Introspect([FromBody] IntrospectBody body) =>
         Ok(await _mediator.Send(new IntrospectOAuthTokenQuery(body.Token ?? string.Empty, body.Audience ?? "mcp")));
 

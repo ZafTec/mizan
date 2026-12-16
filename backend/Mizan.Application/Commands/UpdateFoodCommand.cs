@@ -42,12 +42,14 @@ public class UpdateFoodCommandHandler : IRequestHandler<UpdateFoodCommand, Updat
     private readonly HybridCache _cache;
 
     private readonly ICurrentUserService _currentUser;
+    private readonly IResourceAccess _access;
 
-    public UpdateFoodCommandHandler(IMizanDbContext context, HybridCache cache, ICurrentUserService currentUser)
+    public UpdateFoodCommandHandler(IMizanDbContext context, HybridCache cache, ICurrentUserService currentUser, IResourceAccess access)
     {
         _context = context;
         _cache = cache;
         _currentUser = currentUser;
+        _access = access;
     }
 
     public async Task<UpdateFoodResult> Handle(UpdateFoodCommand request, CancellationToken cancellationToken)
@@ -61,10 +63,7 @@ public class UpdateFoodCommandHandler : IRequestHandler<UpdateFoodCommand, Updat
 
         // A user may maintain the foods they created; the shared catalogue stays
         // admin-only. Without this an owned food would be uneditable by its owner.
-        if (!_currentUser.IsInRole("admin") && food.UserId != _currentUser.UserId)
-        {
-            throw new ForbiddenAccessException("This food belongs to someone else");
-        }
+        _access.EnsureOwnerOrAdmin(food.UserId, "This food belongs to someone else");
 
         food.Name = request.Name;
         food.Brand = request.Brand;

@@ -521,6 +521,7 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>, IAsyncLifet
             UpdatedAt = now
         };
 
+        user.SetRoles([role]);
         db.Users.Add(user);
         await db.SaveChangesAsync();
         return user;

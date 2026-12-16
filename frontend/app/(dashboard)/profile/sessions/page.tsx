@@ -24,12 +24,6 @@ export default function ProfileSessionsPage() {
   const [sessionToRevoke, setSessionToRevoke] = useState<string | null>(null);
   const [confirmRevokeAll, setConfirmRevokeAll] = useState(false);
 
-  useEffect(() => {
-    if (currentSession?.user) {
-      fetchSessions();
-    }
-  }, [currentSession]);
-
   async function fetchSessions() {
     try {
       setSessions(await listSessions());
@@ -39,6 +33,15 @@ export default function ProfileSessionsPage() {
       setIsLoading(false);
     }
   }
+
+  useEffect(() => {
+    if (!currentSession?.user) return;
+    listSessions()
+      .then(setSessions, (error: unknown) =>
+        console.error("Failed to fetch sessions:", error),
+      )
+      .finally(() => setIsLoading(false));
+  }, [currentSession]);
 
   async function handleRevokeSession(sessionId: string) {
     setRevoking(sessionId);

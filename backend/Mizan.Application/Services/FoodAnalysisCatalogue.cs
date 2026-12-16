@@ -9,11 +9,13 @@ namespace Mizan.Application.Services;
 
 /// <summary>
 /// Ties a model's food estimate to what the person and the catalogue already know (docs/AI.md).
-/// The person's own recipes come first, then their own foods and the shared catalogue, each by
+/// The person's own recipe comes first, on an exact title only and only when its batch weight is
+/// known (or the model gave no weight); then their own foods and the shared catalogue, by
 /// <see cref="FoodNameMatch"/> (case, plurals and common other spellings ignored, no loose
 /// contained-word matches). A recipe match carries the <c>recipeId</c>, its servings and the
 /// recipe's own nutrition; a food match the <c>foodId</c> and the food's nutrition per 100 g at the
-/// estimated portion. Anything else keeps the model's estimate.
+/// estimated portion, with a same-named recipe offered as <c>suggestedRecipeId</c>. Anything else
+/// keeps the model's estimate.
 /// </summary>
 public sealed class FoodAnalysisCatalogue
 {
@@ -38,29 +40,23 @@ public sealed class FoodAnalysisCatalogue
         var recipeHits = new List<(int Index, RecipeHead Recipe)>();
         foreach (var recognized in result.Foods)
         {
-            var recipe = FoodNameMatch.Pick(recognized.Name, recipes, r => r.Title, allowContained: false);
-            if (recipe is not null)
+            // A recipe is the food only by its exact title, and only when its batch weight turns the
+            // portion in grams into servings. Otherwise the catalogue or the estimate gives the numbers,
+            // and the recipe is offered (#173).
+            var recipe = recipes.FirstOrDefault(r => FoodNameMatch.SameName(recognized.Name, r.Title));
+            if (recipe is not null && (recognized.PortionGrams <= 0 || recipe.YieldGrams is > 0))
             {
                 recipeHits.Add((foods.Count, recipe));
                 foods.Add(recognized);
                 continue;
             }
 
-            var candidates = new Dictionary<Guid, Food>();
-            foreach (var key in FoodNameMatch.SearchKeys(recognized.Name))
-            {
-                var found = await _context.Foods.AsNoTracking()
-                    .Where(f => f.UserId == null || f.UserId == userId)
-                    .Where(f => f.Name.ToLower().Contains(key))
-                    .OrderByDescending(f => f.UserId == userId).ThenByDescending(f => f.IsVerified).ThenBy(f => f.Name.Length)
-                    .Take(CandidatesPerFood)
-                    .ToListAsync(cancellationToken);
-                foreach (var food in found) candidates.TryAdd(food.Id, food);
-            }
-            // The person's own food first, as the query orders them, when two names tie.
-            var match = FoodNameMatch.Pick(recognized.Name,
-                candidates.Values.OrderByDescending(f => f.UserId == userId), f => f.Name, allowContained: false);
-            foods.Add(match is null ? recognized : FromCatalogue(recognized, match));
+            var match = await FindFoodAsync(userId, recognized.Name, cancellationToken);
+            // "Baked tilapia" is the food Tilapia, cooked: try again without the cooking words (#173).
+            if (match is null && FoodNameMatch.WithoutPreparation(recognized.Name) is { } plain)
+                match = await FindFoodAsync(userId, plain, cancellationToken);
+            var matched = match is null ? recognized : FromCatalogue(recognized, match);
+            foods.Add(recipe is null ? matched : matched with { SuggestedRecipeId = recipe.Id });
         }
 
         if (recipeHits.Count > 0)
@@ -80,6 +76,23 @@ public sealed class FoodAnalysisCatalogue
             : result;
     }
 
+    private async Task<Food?> FindFoodAsync(Guid userId, string name, CancellationToken cancellationToken)
+    {
+        var candidates = new Dictionary<Guid, Food>();
+        foreach (var key in FoodNameMatch.SearchKeys(name))
+        {
+            var found = await _context.Foods.AsNoTracking()
+                .Where(f => f.UserId == null || f.UserId == userId)
+                .Where(f => f.Name.ToLower().Contains(key))
+                .OrderByDescending(f => f.UserId == userId).ThenByDescending(f => f.IsVerified).ThenBy(f => f.Name.Length)
+                .Take(CandidatesPerFood)
+                .ToListAsync(cancellationToken);
+            foreach (var food in found) candidates.TryAdd(food.Id, food);
+        }
+        // The person's own food first, as the query orders them, when two names tie.
+        return FoodNameMatch.Pick(name, candidates.Values.OrderByDescending(f => f.UserId == userId), f => f.Name, allowContained: false);
+    }
+
     private sealed record RecipeHead(Guid Id, string Title, int Servings, decimal? YieldGrams);
 
     private static RecognizedFood FromCatalogue(RecognizedFood recognized, Food food)
@@ -90,10 +103,12 @@ public sealed class FoodAnalysisCatalogue
             FoodId = food.Id,
             Name = food.Name,
             Source = RecognizedFood.FromCatalogueSource,
+            MatchReason = $"The catalogue food \"{food.Name}\" at {recognized.PortionGrams:0.#} g.",
             Calories = Math.Round(food.CaloriesPer100g * factor, 1),
             Protein = Math.Round(food.ProteinPer100g * factor, 1),
             Carbs = Math.Round(food.CarbsPer100g * factor, 1),
             Fat = Math.Round(food.FatPer100g * factor, 1),
+            Fiber = food.FiberPer100g is { } fiber ? Math.Round(fiber * factor, 1) : null,
         };
     }
 
@@ -112,6 +127,9 @@ public sealed class FoodAnalysisCatalogue
             RecipeId = recipe.Id,
             Name = recipe.Title,
             Source = RecognizedFood.FromRecipeSource,
+            MatchReason = servingGrams is null
+                ? $"Your recipe \"{recipe.Title}\", one serving."
+                : $"Your recipe \"{recipe.Title}\", {servings:0.##} servings of {servingGrams:0.#} g.",
             Servings = servings,
             PortionGrams = servingGrams is { } g ? Math.Round(g * servings, 0) : recognized.PortionGrams,
             Calories = Math.Round(perServing.Calories * servings, 1),

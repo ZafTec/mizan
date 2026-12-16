@@ -1,7 +1,9 @@
+using Mizan.Api.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Mizan.Application.Commands;
+using Mizan.Application.Interfaces;
 using Mizan.Application.Queries;
 using Mizan.Contracts.Meals;
 
@@ -9,22 +11,31 @@ namespace Mizan.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Policy = "UserOrMcp")]
+[Authorize(Policy = AuthPolicies.UserOrMcp)]
 public class MealsController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly IUserClock _clock;
+    private readonly ICurrentUserService _currentUser;
 
-    public MealsController(IMediator mediator)
+    public MealsController(IMediator mediator, IUserClock clock, ICurrentUserService currentUser)
     {
         _mediator = mediator;
+        _clock = clock;
+        _currentUser = currentUser;
     }
+
+    /// <summary>The person's date where they are, for a read that names no date (#180).</summary>
+    private async Task<DateOnly> TodayAsync() => _currentUser.UserId is { } userId
+        ? await _clock.TodayAsync(userId, HttpContext.RequestAborted)
+        : DateOnly.FromDateTime(DateTime.UtcNow);
 
     [HttpGet]
     public async Task<ActionResult<FoodDiaryResult>> GetMeals([FromQuery] DateOnly? date)
     {
         var query = new GetFoodDiaryQuery
         {
-            Date = date ?? DateOnly.FromDateTime(DateTime.UtcNow)
+            Date = date ?? await TodayAsync()
         };
         var result = await _mediator.Send(query);
         return Ok(result);

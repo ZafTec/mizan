@@ -1,3 +1,4 @@
+using Mizan.Api.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -22,7 +23,7 @@ namespace Mizan.Api.Controllers;
 // UserOrMcp, so the assistant is reachable from an MCP client as well as the
 // website. The MCP token carries the user's own principal - same person, same
 // consent, same quota - so this widens the client, not the access.
-[Authorize(Policy = "UserOrMcp")]
+[Authorize(Policy = AuthPolicies.UserOrMcp)]
 public class AiController : ControllerBase
 {
     private readonly IMediator _mediator;
@@ -176,7 +177,7 @@ public class AiController : ControllerBase
     /// billed to the coach (docs/AI.md#consent).
     /// </summary>
     [HttpPost("clients/{clientId:guid}/ask")]
-    [Authorize(Policy = "RequireTrainer")]
+    [Authorize(Policy = AuthPolicies.RequireTrainer)]
     public async Task<ActionResult<AiTrainerAnswerDto>> AskAboutClient(
         Guid clientId, [FromBody] AskClientRequest body)
         => Ok(await _mediator.Send(new AskAboutClientCommand(clientId, body.ThreadId, body.Message)));
@@ -216,7 +217,7 @@ public class AiController : ControllerBase
     }
 
     [HttpGet("usage/global")]
-    [Authorize(Policy = "RequireAdmin")]
+    [Authorize(Policy = AuthPolicies.RequireAdmin)]
     public async Task<ActionResult<GlobalAiUsageDto>> GetGlobalUsage()
         => Ok(await _mediator.Send(new GetGlobalAiUsageQuery()));
 }

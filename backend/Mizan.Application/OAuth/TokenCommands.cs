@@ -277,7 +277,10 @@ public class IntrospectOAuthTokenQueryHandler : IRequestHandler<IntrospectOAuthT
 /// </summary>
 public record ResolveApiAccessTokenQuery(string Token) : IRequest<ApiTokenIdentity?>;
 
-public record ApiTokenIdentity(Guid UserId, Guid GrantId, string Role);
+public record ApiTokenIdentity(Guid UserId, Guid GrantId, string Role, IReadOnlyList<string>? Roles = null)
+{
+    public IReadOnlyList<string> RoleSet => Mizan.Domain.Users.AccountRoles.Normalize(Roles ?? [Role]);
+}
 
 public class ResolveApiAccessTokenQueryHandler : IRequestHandler<ResolveApiAccessTokenQuery, ApiTokenIdentity?>
 {
@@ -319,6 +322,6 @@ public class ResolveApiAccessTokenQueryHandler : IRequestHandler<ResolveApiAcces
                 .ExecuteUpdateAsync(s => s.SetProperty(g => g.LastUsedAt, now), cancellationToken);
         }
 
-        return new ApiTokenIdentity(grant.UserId, grant.Id, status.Role);
+        return new ApiTokenIdentity(grant.UserId, grant.Id, status.RoleSet[0], status.RoleSet);
     }
 }

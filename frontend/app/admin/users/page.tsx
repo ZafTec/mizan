@@ -46,9 +46,16 @@ const columns: Column<AdminUser>[] = [
     header: "Role",
     sortKey: "role",
     cell: (u) => (
-      <Pill tone={ROLE_TONE[u.role as keyof typeof ROLE_TONE] ?? "neutral"}>
-        {u.role}
-      </Pill>
+      <span className="inline-flex flex-wrap gap-1">
+        {(u.roles?.length ? u.roles : [u.role]).map((role) => (
+          <Pill
+            key={role}
+            tone={ROLE_TONE[role as keyof typeof ROLE_TONE] ?? "neutral"}
+          >
+            {role}
+          </Pill>
+        ))}
+      </span>
     ),
   },
   {

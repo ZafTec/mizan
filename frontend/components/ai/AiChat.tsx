@@ -115,6 +115,11 @@ function sameDay(iso: string, now: Date) {
   );
 }
 
+/** Whether a time the API gave has gone by. Kept out of the component: it reads the clock. */
+function hasPassed(at: string | null | undefined) {
+  return Boolean(at) && Date.parse(at!) <= Date.now();
+}
+
 function readNotNow() {
   try {
     return window.localStorage.getItem(NOT_NOW_KEY) === "1";
@@ -292,11 +297,13 @@ export default function AiChat({
       .then(setConsent)
       .catch(() => setConsent(null))
       .finally(() => setConsentChecked(true));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is read after mount, so the first render matches the server's
     setNotNow(readNotNow());
   }, [transport]);
 
   // Each conversation has its own unsent words; switching conversations brings back that one's.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the drafts live in localStorage, read after mount and on each switch
     setInput(draftFor?.(threadId) ?? "");
   }, [threadId, draftFor]);
 
@@ -306,6 +313,7 @@ export default function AiChat({
     if (threadId === loaded.current) return;
     if (!threadId) {
       loaded.current = null;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- clearing the thread empties the view together with loaded.current, which only this effect owns
       setMessages([]);
       return;
     }
@@ -602,10 +610,7 @@ export default function AiChat({
     confirmation: Confirmation,
     approve: boolean,
   ) {
-    if (
-      confirmation.expiresAt &&
-      Date.parse(confirmation.expiresAt) <= Date.now()
-    ) {
+    if (hasPassed(confirmation.expiresAt)) {
       setConfirmation(messageId, confirmation.callId, "closed");
       return;
     }
@@ -806,6 +811,7 @@ export default function AiChat({
               allowed={allows(consent, requirement)}
               busy={granting === key || pending}
               onAllow={() => void allow(key, requirement)}
+              // eslint-disable-next-line react-hooks/refs -- runs when the button is pressed, not while rendering
               onSendAgain={() => void send(questionBefore(message.id))}
             />
           );

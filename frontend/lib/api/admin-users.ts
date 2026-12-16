@@ -2,6 +2,8 @@ import { clientApi } from "@/lib/api.client";
 
 export interface UpdateAdminUserInput {
   role?: string;
+  /** Every role the account should hold; replaces the set (#211). */
+  roles?: string[];
   banned?: boolean;
   banReason?: string | null;
   banExpires?: string | null;

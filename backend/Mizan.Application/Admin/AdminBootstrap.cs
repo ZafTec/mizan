@@ -31,7 +31,7 @@ public static class AdminBootstrap
         }
 
         var now = DateTime.UtcNow;
-        var user = await context.Users.FirstOrDefaultAsync(u => u.Email == normalized, cancellationToken);
+        var user = await context.Users.Include(u => u.RoleGrants).FirstOrDefaultAsync(u => u.Email == normalized, cancellationToken);
         var created = user is null;
         if (user is null)
         {
@@ -39,7 +39,7 @@ public static class AdminBootstrap
             context.Users.Add(user);
         }
 
-        user.Role = "admin";
+        user.SetRoles([.. user.Roles, "admin"]);
         user.EmailVerified = true;
         user.Banned = false;
         user.UpdatedAt = now;

@@ -32,7 +32,8 @@ public sealed class PricesWorkerClient : IPricesWorkerClient
         _settings = settings;
         _logger = logger;
         _workerUrl = configuration["Prices:WorkerUrl"];
-        _serviceKey = configuration["Mcp:ServiceApiKey"];
+        // The worker's own key when it has one (#211); otherwise the shared key, as before.
+        _serviceKey = configuration["Mcp:PricesServiceApiKey"] is { Length: > 0 } own ? own : configuration["Mcp:ServiceApiKey"];
     }
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(_workerUrl) && !string.IsNullOrWhiteSpace(_serviceKey);

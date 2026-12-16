@@ -43,10 +43,9 @@ public class OAuthBearerAuthenticationHandler : AuthenticationHandler<OAuthBeare
             {
                 new Claim(ClaimTypes.NameIdentifier, id),
                 new Claim("sub", id),
-                new Claim(ClaimTypes.Role, who.Role),
-                new Claim("role", who.Role),
+                new Claim("role", who.RoleSet[0]),
                 new Claim("type", "oauth_api"),
-            },
+            }.Concat(who.RoleSet.Select(role => new Claim(ClaimTypes.Role, role))),
             Scheme.Name,
             ClaimTypes.NameIdentifier,
             ClaimTypes.Role);

@@ -39,11 +39,14 @@ public class GetDailyNutritionRangeQueryHandler : IRequestHandler<GetDailyNutrit
     private readonly ICurrentUserService _currentUser;
     private readonly HybridCache _cache;
 
-    public GetDailyNutritionRangeQueryHandler(IMizanDbContext context, ICurrentUserService currentUser, HybridCache cache)
+    private readonly IUserClock? _clock;
+
+    public GetDailyNutritionRangeQueryHandler(IMizanDbContext context, ICurrentUserService currentUser, HybridCache cache, IUserClock? clock = null)
     {
         _context = context;
         _currentUser = currentUser;
         _cache = cache;
+        _clock = clock;
     }
 
     public async Task<DailyNutritionRangeResult> Handle(GetDailyNutritionRangeQuery request, CancellationToken cancellationToken)
@@ -54,7 +57,8 @@ public class GetDailyNutritionRangeQueryHandler : IRequestHandler<GetDailyNutrit
         }
 
         var userId = _currentUser.UserId.Value;
-        var endDate = request.EndDate ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var endDate = request.EndDate
+            ?? (_clock is null ? DateOnly.FromDateTime(DateTime.UtcNow) : await _clock.TodayAsync(userId, cancellationToken));
 
         return await _cache.GetOrCreateAsync(
             $"nutrition:range:{userId}:{request.Days}:{endDate:yyyy-MM-dd}",

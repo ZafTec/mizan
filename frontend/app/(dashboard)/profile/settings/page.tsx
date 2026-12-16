@@ -487,6 +487,17 @@ function AppearanceSection() {
   );
 }
 
+/** Sessions that have not expired, or null when they cannot be read. */
+async function activeSessionCount(): Promise<number | null> {
+  try {
+    const sessions = await listSessions();
+    return sessions.filter((item) => new Date(item.expiresAt) > new Date())
+      .length;
+  } catch {
+    return null;
+  }
+}
+
 function SecuritySection() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -495,18 +506,11 @@ function SecuritySection() {
   const [sessionCount, setSessionCount] = useState<number | null>(null);
 
   async function countSessions() {
-    try {
-      const sessions = await listSessions();
-      setSessionCount(
-        sessions.filter((item) => new Date(item.expiresAt) > new Date()).length,
-      );
-    } catch {
-      setSessionCount(null);
-    }
+    setSessionCount(await activeSessionCount());
   }
 
   useEffect(() => {
-    void countSessions();
+    void activeSessionCount().then(setSessionCount);
   }, []);
 
   async function submit(event: React.FormEvent) {

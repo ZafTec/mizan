@@ -1,3 +1,4 @@
+using Mizan.Api.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,7 +22,7 @@ public class FoodsController : ControllerBase
     }
 
     [HttpGet("{id}")]
-    [Authorize(Policy = "OptionalUserOrMcp")]
+    [Authorize(Policy = AuthPolicies.OptionalUserOrMcp)]
     public async Task<ActionResult<FoodDto>> GetFood(Guid id)
     {
         var result = await _mediator.Send(new GetFoodByIdQuery(id));
@@ -33,7 +34,7 @@ public class FoodsController : ControllerBase
     }
 
     [HttpGet("search")]
-    [Authorize(Policy = "OptionalUserOrMcp")]
+    [Authorize(Policy = AuthPolicies.OptionalUserOrMcp)]
     public async Task<ActionResult<PagedResult<FoodDto>>> SearchFoods([FromQuery] SearchFoodsQuery query)
     {
         var result = await _mediator.Send(query);
@@ -45,7 +46,7 @@ public class FoodsController : ControllerBase
     // UserOrMcp, not bare [Authorize]: the default policy accepts JWT only, and
     // these endpoints must stay reachable by the MCP server's API key.
     [HttpPost]
-    [Authorize(Policy = "UserOrMcp")]
+    [Authorize(Policy = AuthPolicies.UserOrMcp)]
     public async Task<ActionResult<CreateFoodResult>> CreateFood([FromBody] CreateFoodCommand command)
     {
         var result = await _mediator.Send(command);
@@ -53,7 +54,7 @@ public class FoodsController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    [Authorize(Policy = "UserOrMcp")]
+    [Authorize(Policy = AuthPolicies.UserOrMcp)]
     public async Task<ActionResult<UpdateFoodResult>> UpdateFood(Guid id, [FromBody] UpdateFoodCommand command)
     {
         if (id != command.Id)
@@ -68,7 +69,7 @@ public class FoodsController : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    [Authorize(Policy = "UserOrMcp")]
+    [Authorize(Policy = AuthPolicies.UserOrMcp)]
     public async Task<ActionResult<DeleteFoodResult>> DeleteFood(Guid id)
     {
         var result = await _mediator.Send(new DeleteFoodCommand { Id = id });
@@ -81,13 +82,13 @@ public class FoodsController : ControllerBase
 
     /// <summary>The price in force for the viewer's region. <c>priced</c> is false when there is none.</summary>
     [HttpGet("{id:guid}/price")]
-    [Authorize(Policy = "UserOrMcp")]
+    [Authorize(Policy = AuthPolicies.UserOrMcp)]
     public async Task<ActionResult<FoodPriceQuoteDto>> GetPrice(Guid id) =>
         Ok(await _mediator.Send(new GetFoodPriceQuery(id)));
 
     /// <summary>Report a wrong price. Send an <c>Idempotency-Key</c> to make a retry safe.</summary>
     [HttpPost("{id:guid}/price-reports")]
-    [Authorize(Policy = "UserOrMcp")]
+    [Authorize(Policy = AuthPolicies.UserOrMcp)]
     public async Task<ActionResult<PriceReportCreatedResult>> ReportPrice(Guid id, [FromBody] CreatePriceReportRequest request)
     {
         var reportId = await _mediator.Send(new CreatePriceReportCommand(id, request.SuggestedPrice, request.Quantity, request.Unit ?? string.Empty, request.Note));

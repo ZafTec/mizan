@@ -50,7 +50,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
     public async Task<LoginResult> Handle(LoginCommand request, CancellationToken cancellationToken)
     {
         var email = AuthEmailAddress.Normalize(request.Email);
-        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
+        var user = await _context.Users.Include(u => u.RoleGrants).FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
 
         if (user is null || user.PasswordHash is null)
         {

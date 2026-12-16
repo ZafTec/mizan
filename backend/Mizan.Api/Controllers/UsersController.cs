@@ -1,3 +1,4 @@
+using Mizan.Api.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,7 +12,7 @@ namespace Mizan.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Policy = "UserOrMcp")]
+[Authorize(Policy = AuthPolicies.UserOrMcp)]
 public class UsersController : ControllerBase
 {
     private readonly IMediator _mediator;
@@ -59,6 +60,7 @@ public class UsersController : ControllerBase
             request.ThemePreference,
             request.CompactMode,
             request.ReduceAnimations,
+            TimeZoneId: request.TimeZoneId,
             PriceRegionCode: request.PriceRegionCode,
             NotifyByTelegram: request.NotifyByTelegram);
         var success = await _mediator.Send(command);

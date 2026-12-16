@@ -188,6 +188,43 @@ public sealed class WorkoutSocialIntegrationTests
     }
 
     [Fact]
+    public async Task APersonChangesATemplate_ItsExercisesAreReplaced_AndARenameKeepsThem()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var (userId, email) = await SeedUserAsync("template-editor");
+        var squat = await SeedExerciseAsync(userId);
+        using var client = _fixture.CreateAuthenticatedClient(userId, email);
+        object Exercise(decimal weight) => new
+        {
+            exerciseId = squat,
+            sortOrder = 0,
+            sets = 3,
+            repsPerSet = 5,
+            targetWeightKg = weight,
+            supersetWithNext = false,
+            progressionType = "IncreaseAllEvenly",
+            progressionStrategy = "all",
+            progressionAmountKg = 2.5m,
+            targetType = "Reps",
+        };
+
+        var created = await client.PostAsJsonAsync("/api/WorkoutTemplates", new { name = "Legs", exercises = new[] { Exercise(60m) } });
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        var id = (await created.Content.ReadFromJsonAsync<CreatedTemplate>())!.Id;
+
+        var changed = await client.PutAsJsonAsync($"/api/WorkoutTemplates/{id}", new { id, name = "Legs", exercises = new[] { Exercise(80m) } });
+        changed.StatusCode.Should().Be(HttpStatusCode.NoContent, await changed.Content.ReadAsStringAsync());
+        var renamed = await client.PutAsJsonAsync($"/api/WorkoutTemplates/{id}", new { id, name = "Leg day" });
+        renamed.StatusCode.Should().Be(HttpStatusCode.NoContent, await renamed.Content.ReadAsStringAsync());
+
+        using var scope = _fixture.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<MizanDbContext>();
+        var template = await db.WorkoutTemplates.Include(t => t.Exercises).SingleAsync(t => t.Id == id);
+        template.Name.Should().Be("Leg day");
+        template.Exercises.Should().ContainSingle(e => e.TargetWeightKg == 80m);
+    }
+
+    [Fact]
     public async Task Feed_RequiresAcceptedFollowAndRevocationTakesEffectImmediately()
     {
         await _fixture.ResetDatabaseAsync();
@@ -370,6 +407,7 @@ public sealed class WorkoutSocialIntegrationTests
     private sealed record FeedResponse(List<FeedItemResponse> Items);
     private sealed record FeedItemResponse(Guid Id, List<FeedCommentResponse> Comments);
     private sealed record FeedCommentResponse(Guid Id, string Body);
+    private sealed record CreatedTemplate(Guid Id);
 }
 
 /// <summary>

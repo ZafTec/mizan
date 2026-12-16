@@ -63,7 +63,9 @@ export default async function MessagingPage({
   const user = await getUserServer();
   const { r: selectedRelationship } = await searchParams;
 
-  const isTrainer = user.role === "trainer" || user.role === "admin";
+  const isTrainer = ["trainer", "admin"].some(
+    (role) => user.role === role || user.roles?.includes(role),
+  );
 
   const [clientList, myTrainer] = await Promise.all([
     isTrainer ? loadTrainerClients() : Promise.resolve([]),

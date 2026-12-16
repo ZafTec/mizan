@@ -46,6 +46,25 @@ public class UsersControllerTests
     }
 
     [Fact]
+    public async Task APersonSetsTheirTimeZone_AndTheirStreakDayUsesIt_AndAnUnknownZoneIsRefused()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var userId = Guid.NewGuid();
+        var email = $"zone-{userId:N}@example.com";
+        await _fixture.SeedUserAsync(userId, email);
+        using var client = _fixture.CreateAuthenticatedClient(userId, email);
+
+        var saved = await client.PutAsJsonAsync("/api/Users/me", new { timeZoneId = "Africa/Addis_Ababa" });
+        saved.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var streak = await client.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/Achievements/streak");
+        streak.GetProperty("timeZoneId").GetString().Should().Be("Africa/Addis_Ababa");
+
+        var refused = await client.PutAsJsonAsync("/api/Users/me", new { timeZoneId = "Mars/Olympus_Mons" });
+        refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await refused.Content.ReadAsStringAsync()).Should().Contain("Unknown time zone");
+    }
+
+    [Fact]
     public async Task UpdateMe_UpdatesUserProfile()
     {
         await _fixture.ResetDatabaseAsync();

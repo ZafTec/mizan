@@ -1,3 +1,4 @@
+using Mizan.Api.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,7 +16,7 @@ namespace Mizan.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Policy = "UserOrMcp")]
+[Authorize(Policy = AuthPolicies.UserOrMcp)]
 public class UploadsController : ControllerBase
 {
     private const long MaxRequestBytes = 6 * 1024 * 1024;
@@ -65,7 +66,7 @@ public class UploadsController : ControllerBase
 
     /// <summary>A rigged 3D figure for the app, authored in Blender and exported as .glb. Administrator only.</summary>
     [HttpPost("model")]
-    [Authorize(Policy = "RequireAdmin")]
+    [Authorize(Policy = AuthPolicies.RequireAdmin)]
     [RequestSizeLimit(MaxModelRequestBytes)]
     public async Task<ActionResult<UploadedImageDto>> UploadModel(IFormFile file, CancellationToken cancellationToken = default)
     {

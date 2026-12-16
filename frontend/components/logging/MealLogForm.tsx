@@ -174,14 +174,13 @@ export default function MealLogForm({
     ],
     [selected, proposed, manual],
   );
-  const [preview, setPreview] = useState<MealPreviewResult | null>(null);
+  const [previewed, setPreview] = useState<MealPreviewResult | null>(null);
+  // With no lines there is nothing to preview, whatever the last answer was.
+  const preview = previewLines.length === 0 ? null : previewed;
   const previewRequest = useRef(0);
   useEffect(() => {
     const request = ++previewRequest.current;
-    if (previewLines.length === 0) {
-      setPreview(null);
-      return;
-    }
+    if (previewLines.length === 0) return;
     const timer = setTimeout(() => {
       previewMeal(previewLines)
         .then((result) => {

@@ -1,3 +1,4 @@
+using Mizan.Api.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,7 +14,7 @@ namespace Mizan.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/internal/prices")]
-[Authorize(Policy = "PricesWorker")]
+[Authorize(Policy = AuthPolicies.PricesWorker)]
 public sealed class InternalPricesController : ControllerBase
 {
     private readonly IMediator _mediator;

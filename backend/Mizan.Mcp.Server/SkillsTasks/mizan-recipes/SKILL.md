@@ -1,11 +1,17 @@
 ---
 name: mizan-recipes
-description: Turn logged meals into reusable recipes in Mizan and manage them. Use when the user wants to save a meal as a recipe, reuse a batch they cooked, edit or delete a recipe, or favorite one.
+description: Write out recipes, or turn logged meals into reusable recipes, in Mizan and manage them. Use when the user wants to save a recipe they have, save a meal as a recipe, reuse a batch they cooked, edit or delete a recipe, or favorite one.
 ---
 
 # Recipes in Mizan
 
-Recipes are built from meals the person has already logged, so their nutrition comes from real entries.
+A recipe's nutrition is summed from its ingredients: each line that names a catalogue food and a weight in grams counts. Write one out from a list of ingredients, or save a meal the person already logged.
+
+## Write out a recipe
+
+1. Find each ingredient's food with `find_food` (kind `food`). If one is missing, create it with `save_food` (kind `food`) using the label's nutrition per 100 g, and ask the person for any value you do not have.
+2. Call `save_food` (kind `recipe`) with `title`, `servings` and `ingredients`, and no `recipeId`. Give each measured ingredient its `foodId`, its `amount` in grams and `unit` `g`. A line with no weight, such as "salt to taste", needs only `ingredientText` and is left out of the totals. When the person or the recipe's source states the nutrition per serving, pass it as `statedNutritionPerServing`; Mizan shows it, marked retained, until every measured line is linked. Never make it up.
+3. Read it back with `find_food` (kind `recipe`, `recipeId`) and tell the person the nutrition per serving. If a line is listed as unresolved, link it to a food or ask for its weight.
 
 ## Save a logged meal as a recipe
 

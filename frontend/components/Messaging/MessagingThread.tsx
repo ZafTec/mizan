@@ -78,6 +78,7 @@ export default function MessagingThread({
   }, [relationshipId]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- another conversation starts empty and loading
     setLoading(true);
     setOlder([]);
     setOlderHasMore(null);

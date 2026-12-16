@@ -1,3 +1,4 @@
+using Mizan.Api.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -26,7 +27,7 @@ public class TelegramController : ControllerBase
     // ---- The user's side --------------------------------------------------
 
     [HttpGet("link")]
-    [Authorize(Policy = "UserOrMcp")]
+    [Authorize(Policy = AuthPolicies.UserOrMcp)]
     public async Task<ActionResult<TelegramLinkDto>> GetLink()
         => Ok(await _mediator.Send(new GetTelegramLinkQuery()));
 
@@ -35,12 +36,12 @@ public class TelegramController : ControllerBase
     /// use; asking again invalidates the last one.
     /// </summary>
     [HttpPost("link")]
-    [Authorize(Policy = "UserOrMcp")]
+    [Authorize(Policy = AuthPolicies.UserOrMcp)]
     public async Task<ActionResult<TelegramLinkCodeDto>> IssueCode()
         => Ok(await _mediator.Send(new IssueTelegramLinkCodeCommand()));
 
     [HttpDelete("link")]
-    [Authorize(Policy = "UserOrMcp")]
+    [Authorize(Policy = AuthPolicies.UserOrMcp)]
     public async Task<IActionResult> Unlink()
     {
         await _mediator.Send(new UnlinkTelegramCommand());
@@ -54,7 +55,7 @@ public class TelegramController : ControllerBase
     /// the only thing an unlinked chat can produce.
     /// </summary>
     [HttpGet("resolve/{telegramUserId:long}")]
-    [Authorize(Policy = "McpService")]
+    [Authorize(Policy = AuthPolicies.TelegramService)]
     public async Task<ActionResult<ResolvedTelegramUser>> Resolve(long telegramUserId)
     {
         var resolved = await _mediator.Send(new ResolveTelegramUserQuery(telegramUserId));
@@ -62,13 +63,13 @@ public class TelegramController : ControllerBase
     }
 
     [HttpPost("resolve")]
-    [Authorize(Policy = "McpService")]
+    [Authorize(Policy = AuthPolicies.TelegramService)]
     public async Task<ActionResult<TelegramLinkResult>> Consume([FromBody] ConsumeTelegramLinkCommand command)
         => Ok(await _mediator.Send(command));
 
     /// <summary>Unlinking from the phone, for the user who no longer has the browser.</summary>
     [HttpDelete("resolve/{telegramUserId:long}")]
-    [Authorize(Policy = "McpService")]
+    [Authorize(Policy = AuthPolicies.TelegramService)]
     public async Task<IActionResult> UnlinkChat(long telegramUserId)
     {
         var removed = await _mediator.Send(new UnlinkTelegramCommand(telegramUserId));
@@ -82,7 +83,7 @@ public class TelegramController : ControllerBase
     /// the account cannot sign in, 402 when it is not Pro.
     /// </summary>
     [HttpPost("sessions")]
-    [Authorize(Policy = "McpService")]
+    [Authorize(Policy = AuthPolicies.TelegramService)]
     public async Task<ActionResult<TelegramMiniAppSessionResponse>> CreateSession([FromBody] TelegramMiniAppSessionRequest request)
         => Ok(await _mediator.Send(new CreateTelegramMiniAppSessionCommand(
             request.TelegramUserId, request.IpAddress, request.UserAgent)));

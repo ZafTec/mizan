@@ -19,7 +19,12 @@ public record AdminUserDto(
     string? BanReason,
     DateTime? BanExpires,
     DateTime CreatedAt,
-    DateTime UpdatedAt);
+    DateTime UpdatedAt,
+    IReadOnlyList<string>? Roles = null)
+{
+    /// <summary>Every role the account holds, highest first (#211).</summary>
+    public IReadOnlyList<string> Roles { get; init; } = Mizan.Domain.Users.AccountRoles.Normalize([.. Roles ?? [], Role]);
+}
 
 public record AdminSessionDto(
     Guid Id,
@@ -88,7 +93,7 @@ public class GetAdminOverviewQueryHandler : IRequestHandler<GetAdminOverviewQuer
 
         return new AdminOverviewDto(
             await _context.Users.CountAsync(cancellationToken),
-            await _context.Users.CountAsync(u => u.Role == "trainer", cancellationToken),
+            await _context.Users.CountAsync(u => u.Role == "trainer" || u.RoleGrants.Any(g => g.Role == "trainer"), cancellationToken),
             await _context.Users.CountAsync(u => u.Banned, cancellationToken),
             await _context.UserSessions.CountAsync(s => s.ExpiresAt > now, cancellationToken),
             await _context.Users.AsNoTracking()
@@ -148,7 +153,8 @@ public class ListAdminUsersQueryHandler : IRequestHandler<ListAdminUsersQuery, P
 
         if (!string.IsNullOrWhiteSpace(request.Role))
         {
-            query = query.Where(u => u.Role == request.Role);
+            var role = request.Role.Trim();
+            query = query.Where(u => u.Role == role || u.RoleGrants.Any(g => g.Role == role));
         }
 
         if (request.Banned is { } banned)
@@ -245,5 +251,5 @@ internal static class AdminUserProjection
     public static System.Linq.Expressions.Expression<Func<Domain.Entities.User, AdminUserDto>> Expression =>
         u => new AdminUserDto(
             u.Id, u.Email, u.Name, u.Image, u.Role, u.EmailVerified,
-            u.Banned, u.BanReason, u.BanExpires, u.CreatedAt, u.UpdatedAt);
+            u.Banned, u.BanReason, u.BanExpires, u.CreatedAt, u.UpdatedAt, u.RoleGrants.Select(g => g.Role).ToList());
 }

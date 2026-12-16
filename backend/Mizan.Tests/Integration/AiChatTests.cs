@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
@@ -472,6 +473,56 @@ public class AiChatTests
         context.Should().Contain("Misir wot | 2 | 232 kcal")
             .And.Contain("Teff flour | 367 kcal").And.Contain("367 kcal, P 13 g, C 73 g, F 2.4 g | 12")
             .And.NotContain("Unpriced quinoa");
+    }
+
+    /// <summary>
+    /// #175: a suggestion is only what Mizan can stand behind. It names a recipe the person can read or
+    /// a catalogue food, Mizan works out its nutrition, one that goes over a carb limit is marked and
+    /// comes last, and one that names nothing Mizan knows is left out with a note saying so.
+    /// </summary>
+    [Fact]
+    public async Task MealSuggestions_NameARecipeOrFood_AndMizanWorksOutTheirNutrition()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var (client, userId) = await UserAsync();
+        await _fixture.GrantAiConsentAsync(userId, read: true, write: false);
+        (await client.PostAsJsonAsync("/api/Goals", new
+        {
+            GoalType = "general",
+            TargetCalories = 1800,
+            TargetProteinGrams = 140m,
+            TargetCarbsGrams = 30m,
+            TargetFatGrams = 120m,
+        })).StatusCode.Should().Be(HttpStatusCode.Created);
+        var world = new PlanningWorld(_fixture);
+        var lentils = await world.FoodAsync("Red lentils", 116, 9, 20, 0.4m);
+        var misir = await world.RecipeAsync(userId, "Misir wot", 2, false, (lentils, 400m, "g", null));
+        await world.FoodAsync("Chicken breast", 165, 31, 0, 3.6m);
+        _fixture.Ai.Reply($$"""
+            {"suggestions":[
+              {"title":"Lentil stew","description":"d","reason":"r","recipeId":"{{misir.Id}}","servings":1,"foodName":null,"grams":null},
+              {"title":"Grilled chicken","description":"d","reason":"r","recipeId":null,"servings":null,"foodName":"grilled chicken breast","grams":200},
+              {"title":"Someone else's cake","description":"d","reason":"r","recipeId":"{{Guid.NewGuid()}}","servings":1,"foodName":null,"grams":null},
+              {"title":"Dragon fruit bowl","description":"d","reason":"r","recipeId":null,"servings":null,"foodName":"dragon fruit bowl","grams":300}
+            ],"note":null}
+            """);
+
+        var response = await client.PostAsync("/api/Ai/suggestions", null);
+
+        response.EnsureSuccessStatusCode();
+        var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var suggestions = result.GetProperty("suggestions").EnumerateArray().ToList();
+        suggestions.Should().HaveCount(2);
+        suggestions[0].GetProperty("foodName").GetString().Should().Be("Chicken breast");
+        suggestions[0].GetProperty("calories").GetDecimal().Should().Be(330m);
+        suggestions[0].GetProperty("protein").GetDecimal().Should().Be(62m);
+        suggestions[0].GetProperty("overTarget").GetBoolean().Should().BeFalse();
+        suggestions[1].GetProperty("recipeId").GetGuid().Should().Be(misir.Id);
+        suggestions[1].GetProperty("title").GetString().Should().Be("Misir wot");
+        suggestions[1].GetProperty("calories").GetDecimal().Should().Be(232m);
+        suggestions[1].GetProperty("carbs").GetDecimal().Should().Be(40m);
+        suggestions[1].GetProperty("overTarget").GetBoolean().Should().BeTrue();
+        result.GetProperty("note").GetString().Should().Contain("2 ideas were left out").And.Contain("30 g carb limit");
     }
 
     private List<string> ContextSent() =>

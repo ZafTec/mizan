@@ -33,6 +33,7 @@ public sealed class UpdateHandler
     private readonly ILogger<UpdateHandler> _logger;
     private readonly PlanMeHandler _planMe;
     private readonly RemindHandler _remind;
+    private readonly RecipeHandler _recipe;
     private readonly ChatContext _context;
 
     public UpdateHandler(
@@ -48,6 +49,7 @@ public sealed class UpdateHandler
         _context = new ChatContext(api);
         _planMe = new PlanMeHandler(telegram, api, _context, options.Value);
         _remind = new RemindHandler(telegram, api, _context, ExplainFailure);
+        _recipe = new RecipeHandler(telegram, api, _context, options.Value, ExplainFailure);
     }
 
     public async Task HandleAsync(Update update, CancellationToken ct)
@@ -172,7 +174,8 @@ public sealed class UpdateHandler
     private async Task OnCommandAsync(
         long chatId, long telegramUserId, ResolvedUser user, string text, CancellationToken ct)
     {
-        var space = text.IndexOf(' ');
+        // "/recipe" takes its argument on the lines below, so any whitespace ends the command.
+        var space = text.IndexOfAny([' ', '\n', '\r', '\t']);
         var command = (space < 0 ? text : text[..space]).ToLowerInvariant();
         var argument = space < 0 ? string.Empty : text[(space + 1)..].Trim();
 
@@ -212,6 +215,10 @@ public sealed class UpdateHandler
 
             case RemindHandler.Command:
                 await _remind.HandleCommandAsync(chatId, user, argument, ct);
+                return;
+
+            case RecipeHandler.Command:
+                await _recipe.HandleCommandAsync(chatId, user, argument, ct);
                 return;
 
             case RemindHandler.ListCommand:
@@ -1492,6 +1499,7 @@ public sealed class UpdateHandler
         + "<b>/shop</b> - your shopping list, tick items off as you go\n"
         + "<b>/fit</b> - your recipes that best fit what is left today, with a Log button each\n"
         + "<b>/planme high protein, cheap</b> - draft a week of meals to confirm\n"
+        + "<b>/recipe</b> - write out a recipe: the title and servings, then one ingredient per line\n"
         + "<b>/notifications</b> - get the app's notifications here too (<b>on</b> or <b>off</b>), and choose which kinds\n"
         + "<b>/remind</b> - set a reminder (<b>/remind drink water</b> for your own words); <b>/reminders</b> lists them\n"
         + "<b>/unlink</b> - disconnect this chat";

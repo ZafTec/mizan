@@ -158,7 +158,8 @@ public static class ToolCalls
 {
     public static ToolCallContext ContextOf(ICurrentUserService currentUser, ToolSurface surface) =>
         new(currentUser.UserId ?? throw new UnauthorizedAccessException(), surface, currentUser.Role ?? "user", currentUser.Grant,
-            currentUser.ImpersonatorId is not null, currentUser.ViaGateway);
+            currentUser.ImpersonatorId is not null, currentUser.ViaGateway)
+        { Roles = currentUser.Roles };
 
     /// <summary>
     /// The gateway lists tools before it names a person, so the list is the one a person with no role of their own

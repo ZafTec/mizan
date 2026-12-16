@@ -25,7 +25,7 @@ services:
 
   # Redis for SignalR backplane and caching
   redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     container_name: mizan-redis
     command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}"]
     ports:
@@ -161,6 +161,8 @@ services:
       # MCP service-to-service API keys
       - Mcp__ServiceApiKey=${MCP_SERVICE_KEY:?MCP_SERVICE_KEY is required}
       - Mcp__AdminServiceApiKey=${MCP_ADMIN_SERVICE_KEY:?MCP_ADMIN_SERVICE_KEY is required}
+      - Mcp__TelegramServiceApiKey=${TELEGRAM_SERVICE_KEY:-}
+      - Mcp__PricesServiceApiKey=${PRICES_SERVICE_KEY:-}
       # The prices worker's Run now endpoint, called with the service key above.
       - Prices__WorkerUrl=${PRICES_WORKER_URL:-http://prices:5003}
       # OpenTelemetry (optional, no-op if endpoints not set)
@@ -225,7 +227,7 @@ services:
       # The same non-admin service key the MCP server uses. It is an internal
       # credential on an internal network; the bot needs impersonation for the
       # linked user and nothing beyond it.
-      - TelegramBot__ServiceApiKey=${MCP_SERVICE_KEY:?MCP_SERVICE_KEY is required}
+      - TelegramBot__ServiceApiKey=${TELEGRAM_SERVICE_KEY:-${MCP_SERVICE_KEY}}
       - TelegramBot__PublicUrl=${PUBLIC_APP_URL:-http://localhost:3000}
       # Whose X-Forwarded-For the Mini App session believes: the frontend's
       # route handler forwards the browser's address from inside Docker's
@@ -254,7 +256,7 @@ services:
       - Prices__ApiUrl=http://backend:8080
       # The same non-admin service key the MCP server and the bot use. The
       # worker impersonates nobody; it only reaches /api/internal/prices/*.
-      - Prices__ServiceApiKey=${MCP_SERVICE_KEY:?MCP_SERVICE_KEY is required}
+      - Prices__ServiceApiKey=${PRICES_SERVICE_KEY:-${MCP_SERVICE_KEY}}
       - Prices__Redis=redis:6379,password=${REDIS_PASSWORD:?REDIS_PASSWORD is required}
     depends_on:
       backend:

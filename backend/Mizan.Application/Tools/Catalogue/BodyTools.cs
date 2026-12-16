@@ -81,7 +81,7 @@ public static class BodyTools
                     Replaces = ["log_body_measurement"],
                     Build = (args, context) => new LogBodyMeasurementCommand(
                         context.UserId,
-                        (args.OptionalDate("date") ?? DateOnly.FromDateTime(DateTime.UtcNow)).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
+                        context.TodayOr(args.OptionalDate("date")).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
                         args.OptionalDecimal("weightKg"),
                         args.OptionalDecimal("bodyFatPercentage"),
                         args.OptionalDecimal("muscleMassKg"),

@@ -15,5 +15,6 @@ public static class AuthUserMapper
         user.CompactMode,
         user.ReduceAnimations,
         user.PasswordHash is not null,
-        user.TimeZoneId);
+        user.TimeZoneId,
+        Roles: user.Roles);
 }

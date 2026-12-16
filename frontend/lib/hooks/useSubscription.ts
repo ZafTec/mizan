@@ -29,6 +29,7 @@ export function useSubscription() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads once on mount; refresh also serves later reloads
     refresh();
   }, [refresh]);
 
