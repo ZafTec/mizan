@@ -100,8 +100,12 @@ public class GetMealSuggestionsQueryHandler : IRequestHandler<GetMealSuggestions
                     item.LastAmount);
                 return new MealLogSuggestion
                 {
-                    Kind = "food", FoodId = id, Name = food.Name, Grams = Math.Round(item.LastAmount, 1),
-                    Calories = Math.Round(nutrition.Calories, 1), ProteinGrams = Math.Round(nutrition.ProteinGrams, 1),
+                    Kind = "food",
+                    FoodId = id,
+                    Name = food.Name,
+                    Grams = Math.Round(item.LastAmount, 1),
+                    Calories = Math.Round(nutrition.Calories, 1),
+                    ProteinGrams = Math.Round(nutrition.ProteinGrams, 1),
                     TimesLogged = item.Times,
                 };
             }
@@ -113,7 +117,10 @@ public class GetMealSuggestionsQueryHandler : IRequestHandler<GetMealSuggestions
                     : (EntryNutrition?)null;
                 return new MealLogSuggestion
                 {
-                    Kind = "recipe", RecipeId = id, Name = title, Servings = item.LastAmount,
+                    Kind = "recipe",
+                    RecipeId = id,
+                    Name = title,
+                    Servings = item.LastAmount,
                     Calories = nutrition is { } n ? Math.Round(n.Calories, 1) : null,
                     ProteinGrams = nutrition is { } p ? Math.Round(p.ProteinGrams, 1) : null,
                     TimesLogged = item.Times,
