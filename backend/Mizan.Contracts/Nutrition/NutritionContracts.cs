@@ -69,6 +69,9 @@ public record RecognizedFood
     public decimal Carbs { get; init; }
     public decimal Fat { get; init; }
 
+    /// <summary>Fiber in the portion, g; null when neither the catalogue nor the model knows it.</summary>
+    public decimal? Fiber { get; init; }
+
     /// <summary>
     /// The same numbers for 100 g, derived from the portion. A client sends
     /// these with the grams the person confirmed and the server does the
@@ -82,6 +85,7 @@ public record RecognizedFood
             ProteinGrams = Math.Round(Protein / PortionGrams * 100, 2),
             CarbsGrams = Math.Round(Carbs / PortionGrams * 100, 2),
             FatGrams = Math.Round(Fat / PortionGrams * 100, 2),
+            FiberGrams = Fiber is { } fiber ? Math.Round(fiber / PortionGrams * 100, 2) : null,
         }
         : null;
 }

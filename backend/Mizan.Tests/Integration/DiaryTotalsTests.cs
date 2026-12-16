@@ -50,6 +50,24 @@ public class DiaryTotalsTests
     }
 
     [Fact]
+    public async Task ADayWithAnEntryOfUnknownFiber_SaysItsFiberTotalIsNotComplete()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var (_, client) = await _world.PersonAsync("fiber");
+        var today = DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd");
+        (await client.PostAsJsonAsync("/api/Meals", new { name = "Lentils", entryDate = today, mealType = "LUNCH", servings = 1, calories = 230, fiberGrams = 15.6 }))
+            .EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/Meals", new { name = "Mystery stew", entryDate = today, mealType = "LUNCH", servings = 1, calories = 300 }))
+            .EnsureSuccessStatusCode();
+
+        var diary = (await client.GetFromJsonAsync<FoodDiaryResult>($"/api/Meals?date={today}"))!;
+
+        diary.Totals.Fiber.Should().Be(15.6m);
+        diary.Totals.EntriesWithoutFiber.Should().Be(1);
+        diary.Meals.Single().Totals.EntriesWithoutFiber.Should().Be(1);
+    }
+
+    [Fact]
     public async Task TheMealFormPreview_ComesToWhatLoggingStores()
     {
         await _fixture.ResetDatabaseAsync();

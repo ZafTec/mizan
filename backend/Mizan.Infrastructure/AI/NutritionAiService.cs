@@ -30,7 +30,7 @@ public class NutritionAiService : INutritionAiService
     /// Versioned with the DTO it fills. A response that does not match is a
     /// failed call, not something to scrape with a regex.
     /// </summary>
-    private const string AnalysisSchemaV1 = """
+    private const string AnalysisSchemaV2 = """
         {
           "type": "object",
           "additionalProperties": false,
@@ -41,14 +41,15 @@ public class NutritionAiService : INutritionAiService
               "items": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["name", "portionGrams", "calories", "protein", "carbs", "fat"],
+                "required": ["name", "portionGrams", "calories", "protein", "carbs", "fat", "fiber"],
                 "properties": {
                   "name": { "type": "string" },
                   "portionGrams": { "type": "number" },
                   "calories": { "type": "number" },
                   "protein": { "type": "number" },
                   "carbs": { "type": "number" },
-                  "fat": { "type": "number" }
+                  "fat": { "type": "number" },
+                  "fiber": { "type": ["number", "null"] }
                 }
               }
             },
@@ -293,7 +294,7 @@ public class NutritionAiService : INutritionAiService
                 new AiMessage(AiRole.System, prompt.SystemPrompt),
                 new AiMessage(AiRole.User, "Analyse this meal photo.", new AiImage(imageBytes, contentType)),
             ],
-            ResponseSchema = new AiJsonSchema("food_analysis_v1", AnalysisSchemaV1),
+            ResponseSchema = new AiJsonSchema("food_analysis_v2", AnalysisSchemaV2),
             Temperature = 0.2,
         };
 
@@ -328,7 +329,7 @@ public class NutritionAiService : INutritionAiService
                 new AiMessage(AiRole.System, fromWords),
                 new AiMessage(AiRole.User, description),
             ],
-            ResponseSchema = new AiJsonSchema("food_analysis_v1", AnalysisSchemaV1),
+            ResponseSchema = new AiJsonSchema("food_analysis_v2", AnalysisSchemaV2),
             Temperature = 0.2,
         };
 

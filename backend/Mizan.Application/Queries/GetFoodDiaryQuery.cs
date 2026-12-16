@@ -57,6 +57,12 @@ public record DailyTotalsDto
     public decimal Carbs { get; init; }
     public decimal Fat { get; init; }
     public decimal Fiber { get; init; }
+
+    /// <summary>
+    /// Entries in this total with no fiber value. <see cref="Fiber"/> counts only the others,
+    /// so a total with any is not complete (#177).
+    /// </summary>
+    public int EntriesWithoutFiber { get; init; }
 }
 
 public class GetFoodDiaryQueryHandler : IRequestHandler<GetFoodDiaryQuery, FoodDiaryResult>
@@ -109,7 +115,8 @@ public class GetFoodDiaryQueryHandler : IRequestHandler<GetFoodDiaryQuery, FoodD
             Protein = entries.Sum(e => e.ProteinGrams ?? 0),
             Carbs = entries.Sum(e => e.CarbsGrams ?? 0),
             Fat = entries.Sum(e => e.FatGrams ?? 0),
-            Fiber = entries.Sum(e => e.FiberGrams ?? 0)
+            Fiber = entries.Sum(e => e.FiberGrams ?? 0),
+            EntriesWithoutFiber = entries.Count(e => e.FiberGrams is null),
         };
 
         return new FoodDiaryResult
@@ -119,17 +126,17 @@ public class GetFoodDiaryQueryHandler : IRequestHandler<GetFoodDiaryQuery, FoodD
             Totals = totals,
             Meals = entries
                 .GroupBy(e => MealTypes.Normalize(e.MealType))
-                .Select(g => new DiaryMealTotalsDto(g.Key, Sum(g)))
+                .Select(g => new DiaryMealTotalsDto(g.Key, Sum(g.ToList())))
                 .ToList(),
             Groups = entries
                 .Where(e => e.GroupId.HasValue)
                 .GroupBy(e => e.GroupId!.Value)
-                .Select(g => new DiaryGroupTotalsDto(g.Key, Sum(g)))
+                .Select(g => new DiaryGroupTotalsDto(g.Key, Sum(g.ToList())))
                 .ToList(),
         };
     }
 
-    private static DailyTotalsDto Sum(IEnumerable<FoodDiaryEntryDto> entries)
+    private static DailyTotalsDto Sum(IReadOnlyCollection<FoodDiaryEntryDto> entries)
     {
         var total = EntryNutrition.Sum(entries.Select(e => new EntryNutrition(
             e.Calories ?? 0, e.ProteinGrams ?? 0, e.CarbsGrams ?? 0, e.FatGrams ?? 0, e.FiberGrams ?? 0)));
@@ -140,6 +147,7 @@ public class GetFoodDiaryQueryHandler : IRequestHandler<GetFoodDiaryQuery, FoodD
             Carbs = total.CarbsGrams,
             Fat = total.FatGrams,
             Fiber = total.FiberGrams,
+            EntriesWithoutFiber = entries.Count(e => e.FiberGrams is null),
         };
     }
 }

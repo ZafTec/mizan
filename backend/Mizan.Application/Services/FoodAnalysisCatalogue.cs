@@ -94,6 +94,7 @@ public sealed class FoodAnalysisCatalogue
             Protein = Math.Round(food.ProteinPer100g * factor, 1),
             Carbs = Math.Round(food.CarbsPer100g * factor, 1),
             Fat = Math.Round(food.FatPer100g * factor, 1),
+            Fiber = food.FiberPer100g is { } fiber ? Math.Round(fiber * factor, 1) : null,
         };
     }
 

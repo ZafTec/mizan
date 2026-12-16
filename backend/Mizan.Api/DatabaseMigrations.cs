@@ -43,8 +43,11 @@ public static class DatabaseMigrations
         // a schema step, so a failure is logged and the deploy goes on; an administrator can import from the prices page.
         try
         {
-            var seeded = await scope.ServiceProvider.GetRequiredService<StarterFoodImport>().ImportIfEmptyAsync(CancellationToken.None);
+            var starters = scope.ServiceProvider.GetRequiredService<StarterFoodImport>();
+            var seeded = await starters.ImportIfEmptyAsync(CancellationToken.None);
             if (seeded is not null) Log.Information("The catalogue was empty; imported {Count} starter foods", seeded.Created);
+            var filled = await starters.FillMissingFiberAsync(CancellationToken.None);
+            if (filled > 0) Log.Information("Filled the fiber of {Count} starter foods", filled);
         }
         catch (Exception ex)
         {
