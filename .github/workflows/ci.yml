@@ -8,6 +8,21 @@ permissions:
   contents: read
 
 jobs:
+  workflow-pins:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    # Every action is pinned to a full commit SHA; Dependabot moves the pins.
+    - name: Check that actions are pinned to commit SHAs
+      run: |
+        unpinned=$(grep -nE '^\s*-?\s*uses:' .github/workflows/*.yml | grep -vE 'uses:\s*[^@]+@[0-9a-f]{40}(\s|$)' || true)
+        if [ -n "$unpinned" ]; then
+          echo "::error::Pin these actions to a full commit SHA:"
+          echo "$unpinned"
+          exit 1
+        fi
+
   backend-test:
     runs-on: ubuntu-latest
     services:
@@ -25,7 +40,7 @@ jobs:
           --health-timeout 5s
           --health-retries 5
       redis:
-        image: redis:7-alpine
+        image: redis:8-alpine
         ports:
           - 6379:6379
         options: >-
@@ -44,7 +59,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Setup .NET
-      uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
       with:
         dotnet-version: 11.0.x
 
