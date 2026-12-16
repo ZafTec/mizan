@@ -120,6 +120,107 @@ public class DiaryTotalsTests
     }
 
     [Fact]
+    public async Task The_logging_sheet_shows_what_is_left_today_and_the_meals_balance_from_the_server()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var (_, client) = await _world.PersonAsync("sheet-day");
+        var chicken = await _world.FoodAsync("Chicken", 165, 31, 0, 3.6m);
+        var rice = await _world.FoodAsync("Rice", 130, 2.7m, 28, 0.3m);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        (await client.PostAsJsonAsync("/api/Goals", new { GoalType = "general", TargetCalories = 2200, TargetProteinGrams = 160, TargetCarbsGrams = 250 }))
+            .StatusCode.Should().Be(HttpStatusCode.Created);
+        (await client.PostAsJsonAsync("/api/Meals", new { name = "Breakfast", entryDate = today, mealType = "BREAKFAST", servings = 1, calories = 1240, proteinGrams = 96, carbsGrams = 110, fatGrams = 42 }))
+            .EnsureSuccessStatusCode();
+
+        // An empty meal still says what the day holds and what is left of it.
+        var empty = await client.PostAsJsonAsync("/api/Meals/preview", new MealPreviewRequest { Date = today });
+        empty.StatusCode.Should().Be(HttpStatusCode.OK, await empty.Content.ReadAsStringAsync());
+        var day = (await empty.Content.ReadFromJsonAsync<MealPreviewResult>())!;
+        day.Balance.Should().BeNull("nothing is in the meal yet");
+        day.Day!.Eaten.Should().Be(new MacroFigures(1240m, 96m, 110m, 42m));
+        day.Day.Targets.Should().Be(new MacroFigures(2200m, 160m, 250m, null), "no fat target was set");
+        day.Day.LeftNow.Should().Be(new MacroFigures(960m, 64m, 140m, null));
+
+        var meal = (await (await client.PostAsJsonAsync("/api/Meals/preview", new MealPreviewRequest
+        {
+            Date = today,
+            Lines =
+            [
+                new MealPreviewLine { Key = "chicken", FoodId = chicken.Id, Grams = 200 },
+                new MealPreviewLine { Key = "rice", FoodId = rice.Id, Grams = 150 },
+            ],
+        })).Content.ReadFromJsonAsync<MealPreviewResult>())!;
+
+        // 200 g chicken: 330 kcal, 62 g protein, 7.2 g fat. 150 g rice: 195 kcal, 4.05 g protein, 42 g carbs, 0.45 g fat.
+        meal.Lines.Select(l => (l.Key, l.ProteinShare)).Should().Equal(("chicken", 94), ("rice", 6));
+        (meal.ProteinGrams, meal.CarbsGrams, meal.FatGrams).Should().Be((66m, 42m, 7.6m), "each total is rounded to a tenth, half to even");
+        meal.Balance.Should().Be(new MacroEnergyShares(53, 33, 14), "264, 168 and 68.4 kcal of 500.4");
+        meal.Day!.LeftAfterMeal.Should().Be(new MacroFigures(435m, -2m, 98m, null), "protein goes 2 g over");
+        meal.Day.LeftNow.Should().Be(day.Day.LeftNow, "the day before the meal does not move");
+    }
+
+    [Fact]
+    public async Task The_logging_sheet_offers_the_persons_usual_lunch_and_what_they_pair_with_it()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var (me, client) = await _world.PersonAsync("sheet-quick");
+        var (_, stranger) = await _world.PersonAsync("sheet-stranger");
+        var yogurt = await _world.FoodAsync("Greek yogurt", 97, 10, 3.6m, 5);
+        var chicken = await _world.FoodAsync("Chicken", 165, 31, 0, 3.6m);
+        var rice = await _world.FoodAsync("Rice", 130, 2.7m, 28, 0.3m);
+        var bowl = await _world.RecipeAsync(me, "Chicken rice", 2, false, (rice, 200, "g", null), (chicken, 300, "g", null));
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        async Task Log(object body) =>
+            (await client.PostAsJsonAsync("/api/Nutrition/log", body)).StatusCode.Should().Be(HttpStatusCode.OK);
+        await Log(new { foodId = yogurt.Id, entryDate = today.AddDays(-2), mealType = "LUNCH", amountGrams = 150 });
+        await Log(new { foodId = chicken.Id, entryDate = today.AddDays(-2), mealType = "LUNCH", amountGrams = 200 });
+        await Log(new { foodId = yogurt.Id, entryDate = today.AddDays(-1), mealType = "LUNCH", amountGrams = 170 });
+        await Log(new { recipeId = bowl.Id, entryDate = today.AddDays(-1), mealType = "LUNCH", servings = 1.5 });
+        await Log(new { foodId = rice.Id, entryDate = today.AddDays(-1), mealType = "DINNER", amountGrams = 180 });
+
+        var response = await client.GetAsync($"/api/Meals/suggestions?mealType=lunch&date={today:yyyy-MM-dd}&foodIds={yogurt.Id}");
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        var suggestions = (await response.Content.ReadFromJsonAsync<MealLogSuggestionsResult>())!;
+
+        suggestions.MealType.Should().Be("LUNCH");
+        // Yogurt twice at lunch, last at 170 g; the recipe once at 1.5 servings; chicken once; then rice from dinner.
+        suggestions.Quick.Select(s => (s.Name, s.Grams, s.Servings, s.TimesLogged)).Should().Equal(
+            ("Greek yogurt", 170m, (decimal?)null, 2),
+            ("Chicken rice", (decimal?)null, 1.5m, 1),
+            ("Chicken", 200m, (decimal?)null, 1),
+            ("Rice", 180m, (decimal?)null, 1));
+        suggestions.Quick[0].Calories.Should().Be(164.9m, "170 g at 97 kcal per 100 g, by today's figures");
+        suggestions.Quick[1].Calories.Should().Be(566.2m, "one and a half servings of 377.5 kcal");
+        suggestions.Paired.Select(s => s.Name).Should().Equal(["Chicken rice", "Chicken"], "both came with yogurt at lunch, the recipe most recently");
+
+        // Another person's log is not theirs to see.
+        (await (await stranger.GetAsync("/api/Meals/suggestions?mealType=LUNCH")).Content.ReadFromJsonAsync<MealLogSuggestionsResult>())!
+            .Quick.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_recipe_logged_in_one_tap_can_be_undone_as_one()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var (me, client) = await _world.PersonAsync("sheet-undo");
+        var rice = await _world.FoodAsync("Rice", 130, 2.7m, 28, 0.3m);
+        var chicken = await _world.FoodAsync("Chicken", 165, 31, 0, 3.6m);
+        var bowl = await _world.RecipeAsync(me, "Chicken rice", 2, false, (rice, 200, "g", null), (chicken, 300, "g", null));
+
+        var logged = (await (await client.PostAsJsonAsync("/api/Nutrition/log", new { recipeId = bowl.Id, mealType = "LUNCH", servings = 1 }))
+            .Content.ReadFromJsonAsync<Mizan.Application.Commands.LogFoodResult>())!;
+        var food = (await (await client.PostAsJsonAsync("/api/Nutrition/log", new { foodId = rice.Id, mealType = "LUNCH", amountGrams = 100 }))
+            .Content.ReadFromJsonAsync<Mizan.Application.Commands.LogFoodResult>())!;
+
+        logged.GroupId.Should().NotBeNull();
+        food.GroupId.Should().BeNull("a food is one row, undone by its id");
+        (await client.DeleteAsync($"/api/Meals/groups/{logged.GroupId}")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.DeleteAsync($"/api/Meals/{food.Id}")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await _world.DbAsync(db => db.FoodDiaryEntries.CountAsync(e => e.UserId == me))).Should().Be(0);
+    }
+
+    [Fact]
     public async Task A_person_deletes_a_logged_recipe_and_every_row_of_it_goes_while_the_rest_of_the_day_stays()
     {
         await _fixture.ResetDatabaseAsync();

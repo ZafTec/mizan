@@ -67,6 +67,26 @@ public class MealsController : ControllerBase
     public async Task<ActionResult<MealPreviewResult>> PreviewMeal([FromBody] PreviewMealQuery query) =>
         Ok(await _mediator.Send(query));
 
+    /// <summary>
+    /// What the logging sheet offers for a meal slot: what the person logs most in it, and what they pair with the
+    /// foods and recipes already in the meal. From their own last 90 days; writes nothing.
+    /// </summary>
+    [HttpGet("suggestions")]
+    public async Task<ActionResult<MealLogSuggestionsResult>> GetSuggestions(
+        [FromQuery] string mealType,
+        [FromQuery] DateOnly? date,
+        [FromQuery] List<Guid>? foodIds,
+        [FromQuery] List<Guid>? recipeIds,
+        [FromQuery] int count = 6) =>
+        Ok(await _mediator.Send(new GetMealSuggestionsQuery
+        {
+            Date = date ?? await TodayAsync(),
+            MealType = mealType,
+            FoodIds = foodIds ?? [],
+            RecipeIds = recipeIds ?? [],
+            Count = count,
+        }));
+
     /// <summary>Deletes every row of one logged recipe. 404 when none of the person's rows has that group.</summary>
     [HttpDelete("groups/{groupId:guid}")]
     public async Task<ActionResult<DeleteDiaryGroupResult>> DeleteGroup(Guid groupId)

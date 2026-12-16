@@ -28,6 +28,8 @@ export default function EditLogEntry({
   mealType,
   date,
   today,
+  open: controlledOpen,
+  onOpenChange,
 }: {
   id: string;
   name: string;
@@ -36,11 +38,18 @@ export default function EditLogEntry({
   mealType: string;
   date: string;
   today: string;
+  /** Opened from elsewhere (the Edit on a logged toast): no pencil, the opener holds the state. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const fieldId = useId();
   const router = useRouter();
   const byWeight = amountGrams != null;
-  const [open, setOpen] = useState(false);
+  const controlled = controlledOpen !== undefined;
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = controlled ? controlledOpen : ownOpen;
+  const setOpen = (next: boolean) =>
+    controlled ? onOpenChange?.(next) : setOwnOpen(next);
   const [amount, setAmount] = useState(
     String(byWeight ? amountGrams : servings),
   );
@@ -85,17 +94,19 @@ export default function EditLogEntry({
 
   return (
     <>
-      <button
-        type="button"
-        className="icon-button"
-        aria-label={`Change ${name}`}
-        onClick={() => {
-          reset();
-          setOpen(true);
-        }}
-      >
-        <Pencil size={15} />
-      </button>
+      {!controlled && (
+        <button
+          type="button"
+          className="icon-button"
+          aria-label={`Change ${name}`}
+          onClick={() => {
+            reset();
+            setOpen(true);
+          }}
+        >
+          <Pencil size={15} />
+        </button>
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>

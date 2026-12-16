@@ -33,6 +33,11 @@ import type { GamificationFeedback } from "@/types/gamification";
 import logoTransparent from "@/public/logo_transparent.png";
 import HouseholdSwitcher from "./HouseholdSwitcher";
 import LogSheet from "./LogSheet";
+import EditLogEntry from "@/components/log/EditLogEntry";
+import {
+  EDIT_LOGGED_EVENT,
+  type LoggedRef,
+} from "@/components/logging/loggedToast";
 import ImpersonationBanner from "./ImpersonationBanner";
 import {
   AssistantLauncher,
@@ -121,6 +126,7 @@ export default function AppShell({ user, children }: AppShellProps) {
   const [logOptions, setLogOptions] = useState<LogEntryOptions>({});
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [feedback, setFeedback] = useState<GamificationFeedback>({});
+  const [editing, setEditing] = useState<LoggedRef | null>(null);
   const activeSession = pathname === "/workout/active";
   const legacyMeal = searchParams.get("log") === "meal";
   const today = dateInTimeZone(user.timeZoneId || "UTC");
@@ -146,11 +152,24 @@ export default function AppShell({ user, children }: AppShellProps) {
       }));
     }
     window.addEventListener(LOG_FEEDBACK_EVENT, onFeedback);
+    // Edit on a logged toast: one row opens its change form; a recipe or a meal is shown on Today.
+    function onEditLogged(event: Event) {
+      const refs = (event as CustomEvent<LoggedRef[]>).detail ?? [];
+      if (!refs.length) return;
+      if (refs.length === 1 && !refs[0].groupId) setEditing(refs[0]);
+      else
+        router.push(
+          `/today?date=${refs[0].date}&focus=${encodeURIComponent(refs[0].mealType.toUpperCase())}`,
+          { scroll: false },
+        );
+    }
+    window.addEventListener(EDIT_LOGGED_EVENT, onEditLogged);
     return () => {
       window.removeEventListener(LOG_ENTRY_EVENT, open);
       window.removeEventListener(LOG_FEEDBACK_EVENT, onFeedback);
+      window.removeEventListener(EDIT_LOGGED_EVENT, onEditLogged);
     };
-  }, []);
+  }, [router]);
 
   function openLog() {
     setLogOptions({ date: logDate });
@@ -383,6 +402,22 @@ export default function AppShell({ user, children }: AppShellProps) {
           initialMealType={logOptions.mealType}
           initialRecipe={logOptions.recipe}
         />
+        {editing && (
+          <EditLogEntry
+            key={editing.id}
+            id={editing.id}
+            name={editing.name}
+            amountGrams={editing.amountGrams}
+            servings={editing.servings ?? 1}
+            mealType={editing.mealType}
+            date={editing.date}
+            today={today}
+            open
+            onOpenChange={(next) => {
+              if (!next) setEditing(null);
+            }}
+          />
+        )}
         <SignOutDialog
           open={confirmSignOut}
           onClose={() => setConfirmSignOut(false)}
