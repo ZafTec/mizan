@@ -75,8 +75,8 @@ public class PlanningTests
         day0.Violations.Select(v => v.Rule).Should().BeEquivalentTo(PlanRuleNames.ForbiddenFood, PlanRuleNames.Unresolved);
         day0.Violations.Single(v => v.Rule == PlanRuleNames.ForbiddenFood).Message.Should().Be("Bread is on the forbidden list.");
         plan.Days[3].Totals.Calories.Should().Be(755);
-        plan.Days[3].Violations.Should().BeEmpty("98.4 g protein is within a tenth of the 100 g target");
-        plan.Days[1].Violations.Select(v => v.Rule).Should().Equal([PlanRuleNames.ProteinUnder], "an empty day is under its protein target");
+        plan.Days[3].Violations.Select(v => v.Rule).Should().Equal([PlanRuleNames.CaloriesUnder], "98.4 g protein is within a tenth of the 100 g target, but 755 kcal is far under 1,500");
+        plan.Days[1].Violations.Select(v => v.Rule).Should().BeEquivalentTo([PlanRuleNames.CaloriesUnder, PlanRuleNames.ProteinUnder], "an empty day is under its targets");
 
         // Entries are edited one at a time, by id.
         var textEntry = Entries(day0).Single(e => e.Kind == "Text");
@@ -90,7 +90,7 @@ public class PlanningTests
 
         plan = await PlanAsync(client, planId);
         plan.Days[0].UnresolvedCount.Should().Be(0);
-        plan.Days[0].Violations.Select(v => v.Rule).Should().Equal([PlanRuleNames.ProteinUnder], "the forbidden bread is gone and every line resolves, but 80 g protein is under the target");
+        plan.Days[0].Violations.Select(v => v.Rule).Should().BeEquivalentTo([PlanRuleNames.CaloriesUnder, PlanRuleNames.ProteinUnder], "the forbidden bread is gone and every line resolves, but the day is under its calories and protein");
         plan.Days[6].Slots.Should().ContainSingle(s => s.Slot == "BREAKFAST").Which.Entries.Should().ContainSingle(e => e.Id == addedId);
         plan.EntryCount.Should().Be(4);
 

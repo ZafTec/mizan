@@ -12,6 +12,9 @@ public static class PlanRuleNames
     public const string ForbiddenFood = "forbidden_food";
     public const string NotAllowedFood = "not_allowed_food";
     public const string CaloriesOver = "calories_over";
+    public const string CaloriesUnder = "calories_under";
+    public const string FatUnder = "fat_under";
+    public const string FatOver = "fat_over";
     public const string ProteinUnder = "protein_under";
     public const string CarbsOver = "carbs_over";
     public const string BudgetOver = "budget_over";
@@ -22,8 +25,8 @@ public static class PlanRuleNames
 /// <summary>
 /// Evaluates a plan against its rules. Pure: the caller supplies the day
 /// totals and the foods each entry reaches (its own food, or its recipe's
-/// ingredient foods). A day over its calorie target by more than a tenth, or
-/// under its protein target by more than a tenth, is a violation; a carb
+/// ingredient foods). A day more than a tenth over or under its calorie or fat
+/// target, or under its protein target by more than a tenth, is a violation; a carb
 /// ceiling and a budget are absolute. The caller passes only costs in the
 /// rules' currency: an amount in another currency is not compared. The
 /// targets are the ones <see cref="MacroTargets"/> resolves; without them, the
@@ -73,7 +76,24 @@ public static class PlanRuleCheck
                 violations.Add(new PlanViolation(day.DayIndex, null, PlanRuleNames.CaloriesOver,
                     $"{day.Totals.Calories:0} kcal is over the {kcal:0} kcal target."));
 
-            if (targets.Protein.Value is { } protein && protein > 0 && day.Totals.ProteinGrams < protein * (1 - Tolerance) && day.UnresolvedEntryIds.Count == 0)
+            // A day far under its calories is a risk too, not a pass (#176). With an entry unresolved the
+            // total is incomplete, so "under" would be a guess.
+            var complete = day.UnresolvedEntryIds.Count == 0;
+            if (targets.Calories.Value is { } kcalFloor && kcalFloor > 0 && complete && day.Totals.Calories < kcalFloor * (1 - Tolerance))
+                violations.Add(new PlanViolation(day.DayIndex, null, PlanRuleNames.CaloriesUnder,
+                    $"{day.Totals.Calories:0} kcal is under the {kcalFloor:0} kcal target."));
+
+            if (targets.Fat.Value is { } fat && fat > 0)
+            {
+                if (complete && day.Totals.FatGrams < fat * (1 - Tolerance))
+                    violations.Add(new PlanViolation(day.DayIndex, null, PlanRuleNames.FatUnder,
+                        $"{day.Totals.FatGrams:0} g fat is under the {fat:0} g target."));
+                else if (day.Totals.FatGrams > fat * (1 + Tolerance))
+                    violations.Add(new PlanViolation(day.DayIndex, null, PlanRuleNames.FatOver,
+                        $"{day.Totals.FatGrams:0} g fat is over the {fat:0} g target."));
+            }
+
+            if (targets.Protein.Value is { } protein && protein > 0 && day.Totals.ProteinGrams < protein * (1 - Tolerance) && complete)
                 violations.Add(new PlanViolation(day.DayIndex, null, PlanRuleNames.ProteinUnder,
                     $"{day.Totals.ProteinGrams:0} g protein is under the {protein:0} g target."));
 

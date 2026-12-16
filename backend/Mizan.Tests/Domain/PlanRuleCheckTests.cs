@@ -63,6 +63,20 @@ public class PlanRuleCheckTests
             [PlanRuleNames.CaloriesOver]
         },
         {
+            "calories under by more than a tenth (#176: 1,244 against 1,800)",
+            new PlanRules { TargetCalories = 1800 },
+            [Day(0, 1244, 100, 100)],
+            null,
+            [PlanRuleNames.CaloriesUnder]
+        },
+        {
+            "calories within a tenth under are fine",
+            new PlanRules { TargetCalories = 2000 },
+            [Day(0, 1800, 100, 100)],
+            null,
+            []
+        },
+        {
             "protein under by more than a tenth",
             new PlanRules { TargetProtein = 150 },
             [Day(0, 2000, 134, 100)],
@@ -133,6 +147,21 @@ public class PlanRuleCheckTests
             []
         },
     };
+
+    [Theory]
+    [InlineData(67, new[] { PlanRuleNames.CaloriesUnder, PlanRuleNames.FatUnder })]
+    [InlineData(110, new[] { PlanRuleNames.CaloriesUnder })]
+    [InlineData(130, new[] { PlanRuleNames.CaloriesUnder, PlanRuleNames.FatOver })]
+    public void TheKetoDraftOfTheReport_IsNotSaidToMeetEveryRule(int fat, string[] expected)
+    {
+        // #176: Keto, 1,800 kcal, 150 g protein, 115 g fat and 50 g carbs; the draft had 1,244 kcal, 143 g protein and 15 g carbs.
+        var rules = new PlanRules { MacroMode = MacroMode.Keto, TargetCalories = 1800, TargetProtein = 150, TargetFat = 115, MaxCarbs = 50 };
+        PlanDayNutrition[] days = [new(0, new EntryNutrition(1244, 143, 15, fat, 1), [])];
+
+        var violations = PlanRuleCheck.Evaluate(rules, [], days, new Dictionary<Guid, IReadOnlyList<Guid>>(), Names);
+
+        violations.Select(v => v.Rule).Should().BeEquivalentTo(expected);
+    }
 
     [Theory]
     [MemberData(nameof(Cases))]

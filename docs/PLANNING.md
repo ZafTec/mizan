@@ -67,7 +67,7 @@ Entries use a day index, not a date. `Date = StartDate + DayIndex`. A template c
 
 The goal is the plan owner's active goal, read through `IDataAccessPolicy` on the nutrition axis (`Display` on reads, `AiContext` for the generator). Templates have no owner's goal. Body weight is not used. The plan, the plan day and `GET /api/MealPlans/rules/defaults` return `effectiveTargets`; violations, the generator's prompt and Telegram use the same values.
 
-`PlanRuleCheck` in Domain evaluates a plan and returns violations: day, slot, rule, message. The web page, the MCP tool result, and Telegram show the same list.
+`PlanRuleCheck` in Domain evaluates a plan and returns violations: day, slot, rule, message. A day more than a tenth over or under its calorie target (`calories_over`, `calories_under`) or its fat target (`fat_over`, `fat_under`), more than a tenth under its protein target (`protein_under`), or over its carb ceiling (`carbs_over`) is a violation; a day with an unresolved entry is not called under a target. The web page, the MCP tool result, and Telegram show the same list.
 
 ### Prep session
 
