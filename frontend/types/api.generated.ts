@@ -4964,6 +4964,7 @@ export interface paths {
             parameters: {
                 query?: {
                     returnUrl?: string;
+                    timeZone?: string;
                 };
                 header?: never;
                 path: {
@@ -14184,6 +14185,7 @@ export interface components {
             /** Format: uuid */
             householdId?: string | null;
             ingredients: components["schemas"]["CreateRecipeIngredientDto"][];
+            statedNutritionPerServing?: components["schemas"]["StatedRecipeNutrition"];
         };
         CreateRecipeIngredientDto: {
             /** Format: uuid */
@@ -14316,6 +14318,8 @@ export interface components {
             fat: number;
             /** Format: double */
             fiber: number;
+            /** Format: int32 */
+            entriesWithoutFiber: number;
         };
         DailyUsageDto: {
             /** Format: date */
@@ -15328,6 +15332,20 @@ export interface components {
             /** Format: double */
             fat: number;
             reason: string;
+            /** Format: uuid */
+            recipeId?: string | null;
+            /** Format: double */
+            servings?: number | null;
+            /** Format: uuid */
+            foodId?: string | null;
+            foodName?: string | null;
+            /** Format: double */
+            grams?: number | null;
+            /** Format: uuid */
+            planEntryId?: string | null;
+            /** Format: uuid */
+            planId?: string | null;
+            overTarget: boolean;
         };
         MealSuggestionResult: {
             suggestions: components["schemas"]["MealSuggestion"][];
@@ -16200,6 +16218,7 @@ export interface components {
             carbsLeftAfter?: number | null;
             /** Format: double */
             fatLeftAfter?: number | null;
+            overTarget: boolean;
         };
         RecipeFitResult: {
             /** Format: date */
@@ -16244,6 +16263,9 @@ export interface components {
             foodId?: string | null;
             /** Format: uuid */
             recipeId?: string | null;
+            /** Format: uuid */
+            suggestedRecipeId?: string | null;
+            matchReason?: string | null;
             /** Format: double */
             servings?: number | null;
             source: string;
@@ -16257,6 +16279,8 @@ export interface components {
             carbs: number;
             /** Format: double */
             fat: number;
+            /** Format: double */
+            fiber?: number | null;
             per100g?: components["schemas"]["NutritionPer100g"];
         };
         RecordGoalProgressCommand: {
@@ -16742,6 +16766,18 @@ export interface components {
             /** Format: int64 */
             value?: number | null;
             source: string;
+        };
+        StatedRecipeNutrition: {
+            /** Format: double */
+            calories: number;
+            /** Format: double */
+            proteinGrams: number;
+            /** Format: double */
+            carbsGrams: number;
+            /** Format: double */
+            fatGrams: number;
+            /** Format: double */
+            fiberGrams?: number | null;
         };
         /**
          * Format: int32
@@ -17268,6 +17304,7 @@ export interface components {
             reduceAnimations?: boolean | null;
             priceRegionCode?: string | null;
             notifyByTelegram?: boolean | null;
+            timeZoneId?: string | null;
         };
         UpdateWorkoutCommand: {
             name?: string | null;

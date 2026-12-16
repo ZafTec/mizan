@@ -765,6 +765,8 @@ function subtotal(entries: MealEntry[]): DiaryTotals {
     carbs: tenth(sum.carbs),
     fat: tenth(sum.fat),
     fiber: tenth(sum.fiber),
+    entriesWithoutFiber: entries.filter((entry) => entry.fiberGrams == null)
+      .length,
   };
 }
 function totals(entries: MealEntry[]) {
@@ -1784,6 +1786,7 @@ const server = Bun.serve({
                 fat: 13.5,
                 caloriesLeftAfter: 251,
                 proteinLeftAfter: 13.5,
+                overTarget: false,
               },
             ]
           : [],
