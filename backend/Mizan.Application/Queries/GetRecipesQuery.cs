@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
 using Mizan.Application.Common;
 using Mizan.Application.Interfaces;
+using Mizan.Domain.Recipes;
 
 namespace Mizan.Application.Queries;
 
@@ -15,11 +16,41 @@ public record GetRecipesQuery : IRequest<PagedResult<RecipeDto>>, IPagedQuery, I
 
     /// <summary>Adds the public recipes the viewer favourited to their own, without the rest of the public ones.</summary>
     public bool IncludeFavorites { get; init; } = false;
+
+    /// <summary>The share of a serving's calories that comes from protein, in percent (protein × 4 / calories × 100).</summary>
     public decimal? MinProteinCalorieRatio { get; init; }
+
+    // Per serving (#242). A recipe with no nutrition never passes one of these.
+    public decimal? MinCalories { get; init; }
+    public decimal? MaxCalories { get; init; }
+    public decimal? MinProtein { get; init; }
+    public decimal? MaxProtein { get; init; }
+    public decimal? MinCarbs { get; init; }
+    public decimal? MaxCarbs { get; init; }
+    public decimal? MinFat { get; init; }
+    public decimal? MaxFat { get; init; }
+
+    /// <summary>Prep plus cook time, in minutes. A recipe with neither time never passes it.</summary>
+    public int? MaxTotalMinutes { get; init; }
+
     public int Page { get; init; } = 1;
     public int PageSize { get; init; } = 20;
+    /// <summary>
+    /// title, createdAt, frequent, totalTime, or a nutrition key: calories, protein, carbs, fat,
+    /// proteinCalorieRatio. Without a sortOrder, protein and protein per calorie sort highest first,
+    /// the rest lowest first.
+    /// </summary>
     public string? SortBy { get; init; }
     public string? SortOrder { get; init; }
+
+    public bool FiltersNutrition =>
+        MinProteinCalorieRatio is not null || MinCalories is not null || MaxCalories is not null
+        || MinProtein is not null || MaxProtein is not null || MinCarbs is not null || MaxCarbs is not null
+        || MinFat is not null || MaxFat is not null;
+
+    /// <summary>The query's filters as one cache-key part.</summary>
+    public string FilterKey =>
+        $"{MinProteinCalorieRatio}:{MinCalories}-{MaxCalories}:{MinProtein}-{MaxProtein}:{MinCarbs}-{MaxCarbs}:{MinFat}-{MaxFat}:{MaxTotalMinutes}";
 }
 
 public record RecipeDto
@@ -58,12 +89,23 @@ public class GetRecipesQueryHandler : IRequestHandler<GetRecipesQuery, PagedResu
     {
         ["title"] = r => r.Title,
         ["createdat"] = r => r.CreatedAt
-        // "proteinCalorieRatio" is gone: it sorted on the stored recipe_nutrition
-        // column, which no longer exists. Nutrition is summed from ingredients on
-        // read (docs/ARCHITECTURE.md#navigation-and-logging), and sorting a page by a value computed after
-        // paging would order only that page - worse than not offering it. Unknown
-        // sort keys fall back to the default below.
+        // Nutrition keys sort in memory over every match, not here: nutrition is summed from the
+        // ingredients on read (docs/ARCHITECTURE.md#navigation-and-logging), or stated, and sorting
+        // only the page after paging would order only that page.
     };
+
+    /// <summary>Sort keys on nutrition per serving, and whether each sorts highest first by default.</summary>
+    private static readonly Dictionary<string, (Func<RecipeNutritionTotals, decimal> Value, bool HighFirst)> NutritionSorts = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["calories"] = (t => t.Calories, false),
+        ["protein"] = (t => t.ProteinGrams, true),
+        ["carbs"] = (t => t.CarbsGrams, false),
+        ["fat"] = (t => t.FatGrams, false),
+        ["proteinCalorieRatio"] = (t => t.ProteinCalorieRatio, true),
+    };
+
+    /// <summary>The most matches a nutrition filter or sort reads. Nutrition is computed for each, in two queries.</summary>
+    public const int MaxNutritionCandidates = 5000;
 
     private static readonly HybridCacheEntryOptions CacheOptions = new()
     {
@@ -91,7 +133,7 @@ public class GetRecipesQueryHandler : IRequestHandler<GetRecipesQuery, PagedResu
         // viewer's id has to be part of the key for the same reason
         // SearchFoodsQuery keys on it.
         var viewerId = _currentUser.UserId?.ToString() ?? "anon";
-        var cacheKey = $"recipes:search:{viewerId}:{GrantContext.KeyFor(_currentUser.Grant)}:{request.SearchTerm?.ToLower() ?? ""}:{request.IncludePublic}:{request.IncludeFavorites}:{request.FavoritesOnly}:{request.MinProteinCalorieRatio}:{request.Page}:{request.PageSize}:{request.SortBy ?? ""}:{request.SortOrder ?? ""}";
+        var cacheKey = $"recipes:search:{viewerId}:{GrantContext.KeyFor(_currentUser.Grant)}:{request.SearchTerm?.ToLower() ?? ""}:{request.IncludePublic}:{request.IncludeFavorites}:{request.FavoritesOnly}:{request.FilterKey}:{request.Page}:{request.PageSize}:{request.SortBy ?? ""}:{request.SortOrder ?? ""}";
 
         return await _cache.GetOrCreateAsync(
             cacheKey,
@@ -147,20 +189,14 @@ public class GetRecipesQueryHandler : IRequestHandler<GetRecipesQuery, PagedResu
             var searchTerm = request.SearchTerm.ToLower();
             query = query.Where(r =>
                 r.Title.ToLower().Contains(searchTerm) ||
-                (r.Description != null && r.Description.ToLower().Contains(searchTerm)));
+                (r.Description != null && r.Description.ToLower().Contains(searchTerm)) ||
+                r.Ingredients.Any(i => i.IngredientText.ToLower().Contains(searchTerm)));
         }
 
-        // MinProteinCalorieRatio filtered on the stored recipe_nutrition column.
-        // Nutrition is now summed on read, and filtering after paging would drop
-        // rows from a page rather than from the result - a silently wrong count.
-        // Filter by protein density directly from the ingredients instead.
-        if (request.MinProteinCalorieRatio.HasValue)
+        if (request.MaxTotalMinutes is { } maxMinutes)
         {
-            var minRatio = request.MinProteinCalorieRatio.Value;
-            query = query.Where(r =>
-                r.Ingredients.Sum(i => i.Food!.CaloriesPer100g * (i.Amount ?? 0m)) > 0
-                && r.Ingredients.Sum(i => i.Food!.ProteinPer100g * (i.Amount ?? 0m)) * 400m
-                   / r.Ingredients.Sum(i => i.Food!.CaloriesPer100g * (i.Amount ?? 0m)) >= minRatio);
+            query = query.Where(r => (r.PrepTimeMinutes != null || r.CookTimeMinutes != null)
+                && (r.PrepTimeMinutes ?? 0) + (r.CookTimeMinutes ?? 0) <= maxMinutes);
         }
 
         // "frequent" is the recipes this viewer logs most, most-logged first. It leaves out ones never logged.
@@ -168,7 +204,6 @@ public class GetRecipesQueryHandler : IRequestHandler<GetRecipesQuery, PagedResu
             && string.Equals(request.SortBy, "frequent", StringComparison.OrdinalIgnoreCase);
         if (frequent) query = query.Where(r => r.DiaryEntries.Any(e => e.UserId == _currentUser.UserId));
 
-        var totalCount = await query.CountAsync(cancellationToken);
 
         var sortedQuery = query.ApplySorting(
             request,
@@ -181,6 +216,15 @@ public class GetRecipesQueryHandler : IRequestHandler<GetRecipesQuery, PagedResu
                 .OrderByDescending(r => r.DiaryEntries.Count(e => e.UserId == _currentUser.UserId))
                 .ThenByDescending(r => r.DiaryEntries.Where(e => e.UserId == _currentUser.UserId).Max(e => (DateTime?)e.LoggedAt) ?? DateTime.MinValue);
         }
+        else if (string.Equals(request.SortBy, "totalTime", StringComparison.OrdinalIgnoreCase))
+        {
+            // Quickest first unless desc; a recipe with no time at all sorts last either way.
+            var slowest = string.Equals(request.SortOrder, "desc", StringComparison.OrdinalIgnoreCase);
+            var withTime = query.OrderBy(r => r.PrepTimeMinutes == null && r.CookTimeMinutes == null);
+            sortedQuery = slowest
+                ? withTime.ThenByDescending(r => (r.PrepTimeMinutes ?? 0) + (r.CookTimeMinutes ?? 0))
+                : withTime.ThenBy(r => (r.PrepTimeMinutes ?? 0) + (r.CookTimeMinutes ?? 0));
+        }
         else if (string.IsNullOrWhiteSpace(request.SortBy) && _currentUser.UserId.HasValue)
         {
             sortedQuery = query
@@ -189,34 +233,107 @@ public class GetRecipesQueryHandler : IRequestHandler<GetRecipesQuery, PagedResu
                 .ThenByDescending(r => r.CreatedAt);
         }
 
-        var recipes = await sortedQuery
-            .ThenBy(r => r.Id)
-            .ApplyPaging(request)
-            .Select(r => new RecipeDto
-            {
-                Id = r.Id,
-                Title = r.Title,
-                Description = r.Description,
-                Servings = r.Servings,
-                PrepTimeMinutes = r.PrepTimeMinutes,
-                CookTimeMinutes = r.CookTimeMinutes,
-                ImageUrl = r.ImageUrl,
-                IsPublic = r.IsPublic,
-                IsOwner = _currentUser.UserId.HasValue && r.UserId == _currentUser.UserId,
-                IsFavorited = _context.FavoriteRecipes.Any(f => f.RecipeId == r.Id && f.UserId == _currentUser.UserId),
-                LastUsedAt = r.DiaryEntries.Where(e => e.UserId == _currentUser.UserId).Max(e => (DateTime?)e.LoggedAt),
-                TimesLogged = r.DiaryEntries.Count(e => e.UserId == _currentUser.UserId),
-                CreatedAt = r.CreatedAt
-            })
-            .ToListAsync(cancellationToken);
+        // A nutrition filter or sort reads every match in this order: nutrition is summed or stated
+        // per recipe on read, so it is filtered and ordered here and then paged (#242).
+        if (request.FiltersNutrition || (request.SortBy is { } key && NutritionSorts.ContainsKey(key)))
+        {
+            return await ByNutritionAsync(request, sortedQuery.ThenBy(r => r.Id), cancellationToken);
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+        var recipes = await Project(sortedQuery.ThenBy(r => r.Id).ApplyPaging(request)).ToListAsync(cancellationToken);
 
         // Nutrition is summed from ingredients for the current page only - two
         // extra queries, rather than a stored column that drifts.
         var totalsById = await RecipeNutritionLookup.ForRecipesAsync(
             _context, recipes.Select(r => r.Id).ToList(), cancellationToken);
 
-        var withNutrition = recipes.Select(r => totalsById.TryGetValue(r.Id, out var t)
-            ? r with
+        return new PagedResult<RecipeDto>
+        {
+            Items = recipes.Select(r => WithNutrition(r, totalsById)).ToList(),
+            TotalCount = totalCount,
+            Page = request.Page,
+            PageSize = request.PageSize
+        };
+    }
+
+    private async Task<PagedResult<RecipeDto>> ByNutritionAsync(GetRecipesQuery request, IQueryable<Domain.Entities.Recipe> query, CancellationToken cancellationToken)
+    {
+        var candidates = await query
+            .Select(r => new { r.Id, r.Title })
+            .Take(MaxNutritionCandidates)
+            .ToListAsync(cancellationToken);
+
+        // The same lookup the recipe shows: a sum of linked ingredients, else stated nutrition.
+        var totals = await RecipeNutritionLookup.ForRecipesAsync(_context, candidates.Select(c => c.Id).ToList(), cancellationToken);
+
+        bool Passes(Guid id)
+        {
+            if (!request.FiltersNutrition) return true;
+            if (!totals.TryGetValue(id, out var t)) return false;
+            return Within(t.Calories, request.MinCalories, request.MaxCalories)
+                && Within(t.ProteinGrams, request.MinProtein, request.MaxProtein)
+                && Within(t.CarbsGrams, request.MinCarbs, request.MaxCarbs)
+                && Within(t.FatGrams, request.MinFat, request.MaxFat)
+                && Within(t.ProteinCalorieRatio, request.MinProteinCalorieRatio, null);
+        }
+
+        var matches = candidates.Where(c => Passes(c.Id)).ToList();
+        IEnumerable<Guid> ordered;
+        if (request.SortBy is { } key && NutritionSorts.TryGetValue(key, out var sort))
+        {
+            var highFirst = request.SortOrder is null ? sort.HighFirst : string.Equals(request.SortOrder, "desc", StringComparison.OrdinalIgnoreCase);
+            // A recipe with no nutrition sorts last whichever way the rest go.
+            var known = matches.Where(c => totals.ContainsKey(c.Id));
+            var byValue = highFirst
+                ? known.OrderByDescending(c => sort.Value(totals[c.Id]))
+                : known.OrderBy(c => sort.Value(totals[c.Id]));
+            ordered = byValue.ThenBy(c => c.Title).Select(c => c.Id)
+                .Concat(matches.Where(c => !totals.ContainsKey(c.Id)).Select(c => c.Id));
+        }
+        else
+        {
+            ordered = matches.Select(c => c.Id);
+        }
+
+        var page = Math.Max(1, request.Page);
+        var size = Math.Clamp(request.PageSize, 1, 100);
+        var pageIds = ordered.Skip((page - 1) * size).Take(size).ToList();
+        var rows = await Project(_context.Recipes.Where(r => pageIds.Contains(r.Id))).ToListAsync(cancellationToken);
+        var byId = rows.ToDictionary(r => r.Id);
+
+        return new PagedResult<RecipeDto>
+        {
+            Items = pageIds.Where(byId.ContainsKey).Select(id => WithNutrition(byId[id], totals)).ToList(),
+            TotalCount = matches.Count,
+            Page = request.Page,
+            PageSize = request.PageSize
+        };
+    }
+
+    private static bool Within(decimal value, decimal? min, decimal? max) =>
+        (min is null || value >= min) && (max is null || value <= max);
+
+    private IQueryable<RecipeDto> Project(IQueryable<Domain.Entities.Recipe> recipes) => recipes.Select(r => new RecipeDto
+    {
+        Id = r.Id,
+        Title = r.Title,
+        Description = r.Description,
+        Servings = r.Servings,
+        PrepTimeMinutes = r.PrepTimeMinutes,
+        CookTimeMinutes = r.CookTimeMinutes,
+        ImageUrl = r.ImageUrl,
+        IsPublic = r.IsPublic,
+        IsOwner = _currentUser.UserId.HasValue && r.UserId == _currentUser.UserId,
+        IsFavorited = _context.FavoriteRecipes.Any(f => f.RecipeId == r.Id && f.UserId == _currentUser.UserId),
+        LastUsedAt = r.DiaryEntries.Where(e => e.UserId == _currentUser.UserId).Max(e => (DateTime?)e.LoggedAt),
+        TimesLogged = r.DiaryEntries.Count(e => e.UserId == _currentUser.UserId),
+        CreatedAt = r.CreatedAt
+    });
+
+    private static RecipeDto WithNutrition(RecipeDto recipe, IReadOnlyDictionary<Guid, RecipeNutritionTotals> totals) =>
+        totals.TryGetValue(recipe.Id, out var t)
+            ? recipe with
             {
                 Nutrition = new RecipeNutritionDto
                 {
@@ -228,14 +345,5 @@ public class GetRecipesQueryHandler : IRequestHandler<GetRecipesQuery, PagedResu
                     ProteinCalorieRatio = t.ProteinCalorieRatio
                 }
             }
-            : r).ToList();
-
-        return new PagedResult<RecipeDto>
-        {
-            Items = withNutrition,
-            TotalCount = totalCount,
-            Page = request.Page,
-            PageSize = request.PageSize
-        };
-    }
+            : recipe;
 }

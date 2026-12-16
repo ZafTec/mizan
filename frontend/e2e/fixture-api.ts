@@ -237,6 +237,8 @@ type FixtureState = {
   unhandled: string[];
   household: FixtureHousehold | null;
   writes: { path: string; body: Record<string, unknown>; key?: string }[];
+  /** The query string of each recipe search, so a story can see what the page asked for. */
+  recipeSearches: string[];
   connections: FixtureConnection[];
   role: string;
   pro: boolean;
@@ -556,6 +558,7 @@ function initialState(empty = false): FixtureState {
     unhandled: [],
     deletedPhotos: [],
     writes: [],
+    recipeSearches: [],
     connections: empty
       ? []
       : [
@@ -1912,6 +1915,7 @@ const server = Bun.serve({
       return json({ id: recipe.id, title: recipe.title }, 201);
     }
     if (path === "/api/Recipes") {
+      state.recipeSearches.push(url.search);
       const query = parameter(url, "searchTerm")?.toLowerCase() ?? "";
       const favoritesOnly = parameter(url, "favoritesOnly") === "true";
       const frequent = parameter(url, "sortBy") === "frequent";

@@ -451,6 +451,53 @@ test("delete requires confirmation and updates the day", async ({
   ).toHaveAttribute("aria-valuenow", "194");
 });
 
+test("recipes are searched, sorted and filtered by macros, protein share and time", async ({
+  context,
+  page,
+}) => {
+  await signIn(context);
+  await page.goto("/recipes");
+  await page.getByText("Sort and filter").click();
+  await page.getByLabel("Search recipes").fill("oats");
+  await page
+    .getByLabel("Sort by")
+    .selectOption({ label: "Most protein per calorie" });
+  await page.getByLabel("Protein at least (g)").fill("20");
+  await page.getByLabel("Calories at most (kcal)").fill("600");
+  await page.getByLabel("Time at most (min)").fill("30");
+  await page.getByRole("button", { name: "Apply" }).click();
+
+  await page.waitForURL(/maxMinutes=30/);
+  const url = new URL(page.url());
+  expect(Object.fromEntries(url.searchParams)).toMatchObject({
+    search: "oats",
+    sort: "proteinCalorieRatio",
+    minProtein: "20",
+    maxCalories: "600",
+    maxMinutes: "30",
+  });
+  // The page asks the API, which filters and sorts every match before paging.
+  await expect
+    .poll(async () => {
+      const searches = (await fixtureState(context)).recipeSearches as string[];
+      return Object.fromEntries(new URLSearchParams(searches.at(-1)));
+    })
+    .toEqual({
+      SearchTerm: "oats",
+      Page: "1",
+      PageSize: "12",
+      IncludePublic: "true",
+      FavoritesOnly: "false",
+      SortBy: "proteinCalorieRatio",
+      MinProtein: "20",
+      MaxCalories: "600",
+      MaxTotalMinutes: "30",
+    });
+  await expect(page.getByText("Sort and filter · 3 on")).toBeVisible();
+  await page.getByRole("link", { name: "Clear all" }).click();
+  await expect(page).toHaveURL(/\/recipes$/);
+});
+
 test("recipe detail explains which ingredients stop its nutrition", async ({
   context,
   page,

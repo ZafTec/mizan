@@ -16,10 +16,80 @@ export const metadata = {
   description: "Saved meals, ready to log again.",
 };
 
+/** The sorts the API offers (#242), as the page names them. */
+const SORTS = [
+  { value: "", label: "Pinned and recent" },
+  { value: "protein", label: "Most protein" },
+  { value: "proteinCalorieRatio", label: "Most protein per calorie" },
+  { value: "calories", label: "Fewest calories" },
+  { value: "carbs", label: "Fewest carbs" },
+  { value: "fat", label: "Least fat" },
+  { value: "totalTime", label: "Quickest" },
+  { value: "frequent", label: "Most logged" },
+  { value: "title", label: "Name" },
+] as const;
+
+/** Each filter: the page's own parameter, the API's, and the field's words. */
+const FILTERS = [
+  {
+    name: "minProtein",
+    api: "MinProtein",
+    label: "Protein at least",
+    unit: "g",
+  },
+  {
+    name: "maxCalories",
+    api: "MaxCalories",
+    label: "Calories at most",
+    unit: "kcal",
+  },
+  {
+    name: "minCalories",
+    api: "MinCalories",
+    label: "Calories at least",
+    unit: "kcal",
+  },
+  { name: "maxCarbs", api: "MaxCarbs", label: "Carbs at most", unit: "g" },
+  { name: "maxFat", api: "MaxFat", label: "Fat at most", unit: "g" },
+  {
+    name: "minProteinShare",
+    api: "MinProteinCalorieRatio",
+    label: "Protein share at least",
+    unit: "% kcal",
+  },
+  {
+    name: "maxMinutes",
+    api: "MaxTotalMinutes",
+    label: "Time at most",
+    unit: "min",
+  },
+] as const;
+
+type FilterName = (typeof FILTERS)[number]["name"];
+type RecipeSearchParams = Partial<Record<FilterName, string>> & {
+  search?: string;
+  page?: string;
+  pinned?: string;
+  sort?: string;
+};
+
+/** A non-negative number typed into a filter, or null. */
+function filterValue(raw: string | undefined): string | null {
+  if (!raw?.trim()) return null;
+  const value = Number(raw);
+  return Number.isFinite(value) && value >= 0 ? String(value) : null;
+}
+
+function totalMinutes(recipe: RecipeDto): number | null {
+  if (recipe.prepTimeMinutes == null && recipe.cookTimeMinutes == null)
+    return null;
+  return (recipe.prepTimeMinutes ?? 0) + (recipe.cookTimeMinutes ?? 0);
+}
+
 export default async function RecipesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ search?: string; page?: string; pinned?: string }>;
+  searchParams: Promise<RecipeSearchParams>;
 }) {
   const [params, user] = await Promise.all([
     searchParams,
@@ -27,6 +97,7 @@ export default async function RecipesPage({
   ]);
   const page = Math.max(1, Math.floor(Number(params.page) || 1));
   const pinned = params.pinned === "true";
+  const sort = SORTS.some((s) => s.value === params.sort) ? params.sort : "";
   const query = new URLSearchParams({
     SearchTerm: params.search || "",
     Page: String(page),
@@ -34,6 +105,13 @@ export default async function RecipesPage({
     IncludePublic: "true",
     FavoritesOnly: String(pinned),
   });
+  if (sort) query.set("SortBy", sort);
+  if (sort === "title") query.set("SortOrder", "asc");
+  const active = FILTERS.flatMap((filter) => {
+    const value = filterValue(params[filter.name]);
+    return value === null ? [] : [{ ...filter, value }];
+  });
+  for (const filter of active) query.set(filter.api, filter.value);
   const result = await serverApi<{
     items: RecipeDto[];
     totalPages: number;
@@ -42,6 +120,9 @@ export default async function RecipesPage({
   const paging = new URLSearchParams();
   if (params.search) paging.set("search", params.search);
   if (pinned) paging.set("pinned", "true");
+  if (sort) paging.set("sort", sort);
+  for (const filter of active) paging.set(filter.name, filter.value);
+  const narrowed = Boolean(params.search) || active.length > 0;
   return (
     <DirectionalTransition>
       <div className="log-page" data-testid="recipe-list">
@@ -58,22 +139,77 @@ export default async function RecipesPage({
             </LogEntryButton>
           )}
         </header>
-        <form className="directory-search" action="/recipes">
-          <Search size={18} aria-hidden="true" />
-          <label htmlFor="recipe-search" className="sr-only">
-            Search recipes
-          </label>
-          <input
-            id="recipe-search"
-            name="search"
-            defaultValue={params.search}
-            placeholder="Search recipes…"
-            type="search"
-          />
+        <form action="/recipes" className="mb-8" data-testid="recipe-search">
+          <div className="directory-search mb-3!">
+            <Search size={18} aria-hidden="true" />
+            <label htmlFor="recipe-search" className="sr-only">
+              Search recipes
+            </label>
+            <input
+              id="recipe-search"
+              name="search"
+              defaultValue={params.search}
+              placeholder="Search by name or ingredient…"
+              type="search"
+            />
+            <button type="submit" className="text-link">
+              Search
+            </button>
+          </div>
           {pinned && <input type="hidden" name="pinned" value="true" />}
-          <button type="submit" className="text-link">
-            Search
-          </button>
+          <details open={active.length > 0 || Boolean(sort)}>
+            <summary className="cursor-pointer text-sm text-muted-foreground">
+              Sort and filter
+              {active.length > 0 && ` · ${active.length} on`}
+            </summary>
+            <div className="mt-3 grid max-w-[520px] grid-cols-2 gap-3">
+              <label className="col-span-2 text-sm">
+                Sort by
+                <select
+                  name="sort"
+                  defaultValue={sort}
+                  className="input mt-1 w-full"
+                >
+                  {SORTS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {FILTERS.map((filter) => (
+                <label key={filter.name} className="text-sm">
+                  {filter.label} ({filter.unit})
+                  <input
+                    name={filter.name}
+                    type="number"
+                    min={0}
+                    step="any"
+                    inputMode="decimal"
+                    defaultValue={params[filter.name] ?? ""}
+                    className="input mt-1 w-full"
+                  />
+                </label>
+              ))}
+              <p className="col-span-2 text-xs text-muted-foreground">
+                Amounts are per serving. Protein share is the part of the
+                calories that comes from protein. Time is prep plus cook.
+              </p>
+              <div className="col-span-2 flex gap-4">
+                <button type="submit" className="btn-secondary min-h-11">
+                  Apply
+                </button>
+                {narrowed && (
+                  <Link
+                    href={pinned ? "/recipes?pinned=true" : "/recipes"}
+                    className="text-link self-center"
+                  >
+                    Clear all
+                  </Link>
+                )}
+              </div>
+            </div>
+          </details>
         </form>
         {user && (
           <nav aria-label="Recipe filter" className="period-tabs">
@@ -103,10 +239,23 @@ export default async function RecipesPage({
                   <SharedTitle name={`recipe-title-${recipe.id}`}>
                     <h2 className="text-base!">{recipe.title}</h2>
                   </SharedTitle>
-                  <p className="text-muted-foreground text-sm mt-2">
-                    {recipe.nutrition?.caloriesPerServing != null
-                      ? `${Math.round(recipe.nutrition.caloriesPerServing)} kcal · ${Math.round(recipe.nutrition.proteinGrams ?? 0)} g protein per serving`
-                      : "View ingredients and nutrition"}
+                  <p
+                    className="text-muted-foreground text-sm mt-2"
+                    data-testid="recipe-facts"
+                  >
+                    {[
+                      recipe.nutrition?.caloriesPerServing != null
+                        ? `${Math.round(recipe.nutrition.caloriesPerServing)} kcal · ${Math.round(recipe.nutrition.proteinGrams ?? 0)} g protein · ${Math.round(recipe.nutrition.carbsGrams ?? 0)} g carbs · ${Math.round(recipe.nutrition.fatGrams ?? 0)} g fat per serving`
+                        : "View ingredients and nutrition",
+                      recipe.nutrition?.proteinCalorieRatio
+                        ? `${Math.round(recipe.nutrition.proteinCalorieRatio)}% of calories from protein`
+                        : null,
+                      totalMinutes(recipe) != null
+                        ? `${totalMinutes(recipe)} min`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
                 </IntentLink>
                 <IntentLink
@@ -123,22 +272,22 @@ export default async function RecipesPage({
         ) : (
           <div className="log-empty">
             <h2>
-              {params.search
+              {narrowed
                 ? "No recipes match your search"
                 : pinned
                   ? "Your pinned recipes will appear here"
                   : "Your recipe collection starts with a meal"}
             </h2>
             <p className="text-muted-foreground mt-3 max-w-lg text-sm">
-              {params.search
-                ? "Try another name or clear the search."
+              {narrowed
+                ? "Try another name, loosen a filter, or clear them all."
                 : "Log two or more foods together, then choose Save as recipe in your daily log."}
             </p>
             <Link
-              href={params.search ? "/recipes" : user ? "/today" : "/register"}
+              href={narrowed ? "/recipes" : user ? "/today" : "/register"}
               className="btn-secondary mt-5"
             >
-              {params.search
+              {narrowed
                 ? "Clear search"
                 : user
                   ? "Go to your log"

@@ -15,18 +15,26 @@ public sealed class RecipeTools
     public RecipeTools(IBackendApiClient api) => _api = api;
 
     [McpServerTool(Name = "search_recipes", ReadOnly = true, Idempotent = true)]
-    [Description("Search for recipes. Returns paginated list with title, macros and prep/cook time.")]
+    [Description("Search for recipes by name or ingredient, and filter or sort by macros per serving, protein per calorie and time. Returns paginated list with title, macros and prep/cook time.")]
     public async Task<string> SearchRecipes(
         [Description("Search term")] string? search = null,
         [Description("Page number (default 1)")] int page = 1,
         [Description("Results per page (default 20)")] int pageSize = 20,
-        [Description("Sort by: title, createdat")] string? sortBy = null,
+        [Description("Sort by: title, createdat, frequent, totalTime, calories, protein, carbs, fat or proteinCalorieRatio")] string? sortBy = null,
         [Description("Sort direction: asc or desc")] string? sortOrder = null,
         [Description("Only return user's favorite recipes")] bool favoritesOnly = false,
+        [Description("At most this many kcal a serving")] decimal? maxCalories = null,
+        [Description("At least this many g protein a serving")] decimal? minProtein = null,
+        [Description("At least this share of calories from protein, in percent")] decimal? minProteinCalorieRatio = null,
+        [Description("Prep plus cook time at most this many minutes")] int? maxTotalMinutes = null,
         CancellationToken ct = default)
     {
         var qs = $"/api/Recipes?page={page}&pageSize={pageSize}&favoritesOnly={favoritesOnly}";
         if (!string.IsNullOrWhiteSpace(search)) qs += $"&searchTerm={Uri.EscapeDataString(search)}";
+        if (maxCalories is { } kcal) qs += FormattableString.Invariant($"&maxCalories={kcal}");
+        if (minProtein is { } protein) qs += FormattableString.Invariant($"&minProtein={protein}");
+        if (minProteinCalorieRatio is { } ratio) qs += FormattableString.Invariant($"&minProteinCalorieRatio={ratio}");
+        if (maxTotalMinutes is { } minutes) qs += FormattableString.Invariant($"&maxTotalMinutes={minutes}");
         if (!string.IsNullOrEmpty(sortBy)) qs += $"&sortBy={sortBy}";
         if (!string.IsNullOrEmpty(sortOrder)) qs += $"&sortOrder={sortOrder}";
         return await _api.GetAsync(qs, ct);

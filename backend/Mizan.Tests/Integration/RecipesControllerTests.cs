@@ -222,6 +222,80 @@ public class RecipesControllerTests(ApiTestFixture fixture)
         detail!.Nutrition.Should().BeNull("the person cleared it and the lines cannot be summed");
     }
 
+    /// <summary>
+    /// #242: recipes are found by ingredient, filtered by macros, protein per calorie and time, and
+    /// sorted by any of them over every match. A recipe with stated nutrition counts like one whose
+    /// nutrition is summed; one with no nutrition never passes a nutrition filter and sorts last.
+    /// </summary>
+    [Fact]
+    public async Task RecipesAreFilteredAndSortedByMacrosProteinPerCalorieAndTime_StatedNutritionIncluded()
+    {
+        await fixture.ResetDatabaseAsync();
+        var userId = Guid.NewGuid();
+        var email = $"sorter-{userId:N}@example.com";
+        await fixture.SeedUserAsync(userId, email);
+        var chicken = await fixture.SeedFoodAsync("Chicken breast", 165m, 31m, 0m, 3.6m);
+        var rice = await fixture.SeedFoodAsync("White rice", 130m, 2.7m, 28m, 0.3m);
+        using var client = fixture.CreateAuthenticatedClient(userId, email);
+
+        async Task<Guid> Create(object body)
+        {
+            var response = await client.PostAsJsonAsync("/api/Recipes", body);
+            response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+            return (await response.Content.ReadFromJsonAsync<Mizan.Application.Commands.CreateRecipeResult>())!.Id;
+        }
+
+        // Summed: 200 g chicken a serving, 330 kcal and 62 g protein, 75% of calories from protein. 25 minutes.
+        var grilled = await Create(new
+        {
+            title = "Grilled chicken",
+            servings = 1,
+            prepTimeMinutes = 10,
+            cookTimeMinutes = 15,
+            ingredients = new object[] { new { foodId = chicken.Id, ingredientText = "200 g chicken breast", amount = 200, unit = "g" } },
+        });
+        // Summed: 300 g rice a serving, 390 kcal and 8.1 g protein. 20 minutes.
+        var plainRice = await Create(new
+        {
+            title = "Plain rice",
+            servings = 1,
+            cookTimeMinutes = 20,
+            ingredients = new object[] { new { foodId = rice.Id, ingredientText = "300 g white rice", amount = 300, unit = "g" } },
+        });
+        // Stated by its creator: 500 kcal and 50 g protein, 40% from protein. 45 minutes.
+        var alfredo = await Create(new
+        {
+            title = "Chipotle steak alfredo",
+            servings = 10,
+            prepTimeMinutes = 15,
+            cookTimeMinutes = 30,
+            ingredients = new object[] { new { ingredientText = "1700 g lean top round", amount = 1700, unit = "g" } },
+            statedNutritionPerServing = new { calories = 500, proteinGrams = 50, carbsGrams = 40, fatGrams = 16 },
+        });
+        // No nutrition and no time.
+        var mystery = await Create(new { title = "Grandma's stew", servings = 4, ingredients = new object[] { new { ingredientText = "a bit of everything" } } });
+
+        async Task<List<Guid>> Ids(string query) =>
+            (await client.GetFromJsonAsync<PagedResult<RecipeDto>>($"/api/Recipes?includePublic=false&{query}"))!.Items.Select(r => r.Id).ToList();
+
+        (await Ids("searchTerm=top%20round")).Should().Equal(new[] { alfredo }, "search reads the ingredient lines too");
+        (await Ids("minProtein=40")).Should().BeEquivalentTo([grilled, alfredo]);
+        (await Ids("maxCalories=450")).Should().BeEquivalentTo([grilled, plainRice], "the stew has no nutrition, so it never passes");
+        (await Ids("minProteinCalorieRatio=40")).Should().BeEquivalentTo([grilled, alfredo]);
+        (await Ids("minCarbs=30&maxFat=20")).Should().BeEquivalentTo([plainRice, alfredo]);
+        (await Ids("sortBy=protein")).Should().Equal(grilled, alfredo, plainRice, mystery);
+        (await Ids("sortBy=calories")).Should().Equal(grilled, plainRice, alfredo, mystery);
+        (await Ids("sortBy=calories&sortOrder=desc")).Should().Equal(alfredo, plainRice, grilled, mystery);
+        (await Ids("sortBy=proteinCalorieRatio&maxTotalMinutes=30")).Should().Equal(grilled, plainRice);
+        (await Ids("sortBy=totalTime")).Should().Equal(plainRice, grilled, alfredo, mystery);
+
+        // Paging counts every match, not the page.
+        var page = (await client.GetFromJsonAsync<PagedResult<RecipeDto>>("/api/Recipes?includePublic=false&sortBy=protein&pageSize=2&page=2"))!;
+        page.TotalCount.Should().Be(4);
+        page.Items.Select(r => r.Id).Should().Equal(plainRice, mystery);
+        page.Items[0].Nutrition!.ProteinGrams.Should().Be(8.1m);
+    }
+
     [Fact]
     public async Task StatedNutritionWhoseMacrosOutweighItsCalories_IsRefused()
     {
