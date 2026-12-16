@@ -17,7 +17,10 @@ WORKDIR /app
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
-COPY --from=build /app/publish .
+COPY --from=build --chown=app:app /app/publish .
+
+# The non-root user that .NET images ship (docs/ARCHITECTURE.md, SECURITY.md).
+USER app
 
 EXPOSE 5002
 ENV ASPNETCORE_URLS=http://+:5002
