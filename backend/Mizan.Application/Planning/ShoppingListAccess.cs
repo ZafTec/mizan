@@ -38,6 +38,22 @@ public sealed class ShoppingListAccess
         return list;
     }
 
+    /// <summary>The newest list made from a plan that the viewer may read, or null (#222).</summary>
+    public async Task<Guid?> NewestForPlanAsync(Guid planId, CancellationToken cancellationToken)
+    {
+        var lists = await _context.ShoppingLists.AsNoTracking()
+            .Where(l => l.MealPlanId == planId)
+            .OrderByDescending(l => l.GeneratedAt ?? l.CreatedAt)
+            .Select(l => new { l.Id, l.UserId, l.HouseholdId })
+            .Take(10)
+            .ToListAsync(cancellationToken);
+        foreach (var list in lists)
+        {
+            if (await _households.CanAccessRecordAsync(list.UserId, list.HouseholdId, cancellationToken)) return list.Id;
+        }
+        return null;
+    }
+
     public async Task<ShoppingList> LoadEditableAsync(Guid listId, CancellationToken cancellationToken)
     {
         var list = await LoadReadableAsync(listId, cancellationToken);

@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.Extensions.Caching.Hybrid;
 using Mizan.Application.Interfaces;
 using Mizan.Contracts.Planning;
+using Mizan.Domain.Planning;
 
 namespace Mizan.Application.Planning;
 
@@ -42,10 +43,36 @@ public class UpdateShoppingListItemCommandHandler : IRequestHandler<UpdateShoppi
         var item = await _access.LoadEditableItemAsync(request.ItemId, cancellationToken);
         var change = request.Item;
 
-        if (change.ItemName is not null) item.ItemName = change.ItemName.Trim();
-        if (change.Amount.HasValue) item.Amount = change.Amount;
-        if (change.Unit is not null) item.Unit = string.IsNullOrWhiteSpace(change.Unit) ? null : change.Unit.Trim();
-        if (change.Grams.HasValue) item.Grams = change.Grams;
+        if (change.ItemName is not null && !FoodNameMatch.SameName(change.ItemName, item.ItemName))
+        {
+            item.ItemName = change.ItemName.Trim();
+            // A new name is a new item: link the food of that name, or none (#225).
+            item.FoodId = await ShoppingItemFoods.NamedAsync(_context, item.ItemName, item.ShoppingList.UserId, cancellationToken);
+        }
+        else if (change.ItemName is not null)
+        {
+            item.ItemName = change.ItemName.Trim();
+        }
+
+        if (change.Amount.HasValue || change.Unit is not null || change.Grams.HasValue)
+        {
+            // One stored amount: a weight becomes grams and anything else clears them, so a
+            // change from 500 g to 2 kg or to 3 pieces is what the list shows and prices (#224).
+            // A field left out keeps its value: a new amount alone keeps the unit it had.
+            var keepWeight = change.Grams is null && change.Amount is null && item.Grams.HasValue
+                && change.Unit is not null && ShoppingAmounts.IsWeight(change.Unit);
+            var stored = change.Grams.HasValue
+                ? ShoppingAmounts.FromTyped(null, null, change.Grams)
+                : keepWeight
+                    ? new ShoppingAmount(item.Grams, null, null)
+                    : ShoppingAmounts.FromTyped(
+                        change.Amount ?? item.Amount,
+                        change.Unit ?? (item.Grams.HasValue ? "g" : item.Unit),
+                        null);
+            item.Grams = stored.Grams;
+            item.Amount = stored.Amount;
+            item.Unit = stored.Unit;
+        }
         if (change.Category is not null) item.Category = string.IsNullOrWhiteSpace(change.Category) ? null : change.Category.Trim();
         if (change.IsChecked.HasValue) item.IsChecked = change.IsChecked.Value;
         if (change.SortOrder.HasValue) item.SortOrder = change.SortOrder.Value;

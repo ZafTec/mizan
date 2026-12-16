@@ -30,6 +30,7 @@ public class RemovePrepSessionCommandHandler : IRequestHandler<RemovePrepSession
             entry.PrepSessionId = null;
         _context.PrepSessions.Remove(session);
         plan.UpdatedAt = DateTime.UtcNow;
+        plan.EntriesChangedAt = plan.UpdatedAt;
         await _context.SaveChangesAsync(cancellationToken);
         await PlanAccess.InvalidateAsync(_cache, plan, cancellationToken);
         return Unit.Value;

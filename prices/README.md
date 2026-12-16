@@ -42,4 +42,13 @@ Tests: `dotnet test prices/Mizan.Prices.Tests`. They run against recorded pages 
 3. Record a sitemap and one product page into `Mizan.Prices.Tests/Fixtures` (trim the page to the metadata the parser reads, under 20 KB) and add a test like `AradaMartScraperTests`.
 4. Note the site's terms and its `robots.txt` in the targets table in [planning](../docs/PLANNING.md#service).
 
+## Scrapers
+
+| Key | Region | Source |
+| --- | --- | --- |
+| `aradamart` | `ET-AA` | The aradamart.net product sitemap and the JSON-LD on each product page. |
+| `bls` | `US-SGF` | The BLS public API v1, monthly average prices for Midwest cities. The source URL can set another area with `?area=` (default `0200`). The scraper posts the series in groups of 25 through `ScrapeContext.PostJsonAsync` and sends the newest month of each series. The API allows 25 requests a day without a key, so the monthly schedule uses two of them. |
+
+A new source sends product names that have no alias yet, so its first run fills the review queue. Accept the suggested food and package size for each name once under `/admin/prices`. Later runs store prices.
+
 `ScrapeContext` already handles `robots.txt`, request spacing, the User-Agent, the 30-second timeout and the per-run cap. A scraper that needs a browser (asbeza.net) or is refused by the site (numbeo.com) is not a scraper for this worker; its prices are entered by hand.

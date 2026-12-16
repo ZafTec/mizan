@@ -17,7 +17,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216145647_AccountRoleSets";
+    public override string LastMigrationId => "20261216164649_SpringfieldPricesAndListFreshness";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2617,6 +2617,10 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue(7)
                     .HasColumnName("duration_days");
 
+                b.Property<DateTime?>("EntriesChangedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("entries_changed_at");
+
                 b.Property<Guid?>("HouseholdId")
                     .HasColumnType("uuid")
                     .HasColumnName("household_id");
@@ -3470,6 +3474,14 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                         Currency = "ETB",
                         Enabled = true,
                         Name = "Addis Ababa"
+                    },
+                    new
+                    {
+                        Code = "US-SGF",
+                        CreatedAt = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
+                        Currency = "USD",
+                        Enabled = true,
+                        Name = "Springfield, Missouri"
                     });
             });
 
@@ -3650,6 +3662,22 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ux_price_sources_region_name");
 
                 b.ToTable("price_sources");
+
+                b.HasData(
+                    new
+                    {
+                        Id = new Guid("6b1c9d3e-5f0a-4c62-9b7e-0d4a2e8f1c51"),
+                        CreatedAt = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
+                        Enabled = true,
+                        Kind = "Scraper",
+                        LastObservations = 0,
+                        Name = "BLS average prices, Midwest cities",
+                        RegionCode = "US-SGF",
+                        Schedule = "0 15 20 * *",
+                        ScraperKey = "bls",
+                        UpdatedAt = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
+                        Url = "https://api.bls.gov/publicAPI/v1/timeseries/data/?area=0200"
+                    });
             });
 
         modelBuilder.Entity("Mizan.Domain.Entities.PriceSourceAlias", b =>
@@ -3988,6 +4016,12 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id")
                     .HasDefaultValueSql("gen_random_uuid()");
+
+                b.Property<bool>("AddedByHand")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("added_by_hand");
 
                 b.Property<decimal?>("Amount")
                     .HasPrecision(10, 2)

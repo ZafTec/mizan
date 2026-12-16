@@ -40,7 +40,12 @@ public record RecipeDetailDto
     public List<string> UnresolvedIngredients { get; init; } = new();
     public List<RecipeIngredientDto> Ingredients { get; init; } = new();
     public string? Instructions { get; init; }
+
+    /// <summary>When the recipe was added.</summary>
     public DateTime CreatedAt { get; init; }
+
+    /// <summary>When the recipe was last changed; the same as <see cref="CreatedAt"/> until it is.</summary>
+    public DateTime UpdatedAt { get; init; }
 }
 
 public record RecipeIngredientDto
@@ -146,7 +151,8 @@ public class GetRecipeByIdQueryHandler : IRequestHandler<GetRecipeByIdQuery, Rec
                 IngredientText = i.IngredientText
             }).ToList(),
             Instructions = recipe.Instructions,
-            CreatedAt = recipe.CreatedAt
+            CreatedAt = recipe.CreatedAt,
+            UpdatedAt = recipe.UpdatedAt
         };
     }
 }

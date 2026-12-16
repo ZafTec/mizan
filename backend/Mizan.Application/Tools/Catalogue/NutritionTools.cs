@@ -43,6 +43,12 @@ public static class NutritionTools
                 ["includePrice"] = ToolSchema.Boolean("food with foodId: also the price in the person's region (per kg and as quoted, with currency and confidence)."),
                 ["recipeId"] = ToolSchema.Id("recipe: one recipe by id, with ingredients, method and nutrition, instead of a search."),
                 ["favoritesOnly"] = ToolSchema.Boolean("recipe: only favourites."),
+                ["sortBy"] = ToolSchema.Enum("recipe: the order. protein and proteinCalorieRatio put the highest first; calories, carbs, fat and totalTime the lowest; createdAt and updatedAt the newest.",
+                    ["calories", "protein", "carbs", "fat", "proteinCalorieRatio", "totalTime", "title", "frequent", "createdAt", "updatedAt"]),
+                ["maxCalories"] = ToolSchema.Number("recipe: at most this many kcal a serving."),
+                ["minProtein"] = ToolSchema.Number("recipe: at least this many g protein a serving."),
+                ["minProteinCalorieRatio"] = ToolSchema.Number("recipe: at least this share of calories from protein, in percent."),
+                ["maxTotalMinutes"] = ToolSchema.Integer("recipe: prep plus cook time at most this many minutes."),
                 ["page"] = ToolSchema.Integer("Page, from 1."),
                 ["pageSize"] = ToolSchema.Integer($"Results per page, 20 by default (at most {MaxSearchPage})."),
                 ["date"] = ToolSchema.Date("fit: the day, YYYY-MM-DD; today by default."),
@@ -93,6 +99,12 @@ public static class NutritionTools
                             IncludePublic = false,
                             IncludeFavorites = true,
                             FavoritesOnly = args.OptionalBool("favoritesOnly") ?? false,
+                            SortBy = args.OptionalString("sortBy"),
+                            SortOrder = args.OptionalString("sortBy") is "createdAt" or "updatedAt" ? "desc" : null,
+                            MaxCalories = args.OptionalDecimal("maxCalories"),
+                            MinProtein = args.OptionalDecimal("minProtein"),
+                            MinProteinCalorieRatio = args.OptionalDecimal("minProteinCalorieRatio"),
+                            MaxTotalMinutes = args.OptionalInt("maxTotalMinutes"),
                             Page = Math.Max(1, args.OptionalInt("page") ?? 1),
                             PageSize = Math.Clamp(args.OptionalInt("pageSize") ?? 20, 1, MaxSearchPage),
                         },
@@ -260,6 +272,50 @@ public static class NutritionTools
                         AllowPlanEntries: context.Surface == ToolSurface.Mcp
                             && (context.Grant is null || McpScopes.Allows(context.Grant.Scopes, McpScopes.PlanningRead))),
                     Describe = result => result is LogFoodReceipt receipt ? ReceiptText(receipt) : "Logged that.",
+                },
+            ],
+        },
+        new TaskTool
+        {
+            Name = "edit_food_log",
+            Title = "Change a logged food",
+            Description = "Change one diary row from get_nutrition: its amount (amountGrams for a row logged by weight, servings for one logged in servings), "
+                + "its meal or its day. The row's nutrition scales with the amount. A new meal or day moves every row of a logged recipe together. "
+                + "To remove a row, use delete.",
+            Kind = ToolKind.Write,
+            // Amounts are absolute, so the same call twice leaves the row as the first left it.
+            Idempotent = true,
+            Required = ["entryId"],
+            Properties = new JsonObject
+            {
+                ["entryId"] = ToolSchema.Id("The diary row's id."),
+                ["amountGrams"] = ToolSchema.Number("The new weight eaten, in grams, for a row logged by weight."),
+                ["servings"] = ToolSchema.Number("The new servings, for a row logged in servings."),
+                ["mealType"] = ToolSchema.Enum("The meal to move the row to.", MealSlots),
+                ["date"] = ToolSchema.Date("The day to move the row to, YYYY-MM-DD."),
+            },
+            Modes =
+            [
+                new ToolMode
+                {
+                    Name = "change",
+                    Summary = "Change the row; returns its new amount, meal, day and calories.",
+                    Area = McpScopes.NutritionWrite,
+                    Surfaces = ToolSurface.Both,
+                    Requests = [typeof(UpdateFoodDiaryEntryCommand)],
+                    Replaces = ["update_meal"],
+                    Build = (args, _) => new UpdateFoodDiaryEntryCommand(
+                        args.RequiredGuid("entryId"),
+                        new UpdateMealEntryRequest
+                        {
+                            AmountGrams = args.OptionalDecimal("amountGrams"),
+                            Servings = args.OptionalDecimal("servings"),
+                            MealType = args.OptionalString("mealType"),
+                            EntryDate = args.OptionalDate("date"),
+                        }),
+                    Describe = result => result is UpdateMealEntryResult changed
+                        ? $"Changed the entry: {(changed.AmountGrams is { } g ? $"{g:0.#} g" : $"{changed.Servings:0.##} servings")}, {changed.MealType.ToLowerInvariant()} on {changed.EntryDate:yyyy-MM-dd}, {changed.Calories ?? 0:0} kcal."
+                        : "Changed the entry.",
                 },
             ],
         },

@@ -35,7 +35,7 @@ public class CreateManualPriceCommandValidator : AbstractValidator<CreateManualP
         RuleFor(x => x.RegionCode).NotEmpty();
         RuleFor(x => x.Price).GreaterThan(0).LessThan(10_000_000);
         RuleFor(x => x.Quantity).GreaterThan(0).LessThan(10_000);
-        RuleFor(x => x.Unit).Must(PriceUnits.IsValid).WithMessage("The unit is g, kg, ml, l or piece.");
+        RuleFor(x => x.Unit).Must(PriceUnits.IsValid).WithMessage("The unit is g, kg, ml, l, piece, lb, oz, gal, fl oz or dozen.");
         RuleFor(x => x.Confidence)
             .Must(c => c is null || string.Equals(c, nameof(PriceConfidence.Estimated), StringComparison.OrdinalIgnoreCase)
                 || string.Equals(c, nameof(PriceConfidence.Observed), StringComparison.OrdinalIgnoreCase))

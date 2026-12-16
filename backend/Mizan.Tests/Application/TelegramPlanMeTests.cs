@@ -1,5 +1,6 @@
 extern alias telegram;
 using System.Net;
+using System.Text.Json;
 using FluentAssertions;
 using telegram::Mizan.Telegram.Bot;
 using Xunit;
@@ -39,7 +40,8 @@ public class TelegramPlanMeTests
         var posted = _world.PlansGenerated.Should().ContainSingle().Subject;
         posted.GetProperty("preference").GetString().Should().Be("high protein, cheap");
         posted.GetProperty("durationDays").GetInt32().Should().Be(PlanMeHandler.PlanDays);
-        DateOnly.Parse(posted.GetProperty("startDate").GetString()!).Should().Be(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1));
+        // The API starts the week tomorrow in the person's own time zone, so the bot sends no date (#233).
+        (posted.TryGetProperty("startDate", out var startDate) ? startDate.ValueKind : JsonValueKind.Null).Should().Be(JsonValueKind.Null);
 
         _world.LastText.Should().StartWith("<b>High protein week</b> (draft)")
             .And.Contain("About <b>ETB 1,240.00</b> a week (budget ETB 1,500.00), 9 of 11 items priced")

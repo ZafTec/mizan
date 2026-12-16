@@ -24,7 +24,7 @@ public class TaskToolStoryTests
     public TaskToolStoryTests(ApiTestFixture fixture) => _fixture = fixture;
 
     [Fact]
-    public async Task APerson_IsOfferedTheTwentySixPersonalAndHouseholdTools_AndTheAssistantFifteen()
+    public async Task APerson_IsOfferedTheTwentySevenPersonalAndHouseholdTools_AndTheAssistantSixteen()
     {
         await _fixture.ResetDatabaseAsync();
         var user = Guid.NewGuid();
@@ -32,11 +32,11 @@ public class TaskToolStoryTests
         using var client = _fixture.CreateAuthenticatedClient(user, "u@example.com");
 
         var mcp = await ManifestAsync(client, "mcp");
-        mcp.Should().HaveCount(26).And.Contain(["find_food", "log_food", "get_body_trend", "delete", "manage_household"]);
+        mcp.Should().HaveCount(27).And.Contain(["find_food", "log_food", "get_body_trend", "delete", "manage_household"]);
         mcp.Should().NotContain(name => name.StartsWith("admin_") || name == "get_clients");
 
         var assistant = await ManifestAsync(client, "assistant");
-        assistant.Should().HaveCount(15).And.NotContain(["get_social", "social_action", "get_my_coach", "update_my_settings"]);
+        assistant.Should().HaveCount(16).And.NotContain(["get_social", "social_action", "get_my_coach", "update_my_settings"]);
 
         (await client.GetAsync("/api/tools?surface=telegram")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }

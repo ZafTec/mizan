@@ -49,7 +49,19 @@ public static class PriceUnits
     public const string Litre = "l";
     public const string Piece = "piece";
 
-    public static readonly string[] All = [Gram, Kilogram, Millilitre, Litre, Piece];
+    // US units, as US shops and the BLS average price series write them.
+    public const string Pound = "lb";
+    public const string Ounce = "oz";
+    public const string Gallon = "gal";
+    public const string FluidOunce = "fl oz";
+    public const string Dozen = "dozen";
+
+    public const decimal GramsPerPound = 453.59237m;
+    public const decimal GramsPerOunce = 28.349523125m;
+    public const decimal MillilitresPerGallon = 3785.411784m;
+    public const decimal MillilitresPerFluidOunce = 29.5735295625m;
+
+    public static readonly string[] All = [Gram, Kilogram, Millilitre, Litre, Piece, Pound, Ounce, Gallon, FluidOunce, Dozen];
 
     public static bool IsValid(string? unit) => unit is not null && All.Contains(Normalize(unit));
 
@@ -60,6 +72,11 @@ public static class PriceUnits
         "ml" or "millilitre" or "milliliter" or "millilitres" or "milliliters" => Millilitre,
         "l" or "litre" or "liter" or "litres" or "liters" => Litre,
         "piece" or "pieces" or "pc" or "pcs" or "each" or "unit" => Piece,
+        "lb" or "lbs" or "pound" or "pounds" => Pound,
+        "oz" or "ounce" or "ounces" => Ounce,
+        "gal" or "gallon" or "gallons" => Gallon,
+        "fl oz" or "floz" or "fl. oz" or "fluid ounce" or "fluid ounces" => FluidOunce,
+        "dozen" or "doz" or "dz" => Dozen,
         var other => other,
     };
 
@@ -74,7 +91,12 @@ public static class PriceUnits
         {
             Gram or Millilitre => quantity,
             Kilogram or Litre => quantity * 1000m,
+            Pound => quantity * GramsPerPound,
+            Ounce => quantity * GramsPerOunce,
+            Gallon => quantity * MillilitresPerGallon,
+            FluidOunce => quantity * MillilitresPerFluidOunce,
             Piece => gramsPerPiece is > 0 ? quantity * gramsPerPiece : null,
+            Dozen => gramsPerPiece is > 0 ? quantity * 12m * gramsPerPiece : null,
             _ => null,
         };
     }
@@ -84,4 +106,9 @@ public static class PriceUnits
 public static class PriceRegionDefaults
 {
     public const string Code = "ET-AA";
+
+    /// <summary>Springfield, Missouri, in USD. The migration seeds it with its BLS source.</summary>
+    public const string Springfield = "US-SGF";
+
+    public static readonly Guid SpringfieldBlsSourceId = Guid.Parse("6b1c9d3e-5f0a-4c62-9b7e-0d4a2e8f1c51");
 }

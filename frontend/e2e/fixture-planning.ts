@@ -688,6 +688,16 @@ export function detail(plan: StoredPlan, host: PlanningHost): MealPlanDetail {
     costCoverage: cost.coverage,
     costConfidence: cost.confidence,
     unpricedItems: cost.unpriced,
+    shoppingListId:
+      plan.kind === "Template"
+        ? null
+        : ([...host.planning.lists]
+            .filter((list) => list.mealPlanId === plan.id)
+            .sort((a, b) =>
+              (b.generatedAt ?? b.createdAt).localeCompare(
+                a.generatedAt ?? a.createdAt,
+              ),
+            )[0]?.id ?? null),
   };
 }
 
@@ -818,6 +828,54 @@ function storedEntry(
   };
 }
 
+/** The API's ShoppingAmounts.FromTyped: a weight becomes grams, any other unit clears them. */
+function typedAmount(
+  amount: number | null | undefined,
+  unit: string | null | undefined,
+  grams: number | null | undefined,
+) {
+  if (grams != null && grams > 0) return { grams, amount: null, unit: null };
+  const written = unit?.trim() || null;
+  const toGrams: Record<string, number> = {
+    g: 1,
+    kg: 1000,
+    lb: 453.59237,
+    oz: 28.349523125,
+  };
+  if (
+    amount != null &&
+    amount > 0 &&
+    written &&
+    toGrams[written.toLowerCase()] != null
+  )
+    return {
+      grams: Math.round(amount * toGrams[written.toLowerCase()] * 10) / 10,
+      amount: null,
+      unit: null,
+    };
+  return {
+    grams: null,
+    amount: amount != null && amount > 0 ? amount : null,
+    unit: written,
+  };
+}
+
+/** The API's ShoppingAmounts.Text for a metric region. */
+function amountText(
+  item: Pick<ShoppingListItem, "grams" | "amount" | "unit">,
+): string | null {
+  const parts: string[] = [];
+  if (item.grams != null && item.grams > 0)
+    parts.push(
+      item.grams >= 1000
+        ? `${Math.round(item.grams / 10) / 100} kg`
+        : `${Math.round(item.grams)} g`,
+    );
+  if (item.amount != null && item.amount > 0)
+    parts.push(item.unit ? `${item.amount} ${item.unit}` : String(item.amount));
+  return parts.length ? parts.join(" + ") : null;
+}
+
 function listSummary(list: StoredList): ShoppingListSummary {
   return {
     id: list.id,
@@ -840,13 +898,34 @@ function listDetail(list: StoredList, host: PlanningHost): ShoppingListDetail {
   return {
     ...listSummary(list),
     mealPlanName: plan?.name ?? null,
-    items: cost.lines.map(({ item, ...line }) => ({ ...item, ...line })),
+    items: cost.lines.map(({ item, ...line }) => ({
+      ...item,
+      ...line,
+      amountText: amountText(item),
+      reviewReason: item.needsReview
+        ? item.foodId
+          ? "The amount could not be turned into grams."
+          : "Not a catalogue food, so it has no price or weight."
+        : null,
+    })),
     canEdit: list.userId === host.userId || list.householdId !== null,
     currency: cost.currency,
     totalCost: cost.total,
     costCoverage: cost.coverage,
     costConfidence: cost.confidence,
     unpricedCount: cost.unpriced.length,
+    remainingCost:
+      cost.total === null
+        ? null
+        : round2(
+            cost.lines
+              .filter(({ item, cost: line }) => !item.isChecked && line != null)
+              .reduce((sum, { cost: line }) => sum + (line ?? 0), 0),
+          ),
+    planChangedSince:
+      plan != null &&
+      list.generatedAt != null &&
+      plan.updatedAt > list.generatedAt,
   };
 }
 
@@ -1442,6 +1521,16 @@ export async function handlePlanning(
       const items = aggregate(plan, host);
       let list = planning.lists.find((item) => item.id === input.replaceListId);
       if (list) {
+        // Items still on the list keep their ticks, as the API does.
+        const ticked = new Set(
+          list.items
+            .filter((item) => item.isChecked)
+            .map((item) => item.foodId ?? item.itemName.toLowerCase()),
+        );
+        for (const item of items)
+          item.isChecked = ticked.has(
+            item.foodId ?? item.itemName.toLowerCase(),
+          );
         list.items = items;
         list.generatedAt = now;
         list.updatedAt = now;
@@ -1580,9 +1669,16 @@ export async function handlePlanning(
     if (!itemRoute[2] && method === "PUT") {
       const input = await body<Schemas["UpdateShoppingListItemRequest"]>();
       if (input.itemName != null) item.itemName = input.itemName;
-      if (input.amount !== undefined) item.amount = input.amount;
-      if (input.unit !== undefined) item.unit = input.unit;
-      if (input.grams !== undefined) item.grams = input.grams;
+      if (input.amount != null || input.unit != null || input.grams != null) {
+        const typed = typedAmount(
+          input.amount ?? item.amount,
+          input.unit ?? (item.grams != null ? "g" : item.unit),
+          input.grams,
+        );
+        item.amount = typed.amount;
+        item.unit = typed.unit;
+        item.grams = typed.grams;
+      }
       if (input.category !== undefined) item.category = input.category;
       if (input.isChecked != null) item.isChecked = input.isChecked;
       if (input.needsReview != null) item.needsReview = input.needsReview;
@@ -1633,9 +1729,7 @@ export async function handlePlanning(
         id: crypto.randomUUID(),
         foodId: input.foodId ?? null,
         itemName: input.itemName,
-        amount: input.amount ?? null,
-        unit: input.unit ?? null,
-        grams: input.grams ?? null,
+        ...typedAmount(input.amount, input.unit, input.grams),
         category: input.category ?? null,
         needsReview: false,
         prepSessionId: input.prepSessionId ?? null,

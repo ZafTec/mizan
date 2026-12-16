@@ -213,8 +213,11 @@ test("a meal can be composed and saved over the current page", async ({
   await dialog.getByRole("button", { name: "Log meal", exact: true }).click();
   await expect(dialog).not.toBeVisible();
   await expect(page).toHaveURL(/\/today$/);
+  // The diary's lunch, not the planned lunch above it, which has the same heading.
   await expect(
-    page.getByRole("heading", { name: "Lunch", exact: true }),
+    page
+      .getByRole("region", { name: "Meals" })
+      .getByRole("heading", { name: "Lunch", exact: true }),
   ).toBeVisible();
   await page.reload();
   await expect(
@@ -449,6 +452,79 @@ test("delete requires confirmation and updates the day", async ({
   await expect(
     page.getByRole("meter", { name: "Calories", exact: true }),
   ).toHaveAttribute("aria-valuenow", "194");
+});
+
+test("recipes are searched, sorted and filtered by macros, protein share and time", async ({
+  context,
+  page,
+}) => {
+  await signIn(context);
+  await page.goto("/recipes");
+  await page.getByText("Sort and filter").click();
+  await page.getByLabel("Search recipes").fill("oats");
+  await page
+    .getByLabel("Sort by")
+    .selectOption({ label: "Most protein per calorie" });
+  await page.getByLabel("Protein at least (g)").fill("20");
+  await page.getByLabel("Calories at most (kcal)").fill("600");
+  await page.getByLabel("Time at most (min)").fill("30");
+  await page.getByLabel("Added from").fill("2026-09-01");
+  await page.getByRole("button", { name: "Apply" }).click();
+
+  await page.waitForURL(/maxMinutes=30/);
+  const url = new URL(page.url());
+  expect(Object.fromEntries(url.searchParams)).toMatchObject({
+    search: "oats",
+    sort: "proteinCalorieRatio",
+    minProtein: "20",
+    maxCalories: "600",
+    maxMinutes: "30",
+    addedFrom: "2026-09-01",
+  });
+  // The page asks the API, which filters and sorts every match before paging.
+  await expect
+    .poll(async () => {
+      const searches = (await fixtureState(context)).recipeSearches as string[];
+      return Object.fromEntries(new URLSearchParams(searches.at(-1)));
+    })
+    .toEqual({
+      SearchTerm: "oats",
+      Page: "1",
+      PageSize: "12",
+      IncludePublic: "true",
+      FavoritesOnly: "false",
+      SortBy: "proteinCalorieRatio",
+      MinProtein: "20",
+      MaxCalories: "600",
+      MaxTotalMinutes: "30",
+      AddedFrom: "2026-09-01",
+    });
+  await expect(page.getByText("Sort and filter · 4 on")).toBeVisible();
+  await page.getByRole("link", { name: "Clear all" }).click();
+  await expect(page).toHaveURL(/\/recipes$/);
+});
+
+test("a recipe says when it was added and when it was last edited", async ({
+  context,
+  page,
+}) => {
+  await signIn(context);
+  await page.goto("/recipes/44444444-4444-4444-8444-444444444444");
+  await expect(page.getByTestId("recipe-dates")).toHaveText(
+    "Added Sep 1, 2026 · Edited Nov 20, 2026",
+  );
+  await page.goto("/recipes");
+  await page.getByText("Sort and filter").click();
+  await page.getByLabel("Sort by").selectOption({ label: "Recently edited" });
+  await page.getByRole("button", { name: "Apply" }).click();
+  await page.waitForURL(/sort=updatedAt/);
+  await expect
+    .poll(async () => {
+      const searches = (await fixtureState(context)).recipeSearches as string[];
+      const last = new URLSearchParams(searches.at(-1));
+      return [last.get("SortBy"), last.get("SortOrder")];
+    })
+    .toEqual(["updatedAt", "desc"]);
 });
 
 test("recipe detail explains which ingredients stop its nutrition", async ({

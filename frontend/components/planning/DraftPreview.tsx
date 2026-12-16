@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import type { GeneratedPlan } from "@/lib/api/mealPlans";
+import { useRouter } from "next/navigation";
+import { acceptPlan, type GeneratedPlan } from "@/lib/api/mealPlans";
+import { appToast } from "@/lib/toast";
 import { DRAFTED_BY_ASSISTANT } from "@/lib/planning/draft";
 import { planDates, slotLabel } from "@/lib/planning/rules";
 import { dayLabel } from "./PlanDetail";
@@ -13,8 +14,9 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 /**
  * One draft the assistant made, as the generate call answered it: the days
  * and what is in them, what code found it does not meet, the lines it could not turn
- * into a food, and the cost table. The draft is already saved; **Keep** opens
- * it, **Discard** declines it.
+ * into a food, and the cost table. The draft is already saved. **Use this
+ * plan** accepts it, so it becomes the plan Today follows, and opens it (#221);
+ * **Discard** declines it.
  */
 export default function DraftPreview({
   draft,
@@ -25,7 +27,9 @@ export default function DraftPreview({
   headingRef?: React.Ref<HTMLHeadingElement>;
   onDiscard: (planId: string) => Promise<void>;
 }) {
+  const router = useRouter();
   const [confirming, setConfirming] = useState(false);
+  const [using, setUsing] = useState(false);
   const { plan } = draft;
   const name = plan.name || "Meal plan";
   const headingId = `draft-${plan.id}`;
@@ -109,13 +113,25 @@ export default function DraftPreview({
       <PlanCostTable cost={draft.cost} headingLevel={3} />
 
       <div className="flex flex-wrap gap-3">
-        <Link
-          href={`/meal-plan/${plan.id}`}
+        <button
+          type="button"
           className="btn-primary min-h-11 flex-1 sm:flex-none"
-          aria-label={`Keep ${name}`}
+          aria-label={`Use ${name}`}
+          disabled={using}
+          onClick={async () => {
+            setUsing(true);
+            try {
+              await acceptPlan(plan.id);
+              appToast.success(`${name} is now your plan`);
+              router.push(`/meal-plan/${plan.id}`);
+            } catch (error) {
+              appToast.error(error, "Could not start this plan");
+              setUsing(false);
+            }
+          }}
         >
-          Keep
-        </Link>
+          {using ? "Starting…" : "Use this plan"}
+        </button>
         <button
           type="button"
           className="btn-ghost-destructive min-h-11 flex-1 sm:flex-none"

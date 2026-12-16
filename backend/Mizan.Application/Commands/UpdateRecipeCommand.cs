@@ -6,6 +6,7 @@ using Mizan.Application.Common;
 using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
 using Mizan.Domain.Entities;
+using Mizan.Domain.Recipes;
 using Mizan.Contracts.Recipes;
 
 namespace Mizan.Application.Commands;
@@ -26,6 +27,9 @@ public class UpdateRecipeCommandValidator : AbstractValidator<UpdateRecipeComman
         RuleFor(x => x.Title).NotEmpty().MaximumLength(255);
         RuleFor(x => x.Servings).GreaterThan(0);
         RuleFor(x => x.Ingredients).NotEmpty().WithMessage("At least one ingredient is required");
+        RuleFor(x => x.StatedNutritionPerServing!).SetValidator(new StatedRecipeNutritionValidator()).When(x => x.StatedNutritionPerServing is not null);
+        RuleFor(x => x.ClearStatedNutrition).Equal(false).When(x => x.StatedNutritionPerServing is not null)
+            .WithMessage("Send new stated nutrition or clear it, not both.");
         RuleForEach(x => x.Ingredients).ChildRules(ingredient =>
         {
             ingredient.RuleFor(i => i.IngredientText).NotEmpty();
@@ -108,6 +112,31 @@ public class UpdateRecipeCommandHandler : IRequestHandler<UpdateRecipeCommand, U
             };
             recipe.Ingredients.Add(ingredient);
             _context.RecipeIngredients.Add(ingredient);
+        }
+
+        // Stated nutrition is the person's word for a serving, so an edit to the lines keeps it.
+        // Only new values or a clear change it; imported values still retire on their own (#239).
+        var snapshot = await _context.RecipeNutritionSnapshots.FirstOrDefaultAsync(s => s.RecipeId == recipe.Id, cancellationToken);
+        if (request.ClearStatedNutrition && snapshot is { Source: RecipeNutritionSnapshot.StatedSource })
+        {
+            _context.RecipeNutritionSnapshots.Remove(snapshot);
+        }
+        else if (request.StatedNutritionPerServing is { } stated)
+        {
+            if (snapshot is null)
+            {
+                snapshot = new RecipeNutritionSnapshot { RecipeId = recipe.Id };
+                _context.RecipeNutritionSnapshots.Add(snapshot);
+            }
+            snapshot.Calories = stated.Calories;
+            snapshot.ProteinGrams = stated.ProteinGrams;
+            snapshot.CarbsGrams = stated.CarbsGrams;
+            snapshot.FatGrams = stated.FatGrams;
+            snapshot.FiberGrams = stated.FiberGrams;
+            snapshot.Servings = recipe.Servings;
+            snapshot.IngredientsFingerprint = RecipeFingerprint.Of(recipe.Ingredients);
+            snapshot.Source = RecipeNutritionSnapshot.StatedSource;
+            snapshot.CapturedAt = DateTime.UtcNow;
         }
 
         // Nutrition is not stored, so there is nothing here to keep in step -

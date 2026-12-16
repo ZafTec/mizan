@@ -9,6 +9,8 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Pencil } from "lucide-react";
+import { generateShoppingList } from "@/lib/api/mealPlans";
 import {
   addShoppingListItem,
   clearCheckedItems,
@@ -53,6 +55,7 @@ function ItemForm({
   title,
   onSubmit,
   onCancel,
+  onRemove,
 }: {
   initial: { name: string; amount: string; unit: string };
   title: string;
@@ -62,6 +65,8 @@ function ItemForm({
     unit: string;
   }) => Promise<void>;
   onCancel: () => void;
+  /** Editing an item: removing it is part of the form, not a button on every row (#227). */
+  onRemove?: () => Promise<void>;
 }) {
   const id = useId();
   const [value, setValue] = useState(initial);
@@ -131,7 +136,7 @@ function ItemForm({
           className="input w-full"
           value={value.unit}
           onChange={(event) => setValue({ ...value, unit: event.target.value })}
-          placeholder="g"
+          placeholder="g, kg, lb, pieces"
         />
       </div>
       <div className="flex gap-2">
@@ -149,6 +154,24 @@ function ItemForm({
         >
           Cancel
         </button>
+        {onRemove && (
+          <button
+            type="button"
+            className="btn-ghost-destructive btn-sm min-h-11"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await onRemove();
+              } catch (caught) {
+                setError(getErrorMessage(caught, "Could not remove the item"));
+                setBusy(false);
+              }
+            }}
+          >
+            Remove
+          </button>
+        )}
       </div>
       {error && (
         <p role="alert" className="input-error basis-full text-sm">
@@ -187,9 +210,6 @@ export default function ShoppingListView({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
-  const [deletingItem, setDeletingItem] = useState<ShoppingListItem | null>(
-    null,
-  );
   const [busy, setBusy] = useState(false);
   // Ticks before hydration would be lost; the page says when it listens.
   const hydrated = useSyncExternalStore(
@@ -198,8 +218,10 @@ export default function ShoppingListView({
     () => false,
   );
   const title = list.name || "Shopping list";
-  const left = list.items.filter((item) => !item.isChecked).length;
-  const checked = list.items.length - left;
+  const toBuy = list.items.filter((item) => !item.isChecked);
+  const inBasket = list.items.filter((item) => item.isChecked);
+  const left = toBuy.length;
+  const checked = inBasket.length;
 
   // Added, removed and cleared items arrive and leave as a list change.
   const reload = async () => {
@@ -219,6 +241,7 @@ export default function ShoppingListView({
           candidate.id === item.id ? { ...candidate, isChecked } : candidate,
         ),
       }));
+    // A ticked item moves to the basket at the end of the list at once (#228).
     apply(next);
     try {
       await toggleShoppingListItem(item.id, next);
@@ -228,19 +251,15 @@ export default function ShoppingListView({
     }
   };
 
-  const grams = (value: { amount: string; unit: string }) =>
-    value.unit.trim().toLowerCase() === "g" && value.amount
-      ? Number(value.amount)
-      : null;
+  // The API turns a typed amount and unit into what it stores (#224).
+  const body = (value: { name: string; amount: string; unit: string }) => ({
+    itemName: value.name.trim(),
+    amount: value.amount ? Number(value.amount) : null,
+    unit: value.unit.trim() || null,
+  });
 
   const add = async (value: { name: string; amount: string; unit: string }) => {
-    const weight = grams(value);
-    await addShoppingListItem(list.id, {
-      itemName: value.name.trim(),
-      amount: weight === null && value.amount ? Number(value.amount) : null,
-      unit: weight === null ? value.unit.trim() || null : null,
-      grams: weight,
-    });
+    await addShoppingListItem(list.id, { ...body(value), grams: null });
     appToast.success(`${value.name.trim()} added`);
     setAdding(false);
     await reload();
@@ -250,12 +269,9 @@ export default function ShoppingListView({
     item: ShoppingListItem,
     value: { name: string; amount: string; unit: string },
   ) => {
-    const weight = grams(value);
     await updateShoppingListItem(item.id, {
-      itemName: value.name.trim(),
-      amount: weight === null && value.amount ? Number(value.amount) : null,
-      unit: weight === null ? value.unit.trim() || null : null,
-      grams: weight,
+      ...body(value),
+      unit: value.unit.trim() || (value.amount ? "" : null),
       needsReview: false,
     });
     appToast.success("Item saved");
@@ -263,9 +279,10 @@ export default function ShoppingListView({
     await reload();
   };
 
-  // The confirmation dialogs show a failure themselves and stay open.
   const remove = async (item: ShoppingListItem) => {
     await deleteShoppingListItem(item.id);
+    appToast.success(`${item.itemName} removed`);
+    setEditingId(null);
     await reload();
   };
 
@@ -282,10 +299,26 @@ export default function ShoppingListView({
     }
   };
 
-  // In Telegram, clearing the ticked items sits on the main button too.
+  const updateFromPlan = async () => {
+    if (!list.mealPlanId) return;
+    setBusy(true);
+    try {
+      const result = await generateShoppingList(list.mealPlanId, {
+        replaceListId: list.id,
+      });
+      appToast.success(`List updated: ${itemCount(result.itemCount)}`);
+      await reload();
+    } catch (error) {
+      appToast.error(error, "Could not update the list");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // In Telegram, clearing the basket sits on the main button too.
   useMainButton(
     embedded && list.canEdit && checked > 0
-      ? { text: "Clear checked", busy, onClick: () => setConfirmClear(true) }
+      ? { text: "Clear basket", busy, onClick: () => setConfirmClear(true) }
       : null,
   );
 
@@ -321,6 +354,77 @@ export default function ShoppingListView({
           : "",
     unit: item.grams != null ? "g" : (item.unit ?? ""),
   });
+
+  const row = (item: ShoppingListItem) =>
+    editingId === item.id ? (
+      <li>
+        <ItemForm
+          title={`Edit ${item.itemName}`}
+          initial={itemForm(item)}
+          onSubmit={(value) => edit(item, value)}
+          onCancel={() => setEditingId(null)}
+          onRemove={() => remove(item)}
+        />
+      </li>
+    ) : (
+      <li className="ledger-row" data-testid="shopping-item">
+        <input
+          type="checkbox"
+          id={`${id}-${item.id}`}
+          checked={item.isChecked}
+          disabled={!list.canEdit}
+          onChange={() => void toggle(item)}
+          className="h-5 w-5 shrink-0 accent-brand-700"
+        />
+        <label
+          htmlFor={`${id}-${item.id}`}
+          className={`min-w-0 flex-1 cursor-pointer break-words transition-colors duration-160 ease-out ${item.isChecked ? "text-muted-foreground line-through" : ""}`}
+        >
+          {item.itemName}
+          {!item.isChecked && item.reviewReason && (
+            <span
+              className="mt-0.5 block text-xs text-destructive no-underline"
+              data-testid="item-note"
+            >
+              {item.reviewReason}
+            </span>
+          )}
+        </label>
+        <span
+          className={`tabular-nums whitespace-nowrap text-right text-sm transition-colors duration-160 ease-out ${item.isChecked ? "text-muted-foreground" : ""}`}
+        >
+          {formatAmount(item)}
+          {item.cost != null ? (
+            <span
+              className="block text-xs text-muted-foreground"
+              data-testid="item-cost"
+            >
+              {formatMoney(item.cost, list.currency)}
+            </span>
+          ) : (
+            list.totalCost != null &&
+            item.unpricedReason && (
+              <span
+                className="block text-xs text-muted-foreground"
+                title={item.unpricedReason}
+              >
+                No price
+              </span>
+            )
+          )}
+        </span>
+        {list.canEdit && (
+          <button
+            type="button"
+            className="icon-button shrink-0 print:hidden"
+            aria-label={`Edit ${item.itemName}`}
+            onClick={() => setEditingId(item.id)}
+          >
+            <Pencil aria-hidden="true" size={16} strokeWidth={1.7} />
+          </button>
+        )}
+      </li>
+    );
 
   return (
     <div
@@ -398,6 +502,14 @@ export default function ShoppingListView({
         </p>
         {list.totalCost != null && (
           <p className="mt-1" data-testid="list-cost">
+            {list.remainingCost != null && checked > 0 && (
+              <>
+                <span className="tabular-nums font-medium">
+                  {formatMoney(list.remainingCost, list.currency)}
+                </span>
+                <span className="text-muted-foreground"> left to spend · </span>
+              </>
+            )}
             <span className="text-muted-foreground">Total </span>
             <span className="tabular-nums font-medium">
               {formatMoney(list.totalCost, list.currency)}
@@ -416,11 +528,30 @@ export default function ShoppingListView({
             )}
           </p>
         )}
-        {list.canEdit && (
-          <div className="mt-4 flex flex-wrap items-center gap-2 print:hidden">
+        {list.planChangedSince && list.canEdit && (
+          <div
+            role="status"
+            className="mt-4 flex flex-wrap items-center gap-3 border-l-2 border-tuscan-sun-700 pl-3 text-sm print:hidden dark:border-tuscan-sun-400"
+            data-testid="plan-changed"
+          >
+            <span className="min-w-0 flex-1">
+              The plan changed after this list was made.
+            </span>
             <button
               type="button"
               className="btn-secondary btn-sm min-h-9"
+              disabled={busy}
+              onClick={() => void updateFromPlan()}
+            >
+              Update from the plan
+            </button>
+          </div>
+        )}
+        {list.canEdit && !embedded && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 print:hidden">
+            <button
+              type="button"
+              className="btn-ghost btn-sm min-h-9"
               onClick={() => setRenaming(true)}
             >
               Rename
@@ -428,112 +559,45 @@ export default function ShoppingListView({
             <button
               type="button"
               className="btn-ghost btn-sm min-h-9"
-              disabled={busy || checked === 0}
-              onClick={() => setConfirmClear(true)}
+              onClick={() => window.print()}
             >
-              Clear checked
+              Print
             </button>
-            {!embedded && (
-              <>
-                <button
-                  type="button"
-                  className="btn-ghost btn-sm min-h-9"
-                  onClick={() => window.print()}
-                >
-                  Print
-                </button>
-                <button
-                  type="button"
-                  className="btn-ghost-destructive btn-sm min-h-9"
-                  onClick={() => setConfirmDelete(true)}
-                >
-                  Delete list
-                </button>
-              </>
-            )}
+            <button
+              type="button"
+              className="btn-ghost-destructive btn-sm min-h-9"
+              onClick={() => setConfirmDelete(true)}
+            >
+              Delete list
+            </button>
           </div>
         )}
       </header>
 
       {list.items.length === 0 && !adding ? (
         <p className="log-empty">Nothing on this list yet.</p>
+      ) : left === 0 && checked > 0 ? (
+        <p className="log-empty" data-testid="all-in-basket">
+          Everything is in the basket.
+        </p>
       ) : (
-        groupItems(list.items).map((group) => (
+        groupItems(toBuy).map((group, index, groups) => (
           <section key={group.key} aria-label={group.title}>
-            <header className="log-section-header">
-              <h2>{group.title}</h2>
-              <span className="tabular-nums text-sm text-muted-foreground">
-                {group.items.filter((item) => !item.isChecked).length} left
-              </span>
-            </header>
+            {(groups.length > 1 || group.key !== "") && (
+              <header className="log-section-header">
+                <h2>{group.title}</h2>
+                <span className="tabular-nums text-sm text-muted-foreground">
+                  {group.items.length} left
+                </span>
+              </header>
+            )}
+            {groups.length === 1 && group.key === "" && index === 0 && (
+              <h2 className="sr-only">To buy</h2>
+            )}
             <ul>
               {group.items.map((item) => (
                 <ViewTransition key={item.id} {...rowMotion}>
-                  {editingId === item.id ? (
-                    <li>
-                      <ItemForm
-                        title={`Edit ${item.itemName}`}
-                        initial={itemForm(item)}
-                        onSubmit={(value) => edit(item, value)}
-                        onCancel={() => setEditingId(null)}
-                      />
-                    </li>
-                  ) : (
-                    <li className="ledger-row">
-                      <input
-                        type="checkbox"
-                        id={`${id}-${item.id}`}
-                        checked={item.isChecked}
-                        disabled={!list.canEdit}
-                        onChange={() => void toggle(item)}
-                        className="h-5 w-5 shrink-0 accent-brand-700"
-                      />
-                      <label
-                        htmlFor={`${id}-${item.id}`}
-                        className={`min-w-0 flex-1 cursor-pointer transition-colors duration-160 ease-out ${item.isChecked ? "text-muted-foreground line-through" : ""}`}
-                      >
-                        {item.itemName}
-                        {item.needsReview && (
-                          <span className="ml-2 text-xs font-medium text-destructive">
-                            Check
-                          </span>
-                        )}
-                      </label>
-                      <span
-                        className={`tabular-nums whitespace-nowrap text-right text-sm transition-colors duration-160 ease-out ${item.isChecked ? "text-muted-foreground" : ""}`}
-                      >
-                        {formatAmount(item)}
-                        {item.cost != null && (
-                          <span
-                            className="block text-xs text-muted-foreground"
-                            data-testid="item-cost"
-                          >
-                            {formatMoney(item.cost, list.currency)}
-                          </span>
-                        )}
-                      </span>
-                      {list.canEdit && (
-                        <span className="flex shrink-0 gap-1 print:hidden">
-                          <button
-                            type="button"
-                            className="btn-ghost btn-sm min-h-9"
-                            aria-label={`Edit ${item.itemName}`}
-                            onClick={() => setEditingId(item.id)}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-ghost-destructive btn-sm min-h-9"
-                            aria-label={`Delete ${item.itemName}`}
-                            onClick={() => setDeletingItem(item)}
-                          >
-                            Delete
-                          </button>
-                        </span>
-                      )}
-                    </li>
-                  )}
+                  {row(item)}
                 </ViewTransition>
               ))}
             </ul>
@@ -552,12 +616,44 @@ export default function ShoppingListView({
         ) : (
           <button
             type="button"
-            className="btn-primary min-h-11 w-full sm:w-auto print:hidden"
+            className="btn-secondary min-h-11 w-full sm:w-auto print:hidden"
             onClick={() => setAdding(true)}
           >
             Add item
           </button>
         ))}
+
+      {checked > 0 && (
+        <details
+          className="print:hidden"
+          data-testid="basket"
+          open={left === 0}
+        >
+          <summary className="log-section-header cursor-pointer list-none">
+            <h2>In the basket</h2>
+            <span className="tabular-nums text-sm text-muted-foreground">
+              {itemCount(checked)}
+            </span>
+          </summary>
+          <ul>
+            {inBasket.map((item) => (
+              <ViewTransition key={item.id} {...rowMotion}>
+                {row(item)}
+              </ViewTransition>
+            ))}
+          </ul>
+          {list.canEdit && (
+            <button
+              type="button"
+              className="btn-ghost btn-sm mt-3 min-h-9"
+              disabled={busy}
+              onClick={() => setConfirmClear(true)}
+            >
+              Clear the basket
+            </button>
+          )}
+        </details>
+      )}
 
       <ConfirmDialog
         open={confirmDelete}
@@ -573,20 +669,11 @@ export default function ShoppingListView({
         open={confirmClear}
         onClose={() => setConfirmClear(false)}
         onConfirm={clearChecked}
-        title="Clear checked items?"
+        title="Clear the basket?"
         description={`The ${checked} ticked ${checked === 1 ? "item is" : "items are"} removed from this list.`}
-        confirmLabel="Clear checked"
+        confirmLabel="Clear the basket"
         pendingLabel="Clearing…"
         errorFallback="Could not clear the list"
-      />
-      <ConfirmDialog
-        open={deletingItem !== null}
-        onClose={() => setDeletingItem(null)}
-        onConfirm={() => (deletingItem ? remove(deletingItem) : undefined)}
-        title={`Delete ${deletingItem?.itemName ?? "this item"}?`}
-        description="It is removed from this list."
-        pendingLabel="Deleting…"
-        errorFallback="Could not remove the item"
       />
     </div>
   );

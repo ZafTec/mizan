@@ -52,6 +52,7 @@ public class UpdateMealPlanCommandHandler : IRequestHandler<UpdateMealPlanComman
         plan.DurationDays = request.Plan.DurationDays;
         if (request.Plan.Rules is not null) plan.Rules = PlanRulesMapping.ToDomain(request.Plan.Rules);
         plan.UpdatedAt = DateTime.UtcNow;
+        plan.EntriesChangedAt = plan.UpdatedAt;
 
         await _context.SaveChangesAsync(cancellationToken);
         await PlanAccess.InvalidateAsync(_cache, plan, cancellationToken);

@@ -36,6 +36,12 @@ public class MealPlan
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 
+    /// <summary>
+    /// When an entry or a prep session last changed. A shopping list made before it is out of date;
+    /// a status change (accept, archive) does not move it.
+    /// </summary>
+    public DateTime? EntriesChangedAt { get; set; }
+
     public DateOnly? EndDate => StartDate is { } start ? PlanSchedule.EndDate(start, DurationDays) : null;
 
     public bool Covers(DateOnly date) => StartDate is { } start && PlanSchedule.Covers(start, DurationDays, date);

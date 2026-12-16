@@ -28,3 +28,16 @@ export const recipesThatFit = (date: string, count = 3) =>
   clientApi<RecipeFitResult>(
     `/api/Recipes/fit?${new URLSearchParams({ date, count: String(count) })}`,
   );
+
+export type UpdateMealEntryRequest =
+  components["schemas"]["UpdateMealEntryRequest"];
+export type UpdateMealEntryResult =
+  components["schemas"]["UpdateMealEntryResult"];
+
+/** A new portion, meal or day for one logged row. The API scales its nutrition. */
+export const updateMealEntry = (id: string, body: UpdateMealEntryRequest) =>
+  clientApi<UpdateMealEntryResult>(`/api/Meals/${id}`, {
+    method: "PUT",
+    body,
+    headers: { "Idempotency-Key": crypto.randomUUID() },
+  });

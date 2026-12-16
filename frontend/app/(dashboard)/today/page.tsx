@@ -15,6 +15,7 @@ import { dateInTimeZone, formatLogDate, isLogDate } from "@/lib/log-date";
 import { formatMealType, MEAL_TYPES } from "@/lib/utils/mealType";
 import DateNavigator from "@/components/log/DateNavigator";
 import DeleteLogEntry from "@/components/log/DeleteLogEntry";
+import EditLogEntry from "@/components/log/EditLogEntry";
 import { LogEntryButton } from "@/components/logging/LogEntryButton";
 import SaveMealAsRecipe from "@/components/logging/SaveMealAsRecipe";
 import ResumeWorkoutBanner from "@/components/context/ResumeWorkoutBanner";
@@ -23,9 +24,17 @@ import TodayPlan from "@/components/planning/TodayPlan";
 
 export const metadata = { title: "Today · Mizan" };
 
-function MealRow({ entry }: { entry: LogMeal }) {
+function MealRow({
+  entry,
+  date,
+  today,
+}: {
+  entry: LogMeal;
+  date: string;
+  today: string;
+}) {
   return (
-    <div className="grid min-h-[78px] grid-cols-[minmax(0,1fr)_auto_36px] items-center gap-3 border-b border-border py-2.5 pr-0 pl-3 text-[14px] max-sm:gap-2 max-sm:pl-1 [&_.icon-button]:w-9">
+    <div className="grid min-h-[78px] grid-cols-[minmax(0,1fr)_auto_36px_36px] items-center gap-3 border-b border-border py-2.5 pr-0 pl-3 text-[14px] max-sm:gap-1 max-sm:pl-1 [&_.icon-button]:w-9 [&_.icon-button-destructive]:w-9">
       <div className="min-w-0">
         <p className="font-medium break-words">{entry.name}</p>
         <p className="text-muted-foreground text-xs mt-1">
@@ -39,6 +48,15 @@ function MealRow({ entry }: { entry: LogMeal }) {
         {Math.round(entry.calories ?? 0).toLocaleString()}{" "}
         <span className="text-muted-foreground text-xs">kcal</span>
       </p>
+      <EditLogEntry
+        id={entry.id}
+        name={entry.name}
+        amountGrams={entry.amountGrams}
+        servings={entry.servings}
+        mealType={entry.mealType}
+        date={date}
+        today={today}
+      />
       <DeleteLogEntry id={entry.id} name={entry.name} />
     </div>
   );
@@ -48,16 +66,20 @@ function MealRow({ entry }: { entry: LogMeal }) {
 function MealEntries({
   entries,
   groups,
+  date,
+  today,
 }: {
   entries: LogMeal[];
   groups: DayDiary["groups"];
+  date: string;
+  today: string;
 }) {
   const seen = new Set<string>();
   return entries.map((entry) => {
     if (!entry.groupId)
       return (
         <ViewTransition key={entry.id} {...rowMotion}>
-          <MealRow entry={entry} />
+          <MealRow entry={entry} date={date} today={today} />
         </ViewTransition>
       );
     if (seen.has(entry.groupId)) return null;
@@ -86,7 +108,7 @@ function MealEntries({
           </summary>
           <div className="pl-4">
             {group.map((item) => (
-              <MealRow key={item.id} entry={item} />
+              <MealRow key={item.id} entry={item} date={date} today={today} />
             ))}
             <div className="flex justify-end py-2">
               <DeleteLogEntry
@@ -273,6 +295,15 @@ export default async function TodayPage({
                   >
                     <div className="meal-group-header">
                       <h3>{formatMealType(type)}</h3>
+                      <LogEntryButton
+                        kind="meal"
+                        date={date}
+                        mealType={type}
+                        className="text-link ml-auto mr-3 text-xs"
+                        aria-label={`Add to ${formatMealType(type)}`}
+                      >
+                        Add
+                      </LogEntryButton>
                       <span
                         className="tabular-nums text-xs text-muted-foreground"
                         data-testid="meal-calories"
@@ -284,7 +315,12 @@ export default async function TodayPage({
                         kcal
                       </span>
                     </div>
-                    <MealEntries entries={entries} groups={diary.groups} />
+                    <MealEntries
+                      entries={entries}
+                      groups={diary.groups}
+                      date={date}
+                      today={today}
+                    />
                     {entries.length >= 2 && (
                       <div className="pt-2">
                         <SaveMealAsRecipe

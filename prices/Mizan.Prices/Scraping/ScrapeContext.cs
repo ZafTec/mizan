@@ -87,6 +87,36 @@ public sealed class ScrapeContext
         }
     }
 
+    /// <summary>
+    /// The body of an answer to a JSON POST, for a source that is an API rather
+    /// than a site, with the same manners as <see cref="GetStringAsync"/>: robots.txt,
+    /// spacing, User-Agent and timeout. Null when robots.txt forbids the path.
+    /// </summary>
+    public async Task<string?> PostJsonAsync(Uri url, string json, CancellationToken ct)
+    {
+        var host = GetHost(url);
+
+        await host.Gate.WaitAsync(ct);
+        try
+        {
+            host.Rules ??= await FetchRobotsAsync(host, url, ct);
+
+            if (!host.Rules.IsAllowed(url.PathAndQuery))
+            {
+                _logger.LogInformation("robots.txt disallows {Url}; skipped", url);
+                return null;
+            }
+
+            using var response = await SendAsync(host, url, ct, json);
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadAsStringAsync(ct);
+        }
+        finally
+        {
+            host.Gate.Release();
+        }
+    }
+
     private async Task<RobotsRules> FetchRobotsAsync(HostState host, Uri url, CancellationToken ct)
     {
         var robotsUrl = new Uri($"{url.Scheme}://{url.Authority}/robots.txt");
@@ -124,7 +154,7 @@ public sealed class ScrapeContext
         }
     }
 
-    private async Task<HttpResponseMessage> SendAsync(HostState host, Uri url, CancellationToken ct)
+    private async Task<HttpResponseMessage> SendAsync(HostState host, Uri url, CancellationToken ct, string? json = null)
     {
         var delay = host.Rules?.CrawlDelay is { } crawl && crawl > _requestDelay ? crawl : _requestDelay;
         var wait = host.NextRequestAt - _clock.UtcNow;
@@ -133,9 +163,12 @@ public sealed class ScrapeContext
             await _clock.DelayAsync(wait, ct);
         }
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        using var request = new HttpRequestMessage(json is null ? HttpMethod.Get : HttpMethod.Post, url);
         request.Headers.TryAddWithoutValidation("User-Agent", _userAgent);
-        request.Headers.TryAddWithoutValidation("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+        request.Headers.TryAddWithoutValidation("Accept", json is null
+            ? "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+            : "application/json");
+        if (json is not null) request.Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(RequestTimeout);

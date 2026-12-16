@@ -46,6 +46,7 @@ public class UpdatePlanEntryCommandHandler : IRequestHandler<UpdatePlanEntryComm
             ?? throw new EntityNotFoundException("Plan entry", request.EntryId);
         await _entries.ApplyAsync(plan, entry, request.Entry, cancellationToken);
         plan.UpdatedAt = DateTime.UtcNow;
+        plan.EntriesChangedAt = plan.UpdatedAt;
         await _context.SaveChangesAsync(cancellationToken);
         await PlanAccess.InvalidateAsync(_cache, plan, cancellationToken);
         return Unit.Value;

@@ -190,8 +190,12 @@ test("a person makes a shopping list from the plan and ticks an item", async ({
 }) => {
   await signIn(context);
   await page.goto(`/meal-plan/${ACTIVE_PLAN_ID}`);
-  await page.getByRole("button", { name: "Make shopping list" }).click();
-  await page.waitForURL(/\/shopping-lists\/[0-9a-f-]{36}$/);
+  // The plan already has a list: it opens that list, and an update keeps its ticks.
+  await expect(
+    page.getByRole("link", { name: "Open shopping list" }),
+  ).toHaveAttribute("href", `/shopping-lists/${LIST_ID}`);
+  await page.getByRole("button", { name: "Update shopping list" }).click();
+  await page.waitForURL(new RegExp(`/shopping-lists/${LIST_ID}$`));
   await expect(
     page.getByRole("heading", { name: "Steady week shopping" }),
   ).toBeVisible();
@@ -202,7 +206,6 @@ test("a person makes a shopping list from the plan and ticks an item", async ({
     page.getByRole("region", { name: "Sunday batch" }),
   ).toBeVisible();
   await expect(page.getByRole("region", { name: "Any time" })).toBeVisible();
-  await expect(page.getByText("Check", { exact: true })).toBeVisible();
 
   await expect(page.locator("[data-hydrated]")).toBeVisible();
   const left = page.getByTestId("items-left");
@@ -211,13 +214,14 @@ test("a person makes a shopping list from the plan and ticks an item", async ({
   const box = page
     .getByRole("region", { name: "Any time" })
     .getByRole("checkbox", { name: /Greek yogurt/ });
-  await box.check();
-  await expect(box).toBeChecked();
+  await box.click();
+  await expect(page.getByTestId("basket")).toContainText("Greek yogurt");
   await expect(left).not.toHaveText(before ?? "");
 
   const s = await state(context);
   const generated = writesTo(s, /\/shopping-list$/);
   expect(generated).toHaveLength(1);
+  expect(generated[0].body).toEqual({ name: null, replaceListId: LIST_ID });
   const toggles = writesTo(s, /\/api\/ShoppingLists\/items\/[^/]+\/toggle$/);
   expect(toggles).toHaveLength(1);
   expect(toggles[0].body).toEqual({ isChecked: true });
@@ -232,21 +236,24 @@ test("a shopping list reloads with the tick kept and clears what is checked", as
   await page.goto(`/shopping-lists/${LIST_ID}`);
   await expect(page.getByTestId("items-left")).toHaveText("2 left of 3");
   await expect(page.locator("[data-hydrated]")).toBeVisible();
-  await page.getByRole("checkbox", { name: /Greek yogurt/ }).check();
+  await page.getByRole("checkbox", { name: /Greek yogurt/ }).click();
   await expect(page.getByTestId("items-left")).toHaveText("1 left of 3");
   await page.reload();
   await expect(page.getByTestId("items-left")).toHaveText("1 left of 3");
   await expect(page.locator("[data-hydrated]")).toBeVisible();
-  await page.getByRole("button", { name: "Clear checked" }).click();
+  // Ticked items wait in the basket, folded away at the end of the list.
+  const basket = page.getByTestId("basket");
+  await basket.getByText("In the basket").click();
+  await basket.getByRole("button", { name: "Clear the basket" }).click();
   // Clearing asks first; Cancel leaves the ticked item where it is.
   const clearDialog = page.getByRole("alertdialog", {
-    name: "Clear checked items?",
+    name: "Clear the basket?",
   });
   await clearDialog.getByRole("button", { name: "Cancel" }).click();
   await expect(clearDialog).toBeHidden();
   await expect(page.getByTestId("items-left")).toHaveText("1 left of 3");
-  await page.getByRole("button", { name: "Clear checked" }).click();
-  await clearDialog.getByRole("button", { name: "Clear checked" }).click();
+  await basket.getByRole("button", { name: "Clear the basket" }).click();
+  await clearDialog.getByRole("button", { name: "Clear the basket" }).click();
   await expect(page.getByTestId("items-left")).toHaveText("1 left of 1");
   await expect(
     page.getByRole("checkbox", { name: /Greek yogurt/ }),

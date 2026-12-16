@@ -247,10 +247,9 @@ test("a person opens the shopping list from the bot's button and ticks an item",
   );
   const before = await page.getByTestId("items-left").textContent();
 
-  await page.getByRole("checkbox", { name: "Greek yogurt" }).check();
-  await expect(
-    page.getByRole("checkbox", { name: "Greek yogurt" }),
-  ).toBeChecked();
+  // A ticked item moves to the basket at the end of the list.
+  await page.getByRole("checkbox", { name: "Greek yogurt" }).click();
+  await expect(page.getByTestId("basket")).toContainText("Greek yogurt");
   await expect(page.getByTestId("items-left")).not.toHaveText(before ?? "");
 
   const s = await state(context, opening);
@@ -272,7 +271,7 @@ test("a person makes the day's shopping list from Telegram's main button", async
   await expect
     .poll(() => mainButton(page))
     .toEqual({
-      text: "Make shopping list",
+      text: "Update shopping list",
       visible: true,
       active: true,
       progress: false,
@@ -289,7 +288,8 @@ test("a person makes the day's shopping list from Telegram's main button", async
     (write) => write.path === `/api/MealPlans/${ACTIVE_PLAN_ID}/shopping-list`,
   );
   expect(made).toHaveLength(1);
-  expect(made[0].body).toEqual({ name: "Steady week shopping" });
+  // The plan already has a list, so the list is updated in place and keeps its ticks.
+  expect(made[0].body).toEqual({ name: null, replaceListId: LIST_ID });
   expect(s.unhandled).toEqual([]);
 });
 
@@ -303,17 +303,18 @@ test("a person clears the ticked items from Telegram's main button", async ({
     "data-hydrated",
     "true",
   );
+  await page.getByTestId("basket").getByText("In the basket").click();
   await expect(
     page.getByRole("checkbox", { name: "Rolled oats" }),
   ).toBeChecked();
   await expect
     .poll(() => mainButton(page))
-    .toMatchObject({ text: "Clear checked", visible: true, active: true });
+    .toMatchObject({ text: "Clear basket", visible: true, active: true });
 
   await pressMainButton(page);
   await page
-    .getByRole("alertdialog", { name: "Clear checked items?" })
-    .getByRole("button", { name: "Clear checked" })
+    .getByRole("alertdialog", { name: "Clear the basket?" })
+    .getByRole("button", { name: "Clear the basket" })
     .click();
   await expect(page.getByRole("checkbox", { name: "Rolled oats" })).toHaveCount(
     0,
@@ -346,10 +347,9 @@ test("the shopping list button without a list opens the newest list", async ({
   ).toBeVisible();
   await expect(page.getByText("Brown rice")).toHaveCount(0);
 
-  await page.getByRole("checkbox", { name: "Greek yogurt" }).check();
-  await expect(
-    page.getByRole("checkbox", { name: "Greek yogurt" }),
-  ).toBeChecked();
+  // A ticked item moves to the basket at the end of the list.
+  await page.getByRole("checkbox", { name: "Greek yogurt" }).click();
+  await expect(page.getByTestId("basket")).toContainText("Greek yogurt");
 
   const s = await state(context, opening);
   const toggles = s.writes.filter((write) => write.path.endsWith("/toggle"));

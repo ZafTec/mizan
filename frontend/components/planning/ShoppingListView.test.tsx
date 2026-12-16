@@ -43,6 +43,7 @@ const list: ShoppingListDetail = {
   currency: "ETB",
   costCoverage: 0,
   unpricedCount: 0,
+  planChangedSince: false,
   createdAt: "2026-10-20T08:00:00Z",
   updatedAt: "2026-10-20T08:00:00Z",
   items: [
@@ -53,6 +54,7 @@ const list: ShoppingListDetail = {
       amount: 1,
       unit: "pinch",
       needsReview: true,
+      reviewReason: "Not a catalogue food, so it has no price or weight.",
       sortOrder: 1,
     }),
   ],
@@ -78,7 +80,11 @@ describe("ticking an item", () => {
     }) as HTMLInputElement;
     expect(box.checked).toBe(false);
     fireEvent.click(box);
-    expect(box.checked).toBe(true);
+    const ticked = () =>
+      screen.getByRole("checkbox", { name: /Tomatoes/ }) as HTMLInputElement;
+    expect(ticked().checked).toBe(true);
+    // A ticked item moves to the basket at the end of the list.
+    expect(screen.getByTestId("basket").textContent).toContain("Tomatoes");
     expect(screen.getByTestId("items-left").textContent).toBe("1 left of 2");
     const [path, options] = vi.mocked(clientApi).mock.calls[0];
     expect(path).toBe("/api/ShoppingLists/items/tomatoes/toggle");
@@ -88,7 +94,7 @@ describe("ticking an item", () => {
     });
     expect(options?.headers?.["Idempotency-Key"]).toMatch(/[0-9a-f-]{36}/);
     resolve();
-    await waitFor(() => expect(box.checked).toBe(true));
+    await waitFor(() => expect(ticked().checked).toBe(true));
   });
 
   it("reverts the tick when the API refuses", async () => {
@@ -98,16 +104,39 @@ describe("ticking an item", () => {
       name: /Salt/,
     }) as HTMLInputElement;
     fireEvent.click(box);
-    expect(box.checked).toBe(true);
-    await waitFor(() => expect(box.checked).toBe(false));
+    const salt = () =>
+      screen.getByRole("checkbox", { name: /Salt/ }) as HTMLInputElement;
+    expect(salt().checked).toBe(true);
+    await waitFor(() => expect(salt().checked).toBe(false));
     expect(screen.getByTestId("items-left").textContent).toBe("2 left of 2");
   });
 
-  it("shows weights as grams and marks lines to check", () => {
+  it("shows the amounts and says why a line needs a check", () => {
     render(<ShoppingListView list={list} />);
     expect(screen.getByText("500 g")).toBeTruthy();
     expect(screen.getByText("1 pinch")).toBeTruthy();
-    expect(screen.getByText("Check")).toBeTruthy();
+    expect(screen.getByTestId("item-note").textContent).toBe(
+      "Not a catalogue food, so it has no price or weight.",
+    );
+  });
+
+  it("puts the API's amount text first, as kilograms or pounds", () => {
+    render(
+      <ShoppingListView
+        list={{
+          ...list,
+          items: [
+            item({
+              id: "rice",
+              itemName: "Rice",
+              grams: 2100,
+              amountText: "4.63 lb",
+            }),
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText("4.63 lb")).toBeTruthy();
   });
 });
 

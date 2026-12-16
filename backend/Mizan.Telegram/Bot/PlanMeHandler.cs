@@ -62,7 +62,7 @@ public sealed class PlanMeHandler
 
         var request = new GenerateMealPlanRequest
         {
-            StartDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1),
+            // No start date: the API starts the week tomorrow in the person's time zone (#233).
             DurationDays = PlanDays,
             Preference = argument,
         };

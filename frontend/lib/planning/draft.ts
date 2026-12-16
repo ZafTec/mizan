@@ -1,5 +1,17 @@
 import { z } from "zod";
 import type { GenerateMealPlanRequest } from "@/lib/api/mealPlans";
+import { MACRO_MODES } from "@/lib/planning/rules";
+
+const optionalTarget = (label: string, max: number) =>
+  z
+    .string()
+    .trim()
+    .transform((value) => (value === "" ? null : Number(value)))
+    .refine(
+      (value) =>
+        value === null || (Number.isFinite(value) && value > 0 && value <= max),
+      `${label} must be a number above zero`,
+    );
 
 /**
  * The "Draft with the assistant" form as typed: strings from inputs, checked
@@ -15,6 +27,10 @@ export type DraftFormValues = {
   weeklyBudget: string;
   dailyBudget: string;
   preference: string;
+  /** None follows the goal's calories and protein when no target is typed (#220). */
+  macroMode: (typeof MACRO_MODES)[number];
+  targetCalories: string;
+  targetProtein: string;
 };
 
 export type DraftFormErrors = Partial<Record<keyof DraftFormValues, string>>;
@@ -62,6 +78,9 @@ const draftSchema = z.object({
     .string()
     .trim()
     .max(1000, "Keep what you would like under 1,000 characters"),
+  macroMode: z.enum(MACRO_MODES),
+  targetCalories: optionalTarget("Calories", 10_000),
+  targetProtein: optionalTarget("Protein", 1_000),
 });
 
 export function emptyDraftForm(today: string): DraftFormValues {
@@ -72,6 +91,9 @@ export function emptyDraftForm(today: string): DraftFormValues {
     weeklyBudget: "",
     dailyBudget: "",
     preference: "",
+    macroMode: "None",
+    targetCalories: "",
+    targetProtein: "",
   };
 }
 
@@ -99,6 +121,21 @@ export function parseDraftForm(
       preference: value.preference || null,
       budgetCeilings: value.weeklyBudget === null ? [] : [value.weeklyBudget],
       dailyBudget: value.dailyBudget,
+      // No rules at all lets the API hold the draft to the goal.
+      rules:
+        value.macroMode === "None" &&
+        value.targetCalories === null &&
+        value.targetProtein === null
+          ? undefined
+          : {
+              macroMode: value.macroMode,
+              targetCalories: value.targetCalories,
+              targetProtein: value.targetProtein,
+              allowedFoodIds: [],
+              forbiddenFoodIds: [],
+              prepStyle: "Daily",
+              batchDays: [],
+            },
     },
   };
 }

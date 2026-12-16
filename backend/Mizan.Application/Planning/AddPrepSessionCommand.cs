@@ -49,6 +49,7 @@ public class AddPrepSessionCommandHandler : IRequestHandler<AddPrepSessionComman
         };
         _context.PrepSessions.Add(session);
         plan.UpdatedAt = DateTime.UtcNow;
+        plan.EntriesChangedAt = plan.UpdatedAt;
         await _context.SaveChangesAsync(cancellationToken);
         await PlanAccess.InvalidateAsync(_cache, plan, cancellationToken);
         return new PrepSessionCreatedResult(session.Id);

@@ -4,7 +4,18 @@ import { z } from "zod";
  * The price forms as a person types them: strings from inputs, checked here
  * before the round trip. The API validates again with the same limits.
  */
-export const PRICE_UNITS = ["g", "kg", "ml", "l", "piece"] as const;
+export const PRICE_UNITS = [
+  "g",
+  "kg",
+  "ml",
+  "l",
+  "piece",
+  "lb",
+  "oz",
+  "gal",
+  "fl oz",
+  "dozen",
+] as const;
 export type PriceUnit = (typeof PRICE_UNITS)[number];
 export const MANUAL_CONFIDENCES = ["Estimated", "Observed"] as const;
 
@@ -17,7 +28,7 @@ const amount = (label: string, max: number) =>
       .lt(max, `${label} is too large`),
   );
 
-const unit = z.enum(PRICE_UNITS, { message: "Choose g, kg, ml, l or piece" });
+const unit = z.enum(PRICE_UNITS, { message: "Choose a unit" });
 
 export const priceReportSchema = z.object({
   price: amount("Price", 10_000_000),
@@ -58,7 +69,7 @@ export const aliasMappingSchema = z
       .transform((value) => (value === "" ? null : value))
       .refine(
         (value) => value === null || PRICE_UNITS.includes(value as PriceUnit),
-        { message: "Choose g, kg, ml, l or piece" },
+        { message: "Choose a unit" },
       ),
   })
   .superRefine((value, context) => {

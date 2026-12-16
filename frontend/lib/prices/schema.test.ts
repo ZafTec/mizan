@@ -34,7 +34,7 @@ describe("the price report form", () => {
     [{ quantity: "" }, "quantity", "Quantity is a number"],
     [{ quantity: "0" }, "quantity", "Quantity must be above zero"],
     [{ quantity: "10000" }, "quantity", "Quantity is too large"],
-    [{ unit: "cup" }, "unit", "Choose g, kg, ml, l or piece"],
+    [{ unit: "cup" }, "unit", "Choose a unit"],
     [
       { note: "x".repeat(1001) },
       "note",

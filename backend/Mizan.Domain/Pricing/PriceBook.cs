@@ -87,7 +87,7 @@ public static class PriceBook
     public static decimal? PerGram(FoodPrice price, Food food)
     {
         if (price.Price < 0) return null;
-        var grams = PriceUnits.Grams(price.Quantity, price.Unit, PriceUnits.Normalize(price.Unit) == PriceUnits.Piece ? food.ServingSize : null);
+        var grams = PriceUnits.Grams(price.Quantity, price.Unit, PriceUnits.Normalize(price.Unit) is PriceUnits.Piece or PriceUnits.Dozen ? food.ServingSize : null);
         return grams is > 0 ? price.Price / grams.Value : null;
     }
 }

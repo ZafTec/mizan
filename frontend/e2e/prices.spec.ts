@@ -117,13 +117,15 @@ test("a shopping list shows per-item costs and the total", async ({
   await signIn(context);
   await page.goto(`/shopping-lists/${LIST_ID}`);
   await expect(page.getByTestId("list-cost")).toHaveText(
-    "Total ETB 665.50 · Estimated, a rough guess · 1 item without a price",
+    "ETB 558.00 left to spend · Total ETB 665.50 · Estimated, a rough guess · 1 item without a price",
   );
   const row = (name: RegExp) =>
     page.getByRole("listitem").filter({ has: page.getByLabel(name) });
   await expect(row(/Greek yogurt/).getByTestId("item-cost")).toHaveText(
     "ETB 558.00",
   );
+  // The oats are ticked, so they sit in the folded basket.
+  await page.getByTestId("basket").getByText("In the basket").click();
   await expect(row(/Rolled oats/).getByTestId("item-cost")).toHaveText(
     "ETB 107.50",
   );

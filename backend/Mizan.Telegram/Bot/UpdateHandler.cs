@@ -555,7 +555,10 @@ public sealed class UpdateHandler
         if (callback.From is null || callback.Message is null) return;
 
         var chatId = callback.Message.Chat.Id;
-        await _telegram.ClearKeyboardAsync(chatId, callback.Message.MessageId, ct);
+        // The shopping card is edited in place; every other card loses its keyboard once pressed.
+        var shoppingCard = callback.Data is { } pressed
+            && (pressed.StartsWith("sh:", StringComparison.Ordinal) || pressed.StartsWith("sp:", StringComparison.Ordinal));
+        if (!shoppingCard) await _telegram.ClearKeyboardAsync(chatId, callback.Message.MessageId, ct);
 
         var user = await _api.ResolveAsync(callback.From.Id, ct);
         if (user is null)
@@ -662,7 +665,7 @@ public sealed class UpdateHandler
 
         if (data.StartsWith("sh:", StringComparison.Ordinal))
         {
-            await ToggleShoppingItemAsync(chatId, user, data["sh:".Length..], ct);
+            await ToggleShoppingItemAsync(chatId, user, data["sh:".Length..], callback.Message.MessageId, ct);
             return;
         }
 
@@ -674,7 +677,7 @@ public sealed class UpdateHandler
                 return;
             }
 
-            await OnShopAsync(chatId, user, page, "Paging the Telegram shopping card", ct);
+            await OnShopAsync(chatId, user, page, "Paging the Telegram shopping card", ct, callback.Message.MessageId);
             return;
         }
 
@@ -1284,7 +1287,7 @@ public sealed class UpdateHandler
     internal const int ShopPageSize = 10;
 
     /// <summary>/shop and the More button: the newest list, one page of what is still to buy.</summary>
-    private async Task OnShopAsync(long chatId, ResolvedUser user, int page, string source, CancellationToken ct)
+    private async Task OnShopAsync(long chatId, ResolvedUser user, int page, string source, CancellationToken ct, long? editMessageId = null)
     {
         var list = await NewestShoppingListAsync(user, ct);
 
@@ -1297,7 +1300,7 @@ public sealed class UpdateHandler
         }
 
         var card = ShoppingCard(list, page);
-        await _telegram.SendMessageAsync(chatId, card, ShoppingKeyboard(list, page, ShoppingListLink(list)), ct);
+        await ShowShoppingCardAsync(chatId, editMessageId, card, ShoppingKeyboard(list, page, ShoppingListLink(list)), ct);
         await _context.ReportAsync(user, ChatContext.Showed(source, card), ct);
     }
 
@@ -1305,7 +1308,7 @@ public sealed class UpdateHandler
     /// A toggle button carries the item id alone, so the page it sat on is worked
     /// out from the item's place among the unticked items before it moves.
     /// </summary>
-    private async Task ToggleShoppingItemAsync(long chatId, ResolvedUser user, string id, CancellationToken ct)
+    private async Task ToggleShoppingItemAsync(long chatId, ResolvedUser user, string id, long messageId, CancellationToken ct)
     {
         if (!Guid.TryParseExact(id, "D", out var itemId))
         {
@@ -1343,8 +1346,15 @@ public sealed class UpdateHandler
 
         var page = index / ShopPageSize;
         var card = ShoppingCard(updated, page);
-        await _telegram.SendMessageAsync(chatId, card, ShoppingKeyboard(updated, page, ShoppingListLink(updated)), ct);
+        await ShowShoppingCardAsync(chatId, messageId, card, ShoppingKeyboard(updated, page, ShoppingListLink(updated)), ct);
         await _context.ReportAsync(user, ChatContext.Showed($"Ticking off {list.Items.First(i => i.Id == itemId).ItemName} on the Telegram shopping card", card), ct);
+    }
+
+    /// <summary>The shopping card in place of the one pressed, or a new card when there is none or the edit fails (#232).</summary>
+    private async Task ShowShoppingCardAsync(long chatId, long? messageId, string card, object keyboard, CancellationToken ct)
+    {
+        if (messageId is { } id && await _telegram.TryEditMessageAsync(chatId, id, card, keyboard, ct)) return;
+        await _telegram.SendMessageAsync(chatId, card, keyboard, ct);
     }
 
     /// <summary>The most recently changed list, in full. Null when there is none.</summary>
@@ -1422,7 +1432,10 @@ public sealed class UpdateHandler
     /// <summary>"500 g Teff", "2 cups Rice", or just the name; "needs review" when the generator was unsure.</summary>
     internal static string ItemLine(ShoppingListItemDto item)
     {
-        var amount = item.Grams is { } grams
+        // The API's own words for the amount (kilograms, or pounds in a US region), else the raw figures (#226).
+        var amount = item.AmountText is { Length: > 0 } text
+            ? Escape(text)
+            : item.Grams is { } grams
             ? grams.ToString("0.#", CultureInfo.InvariantCulture) + " g"
             : item.Amount is { } quantity
                 ? quantity.ToString("0.##", CultureInfo.InvariantCulture)

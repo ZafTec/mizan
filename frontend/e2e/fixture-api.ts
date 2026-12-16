@@ -237,6 +237,8 @@ type FixtureState = {
   unhandled: string[];
   household: FixtureHousehold | null;
   writes: { path: string; body: Record<string, unknown>; key?: string }[];
+  /** The query string of each recipe search, so a story can see what the page asked for. */
+  recipeSearches: string[];
   connections: FixtureConnection[];
   role: string;
   pro: boolean;
@@ -556,6 +558,7 @@ function initialState(empty = false): FixtureState {
     unhandled: [],
     deletedPhotos: [],
     writes: [],
+    recipeSearches: [],
     connections: empty
       ? []
       : [
@@ -606,6 +609,8 @@ function initialState(empty = false): FixtureState {
             isOwner: true,
             timesLogged: 6,
             isPublic: true,
+            createdAt: "2026-09-01T12:00:00Z",
+            updatedAt: "2026-11-20T08:30:00Z",
             description: "A breakfast to come back to.",
             instructions: "Stir the yogurt and oats together. Serve chilled.",
             ingredients: [
@@ -643,6 +648,8 @@ function initialState(empty = false): FixtureState {
             isOwner: true,
             timesLogged: 0,
             isPublic: true,
+            createdAt: "2026-09-01T12:00:00Z",
+            updatedAt: "2026-11-20T08:30:00Z",
             description: null,
             instructions: null,
             lastUsedAt: null,
@@ -1892,6 +1899,8 @@ const server = Bun.serve({
         instructions: body.instructions ?? null,
         isOwner: true,
         isFavorited: false,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
         nutritionSource: "calculated",
         ingredients: ingredients.map((ingredient) => ({
           ...ingredient,
@@ -1912,6 +1921,7 @@ const server = Bun.serve({
       return json({ id: recipe.id, title: recipe.title }, 201);
     }
     if (path === "/api/Recipes") {
+      state.recipeSearches.push(url.search);
       const query = parameter(url, "searchTerm")?.toLowerCase() ?? "";
       const favoritesOnly = parameter(url, "favoritesOnly") === "true";
       const frequent = parameter(url, "sortBy") === "frequent";

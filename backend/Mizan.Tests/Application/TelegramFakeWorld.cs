@@ -166,7 +166,10 @@ internal sealed class TelegramFakeWorld : HttpMessageHandler
 
     public TelegramClient Telegram() => new(new HttpClient(this), BotOptions, NullLogger<TelegramClient>.Instance);
 
-    public JsonElement LastSend => JsonDocument.Parse(_telegramSends.Last(s => s.Url.EndsWith("/sendMessage")).Body).RootElement.Clone();
+    public JsonElement LastSend => JsonDocument.Parse(_telegramSends.Last().Body).RootElement.Clone();
+
+    /// <summary>How many cards were edited in place rather than sent again.</summary>
+    public int Edits => _telegramSends.Count(s => s.Url.EndsWith("/editMessageText"));
 
     public string LastText => LastSend.GetProperty("text").GetString()!;
 
@@ -362,7 +365,8 @@ internal sealed class TelegramFakeWorld : HttpMessageHandler
         if (url.StartsWith("https://api.telegram.org/"))
         {
             if (url.EndsWith("/getFile")) return Json("""{"ok":true,"result":{"file_path":"photos/a.jpg","file_size":3}}""");
-            if (url.EndsWith("/sendMessage")) _telegramSends.Add((url, body));
+            // A shopping card is edited in place, so an edit is what the person sees last too.
+            if (url.EndsWith("/sendMessage") || url.EndsWith("/editMessageText")) _telegramSends.Add((url, body));
             TelegramCalls.Add((url[(url.LastIndexOf('/') + 1)..], body.Length == 0 ? default : JsonDocument.Parse(body).RootElement.Clone()));
             return Json("""{"ok":true,"result":{}}""");
         }

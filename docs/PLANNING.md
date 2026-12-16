@@ -87,9 +87,15 @@ The goal is the plan owner's active goal, read through `IDataAccessPolicy` on th
 
 Lists have full CRUD: create, rename, delete, add item, update item, delete item, toggle, clear checked. Household members with `CanEditShoppingList` may write to a household list.
 
+`ShoppingAmounts` in Domain holds the one rule for amounts. The API stores a typed weight in `g`, `kg`, `lb` or `oz` as grams, so the item gets a price. Any other unit keeps the amount and the unit as typed. An edit from a weight to another unit clears the old grams. Each item comes with `amountText` ("850 g", "1.4 kg", or ounces and pounds in a `US-` region) and, when it needs a check, `reviewReason` in words. `ShoppingItemFoods` links an item added by hand to a catalogue food or one of the person's foods of the same name. The item then gets a weight and a price, and `AddedByHand` marks it. A rename links the item again.
+
+An update from the plan (`ReplaceListId`) replaces the plan's lines. An item that is still on the list keeps its tick. An item added by hand stays, unless the plan now brings the same item. Every change to an entry, a prep session or the plan's dates sets `MealPlan.EntriesChangedAt`. The list reports `planChangedSince` when that time is after `GeneratedAt`, and `remainingCost`, the priced cost of the items not ticked yet. The plan detail carries `shoppingListId`, the newest list made from it, so the plan page opens that list and does not make a second one.
+
 ### Diary link
 
 `FoodDiaryEntry.PlanEntryId` (nullable) records that a diary row came from a plan entry. Adherence for a day is the share of entries with a diary row. Logging a plan entry uses the existing diary commands. A household plan may log a household recipe.
+
+`PUT /api/Meals/{id}` (`UpdateMealEntryRequest`: `amountGrams`, `servings`, `mealType`, `entryDate`) changes a logged row. `DiaryEntryScaling` in Domain scales the row's nutrition by the new amount over the old one: grams for a row logged by weight, servings for a row logged in servings. A row logged in one unit refuses a change in the other. A new meal or day moves every row of a logged recipe together. MCP has the legacy tool `update_meal` and the task tool `edit_food_log`. On the web, **Today** has an edit button on each row, an **Add** button on each meal, and **Log all** on each slot of today's plan.
 
 ### Trainer drafts
 
@@ -136,15 +142,15 @@ Where the implementation settled details the design left open:
 
 | Table | Fields |
 | --- | --- |
-| `price_regions` | `Code` (`ET-AA` for Addis Ababa), `Name`, `Currency`, `Enabled`. |
+| `price_regions` | `Code` (`ET-AA` for Addis Ababa, `US-SGF` for Springfield, Missouri), `Name`, `Currency`, `Enabled`. |
 | `price_sources` | `Name`, `Kind` (`Manual`, `Scraper`, `Report`), `Url`, `RegionCode`, `Enabled`, `Schedule` (cron), `LastRunAt`, `LastStatus`, `LastError`. |
 | `price_source_aliases` | `SourceId`, `ProductName` (as the source writes it), `FoodId`, `Quantity`, `Unit`. Administrators curate these. A scraped product without an alias lands in a review queue. |
-| `food_prices` | `FoodId`, `RegionCode`, `SourceId`, `Price`, `Quantity`, `Unit` (`g`, `kg`, `ml`, `l`, `piece`), `ObservedAt`, `Confidence` (`Observed`, `Reported`, `Estimated`), `ReportedByUserId`. |
+| `food_prices` | `FoodId`, `RegionCode`, `SourceId`, `Price`, `Quantity`, `Unit` (`g`, `kg`, `ml`, `l`, `piece`, `lb`, `oz`, `gal`, `fl oz`, `dozen`), `ObservedAt`, `Confidence` (`Observed`, `Reported`, `Estimated`), `ReportedByUserId`. |
 | `price_reports` | `FoodId`, `RegionCode`, `SuggestedPrice`, `Quantity`, `Unit`, `Note`, `Status` (`Open`, `Accepted`, `Rejected`), `UserId`, `ResolvedByUserId`. |
 
 `UserProfile` gets `PriceRegionCode` (default `ET-AA`). Currency comes from the region.
 
-`PriceBook` in Domain picks the price for a food and region. It takes the newest `Observed` price, else the newest `Reported`, else the newest `Estimated`. It returns price per gram, using `Food.ServingSize` for `piece`. `PlanCostCalculator` multiplies the aggregated grams by price per gram, sums per day and per week, and lists unpriced items. The total is shown with its confidence and the share of items that are priced.
+`PriceBook` in Domain picks the price for a food and region. It takes the newest `Observed` price, else the newest `Reported`, else the newest `Estimated`. It returns price per gram, using `Food.ServingSize` for `piece` and twelve servings for `dozen`. `PlanCostCalculator` multiplies the aggregated grams by price per gram, sums per day and per week, and lists unpriced items. The total is shown with its confidence and the share of items that are priced.
 
 ### Service
 
@@ -168,6 +174,7 @@ Targets probed on 2026-10-22 from Addis Ababa. Check the terms of a site before 
 | asbeza.net | Ecwid storefront rendered in the browser; the HTML carries no prices. | Needs a headless browser. Not now. |
 | numbeo.com | Answers 403 to non-browser clients. | No scraper. Enter the staples by hand as `Estimated` manual prices. |
 | ecx.com.et | Unreachable during the probe. | Retry later. |
+| api.bls.gov (Springfield, Missouri) | The Bureau of Labor Statistics publishes monthly average retail prices for about 40 staples, in dollars per pound, gallon or dozen. Springfield has no series of its own, so the source reads the Midwest urban average (`APU0200` series). The public API v1 needs no key and allows 25 series a request and 25 requests a day. | Scraper `bls` ships. The migration seeds the source for `US-SGF`, run on the 20th of each month. Each item carries the newest month as one observation. Map the product names to catalogue foods once in the review queue, and later runs store prices. |
 | beU, Zmall | App only. | Manual prices only. |
 
 Administrators manage regions, sources, aliases, the review queue, and manual prices under `/admin/prices`. A user reports a wrong price from the food page. The report creates a notification for administrators. Accepting a report writes a `Reported` price.
@@ -210,7 +217,7 @@ Where the implementation settled details the design left open:
 
 ## AI planning
 
-`GenerateMealPlanCommand` is one metered command, refused with `403 feature_disabled` on every surface when the `planning.generate` flag is off for the person's household ([administration](ADMIN.md#feature-flags)). Inputs: rules, `DurationDays`, `StartDate`, a free-text preference, and an optional list of budget ceilings. Steps:
+`GenerateMealPlanCommand` is one metered command, refused with `403 feature_disabled` on every surface when the `planning.generate` flag is off for the person's household ([administration](ADMIN.md#feature-flags)). Inputs: rules, `DurationDays`, `StartDate`, a free-text preference, and an optional list of budget ceilings. Without `StartDate`, the plan starts tomorrow in the person's time zone, so Telegram's `/planme` sends no date. `HoldToGoal` holds a request with no macro mode and no calorie or protein target to the goal. The goal's calories and protein become the draft's typed targets. Code then checks, scales and repairs the draft against them. The goal reaches the draft only when the person lets the assistant read their nutrition. On the web, the draft form offers **Follow my goal** (the default) and typed targets. Steps:
 
 1. Build the context through `IDataAccessPolicy`. It holds the goal, the recipes of the user, the catalogue foods that match the allow list or the preference text, and the price book, as a price per 100 g next to the nutrition per 100 g. Each recipe line carries its cost per serving (`at least` with the priced share when some ingredients have no price, `no price` when none do).
 2. Call the provider with the `meal_plan_v1` schema. The schema has days, entries, and prep sessions. An entry has slot, kind, food name or recipe id, grams or servings, and note.
@@ -286,7 +293,7 @@ The MCP App `meal-plan` renders `get_meal_plan` and `get_plan_day`. It calls `lo
 | Input | Behavior |
 | --- | --- |
 | `/plan` or `/plan tomorrow` | The entries of the day with one **Log** button per entry (`pe:{entryId}`), **Open** button to the Mini App. Violations and the eating window at the end. |
-| `/shop` | The newest list, ten items per page, one toggle button per item (`sh:{itemId}`), **Open** button to the Mini App. |
+| `/shop` | The newest list, ten items per page, one toggle button per item (`sh:{itemId}`), **Open** button to the Mini App. A tick or a page change edits the card in place (`editMessageText`). When Telegram refuses the edit, the bot sends a new card. |
 | Mini App | `/tg` (home: today's totals, the next planned meal with **Log**, links to log a meal, the plan and the list; main button **Log a meal** to `/tg/log`), `/tg/plan?planId=&day=` (today's plan without `planId`) and `/tg/shopping-list?listId=` (the newest list without `listId`) render `PlanDetail` and `ShoppingListView` without the shell after the session exchange. Telegram's main button carries **Make shopping list** and **Clear checked**. A refusal shows one sentence and one action. |
 | Evening reminder | An outbox job at `EatingWindowEnd` minus 30 minutes in the person's zone, once a day: "Your window closes at 20:00. Today: 1,640 of 1,800 kcal." (the diary's calories against `TargetCalories`). Everyone who follows the plan that day gets one: the owner and, for a household plan, each member without an active personal plan of their own covering the day, each with their own zone and diary. In-app notification, push, and Telegram through the bot service for a person who turned on notifications in Telegram. See [Telegram](TELEGRAM.md#evening-reminder). |
 
