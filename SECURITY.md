@@ -104,6 +104,10 @@ Lifetime subscription to Mizan as a thank-you.
 ## Hardening and supply chain
 
 - All production containers run as non-root users.
+- The web app sends a Content-Security-Policy that names the hosts it uses (API,
+  media, Paddle, Grafana Faro, Google Analytics) and, outside development,
+  Strict-Transport-Security. See `frontend/security-headers.ts`.
+- Impersonated service calls are logged at Debug with the user and role only.
 - Secrets are injected via environment variables sourced from a locked-down
   `.env` in the deployment; none are checked into the repo.
 - Browser sessions are opaque 256-bit tokens in an httpOnly cookie. Only their

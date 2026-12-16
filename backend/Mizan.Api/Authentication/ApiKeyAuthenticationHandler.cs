@@ -131,8 +131,8 @@ public class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKeyAuthentic
             var identity = new ClaimsIdentity(claims, Scheme.Name, ClaimTypes.NameIdentifier, ClaimTypes.Role);
             var principal = new ClaimsPrincipal(identity);
 
-            _logger.LogInformation("ApiKey Impersonation Success. User: {UserId}, Role: {Role}, Claims: {Claims}",
-                userId, role, string.Join(", ", claims.Select(c => $"{c.Type}={c.Value}")));
+            // The claims hold grant scopes and household ids; the line keeps only who and as what (#214).
+            _logger.LogDebug("ApiKey impersonation for user {UserId} as {Role}.", userId, role);
 
             var ticket = new AuthenticationTicket(principal, Scheme.Name);
 
