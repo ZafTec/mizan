@@ -107,3 +107,20 @@ public record MealPreviewLineResult(string Key, decimal? Calories, decimal? Prot
 
 /// <summary>Response of POST /api/Meals/preview. <c>Complete</c> is false when a line's nutrition is unknown, so the total is a floor.</summary>
 public record MealPreviewResult(List<MealPreviewLineResult> Lines, decimal Calories, decimal ProteinGrams, bool Complete);
+
+/// <summary>
+/// Body of PUT /api/Meals/{id}: a new portion, meal or date for one logged row (#234). Only the
+/// fields given change. A row logged in grams takes <c>AmountGrams</c>, a row logged in servings
+/// takes <c>Servings</c>; its nutrition scales with the portion. A new meal or date moves every
+/// row of a logged recipe together.
+/// </summary>
+public record UpdateMealEntryRequest
+{
+    public decimal? AmountGrams { get; init; }
+    public decimal? Servings { get; init; }
+    public string? MealType { get; init; }
+    public DateOnly? EntryDate { get; init; }
+}
+
+/// <summary>What PUT /api/Meals/{id} changed: the row's new portion and nutrition, and how many rows moved.</summary>
+public record UpdateMealEntryResult(Guid Id, decimal? AmountGrams, decimal Servings, string MealType, DateOnly EntryDate, decimal? Calories, decimal? ProteinGrams, int RowsMoved);

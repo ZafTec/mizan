@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Mizan.Application.Interfaces;
 using Mizan.Domain.Entities;
+using Mizan.Domain.Pricing;
 
 namespace Mizan.Infrastructure.Data;
 
@@ -682,6 +683,7 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.Property(e => e.DurationDays).HasColumnName("duration_days").HasDefaultValue(7);
             entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("NOW()");
             entity.Property(e => e.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("NOW()");
+            entity.Property(e => e.EntriesChangedAt).HasColumnName("entries_changed_at");
             entity.Ignore(e => e.EndDate);
             entity.OwnsOne(e => e.Rules, rules =>
             {
@@ -746,7 +748,9 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.Property(e => e.Currency).HasColumnName("currency").HasMaxLength(3).IsRequired();
             entity.Property(e => e.Enabled).HasColumnName("enabled").HasDefaultValue(true);
             entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("NOW()");
-            entity.HasData(new PriceRegion { Code = "ET-AA", Name = "Addis Ababa", Currency = "ETB", Enabled = true, CreatedAt = new DateTime(2026, 10, 22, 0, 0, 0, DateTimeKind.Utc) });
+            entity.HasData(
+                new PriceRegion { Code = "ET-AA", Name = "Addis Ababa", Currency = "ETB", Enabled = true, CreatedAt = new DateTime(2026, 10, 22, 0, 0, 0, DateTimeKind.Utc) },
+                new PriceRegion { Code = PriceRegionDefaults.Springfield, Name = "Springfield, Missouri", Currency = "USD", Enabled = true, CreatedAt = new DateTime(2026, 12, 16, 0, 0, 0, DateTimeKind.Utc) });
         });
 
         modelBuilder.Entity<PriceSource>(entity =>
@@ -769,6 +773,20 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.Property(e => e.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("NOW()");
             entity.HasIndex(e => new { e.RegionCode, e.Name }).IsUnique().HasDatabaseName("ux_price_sources_region_name");
             entity.HasOne(e => e.Region).WithMany(r => r.Sources).HasForeignKey(e => e.RegionCode).OnDelete(DeleteBehavior.Restrict);
+            // Springfield's prices: the BLS monthly averages for Midwest cities, read by the prices worker's bls scraper.
+            entity.HasData(new PriceSource
+            {
+                Id = PriceRegionDefaults.SpringfieldBlsSourceId,
+                Name = "BLS average prices, Midwest cities",
+                Kind = PriceSourceKind.Scraper,
+                Url = "https://api.bls.gov/publicAPI/v1/timeseries/data/?area=0200",
+                ScraperKey = "bls",
+                RegionCode = PriceRegionDefaults.Springfield,
+                Enabled = true,
+                Schedule = "0 15 20 * *",
+                CreatedAt = new DateTime(2026, 12, 16, 0, 0, 0, DateTimeKind.Utc),
+                UpdatedAt = new DateTime(2026, 12, 16, 0, 0, 0, DateTimeKind.Utc),
+            });
         });
 
         modelBuilder.Entity<PriceSourceAlias>(entity =>
@@ -873,6 +891,7 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.Property(e => e.Unit).HasColumnName("unit").HasMaxLength(50);
             entity.Property(e => e.Category).HasColumnName("category").HasMaxLength(100);
             entity.Property(e => e.IsChecked).HasColumnName("is_checked").HasDefaultValue(false);
+            entity.Property(e => e.AddedByHand).HasColumnName("added_by_hand").HasDefaultValue(false);
             entity.Property(e => e.Grams).HasColumnName("grams").HasPrecision(10, 2);
             entity.Property(e => e.NeedsReview).HasColumnName("needs_review").HasDefaultValue(false);
             entity.Property(e => e.PrepSessionId).HasColumnName("prep_session_id");

@@ -69,6 +69,12 @@ public record ShoppingListItemDto
     /// <summary>The confidence of the price behind <see cref="Cost"/>: Observed, Reported or Estimated.</summary>
     public string? CostConfidence { get; init; }
     public string? UnpricedReason { get; init; }
+
+    /// <summary>The amount as a person reads it: "850 g", "1.4 kg", or ounces and pounds in a US region. Null without an amount.</summary>
+    public string? AmountText { get; init; }
+
+    /// <summary>Why the line needs a check before shopping; null when it does not.</summary>
+    public string? ReviewReason { get; init; }
 }
 
 /// <summary>GET /api/ShoppingLists/{id}. Items are ordered by prep session, then by their sort order.</summary>
@@ -101,6 +107,12 @@ public record ShoppingListDetailDto
     /// <summary>The lowest confidence among the prices used; null when nothing is priced.</summary>
     public string? CostConfidence { get; init; }
     public int UnpricedCount { get; init; }
+
+    /// <summary>The priced lines not yet ticked, added up: what is left to spend. Null when nothing is priced.</summary>
+    public decimal? RemainingCost { get; init; }
+
+    /// <summary>True when the plan's entries changed after the list was made from it, so the list may be out of date.</summary>
+    public bool PlanChangedSince { get; init; }
     public DateTime CreatedAt { get; init; }
     public DateTime UpdatedAt { get; init; }
 }

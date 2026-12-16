@@ -265,6 +265,50 @@ public static class NutritionTools
         },
         new TaskTool
         {
+            Name = "edit_food_log",
+            Title = "Change a logged food",
+            Description = "Change one diary row from get_nutrition: its amount (amountGrams for a row logged by weight, servings for one logged in servings), "
+                + "its meal or its day. The row's nutrition scales with the amount. A new meal or day moves every row of a logged recipe together. "
+                + "To remove a row, use delete.",
+            Kind = ToolKind.Write,
+            // Amounts are absolute, so the same call twice leaves the row as the first left it.
+            Idempotent = true,
+            Required = ["entryId"],
+            Properties = new JsonObject
+            {
+                ["entryId"] = ToolSchema.Id("The diary row's id."),
+                ["amountGrams"] = ToolSchema.Number("The new weight eaten, in grams, for a row logged by weight."),
+                ["servings"] = ToolSchema.Number("The new servings, for a row logged in servings."),
+                ["mealType"] = ToolSchema.Enum("The meal to move the row to.", MealSlots),
+                ["date"] = ToolSchema.Date("The day to move the row to, YYYY-MM-DD."),
+            },
+            Modes =
+            [
+                new ToolMode
+                {
+                    Name = "change",
+                    Summary = "Change the row; returns its new amount, meal, day and calories.",
+                    Area = McpScopes.NutritionWrite,
+                    Surfaces = ToolSurface.Both,
+                    Requests = [typeof(UpdateFoodDiaryEntryCommand)],
+                    Replaces = ["update_meal"],
+                    Build = (args, _) => new UpdateFoodDiaryEntryCommand(
+                        args.RequiredGuid("entryId"),
+                        new UpdateMealEntryRequest
+                        {
+                            AmountGrams = args.OptionalDecimal("amountGrams"),
+                            Servings = args.OptionalDecimal("servings"),
+                            MealType = args.OptionalString("mealType"),
+                            EntryDate = args.OptionalDate("date"),
+                        }),
+                    Describe = result => result is UpdateMealEntryResult changed
+                        ? $"Changed the entry: {(changed.AmountGrams is { } g ? $"{g:0.#} g" : $"{changed.Servings:0.##} servings")}, {changed.MealType.ToLowerInvariant()} on {changed.EntryDate:yyyy-MM-dd}, {changed.Calories ?? 0:0} kcal."
+                        : "Changed the entry.",
+                },
+            ],
+        },
+        new TaskTool
+        {
             Name = "estimate_food",
             Title = "Estimate a meal",
             Description = "Estimate the foods and macros of a meal from a photo or from words. Pro only, and it spends the AI allowance. Nothing is logged: "

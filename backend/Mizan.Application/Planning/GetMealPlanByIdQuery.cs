@@ -23,9 +23,11 @@ public class GetMealPlanByIdQueryHandler : IRequestHandler<GetMealPlanByIdQuery,
     private readonly ICurrentUserService _currentUser;
     private readonly HybridCache _cache;
     private readonly IMizanDbContext _context;
+    private readonly ShoppingListAccess _lists;
 
-    public GetMealPlanByIdQueryHandler(PlanAccess access, PlanReadModel readModel, ICurrentUserService currentUser, HybridCache cache, IMizanDbContext context)
+    public GetMealPlanByIdQueryHandler(PlanAccess access, PlanReadModel readModel, ICurrentUserService currentUser, HybridCache cache, IMizanDbContext context, ShoppingListAccess lists)
     {
+        _lists = lists;
         _context = context;
         _access = access;
         _readModel = readModel;
@@ -47,13 +49,17 @@ public class GetMealPlanByIdQueryHandler : IRequestHandler<GetMealPlanByIdQuery,
             .Where(p => p.Id == request.Id).Select(p => p.UserId).FirstOrDefaultAsync(cancellationToken);
         List<string> tags = [CacheTags.MealPlan(request.Id), CacheTags.Recipes, CacheTags.Foods, CacheTags.Nutrition(userId), CacheTags.Prices, CacheTags.PriceRegion(userId)];
         if (ownerId is { } owner && owner != userId) tags.Add(CacheTags.Nutrition(owner));
-        return await _cache.GetOrCreateAsync(
+        var plan = await _cache.GetOrCreateAsync(
             $"mealplan:{request.Id}:{userId}:{GrantContext.KeyFor(_currentUser.Grant)}",
             (self: this, request, userId),
             static (state, ct) => state.self.LoadAsync(state.request, state.userId, ct),
             CacheOptions,
             tags: tags,
             cancellationToken: cancellationToken);
+        if (plan is null || plan.Kind == "Template") return plan;
+
+        // Read beside the cache: making a list does not clear the plan's entry.
+        return plan with { ShoppingListId = await _lists.NewestForPlanAsync(plan.Id, cancellationToken) };
     }
 
     private async ValueTask<MealPlanDetailDto?> LoadAsync(GetMealPlanByIdQuery request, Guid userId, CancellationToken cancellationToken)

@@ -43,13 +43,19 @@ public class GetShoppingListQueryHandler : IRequestHandler<GetShoppingListQuery,
     public async Task<ShoppingListDetailDto?> Handle(GetShoppingListQuery request, CancellationToken cancellationToken)
     {
         var userId = _currentUser.UserId ?? throw new UnauthorizedAccessException("User must be authenticated");
-        return await _cache.GetOrCreateAsync(
+        var list = await _cache.GetOrCreateAsync(
             $"shopping-list:{request.Id}:{userId}:{GrantContext.KeyFor(_currentUser.Grant)}",
             (self: this, request, userId),
             static (state, ct) => state.self.LoadAsync(state.request, state.userId, ct),
             CacheOptions,
             tags: [CacheTags.ShoppingList(request.Id), CacheTags.Foods, CacheTags.Prices, CacheTags.PriceRegion(userId)],
             cancellationToken: cancellationToken);
+        if (list?.MealPlanId is not { } planId || list.GeneratedAt is not { } generatedAt) return list;
+
+        // Read beside the cache: a change to the plan does not clear the list's entry (#223).
+        var changedAt = await _context.MealPlans.AsNoTracking()
+            .Where(p => p.Id == planId).Select(p => p.EntriesChangedAt).FirstOrDefaultAsync(cancellationToken);
+        return changedAt > generatedAt ? list with { PlanChangedSince = true } : list;
     }
 
     private async ValueTask<ShoppingListDetailDto?> LoadAsync(GetShoppingListQuery request, Guid userId, CancellationToken cancellationToken)
@@ -69,6 +75,7 @@ public class GetShoppingListQueryHandler : IRequestHandler<GetShoppingListQuery,
             ? new Dictionary<Guid, Domain.Entities.Food>()
             : await _context.Foods.AsNoTracking().Where(f => foodIds.Contains(f.Id)).ToDictionaryAsync(f => f.Id, cancellationToken);
         var region = await _prices.RegionForAsync(userId, cancellationToken);
+        var usUnits = ShoppingAmounts.UsesUsUnits(region.Code);
         var quotes = await _prices.QuotesAsync(foods.Values, region, cancellationToken);
         var sessionIds = list.Items.Where(i => i.PrepSessionId.HasValue).Select(i => i.PrepSessionId!.Value).Distinct().ToList();
         var sessions = sessionIds.Count == 0
@@ -112,6 +119,8 @@ public class GetShoppingListQueryHandler : IRequestHandler<GetShoppingListQuery,
                 Cost = cost.Items[index].Cost,
                 CostConfidence = cost.Items[index].Confidence?.ToString(),
                 UnpricedReason = cost.Items[index].Reason,
+                AmountText = ShoppingAmounts.Text(i.Grams, i.Amount, i.Unit, usUnits),
+                ReviewReason = ShoppingAmounts.ReviewReason(i.NeedsReview, i.FoodId, i.Grams, i.Amount),
             })
             .ToList();
 
@@ -134,6 +143,9 @@ public class GetShoppingListQueryHandler : IRequestHandler<GetShoppingListQuery,
             CostCoverage = cost.Coverage,
             CostConfidence = cost.LowestConfidence?.ToString(),
             UnpricedCount = cost.Unpriced.Count(),
+            RemainingCost = cost.PricedItems == 0
+                ? null
+                : Math.Round(items.Where(i => !i.IsChecked && i.Cost.HasValue).Sum(i => i.Cost!.Value), 2),
             CreatedAt = list.CreatedAt,
             UpdatedAt = list.UpdatedAt,
         };

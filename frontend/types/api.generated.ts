@@ -8391,7 +8391,36 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateMealEntryRequest"];
+                    "text/json": components["schemas"]["UpdateMealEntryRequest"];
+                    "application/*+json": components["schemas"]["UpdateMealEntryRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["UpdateMealEntryResult"];
+                        "application/json": components["schemas"]["UpdateMealEntryResult"];
+                        "text/json": components["schemas"]["UpdateMealEntryResult"];
+                    };
+                };
+            };
+        };
         post?: never;
         delete: {
             parameters: {
@@ -14716,7 +14745,7 @@ export interface components {
         GenerateMealPlanCommand: {
             name?: string | null;
             /** Format: date */
-            startDate: string;
+            startDate?: string | null;
             /** Format: int32 */
             durationDays: number;
             rules?: components["schemas"]["PlanRulesDto"];
@@ -15246,6 +15275,8 @@ export interface components {
             costConfidence?: string | null;
             unpricedItems: components["schemas"]["UnpricedItemDto"][];
             generatedFrom?: components["schemas"]["PlanGenerationDto"];
+            /** Format: uuid */
+            shoppingListId?: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -16649,6 +16680,9 @@ export interface components {
             costConfidence?: string | null;
             /** Format: int32 */
             unpricedCount: number;
+            /** Format: double */
+            remainingCost?: number | null;
+            planChangedSince: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -16678,6 +16712,8 @@ export interface components {
             cost?: number | null;
             costConfidence?: string | null;
             unpricedReason?: string | null;
+            amountText?: string | null;
+            reviewReason?: string | null;
         };
         ShoppingListSummaryDto: {
             /** Format: uuid */
@@ -17215,6 +17251,32 @@ export interface components {
             householdMode?: string | null;
             householdIds?: string[] | null;
         };
+        UpdateMealEntryRequest: {
+            /** Format: double */
+            amountGrams?: number | null;
+            /** Format: double */
+            servings?: number | null;
+            mealType?: string | null;
+            /** Format: date */
+            entryDate?: string | null;
+        };
+        UpdateMealEntryResult: {
+            /** Format: uuid */
+            id: string;
+            /** Format: double */
+            amountGrams?: number | null;
+            /** Format: double */
+            servings: number;
+            mealType: string;
+            /** Format: date */
+            entryDate: string;
+            /** Format: double */
+            calories?: number | null;
+            /** Format: double */
+            proteinGrams?: number | null;
+            /** Format: int32 */
+            rowsMoved: number;
+        };
         UpdateMealPlanRequest: {
             name?: string | null;
             description?: string | null;
@@ -17258,6 +17320,8 @@ export interface components {
             imageUrl?: string | null;
             isPublic: boolean;
             ingredients: components["schemas"]["CreateRecipeIngredientDto"][];
+            statedNutritionPerServing?: components["schemas"]["StatedRecipeNutrition"];
+            clearStatedNutrition: boolean;
         };
         UpdateRecipeResult: {
             success: boolean;

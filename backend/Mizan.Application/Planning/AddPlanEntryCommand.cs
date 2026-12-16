@@ -45,6 +45,7 @@ public class AddPlanEntryCommandHandler : IRequestHandler<AddPlanEntryCommand, P
         // detection with its key already set is taken for an existing row.
         _context.PlanEntries.Add(entry);
         plan.UpdatedAt = DateTime.UtcNow;
+        plan.EntriesChangedAt = plan.UpdatedAt;
         await _context.SaveChangesAsync(cancellationToken);
         await PlanAccess.InvalidateAsync(_cache, plan, cancellationToken);
         return new PlanEntryCreatedResult(entry.Id);

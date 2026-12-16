@@ -144,6 +144,9 @@ public record MealPlanDetailDto
     /// <summary>Set on a draft the assistant generated: prompt version, model and budget ceiling.</summary>
     public PlanGenerationDto? GeneratedFrom { get; init; }
 
+    /// <summary>The newest shopping list made from this plan that the viewer can see; null when there is none.</summary>
+    public Guid? ShoppingListId { get; init; }
+
     public DateTime CreatedAt { get; init; }
     public DateTime UpdatedAt { get; init; }
 }

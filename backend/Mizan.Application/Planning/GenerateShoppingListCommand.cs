@@ -65,10 +65,17 @@ public class GenerateShoppingListCommandHandler : IRequestHandler<GenerateShoppi
         var now = DateTime.UtcNow;
 
         ShoppingList list;
+        var ticked = new HashSet<string>(StringComparer.Ordinal);
         if (request.ReplaceListId is { } replaceId)
         {
             list = await _lists.LoadEditableAsync(replaceId, cancellationToken);
-            _context.ShoppingListItems.RemoveRange(list.Items.ToList());
+            // An item still on the list after the update keeps its tick (#222).
+            foreach (var old in list.Items.Where(i => i.IsChecked)) ticked.Add(TickKey(old.FoodId, old.ItemName, old.PrepSessionId));
+            // What the person typed in stays, unless the plan now brings the same item.
+            var planKeys = draft.Select(d => TickKey(d.FoodId, d.Name, d.PrepSessionId)).ToHashSet(StringComparer.Ordinal);
+            _context.ShoppingListItems.RemoveRange(list.Items
+                .Where(i => !i.AddedByHand || planKeys.Contains(TickKey(i.FoodId, i.ItemName, i.PrepSessionId)))
+                .ToList());
             if (!string.IsNullOrWhiteSpace(request.Name)) list.Name = request.Name.Trim();
         }
         else
@@ -90,7 +97,7 @@ public class GenerateShoppingListCommandHandler : IRequestHandler<GenerateShoppi
         list.GeneratedAt = now;
         list.UpdatedAt = now;
 
-        var order = 0;
+        var order = request.ReplaceListId is null ? 0 : list.Items.Where(i => i.AddedByHand).Select(i => i.SortOrder + 1).DefaultIfEmpty(0).Max();
         foreach (var item in draft)
         {
             _context.ShoppingListItems.Add(new ShoppingListItem
@@ -105,7 +112,7 @@ public class GenerateShoppingListCommandHandler : IRequestHandler<GenerateShoppi
                 NeedsReview = item.NeedsReview,
                 PrepSessionId = item.PrepSessionId,
                 SortOrder = order++,
-                IsChecked = false,
+                IsChecked = ticked.Contains(TickKey(item.FoodId, item.Name, item.PrepSessionId)),
             });
         }
 
@@ -114,4 +121,7 @@ public class GenerateShoppingListCommandHandler : IRequestHandler<GenerateShoppi
 
         return new GenerateShoppingListResult(list.Id, draft.Count, draft.Count(i => i.NeedsReview));
     }
+
+    private static string TickKey(Guid? foodId, string name, Guid? session) =>
+        (foodId?.ToString() ?? "text:" + ShoppingAggregator.NormalizeName(name)) + "|" + session;
 }

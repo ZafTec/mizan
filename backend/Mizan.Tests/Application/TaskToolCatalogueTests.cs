@@ -112,26 +112,26 @@ public class TaskToolCatalogueTests
     }
 
     [Fact]
-    public void ThePeopleWhoUseTheConnector_SeeTwentySixTools_AndTheAssistantFifteen()
+    public void ThePeopleWhoUseTheConnector_SeeTwentySevenTools_AndTheAssistantSixteen()
     {
         var user = new ToolCallContext(Guid.NewGuid(), ToolSurface.Mcp, "user", null);
-        Visible(user).Should().Be(26);
+        Visible(user).Should().Be(27);
 
         var assistant = user with { Surface = ToolSurface.Assistant };
-        Visible(assistant).Should().Be(15);
+        Visible(assistant).Should().Be(16);
     }
 
     /// <summary>
     /// A person holds one role. A trainer adds the five coaching tools, an administrator the six admin
-    /// tools; no one is both, so no one sees 37. Viewing Mizan as someone else leaves no admin tool.
+    /// tools; no one is both, so no one sees 38. Viewing Mizan as someone else leaves no admin tool.
     /// </summary>
     [Theory]
-    [InlineData("user", false, false, 26)]
-    [InlineData("trainer", false, false, 31)]
-    [InlineData("admin", false, false, 32)]
-    [InlineData("admin", true, false, 26)]
-    [InlineData("admin", false, true, 26)]
-    [InlineData("trainer", false, true, 31)]
+    [InlineData("user", false, false, 27)]
+    [InlineData("trainer", false, false, 32)]
+    [InlineData("admin", false, false, 33)]
+    [InlineData("admin", true, false, 27)]
+    [InlineData("admin", false, true, 27)]
+    [InlineData("trainer", false, true, 32)]
     public void TheRoleSetsTheCeiling(string role, bool impersonating, bool gateway, int tools)
     {
         Visible(new ToolCallContext(Guid.NewGuid(), ToolSurface.Mcp, role, null, impersonating, gateway)).Should().Be(tools);
@@ -166,6 +166,7 @@ public class TaskToolCatalogueTests
         { "ask_about_client", false, false, false, false },
         { "update_my_settings", false, true, true, false },
         { "log_body", false, true, true, false },
+        { "edit_food_log", false, true, true, false },
         { "save_food", false, true, false, true },
         { "set_goal", false, true, false, false },
         { "log_workout", false, true, false, false },

@@ -105,6 +105,37 @@ public class MealPlanGenerationTests
     }
 
     [Fact]
+    public async Task ARequestWithNoStartDateAndNoTargets_StartsTomorrowWhereThePersonIs_AndIsHeldToTheirGoal()
+    {
+        var (me, client) = await StartAsync(pro: true);
+        await _world.DbAsync(async db =>
+        {
+            (await db.Users.SingleAsync(u => u.Id == me)).TimeZoneId = "Africa/Addis_Ababa";
+            // The goal reaches the draft only when the person lets the assistant read their nutrition (docs/AI.md#consent).
+            db.UserAiConsents.Add(new UserAiConsent { UserId = me, Enabled = true, ShareNutrition = true, UpdatedAt = DateTime.UtcNow });
+            return await db.SaveChangesAsync();
+        });
+        // 21:30 UTC is 00:30 the next day in Addis Ababa, so "tomorrow" there is the 22nd. A past time,
+        // so nothing cached under this clock outlives the test once the clock is real again.
+        _fixture.Clock.Set(new DateTimeOffset(2026, 10, 20, 21, 30, 0, TimeSpan.Zero));
+        (await client.PostAsJsonAsync("/api/Goals", new { GoalType = "general", TargetCalories = 2000, TargetProteinGrams = 120m }))
+            .StatusCode.Should().Be(HttpStatusCode.Created);
+        await _world.FoodAsync("Eggs", 143, 12.6m, 0.7m, 9.5m);
+        await _world.FoodAsync("Lentils", 116, 9, 20, 0.4m);
+        for (var i = 0; i < 3; i++) _fixture.Ai.Reply(TwoDays("Eggs", "Lentils"));
+
+        var response = await client.PostAsJsonAsync("/api/MealPlans/generate", new GenerateMealPlanRequest { DurationDays = 2, Preference = "simple" });
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        var plan = (await response.Content.ReadFromJsonAsync<GenerateMealPlanResult>())!.Drafts.Single().Plan;
+        plan.StartDate.Should().Be(new DateOnly(2026, 10, 22), "Telegram's /planme sends no date (#233)");
+        // No mode and no typed targets: the draft is held to the goal, so code checks it against 2000 kcal (#220).
+        plan.Rules.Should().Match<PlanRulesDto>(r => r.MacroMode == "None" && r.TargetCalories == 2000 && r.TargetProtein == 120);
+        _fixture.Ai.Calls[0].Messages.Should().Contain(m =>
+            m.Content.Contains("Day 0 is 2026-10-22") && m.Content.Contains("About 2000 kcal a day") && m.Content.Contains("At least 120 g protein"));
+    }
+
+    [Fact]
     public async Task ADailyBudgetIsToldToTheModel_AndTheDayOverItIsMarked()
     {
         var (_, client) = await StartAsync();

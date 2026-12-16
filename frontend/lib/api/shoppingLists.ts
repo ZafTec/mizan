@@ -91,10 +91,13 @@ export const clearCheckedItems = (listId: string) =>
     headers: idempotent(),
   });
 
-/** "500 g" when the weight is known, otherwise the amount and unit as written. */
+/**
+ * The amount as the API wrote it ("850 g", "1.4 kg", "12 oz" in a US region),
+ * or the raw figures for an answer from before the API wrote one.
+ */
 export function formatAmount(item: ShoppingListItem): string {
-  if (item.grams != null)
-    return `${Math.round(item.grams * 10) / 10 === Math.round(item.grams) ? Math.round(item.grams) : Math.round(item.grams * 10) / 10} g`;
+  if (item.amountText) return item.amountText;
+  if (item.grams != null) return `${Math.round(item.grams)} g`;
   if (item.amount != null)
     return `${item.amount.toLocaleString()}${item.unit ? ` ${item.unit}` : ""}`;
   return item.unit ?? "";

@@ -146,6 +146,25 @@ public sealed class TelegramClient
     public Task AnswerCallbackAsync(string callbackId, string? text = null, CancellationToken ct = default) =>
         PostAsync("answerCallbackQuery", new { callback_query_id = callbackId, text }, ct);
 
+    /// <summary>
+    /// Replaces a card's text and keyboard in place, so a card the person keeps pressing (the
+    /// shopping list) stays one message (#232). False when Telegram refused; the caller then sends
+    /// a new card. An edit that changes nothing counts as done.
+    /// </summary>
+    public async Task<bool> TryEditMessageAsync(long chatId, long messageId, string text, object? replyMarkup = null, CancellationToken ct = default)
+    {
+        var result = await CheckedPostAsync("editMessageText", new
+        {
+            chat_id = chatId,
+            message_id = messageId,
+            text,
+            parse_mode = "HTML",
+            reply_markup = replyMarkup,
+            link_preview_options = new { is_disabled = true },
+        }, ct);
+        return result.Ok || (result.Description?.Contains("message is not modified", StringComparison.OrdinalIgnoreCase) ?? false);
+    }
+
     /// <summary>Removes the keyboard from a card that has been acted on, so it cannot be pressed twice.</summary>
     public Task ClearKeyboardAsync(long chatId, long messageId, CancellationToken ct = default) =>
         PostAsync("editMessageReplyMarkup", new { chat_id = chatId, message_id = messageId }, ct);

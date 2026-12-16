@@ -115,15 +115,16 @@ test("a person drafts a week with the assistant and keeps it", async ({
   });
   expect(write.key).toEqual(expect.any(String));
 
-  await preview.getByRole("link", { name: "Keep High-protein week" }).click();
+  // Using the draft makes it the plan the person follows, in one press.
+  await preview.getByRole("button", { name: "Use High-protein week" }).click();
   await page.waitForURL(/\/meal-plan\/[0-9a-f-]{36}$/);
-  await expect(page.getByTestId("plan-facts")).toContainText("Draft");
+  await expect(page.getByTestId("plan-facts")).toContainText("Active");
   await expect(page.getByTestId("plan-facts")).toContainText(
     "Drafted by the assistant",
   );
-  await expect(
-    page.getByRole("button", { name: "Accept High-protein week" }),
-  ).toBeVisible();
+  expect(
+    writesTo(await state(context), /^\/api\/MealPlans\/[^/]+\/accept$/),
+  ).toHaveLength(1);
 
   await page.goto("/meal-plan");
   await expect(

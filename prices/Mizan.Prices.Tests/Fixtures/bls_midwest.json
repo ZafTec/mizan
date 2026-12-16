@@ -1,0 +1,10 @@
+{"status":"REQUEST_SUCCEEDED","responseTime":41,"message":[],"Results":{"series":[
+{"seriesID":"APU0200703112","data":[{"year":"2026","period":"M11","periodName":"November","latest":"true","value":"6.576","footnotes":[{}]},{"year":"2026","period":"M10","periodName":"October","value":"6.512","footnotes":[{}]}]},
+{"seriesID":"APU0200706111","data":[{"year":"2026","period":"M11","periodName":"November","latest":"true","value":"2.118","footnotes":[{}]}]},
+{"seriesID":"APU0200FF1101","data":[{"year":"2026","period":"M11","periodName":"November","latest":"true","value":"3.851","footnotes":[{}]}]},
+{"seriesID":"APU0200711211","data":[{"year":"2026","period":"M11","periodName":"November","latest":"true","value":"0.605","footnotes":[{}]}]},
+{"seriesID":"APU0200712112","data":[{"year":"2026","period":"M11","periodName":"November","latest":"true","value":"0.846","footnotes":[{}]}]},
+{"seriesID":"APU0200712311","data":[{"year":"2026","period":"M11","periodName":"November","latest":"true","value":"2.336","footnotes":[{}]}]},
+{"seriesID":"APU0200704111","data":[{"year":"2026","period":"M11","periodName":"November","latest":"true","value":"6.227","footnotes":[{}]}]},
+{"seriesID":"APU0200708111","data":[{"year":"2026","period":"M11","periodName":"November","latest":"true","value":"-","footnotes":[{"code":"P","text":"Not available"}]}]}
+]}}

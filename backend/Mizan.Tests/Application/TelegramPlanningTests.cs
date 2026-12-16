@@ -190,6 +190,7 @@ public class TelegramPlanningTests
         var (url, body) = _world.TogglesPatched.Should().ContainSingle().Subject;
         url.Should().EndWith("api/ShoppingLists/items/b0000003-0000-4000-8000-000000000000/toggle");
         body.GetProperty("isChecked").GetBoolean().Should().BeTrue();
+        _world.Edits.Should().Be(1, "the card is changed in place, not sent again under the old one (#232)");
 
         _world.LastText.Should().NotContain("Batch item 3").And.Contain("• Item 11\n").And.EndWith("\n11 left of 12");
         _world.LastKeyboard().Select(b => b.Text).Should().Equal(

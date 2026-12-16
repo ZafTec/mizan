@@ -6,6 +6,7 @@ using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
 using Mizan.Contracts.Planning;
 using Mizan.Domain.Entities;
+using Mizan.Domain.Planning;
 
 namespace Mizan.Application.Planning;
 
@@ -50,20 +51,26 @@ public class AddShoppingListItemCommandHandler : IRequestHandler<AddShoppingList
             && !await _context.PrepSessions.AnyAsync(s => s.Id == sessionId && s.MealPlanId == list.MealPlanId, cancellationToken))
             throw new DomainValidationException("The prep session does not belong to the plan this list came from.");
 
+        var amount = ShoppingAmounts.FromTyped(request.Item.Amount, request.Item.Unit, request.Item.Grams);
+        var name = request.Item.ItemName.Trim();
+        // An item typed by name is the catalogue food of that name, so it gets a price (#225).
+        var linkedFood = request.Item.FoodId ?? await ShoppingItemFoods.NamedAsync(_context, name, userId, cancellationToken);
+
         var item = new ShoppingListItem
         {
             Id = Guid.NewGuid(),
             ShoppingListId = list.Id,
-            FoodId = request.Item.FoodId,
-            ItemName = request.Item.ItemName.Trim(),
-            Amount = request.Item.Amount,
-            Unit = string.IsNullOrWhiteSpace(request.Item.Unit) ? null : request.Item.Unit.Trim(),
-            Grams = request.Item.Grams,
+            FoodId = linkedFood,
+            ItemName = name,
+            Amount = amount.Amount,
+            Unit = amount.Unit,
+            Grams = amount.Grams,
             Category = string.IsNullOrWhiteSpace(request.Item.Category) ? null : request.Item.Category.Trim(),
             PrepSessionId = request.Item.PrepSessionId,
             SortOrder = list.Items.Select(i => i.SortOrder).DefaultIfEmpty(-1).Max() + 1,
             NeedsReview = false,
             IsChecked = false,
+            AddedByHand = true,
         };
         _context.ShoppingListItems.Add(item);
         list.UpdatedAt = DateTime.UtcNow;

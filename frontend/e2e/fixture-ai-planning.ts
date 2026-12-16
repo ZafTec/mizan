@@ -176,7 +176,7 @@ function saveDraft(
     description: null,
     kind: "Personal",
     status: "Draft",
-    startDate: input.startDate,
+    startDate: input.startDate ?? null,
     durationDays: days,
     userId: host.planning.userId,
     householdId: null,

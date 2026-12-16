@@ -44,6 +44,7 @@ public class UpdatePrepSessionCommandHandler : IRequestHandler<UpdatePrepSession
         session.Title = request.Session.Title.Trim();
         session.Notes = string.IsNullOrWhiteSpace(request.Session.Notes) ? null : request.Session.Notes.Trim();
         plan.UpdatedAt = DateTime.UtcNow;
+        plan.EntriesChangedAt = plan.UpdatedAt;
         await _context.SaveChangesAsync(cancellationToken);
         await PlanAccess.InvalidateAsync(_cache, plan, cancellationToken);
         return Unit.Value;

@@ -88,7 +88,7 @@ public class CreatePriceReportCommandValidator : AbstractValidator<CreatePriceRe
         RuleFor(x => x.FoodId).NotEmpty();
         RuleFor(x => x.SuggestedPrice).GreaterThan(0).LessThan(10_000_000);
         RuleFor(x => x.Quantity).GreaterThan(0).LessThan(10_000);
-        RuleFor(x => x.Unit).Must(PriceUnits.IsValid).WithMessage("The unit is g, kg, ml, l or piece.");
+        RuleFor(x => x.Unit).Must(PriceUnits.IsValid).WithMessage("The unit is g, kg, ml, l, piece, lb, oz, gal, fl oz or dozen.");
         RuleFor(x => x.Note).MaximumLength(1000);
     }
 }

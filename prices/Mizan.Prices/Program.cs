@@ -36,6 +36,7 @@ builder.Services.AddHostedService<ScrapeScheduler>();
 
 // One line per site. The key is what the administrator types into the source form.
 builder.Services.AddSingleton<IPriceScraper, AradaMartScraper>();
+builder.Services.AddSingleton<IPriceScraper, BlsScraper>();
 
 builder.Services.AddSingleton<IRunLock>(sp =>
 {

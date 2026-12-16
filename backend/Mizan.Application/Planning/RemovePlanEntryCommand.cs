@@ -33,6 +33,7 @@ public class RemovePlanEntryCommandHandler : IRequestHandler<RemovePlanEntryComm
             ?? throw new EntityNotFoundException("Plan entry", request.EntryId);
         _context.PlanEntries.Remove(entry);
         plan.UpdatedAt = DateTime.UtcNow;
+        plan.EntriesChangedAt = plan.UpdatedAt;
         await _context.SaveChangesAsync(cancellationToken);
         await PlanAccess.InvalidateAsync(_cache, plan, cancellationToken);
         return Unit.Value;

@@ -23,6 +23,9 @@ public class ShoppingListItem
     public int SortOrder { get; set; }
     public bool IsChecked { get; set; }
 
+    /// <summary>Typed by a person, not made from the plan, so updating the list from its plan keeps it (#222).</summary>
+    public bool AddedByHand { get; set; }
+
     // Navigation properties
     public virtual ShoppingList ShoppingList { get; set; } = null!;
     public virtual Food? Food { get; set; }

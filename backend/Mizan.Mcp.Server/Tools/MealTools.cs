@@ -285,6 +285,26 @@ public sealed class MealTools
         }, ct);
     }
 
+    [McpServerTool(Name = "update_meal", Destructive = true)]
+    [Description("Change a food diary entry: its amount (amountGrams for a row logged by weight, servings otherwise), meal or date. "
+        + "Its nutrition scales with the amount; a new meal or date moves every row of a logged recipe.")]
+    public async Task<string> UpdateMeal(
+        [Description("Diary entry UUID")] string id,
+        [Description("New weight eaten in grams (optional)")] decimal? amountGrams = null,
+        [Description("New servings (optional)")] decimal? servings = null,
+        [Description("New meal: BREAKFAST, LUNCH, DINNER or SNACK (optional)")] string? mealType = null,
+        [Description("New date, YYYY-MM-DD (optional)")] string? date = null,
+        CancellationToken ct = default)
+    {
+        return await _api.PutAsync($"/api/Meals/{ToolArguments.ParseId(id, "id")}", new UpdateMealEntryRequest
+        {
+            AmountGrams = amountGrams,
+            Servings = servings,
+            MealType = mealType is null ? null : NormalizeMealType(mealType),
+            EntryDate = ToolArguments.ParseOptionalDate(date, "date"),
+        }, ct);
+    }
+
     [McpServerTool(Name = "delete_meal", Destructive = true)]
     [Description("Delete a food diary entry. This removes the logged meal.")]
     public async Task<string> DeleteMeal(

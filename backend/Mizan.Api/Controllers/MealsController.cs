@@ -75,6 +75,11 @@ public class MealsController : ControllerBase
         return result.Deleted == 0 ? NotFound() : Ok(result);
     }
 
+    /// <summary>Changes a logged row's portion (its nutrition scales with it), meal or date. 404 for a row that is not the person's.</summary>
+    [HttpPut("{id:guid}")]
+    public async Task<ActionResult<UpdateMealEntryResult>> UpdateMeal(Guid id, [FromBody] UpdateMealEntryRequest change) =>
+        Ok(await _mediator.Send(new UpdateFoodDiaryEntryCommand(id, change)));
+
     [HttpDelete("{id}")]
     [Authorize]
     public async Task<ActionResult> DeleteMeal(Guid id)

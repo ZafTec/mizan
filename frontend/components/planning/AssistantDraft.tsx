@@ -18,6 +18,7 @@ import {
   type DraftFormErrors,
   type DraftFormValues,
 } from "@/lib/planning/draft";
+import { MACRO_MODES, MACRO_MODE_LABELS } from "@/lib/planning/rules";
 import { getErrorMessage } from "@/lib/toast";
 import DraftPreview from "./DraftPreview";
 import PlanRefusal from "./PlanRefusal";
@@ -339,6 +340,82 @@ export default function AssistantDraft({ today }: { today: string }) {
               <p className="input-error mt-1 text-sm">{errors.preference}</p>
             )}
           </div>
+          <fieldset
+            className="space-y-3"
+            aria-describedby={`${id}-targets-hint`}
+          >
+            <legend className="label">Daily targets</legend>
+            <p
+              id={`${id}-targets-hint`}
+              className="-mt-1 text-xs text-muted-foreground"
+            >
+              Leave them empty and the draft follows the calories and protein of
+              your goal.
+            </p>
+            <div>
+              <label htmlFor={`${id}-mode`} className="sr-only">
+                Macro mode
+              </label>
+              <select
+                id={`${id}-mode`}
+                className="input w-full"
+                value={values.macroMode}
+                onChange={(event) => set("macroMode")(event.target.value)}
+              >
+                {MACRO_MODES.map((mode) => (
+                  <option key={mode} value={mode}>
+                    {mode === "None"
+                      ? "Follow my goal"
+                      : MACRO_MODE_LABELS[mode]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label htmlFor={`${id}-kcal`} className="label">
+                  Calories (kcal)
+                </label>
+                <input
+                  id={`${id}-kcal`}
+                  type="text"
+                  inputMode="numeric"
+                  className="input tabular-nums w-full"
+                  value={values.targetCalories}
+                  placeholder="From your goal"
+                  onChange={(event) =>
+                    set("targetCalories")(event.target.value)
+                  }
+                  aria-invalid={errors.targetCalories ? true : undefined}
+                />
+                {errors.targetCalories && (
+                  <p className="input-error mt-1 text-sm">
+                    {errors.targetCalories}
+                  </p>
+                )}
+              </div>
+              <div>
+                <label htmlFor={`${id}-protein`} className="label">
+                  Protein (g)
+                </label>
+                <input
+                  id={`${id}-protein`}
+                  type="text"
+                  inputMode="numeric"
+                  className="input tabular-nums w-full"
+                  value={values.targetProtein}
+                  placeholder="From your goal"
+                  onChange={(event) => set("targetProtein")(event.target.value)}
+                  aria-invalid={errors.targetProtein ? true : undefined}
+                />
+                {errors.targetProtein && (
+                  <p className="input-error mt-1 text-sm">
+                    {errors.targetProtein}
+                  </p>
+                )}
+              </div>
+            </div>
+          </fieldset>
           <div>
             <label htmlFor={`${id}-name`} className="label">
               Name (optional)

@@ -12,6 +12,7 @@ using Mizan.Application.Interfaces;
 using Mizan.Contracts.Planning;
 using Mizan.Domain.Entities;
 using Mizan.Domain.Planning;
+using Mizan.Domain.Streaks;
 using Mizan.Application.Features;
 using Mizan.Domain.Features;
 using Mizan.Domain.Pricing;
@@ -37,7 +38,6 @@ public class GenerateMealPlanCommandValidator : AbstractValidator<GenerateMealPl
     public GenerateMealPlanCommandValidator()
     {
         RuleFor(x => x.Name).MaximumLength(200);
-        RuleFor(x => x.StartDate).NotNull().WithMessage("A plan needs a start date.");
         RuleFor(x => x.DurationDays).InclusiveBetween(1, MaxDays).WithMessage($"A generated plan runs for 1 to {MaxDays} days.");
         RuleFor(x => x.Preference).MaximumLength(1000);
         RuleFor(x => x.BudgetCeilings).Must(b => b.Count <= MaxBudgets).WithMessage($"Ask for at most {MaxBudgets} budgets at once.");
@@ -60,6 +60,7 @@ public class GenerateMealPlanCommandHandler : IRequestHandler<GenerateMealPlanCo
     private readonly IAiPromptResolver _prompts;
     private readonly IAiMeteredClient _ai;
     private readonly HybridCache _cache;
+    private readonly TimeProvider _clock;
     private readonly ILogger<GenerateMealPlanCommandHandler> _logger;
 
     public GenerateMealPlanCommandHandler(
@@ -72,6 +73,7 @@ public class GenerateMealPlanCommandHandler : IRequestHandler<GenerateMealPlanCo
         IAiPromptResolver prompts,
         IAiMeteredClient ai,
         HybridCache cache,
+        TimeProvider clock,
         ILogger<GenerateMealPlanCommandHandler> logger)
     {
         _context = context;
@@ -83,6 +85,7 @@ public class GenerateMealPlanCommandHandler : IRequestHandler<GenerateMealPlanCo
         _prompts = prompts;
         _ai = ai;
         _cache = cache;
+        _clock = clock;
         _logger = logger;
     }
 
@@ -91,8 +94,16 @@ public class GenerateMealPlanCommandHandler : IRequestHandler<GenerateMealPlanCo
         var userId = _access.RequireUserId();
         if (!await _ai.IsConfiguredAsync(cancellationToken)) throw new AiUnavailableException("The assistant is not configured on this server.");
 
+        // Without a start date (Telegram's /planme), the week starts tomorrow where the person is (#233).
+        if (request.StartDate is null)
+        {
+            var zone = await _context.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => u.TimeZoneId).FirstOrDefaultAsync(cancellationToken);
+            request = request with { StartDate = StreakClock.Today(zone, _clock.GetUtcNow()).AddDays(1) };
+        }
+
         var rules = PlanRulesMapping.ToDomain(request.Rules);
         var context = await _contextBuilder.BuildAsync(userId, rules, request.Preference, cancellationToken);
+        HoldToGoal(rules, context.Goal);
 
         // Nothing to plan with: refused before the allowance is spent on a draft of notes.
         if (context.Recipes.Count == 0 && context.Foods.Count == 0
@@ -594,6 +605,18 @@ public class GenerateMealPlanCommandHandler : IRequestHandler<GenerateMealPlanCo
         }
 
         return resolved;
+    }
+
+    /// <summary>
+    /// A request that names no macro mode and no calorie or protein target is held to the person's
+    /// goal: its calories and protein become the draft's typed targets, so code checks, scales and
+    /// repairs the draft against them and the plan shows them (#220). Typed targets and a mode win.
+    /// </summary>
+    public static void HoldToGoal(PlanRules rules, GoalTargets? goal)
+    {
+        if (goal is null || rules.MacroMode != MacroMode.None || rules.TargetCalories is not null || rules.TargetProtein is not null) return;
+        if (goal.Calories is > 0) rules.TargetCalories = goal.Calories;
+        if (goal.Protein is > 0) rules.TargetProtein = goal.Protein;
     }
 
     /// <summary>The request in words. The preference is quoted as the person's own words, which the model treats as data.</summary>
