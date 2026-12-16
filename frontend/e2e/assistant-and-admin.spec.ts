@@ -8,6 +8,7 @@ type Options = {
   pro?: boolean;
   estimatesUsed?: number;
   aiPlanning?: { consented?: boolean };
+  failures?: string[];
 };
 type State = {
   writes: { path: string; body: Record<string, unknown> }[];
@@ -40,10 +41,9 @@ async function openMealLog(page: Page) {
   await page.goto("/today");
   await page.getByRole("button", { name: "Log an entry" }).first().click();
   await page.getByRole("button", { name: /^Meal/ }).click();
-  await expect(
-    page.getByRole("region", { name: "Describe your meal" }),
-  ).toBeVisible();
+  await expect(page.getByRole("region", { name: "Add food" })).toBeVisible();
 }
+const addBox = (page: Page) => page.getByRole("combobox", { name: /Add food/ });
 
 test.describe("logging a meal with the assistant", () => {
   test("a sentence becomes a meal to check, and only what is confirmed is saved", async ({
@@ -53,12 +53,10 @@ test.describe("logging a meal with the assistant", () => {
     await signIn(context, { pro: true });
     await openMealLog(page);
 
-    await page
-      .getByLabel("Tell me what you ate")
-      .fill("two eggs and toast with butter");
-    await page.getByRole("button", { name: "Estimate meal" }).click();
+    await addBox(page).fill("two eggs and toast with butter");
+    await page.keyboard.press("Enter");
 
-    const meal = page.getByRole("region", { name: "Items in this meal" });
+    const meal = page.getByRole("region", { name: "Your meal" });
     await expect(meal.locator(`input[value="Scrambled eggs"]`)).toBeVisible();
     await expect(
       meal.locator(`input[value="Toast with butter"]`),
@@ -67,7 +65,7 @@ test.describe("logging a meal with the assistant", () => {
     expect(writesTo(await state(context), "/api/Meals")).toHaveLength(0);
 
     // Eat half the eggs, drop the toast.
-    await meal.getByLabel("Scrambled eggs quantity in grams").fill("60");
+    await meal.getByLabel("Scrambled eggs amount in grams").fill("60");
     await meal
       .getByRole("button", { name: "Remove Toast with butter" })
       .click();
@@ -86,6 +84,37 @@ test.describe("logging a meal with the assistant", () => {
     expect(saved[0].body).not.toHaveProperty("calories");
   });
 
+  test("when the assistant is down the box searches the same words and says so", async ({
+    context,
+    page,
+  }) => {
+    await signIn(context, {
+      pro: true,
+      failures: ["/api/Nutrition/ai/analyze-text"],
+    });
+    await openMealLog(page);
+
+    await addBox(page).fill("greek yogurt and honey");
+    await page.keyboard.press("Enter");
+
+    await expect(
+      page.getByText(
+        "The assistant is not answering right now. These are search results instead.",
+      ),
+    ).toBeVisible();
+    await expect(addBox(page)).toHaveValue("greek yogurt and honey");
+    // Paused, it offers only matches; a match still goes in the meal.
+    await expect(
+      page.getByRole("option", { name: /Ask the assistant/ }),
+    ).toHaveCount(0);
+    await addBox(page).fill("Greek");
+    await page.getByRole("option", { name: /^Greek yogurt/ }).click();
+    await expect(page.getByRole("region", { name: "Your meal" })).toContainText(
+      "Greek yogurt",
+    );
+    await expect(page.getByRole("button", { name: "Log meal" })).toBeEnabled();
+  });
+
   test("a free account that used today's estimates is told so, and can still search", async ({
     context,
     page,
@@ -93,8 +122,8 @@ test.describe("logging a meal with the assistant", () => {
     await signIn(context, { pro: false, estimatesUsed: 3 });
     await openMealLog(page);
 
-    await page.getByLabel("Tell me what you ate").fill("a bowl of oats");
-    await page.getByRole("button", { name: "Estimate meal" }).click();
+    await addBox(page).fill("a bowl of oats");
+    await page.keyboard.press("Enter");
 
     await expect(page.getByRole("note")).toContainText(
       "You have used today's free estimates",
@@ -104,25 +133,24 @@ test.describe("logging a meal with the assistant", () => {
     ).toHaveLength(0);
     await page.getByRole("button", { name: "Not now" }).click();
 
-    await page.getByRole("button", { name: "Search foods" }).click();
-    await page.getByRole("button", { name: "Add Greek yogurt" }).click();
-    await expect(
-      page.getByRole("region", { name: "Items in this meal" }),
-    ).toContainText("Greek yogurt");
+    await addBox(page).fill("Greek");
+    await page.getByRole("option", { name: /^Greek yogurt/ }).click();
+    await expect(page.getByRole("region", { name: "Your meal" })).toContainText(
+      "Greek yogurt",
+    );
   });
 
-  test("recipes open in their own view, most useful first, and return to the same meal", async ({
+  test("recipes sit in their tab, most useful first, beside the same meal", async ({
     context,
     page,
   }) => {
     await signIn(context, { pro: true });
     await openMealLog(page);
-    await page.getByRole("button", { name: "Search foods" }).click();
-    await page.getByRole("button", { name: "Add Greek yogurt" }).click();
+    await addBox(page).fill("Greek");
+    await page.getByRole("option", { name: /^Greek yogurt/ }).click();
 
-    await page.getByRole("button", { name: "Log a recipe" }).click();
-
-    const view = page.getByRole("region", { name: "Log from a recipe" });
+    await page.getByRole("tab", { name: "Recipes" }).click();
+    const view = page.getByRole("tabpanel");
     await expect(
       view.getByRole("group", { name: "Fits what is left" }),
     ).toContainText("Yogurt and oats");
@@ -131,11 +159,7 @@ test.describe("logging a meal with the assistant", () => {
     ).toContainText("Imported lentil stew");
     await view.getByRole("button", { name: "Add Yogurt and oats" }).click();
 
-    await expect(view).toBeHidden();
-    await expect(
-      page.getByRole("status").filter({ hasText: "Added Yogurt and oats" }),
-    ).toBeVisible();
-    const meal = page.getByRole("region", { name: "Items in this meal" });
+    const meal = page.getByRole("region", { name: "Your meal" });
     await expect(meal).toContainText("Greek yogurt");
     await expect(meal).toContainText("Yogurt and oats");
     await page.getByRole("button", { name: "Log meal" }).click();
@@ -154,14 +178,16 @@ test.describe("logging a meal with the assistant", () => {
     await openMealLog(page);
 
     await noOverflow(page);
-    await page.getByLabel("Tell me what you ate").fill("oats");
-    await page.keyboard.press("Control+Enter");
-    await expect(
-      page.getByRole("region", { name: "Items in this meal" }),
-    ).toBeVisible();
+    await addBox(page).fill("oats and milk");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("region", { name: "Your meal" })).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Log meal" }),
     ).toBeInViewport();
+    // The tabs move with the arrow keys.
+    await page.getByRole("tab", { name: "Quick" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("tab", { name: "Recipes" })).toBeFocused();
     await noOverflow(page);
   });
 });

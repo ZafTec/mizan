@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import type { User } from "@/lib/auth";
 import { LogEntryButton } from "@/components/logging/LogEntryButton";
+import { clientApi } from "@/lib/api.client";
 import AppShell from "./AppShell";
 
 const route = vi.hoisted(() => ({
@@ -54,6 +55,18 @@ const user: User = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.localStorage.clear();
+  // The meal sheet's reads (preview, suggestions, recipes, foods) answer with nothing.
+  vi.mocked(clientApi).mockResolvedValue({
+    lines: [],
+    calories: 0,
+    proteinGrams: 0,
+    complete: true,
+    quick: [],
+    paired: [],
+    items: [],
+    recipes: [],
+  });
   vi.useFakeTimers({ toFake: ["Date"] });
   // The user's current day is September 6 even though UTC is September 7.
   vi.setSystemTime(new Date("2026-09-07T01:00:00Z"));
@@ -79,6 +92,13 @@ function expectDate(date: string) {
   expect((screen.getByLabelText("Date") as HTMLInputElement).value).toBe(date);
 }
 
+/** The meal sheet keeps its day behind Change. */
+function expectMealDate(date: string) {
+  const change = screen.getByRole("button", { name: "Change" });
+  if (change.getAttribute("aria-expanded") !== "true") fireEvent.click(change);
+  expect((screen.getByLabelText("Day") as HTMLInputElement).value).toBe(date);
+}
+
 describe("global logging date context", () => {
   it.each([
     ["desktop", 0],
@@ -97,6 +117,8 @@ describe("global logging date context", () => {
               .getByRole("link", { name: "Open workout" })
               .getAttribute("href"),
           ).toBe("/workout/active?date=2026-09-05");
+        } else if (kind === "Meal") {
+          expectMealDate("2026-09-05");
         } else {
           expectDate("2026-09-05");
         }
@@ -127,7 +149,7 @@ describe("global logging date context", () => {
     ).toBe("/workout/active?date=2026-09-06");
   });
 
-  it("preserves an explicit event date, meal type, and recipe, then resets the next global entry", () => {
+  it("preserves an explicit event date, meal type, and recipe, and keeps them as a draft for the next meal", () => {
     render(
       <AppShell user={user}>
         <LogEntryButton
@@ -145,18 +167,29 @@ describe("global logging date context", () => {
       </AppShell>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Log this recipe" }));
-    expectDate("2026-09-01");
+    expectMealDate("2026-09-01");
     expect(screen.getByLabelText("Meal").textContent).toBe("Lunch");
     expect(
-      screen.getByLabelText("Chicken bowl quantity in servings"),
+      screen.getByLabelText("Chicken bowl amount in servings"),
     ).toBeTruthy();
 
+    // Closed unlogged, the meal is a draft: the next meal resumes it, day and all.
     fireEvent.click(screen.getByRole("button", { name: "Close logging" }));
     openGlobalLog();
     choose("Meal");
-    expectDate("2026-09-05");
     expect(
-      screen.queryByLabelText("Chicken bowl quantity in servings"),
+      screen.getByLabelText("Chicken bowl amount in servings"),
+    ).toBeTruthy();
+    expectMealDate("2026-09-01");
+
+    // Starting over empties it, and the meal after that starts on the page's day.
+    fireEvent.click(screen.getByRole("button", { name: "Start over" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close logging" }));
+    openGlobalLog();
+    choose("Meal");
+    expectMealDate("2026-09-05");
+    expect(
+      screen.queryByLabelText("Chicken bowl amount in servings"),
     ).toBeNull();
   });
 
@@ -176,7 +209,7 @@ describe("global logging date context", () => {
   it("validates the date used by the legacy meal logging link", () => {
     route.query = "log=meal&date=2026-09-07";
     render(<AppShell user={user}>Today</AppShell>);
-    expectDate("2026-09-06");
+    expectMealDate("2026-09-06");
   });
 
   describe("while an administrator views the site as the user", () => {

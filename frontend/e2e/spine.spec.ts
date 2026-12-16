@@ -185,33 +185,41 @@ test("a meal can be composed and saved over the current page", async ({
   const { today } = await signIn(context);
   await page.goto("/today");
   await page.getByRole("button", { name: "Add meal", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Log a meal", exact: true });
+  const dialog = page.getByRole("dialog", { name: /^Logging / });
+  // What is left of the day is the API's, in the header.
+  await expect(dialog.getByTestId("sheet-day")).toContainText("of 2,200 kcal");
+  await dialog.getByRole("button", { name: "Change", exact: true }).click();
   await choose(dialog.getByLabel("Meal", { exact: true }), "Lunch");
-  await dialog
-    .getByRole("button", { name: "Search foods", exact: true })
-    .click();
-  await dialog
-    .getByRole("button", { name: "Add Greek yogurt", exact: true })
-    .click();
-  await dialog.getByLabel("Greek yogurt quantity in grams").fill("150");
-  await dialog
-    .getByRole("button", { name: "Add Yogurt and oats", exact: true })
-    .click();
+  await expect(
+    dialog.getByRole("heading", { name: "Logging Lunch" }),
+  ).toBeVisible();
+  const box = dialog.getByRole("combobox", { name: /Add food/ });
+  await box.fill("Greek");
+  await dialog.getByRole("option", { name: /^Greek yogurt/ }).click();
+  await dialog.getByLabel("Greek yogurt amount in grams").fill("150");
+  await box.fill("Yogurt and oats");
+  await dialog.getByRole("option", { name: /^Yogurt and oats/ }).click();
   // The running total is what the API's preview says the meal comes to.
   const previewed = page.waitForResponse(
     (response) =>
       response.url().endsWith("/api/Meals/preview") &&
       response.request().postData()?.includes('"servings":0.5') === true,
   );
-  await dialog.getByLabel("Yogurt and oats quantity in servings").fill("0.5");
+  await dialog.getByLabel("Yogurt and oats amount in servings").fill("0.5");
   const served = (await (
     await previewed
   ).json()) as components["schemas"]["MealPreviewResult"];
   await expect(dialog.getByTestId("meal-form-total")).toHaveText(
     `${Math.round(served.calories)} kcal`,
   );
+  await expect(
+    dialog.getByRole("img", { name: /^Energy from protein/ }),
+  ).toBeVisible();
   await dialog.getByRole("button", { name: "Log meal", exact: true }).click();
   await expect(dialog).not.toBeVisible();
+  await expect(page.getByTestId("logged-toast")).toContainText(
+    "Logged Lunch, 2 items",
+  );
   await expect(page).toHaveURL(/\/today$/);
   // The diary's lunch, not the planned lunch above it, which has the same heading.
   await expect(
@@ -240,6 +248,78 @@ test("a meal can be composed and saved over the current page", async ({
   expect(state.unhandled).toEqual([]);
 });
 
+test("a meal closed before it is logged waits as a draft on Today", async ({
+  context,
+  page,
+}) => {
+  await signIn(context);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/today");
+  await page.getByRole("button", { name: "Add meal", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: /^Logging / });
+  await dialog.getByRole("tab", { name: "Quick" }).click();
+  await dialog.getByRole("button", { name: "Add Greek yogurt" }).click();
+  // What the person pairs with it is offered once it is in the meal.
+  await dialog
+    .getByRole("button", { name: "Add Rolled oats, 40 g", exact: true })
+    .click();
+  await expect(dialog.getByLabel("Rolled oats amount in grams")).toHaveValue(
+    "40",
+  );
+  await dialog.getByRole("button", { name: "Close logging" }).click();
+  await expect(dialog).not.toBeVisible();
+
+  const bar = page.getByTestId("draft-bar");
+  await expect(bar).toContainText("draft, 2 items");
+  await page.reload();
+  await expect(bar).toContainText("draft, 2 items");
+  await bar.getByRole("button", { name: "Resume" }).click();
+  await expect(dialog.getByLabel("Greek yogurt amount in grams")).toHaveValue(
+    "150",
+  );
+  // The meal is in the sheet, so the bar steps aside while it is open.
+  await expect(bar).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Close logging" }).click();
+  await bar.getByRole("button", { name: "Discard" }).click();
+  await expect(bar).toHaveCount(0);
+  expect((await fixtureState(context)).writes).toEqual([]);
+});
+
+test("one tap on Today's quick row logs the usual, and Undo takes it back", async ({
+  context,
+  page,
+}) => {
+  const { today } = await signIn(context);
+  await page.goto("/today");
+  const quick = page.getByRole("region", { name: /^Quick add to/ });
+  await quick.getByRole("button", { name: /^Log Greek yogurt, 150 g/ }).click();
+  const toast = page.getByTestId("logged-toast");
+  await expect(toast).toContainText("Logged Greek yogurt, 150 g");
+  let state = await fixtureState(context);
+  expect(state.writes.at(-1)).toMatchObject({
+    path: "/api/Nutrition/log",
+    body: {
+      foodId: "11111111-1111-4111-8111-111111111111",
+      amountGrams: 150,
+      entryDate: today,
+    },
+  });
+  const logged = state.meals.length;
+  await toast.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("Undone")).toBeVisible();
+  state = await fixtureState(context);
+  expect(state.meals).toHaveLength(logged - 1);
+
+  // Edit opens the change form for the row it logged.
+  await quick.getByRole("button", { name: /^Log Greek yogurt, 150 g/ }).click();
+  // The undone toast may still be leaving; Edit is on the newest one.
+  await toast.last().getByRole("button", { name: "Edit" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Change Greek yogurt" }),
+  ).toBeVisible();
+  expect((await fixtureState(context)).unhandled).toEqual([]);
+});
+
 test("a multi-item meal becomes a reusable recipe", async ({
   context,
   page,
@@ -256,10 +336,11 @@ test("a multi-item meal becomes a reusable recipe", async ({
   await page.getByRole("button", { name: "Save recipe", exact: true }).click();
   await expect(page.getByRole("dialog")).not.toBeVisible();
   await page.getByRole("button", { name: "Add meal", exact: true }).click();
-  await page.getByRole("button", { name: "Search foods", exact: true }).click();
-  await page.getByLabel("Find food or a recipe").fill("My morning bowl");
+  await page
+    .getByRole("combobox", { name: /Add food/ })
+    .fill("My morning bowl");
   await expect(
-    page.getByRole("button", { name: "Add My morning bowl", exact: true }),
+    page.getByRole("option", { name: /^My morning bowl/ }),
   ).toBeVisible();
   expect((await fixtureState(context)).writes.at(-1)).toMatchObject({
     path: "/api/Recipes/promote",
@@ -376,7 +457,8 @@ test("a custom meal accepts entered nutrition without leaving More", async ({
   await page.goto("/more");
   await page.getByRole("button", { name: "Log an entry", exact: true }).click();
   await page.getByRole("button", { name: /^Meal Describe/ }).click();
-  await page.getByRole("button", { name: "Enter a food manually" }).click();
+  await page.getByRole("tab", { name: "Foods" }).click();
+  await page.getByRole("button", { name: "Add a custom food" }).click();
   await page.getByLabel("Food name", { exact: true }).fill("Homemade smoothie");
   for (const [name, value] of [
     ["Calories (kcal)", "310"],
@@ -441,12 +523,20 @@ test("delete requires confirmation and updates the day", async ({
     .getByRole("button", { name: "Delete Rolled oats", exact: true })
     .click();
   await page.getByRole("button", { name: "Keep entry", exact: true }).click();
-  await expect(page.getByText("Rolled oats", { exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Meals" })
+      .getByText("Rolled oats", { exact: true }),
+  ).toBeVisible();
   await page
     .getByRole("button", { name: "Delete Rolled oats", exact: true })
     .click();
   await page.getByRole("button", { name: "Delete entry", exact: true }).click();
-  await expect(page.getByText("Rolled oats", { exact: true })).toHaveCount(0);
+  await expect(
+    page
+      .getByRole("region", { name: "Meals" })
+      .getByText("Rolled oats", { exact: true }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Save as recipe", exact: true }),
   ).toHaveCount(0);
@@ -563,9 +653,9 @@ test("recipe detail preselects the recipe and saves quantities inline", async ({
     .getByRole("button", { name: "Log this recipe", exact: true })
     .first()
     .click();
-  const dialog = page.getByRole("dialog", { name: "Log a meal", exact: true });
+  const dialog = page.getByRole("dialog", { name: /^Logging / });
   await expect(
-    dialog.getByLabel("Yogurt and oats quantity in servings"),
+    dialog.getByLabel("Yogurt and oats amount in servings"),
   ).toHaveValue("1");
   await dialog.getByRole("button", { name: "Log meal", exact: true }).click();
   await expect(dialog).not.toBeVisible();

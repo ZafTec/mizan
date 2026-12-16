@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -9,7 +9,13 @@ import { Icon } from "@/components/ui/icon";
 import { DialogContent } from "@/components/ui/dialog";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { useNarrowScreen } from "@/lib/hooks/useMediaQuery";
-import MealLogForm from "@/components/logging/MealLogForm";
+import MealSheet, {
+  type LoggedMeal,
+} from "@/components/logging/sheet/MealSheet";
+import { showLoggedToast } from "@/components/logging/loggedToast";
+import { markSheetOpen } from "@/components/logging/mealDraft";
+import { changeList } from "@/components/motion/changeList";
+import { formatMealType } from "@/lib/utils/mealType";
 import MeasurementLogForm from "@/components/logging/MeasurementLogForm";
 import { type LogKind } from "@/components/logging/LogEntryButton";
 import type { RecipeResult } from "@/components/logging/logging";
@@ -44,8 +50,13 @@ function OpenLogSheet({
   const narrow = useNarrowScreen();
   const { data: session } = useSession();
   const timeZone = session?.user.timeZoneId || "UTC";
+  const userId = session?.user.id ?? "";
   const [kind, setKind] = useState<LogKind | null>(initialKind ?? null);
   const [busy, setBusy] = useState(false);
+  // On a phone the meal sheet opens at half height over the page and takes the full height once food is added.
+  const [expanded, setExpanded] = useState(false);
+  const expand = useCallback(() => setExpanded(true), []);
+  const dragStart = useRef<number | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const title =
@@ -69,9 +80,24 @@ function OpenLogSheet({
     titleRef.current?.focus();
   }, [kind]);
 
+  useEffect(() => {
+    markSheetOpen(true);
+    return () => markSheetOpen(false);
+  }, []);
+
   function saved(message: string) {
     appToast.success(message);
     router.refresh();
+    onClose();
+  }
+
+  function mealLogged({ mealType, refs }: LoggedMeal) {
+    const title =
+      refs.length === 1
+        ? `Logged ${refs[0].name}${refs[0].amountGrams ? `, ${Math.round(refs[0].amountGrams * 10) / 10} g` : ""}`
+        : `Logged ${formatMealType(mealType)}, ${refs.length} items`;
+    showLoggedToast(title, refs, () => changeList(() => router.refresh()));
+    changeList(() => router.refresh());
     onClose();
   }
 
@@ -101,8 +127,24 @@ function OpenLogSheet({
 
   const body = (
     <>
-      <header className={`mb-6 shrink-0 ${narrow ? "pt-3" : ""}`}>
-        <div className="mb-3 flex items-center justify-between gap-4">
+      <header
+        className={`shrink-0 ${kind === "meal" ? "mb-2" : "mb-6"} ${narrow ? "pt-3" : ""}`}
+        onPointerDown={(event) => {
+          dragStart.current = event.clientY;
+        }}
+        onPointerUp={(event) => {
+          // Pulled up from the top of the half sheet: take the full height.
+          if (
+            dragStart.current !== null &&
+            dragStart.current - event.clientY > 24
+          )
+            setExpanded(true);
+          dragStart.current = null;
+        }}
+      >
+        <div
+          className={`flex items-center justify-between gap-4 ${kind === "meal" ? "" : "mb-3"}`}
+        >
           {kind ? (
             <button
               type="button"
@@ -123,16 +165,20 @@ function OpenLogSheet({
             <Icon name="x" size={20} aria-hidden="true" />
           </Dialog.Close>
         </div>
-        <Dialog.Title
-          ref={titleRef}
-          tabIndex={-1}
-          className="text-xl font-semibold tracking-tight outline-none"
-        >
-          {title}
-        </Dialog.Title>
-        <Dialog.Description className="mt-2 text-sm leading-relaxed text-charcoal-blue-700 dark:text-charcoal-blue-300">
-          {description}
-        </Dialog.Description>
+        {kind !== "meal" && (
+          <>
+            <Dialog.Title
+              ref={titleRef}
+              tabIndex={-1}
+              className="text-xl font-semibold tracking-tight outline-none"
+            >
+              {title}
+            </Dialog.Title>
+            <Dialog.Description className="mt-2 text-sm leading-relaxed text-charcoal-blue-700 dark:text-charcoal-blue-300">
+              {description}
+            </Dialog.Description>
+          </>
+        )}
       </header>
       {kind !== "meal" && (
         // The header stays put; what is below it scrolls.
@@ -209,14 +255,17 @@ function OpenLogSheet({
           )}
         </div>
       )}
-      {kind === "meal" && (
-        <MealLogForm
+      {kind === "meal" && userId && (
+        <MealSheet
+          userId={userId}
+          titleRef={titleRef}
           initialDate={initialDate}
           initialMealType={initialMealType}
           initialRecipe={initialRecipe}
           timeZone={timeZone}
-          onSaved={saved}
+          onLogged={mealLogged}
           onBusyChange={setBusy}
+          onExpand={expand}
         />
       )}
     </>
@@ -227,14 +276,19 @@ function OpenLogSheet({
     <Drawer open onOpenChange={close} dismissible={!busy}>
       <DrawerContent
         {...surface}
-        className={`px-5 ${kind === "meal" ? "h-[92dvh]" : ""}`}
+        className={`px-5 ${kind === "meal" ? (expanded ? "h-[92dvh]" : "h-[62dvh]") : ""}`}
+        data-expanded={kind === "meal" ? expanded : undefined}
       >
         {body}
       </DrawerContent>
     </Drawer>
   ) : (
     <Dialog.Root open onOpenChange={close}>
-      <DialogContent {...surface} showClose={false} className="gap-0 pb-0">
+      <DialogContent
+        {...surface}
+        showClose={false}
+        className={`gap-0 pb-0 ${kind === "meal" ? "h-[min(780px,calc(100dvh-2rem))]" : ""}`}
+      >
         {body}
       </DialogContent>
     </Dialog.Root>

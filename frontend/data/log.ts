@@ -69,3 +69,17 @@ export async function getLogGoal(): Promise<UserGoal | null> {
     throw error;
   }
 }
+
+/** What the person logs most in a meal slot (GET /api/Meals/suggestions). Empty when it cannot be read. */
+export async function getQuickItems(mealType: string, date: string) {
+  try {
+    return (
+      await serverApi<components["schemas"]["MealLogSuggestionsResult"]>(
+        `/api/Meals/suggestions?mealType=${encodeURIComponent(mealType)}&date=${date}&count=6`,
+      )
+    ).quick;
+  } catch {
+    // The quick row is a shortcut; Today stands without it.
+    return [];
+  }
+}

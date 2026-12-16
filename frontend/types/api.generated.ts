@@ -8344,6 +8344,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Meals/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    mealType?: string;
+                    date?: string;
+                    foodIds?: string[];
+                    recipeIds?: string[];
+                    count?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MealLogSuggestionsResult"];
+                        "application/json": components["schemas"]["MealLogSuggestionsResult"];
+                        "text/json": components["schemas"]["MealLogSuggestionsResult"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Meals/groups/{groupId}": {
         parameters: {
             query?: never;
@@ -15108,6 +15151,8 @@ export interface components {
         LogFoodResult: {
             /** Format: uuid */
             id: string;
+            /** Format: uuid */
+            groupId?: string | null;
             /** Format: double */
             calories: number;
             /** Format: double */
@@ -15213,6 +15258,24 @@ export interface components {
             email: string;
             password: string;
         };
+        MacroEnergyShares: {
+            /** Format: int32 */
+            protein: number;
+            /** Format: int32 */
+            carbs: number;
+            /** Format: int32 */
+            fat: number;
+        };
+        MacroFigures: {
+            /** Format: double */
+            calories?: number | null;
+            /** Format: double */
+            proteinGrams?: number | null;
+            /** Format: double */
+            carbsGrams?: number | null;
+            /** Format: double */
+            fatGrams?: number | null;
+        };
         MailStatsDto: {
             /** Format: int32 */
             queued: number;
@@ -15284,6 +15347,29 @@ export interface components {
             toolUsage: components["schemas"]["ToolUsageDto"][];
             clientUsage: components["schemas"]["ClientUsageDto"][];
             dailyUsage: components["schemas"]["DailyUsageDto"][];
+        };
+        MealLogSuggestion: {
+            kind: string;
+            /** Format: uuid */
+            foodId?: string | null;
+            /** Format: uuid */
+            recipeId?: string | null;
+            name: string;
+            /** Format: double */
+            grams?: number | null;
+            /** Format: double */
+            servings?: number | null;
+            /** Format: double */
+            calories?: number | null;
+            /** Format: double */
+            proteinGrams?: number | null;
+            /** Format: int32 */
+            timesLogged: number;
+        };
+        MealLogSuggestionsResult: {
+            mealType: string;
+            quick: components["schemas"]["MealLogSuggestion"][];
+            paired: components["schemas"]["MealLogSuggestion"][];
         };
         MealPlanCreatedResult: {
             /** Format: uuid */
@@ -15381,6 +15467,14 @@ export interface components {
             /** Format: int32 */
             readonly totalPages: number;
         };
+        MealPreviewDay: {
+            /** Format: date */
+            date: string;
+            eaten: components["schemas"]["MacroFigures"];
+            targets: components["schemas"]["MacroFigures"];
+            leftNow: components["schemas"]["MacroFigures"];
+            leftAfterMeal: components["schemas"]["MacroFigures"];
+        };
         MealPreviewLine: {
             key: string;
             /** Format: uuid */
@@ -15396,6 +15490,10 @@ export interface components {
             calories?: number | null;
             /** Format: double */
             proteinGrams?: number | null;
+            /** Format: double */
+            carbsGrams?: number | null;
+            /** Format: double */
+            fatGrams?: number | null;
         };
         MealPreviewLineResult: {
             key: string;
@@ -15403,6 +15501,12 @@ export interface components {
             calories?: number | null;
             /** Format: double */
             proteinGrams?: number | null;
+            /** Format: double */
+            carbsGrams?: number | null;
+            /** Format: double */
+            fatGrams?: number | null;
+            /** Format: int32 */
+            proteinShare: number;
         };
         MealPreviewResult: {
             lines: components["schemas"]["MealPreviewLineResult"][];
@@ -15411,6 +15515,12 @@ export interface components {
             /** Format: double */
             proteinGrams: number;
             complete: boolean;
+            /** Format: double */
+            carbsGrams: number;
+            /** Format: double */
+            fatGrams: number;
+            balance?: components["schemas"]["MacroEnergyShares"];
+            day?: components["schemas"]["MealPreviewDay"];
         };
         MealSuggestion: {
             title: string;
@@ -16006,6 +16116,8 @@ export interface components {
         };
         PreviewMealQuery: {
             lines: components["schemas"]["MealPreviewLine"][];
+            /** Format: date */
+            date?: string | null;
         };
         PriceCrawlSettings: {
             userAgent: string;

@@ -83,12 +83,18 @@ public record NutritionPer100g
 public record MealPreviewRequest
 {
     public List<MealPreviewLine> Lines { get; init; } = [];
+
+    /// <summary>
+    /// The meal's diary day. Given, the answer also says what the day holds so far, its targets and
+    /// what is left of each before and after this meal (<see cref="MealPreviewResult.Day"/>).
+    /// </summary>
+    public DateOnly? Date { get; init; }
 }
 
 /// <summary>
 /// One line of the meal form, named by the caller's <c>Key</c>: a catalogue food with
 /// <c>Grams</c>, a recipe with <c>Servings</c>, an estimate with <c>Per100g</c> and
-/// <c>Grams</c>, or a custom line with the <c>Calories</c> and <c>ProteinGrams</c> typed.
+/// <c>Grams</c>, or a custom line with the <c>Calories</c> and macros typed.
 /// </summary>
 public record MealPreviewLine
 {
@@ -100,13 +106,48 @@ public record MealPreviewLine
     public NutritionPer100g? Per100g { get; init; }
     public decimal? Calories { get; init; }
     public decimal? ProteinGrams { get; init; }
+    public decimal? CarbsGrams { get; init; }
+    public decimal? FatGrams { get; init; }
 }
 
-/// <summary>What one line comes to. Null when it cannot be known (a recipe without complete nutrition, a food the person cannot see).</summary>
-public record MealPreviewLineResult(string Key, decimal? Calories, decimal? ProteinGrams);
+/// <summary>
+/// What one line comes to. Null when it cannot be known (a recipe without complete nutrition, a food the person
+/// cannot see). <c>ProteinShare</c> is the line's whole percent of the meal's protein, for the ledger's bar.
+/// </summary>
+public record MealPreviewLineResult(
+    string Key,
+    decimal? Calories,
+    decimal? ProteinGrams,
+    decimal? CarbsGrams = null,
+    decimal? FatGrams = null,
+    int ProteinShare = 0);
 
-/// <summary>Response of POST /api/Meals/preview. <c>Complete</c> is false when a line's nutrition is unknown, so the total is a floor.</summary>
-public record MealPreviewResult(List<MealPreviewLineResult> Lines, decimal Calories, decimal ProteinGrams, bool Complete);
+/// <summary>Each macro's whole percent of a meal's energy; the three add up to 100.</summary>
+public record MacroEnergyShares(int Protein, int Carbs, int Fat);
+
+/// <summary>Calories and macros where each may be unknown: a day's targets, or what is left of them.</summary>
+public record MacroFigures(decimal? Calories, decimal? ProteinGrams, decimal? CarbsGrams, decimal? FatGrams);
+
+/// <summary>
+/// The meal's day: what is logged so far, the targets, and what is left of each target now and after this
+/// meal (negative when over). A figure is null where there is no target.
+/// </summary>
+public record MealPreviewDay(DateOnly Date, MacroFigures Eaten, MacroFigures Targets, MacroFigures LeftNow, MacroFigures LeftAfterMeal);
+
+/// <summary>
+/// Response of POST /api/Meals/preview. <c>Complete</c> is false when a line's nutrition is unknown, so the total
+/// is a floor. <c>Balance</c> is null while the meal carries no macro energy; <c>Day</c> is set when the request
+/// named a date.
+/// </summary>
+public record MealPreviewResult(
+    List<MealPreviewLineResult> Lines,
+    decimal Calories,
+    decimal ProteinGrams,
+    bool Complete,
+    decimal CarbsGrams = 0,
+    decimal FatGrams = 0,
+    MacroEnergyShares? Balance = null,
+    MealPreviewDay? Day = null);
 
 /// <summary>
 /// Body of PUT /api/Meals/{id}: a new portion, meal or date for one logged row (#234). Only the
@@ -124,3 +165,29 @@ public record UpdateMealEntryRequest
 
 /// <summary>What PUT /api/Meals/{id} changed: the row's new portion and nutrition, and how many rows moved.</summary>
 public record UpdateMealEntryResult(Guid Id, decimal? AmountGrams, decimal Servings, string MealType, DateOnly EntryDate, decimal? Calories, decimal? ProteinGrams, int RowsMoved);
+
+/// <summary>
+/// A food or a recipe offered while a meal is built, at the amount the person last logged it: <c>Grams</c> of a
+/// food or <c>Servings</c> of a recipe, with what that amount comes to now.
+/// </summary>
+public record MealLogSuggestion
+{
+    /// <summary><c>food</c> or <c>recipe</c>.</summary>
+    public string Kind { get; init; } = "food";
+    public Guid? FoodId { get; init; }
+    public Guid? RecipeId { get; init; }
+    public string Name { get; init; } = string.Empty;
+    public decimal? Grams { get; init; }
+    public decimal? Servings { get; init; }
+    public decimal? Calories { get; init; }
+    public decimal? ProteinGrams { get; init; }
+
+    /// <summary>How often it was logged where it counted: in this meal slot, or with what is in the meal.</summary>
+    public int TimesLogged { get; init; }
+}
+
+/// <summary>
+/// Response of GET /api/Meals/suggestions: what the person logs most in this meal slot (<c>Quick</c>), and what they
+/// logged in the same meal as anything already in it (<c>Paired</c>), from the last 90 days of their own log.
+/// </summary>
+public record MealLogSuggestionsResult(string MealType, List<MealLogSuggestion> Quick, List<MealLogSuggestion> Paired);
