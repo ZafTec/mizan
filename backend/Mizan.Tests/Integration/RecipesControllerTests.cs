@@ -118,6 +118,80 @@ public class RecipesControllerTests(ApiTestFixture fixture)
         (await refused.Content.ReadAsStringAsync()).Should().Contain("1 lemon (50g)");
     }
 
+    /// <summary>
+    /// #215: a recipe copied from a video has stated nutrition and ingredients with no foods yet. The
+    /// stated values stand in, labelled retained, until every measured line is linked; then the sum
+    /// replaces them.
+    /// </summary>
+    [Fact]
+    public async Task ARecipeWithStatedNutrition_ShowsItUntilItsIngredientsCanBeSummed()
+    {
+        await fixture.ResetDatabaseAsync();
+        var userId = Guid.NewGuid();
+        var email = $"stated-{userId:N}@example.com";
+        await fixture.SeedUserAsync(userId, email);
+        var steak = await fixture.SeedFoodAsync("Top round steak", 150m, 26m, 0m, 4.5m);
+        using var client = fixture.CreateAuthenticatedClient(userId, email);
+
+        var created = await client.PostAsJsonAsync("/api/Recipes", new
+        {
+            title = "Chipotle Steak Alfredo",
+            servings = 10,
+            ingredients = new object[]
+            {
+                new { ingredientText = "1700 g lean top round", amount = 1700, unit = "g" },
+                new { ingredientText = "garlic salt to taste" },
+            },
+            statedNutritionPerServing = new { calories = 500, proteinGrams = 50, carbsGrams = 40, fatGrams = 16 },
+        });
+
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        var id = (await created.Content.ReadFromJsonAsync<Mizan.Application.Commands.CreateRecipeResult>())!.Id;
+        var detail = await client.GetFromJsonAsync<RecipeDetailDto>($"/api/Recipes/{id}");
+        detail!.NutritionSource.Should().Be("retained");
+        detail.Nutrition!.CaloriesPerServing.Should().Be(500);
+        detail.Nutrition.ProteinGrams.Should().Be(50);
+        detail.UnresolvedIngredients.Should().Equal("1700 g lean top round");
+
+        (await client.PutAsJsonAsync($"/api/Recipes/{id}", new
+        {
+            id,
+            title = "Chipotle Steak Alfredo",
+            servings = 10,
+            isPublic = false,
+            ingredients = new object[]
+            {
+                new { foodId = steak.Id, ingredientText = "1700 g lean top round", amount = 1700, unit = "g" },
+                new { ingredientText = "garlic salt to taste" },
+            },
+        })).EnsureSuccessStatusCode();
+
+        detail = await client.GetFromJsonAsync<RecipeDetailDto>($"/api/Recipes/{id}");
+        detail!.NutritionSource.Should().Be("calculated");
+        detail.Nutrition!.CaloriesPerServing.Should().Be(255);
+    }
+
+    [Fact]
+    public async Task StatedNutritionWhoseMacrosOutweighItsCalories_IsRefused()
+    {
+        await fixture.ResetDatabaseAsync();
+        var userId = Guid.NewGuid();
+        var email = $"stated-bad-{userId:N}@example.com";
+        await fixture.SeedUserAsync(userId, email);
+        using var client = fixture.CreateAuthenticatedClient(userId, email);
+
+        var refused = await client.PostAsJsonAsync("/api/Recipes", new
+        {
+            title = "Swapped numbers",
+            servings = 2,
+            ingredients = new object[] { new { ingredientText = "pasta" } },
+            statedNutritionPerServing = new { calories = 50, proteinGrams = 500, carbsGrams = 40, fatGrams = 16 },
+        });
+
+        refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await refused.Content.ReadAsStringAsync()).Should().Contain("more energy than the calories");
+    }
+
     [Fact]
     public async Task APersonWritesOutARecipe_AndItsNutritionIsSummedFromTheIngredients()
     {

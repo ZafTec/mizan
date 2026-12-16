@@ -3,8 +3,9 @@ using Mizan.Domain.Recipes;
 namespace Mizan.Domain.Entities;
 
 /// <summary>
-/// Per-serving nutrition kept from before Mizan calculated it from
-/// ingredients - today only the values v1 stored for imported recipes.
+/// Per-serving nutrition kept because Mizan cannot calculate it from the
+/// ingredients yet: the values v1 stored for imported recipes, or the values a
+/// person stated when creating a recipe.
 ///
 /// It stands in for a calculation that cannot be done (a measured line with no
 /// linked food) and never overrides one that can. It describes one exact set of
@@ -15,6 +16,9 @@ namespace Mizan.Domain.Entities;
 public class RecipeNutritionSnapshot
 {
     public const string LegacySource = "legacy_v1";
+
+    /// <summary>Stated by the person when they created the recipe.</summary>
+    public const string StatedSource = "stated";
 
     public Guid RecipeId { get; set; }
     public decimal Calories { get; set; }

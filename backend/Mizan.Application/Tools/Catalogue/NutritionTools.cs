@@ -360,6 +360,18 @@ public static class NutritionTools
                     },
                     "ingredientText")),
                 ["householdId"] = ToolSchema.Id("recipe, when creating it: a household to share the new recipe with."),
+                ["statedNutritionPerServing"] = ToolSchema.Object(
+                    "recipe, when creating it: nutrition per serving as the person or the recipe's source states it. "
+                    + "Shown only while the ingredients cannot be summed; never guess it.",
+                    new JsonObject
+                    {
+                        ["calories"] = ToolSchema.Number("kcal per serving."),
+                        ["proteinGrams"] = ToolSchema.Number("Protein per serving, g."),
+                        ["carbsGrams"] = ToolSchema.Number("Carbs per serving, g."),
+                        ["fatGrams"] = ToolSchema.Number("Fat per serving, g."),
+                        ["fiberGrams"] = ToolSchema.Number("Fiber per serving, g, when stated."),
+                    },
+                    "calories", "proteinGrams", "carbsGrams", "fatGrams"),
                 ["favorite"] = ToolSchema.Boolean("recipe with recipeId and no title: true to make it a favourite, false to remove it."),
                 ["yieldGrams"] = ToolSchema.Number("ingredient: the finished weight of the whole recipe, g. Never guess it."),
                 ["suggestedPrice"] = ToolSchema.Number("price_report: what the person paid, in the region's currency."),
