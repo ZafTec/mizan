@@ -61,6 +61,7 @@ function initial(): OpsState {
     banExpires: null,
     createdAt: at(60),
     updatedAt: at(2),
+    roles: [extra.role ?? "user"],
     ...extra,
   });
   const email = (id: string, values: Partial<Email>): Email => ({

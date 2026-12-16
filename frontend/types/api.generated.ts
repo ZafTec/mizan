@@ -13302,6 +13302,7 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+            roles: string[];
         };
         AdminUserDtoPagedResult: {
             items: components["schemas"]["AdminUserDto"][];
@@ -13625,6 +13626,7 @@ export interface components {
             hasPassword: boolean;
             timeZoneId?: string | null;
             impersonation?: components["schemas"]["ImpersonationDto"];
+            roles?: string[] | null;
         };
         AuthorizationRequestView: {
             clientName: string;
@@ -17135,6 +17137,7 @@ export interface components {
             banExpires?: string | null;
             emailVerified?: boolean | null;
             newPassword?: string | null;
+            roles?: string[] | null;
         };
         UpdateAiConsentCommand: {
             enabled: boolean;
