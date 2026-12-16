@@ -196,9 +196,16 @@ public sealed class WorkoutSocialIntegrationTests
         using var client = _fixture.CreateAuthenticatedClient(userId, email);
         object Exercise(decimal weight) => new
         {
-            exerciseId = squat, sortOrder = 0, sets = 3, repsPerSet = 5, targetWeightKg = weight,
-            supersetWithNext = false, progressionType = "IncreaseAllEvenly", progressionStrategy = "all",
-            progressionAmountKg = 2.5m, targetType = "Reps",
+            exerciseId = squat,
+            sortOrder = 0,
+            sets = 3,
+            repsPerSet = 5,
+            targetWeightKg = weight,
+            supersetWithNext = false,
+            progressionType = "IncreaseAllEvenly",
+            progressionStrategy = "all",
+            progressionAmountKg = 2.5m,
+            targetType = "Reps",
         };
 
         var created = await client.PostAsJsonAsync("/api/WorkoutTemplates", new { name = "Legs", exercises = new[] { Exercise(60m) } });
