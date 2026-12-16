@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
+using Mizan.Domain;
 
 namespace Mizan.Application.Commands;
 
@@ -12,7 +13,7 @@ public sealed class UpdateExerciseCommandValidator : AbstractValidator<UpdateExe
     public UpdateExerciseCommandValidator()
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.Category).Must(value => new[] { "Strength", "Cardio", "Flexibility", "Balance" }.Contains(value, StringComparer.OrdinalIgnoreCase));
+        RuleFor(x => x.Category).Must(value => ExerciseCategories.Normalize(value) is not null).WithMessage(ExerciseCategories.Problem);
         RuleFor(x => x.Description).MaximumLength(2000);
     }
 }
@@ -24,10 +25,11 @@ public sealed class UpdateExerciseCommandHandler : IRequestHandler<UpdateExercis
     {
         var userId = _currentUser.UserId ?? throw new UnauthorizedAccessException();
         var exercise = await _context.Exercises.FirstOrDefaultAsync(e => e.Id == request.Id && (e.CreatedByUserId == userId || _currentUser.IsInRole("admin")), ct)
-            ?? throw new InvalidOperationException("Exercise not found");
-        exercise.Name = request.Name;
-        exercise.Category = char.ToUpperInvariant(request.Category[0]) + request.Category[1..].ToLowerInvariant();
-        exercise.MuscleGroup = request.MuscleGroup; exercise.Equipment = request.Equipment; exercise.Description = request.Description;
+            ?? throw new EntityNotFoundException("Exercise not found");
+        exercise.Name = request.Name.Trim();
+        exercise.Category = ExerciseCategories.Normalize(request.Category)!;
+        exercise.MuscleGroup = string.IsNullOrWhiteSpace(request.MuscleGroup) ? null : request.MuscleGroup.Trim();
+        exercise.Equipment = ExerciseCategories.Equipment(request.Category, request.Equipment); exercise.Description = request.Description;
         exercise.VideoUrl = request.VideoUrl; exercise.ImageUrl = request.ImageUrl;
         await _context.SaveChangesAsync(ct);
     }
@@ -42,8 +44,13 @@ public sealed class DeleteExerciseCommandHandler : IRequestHandler<DeleteExercis
     {
         var userId = _currentUser.UserId ?? throw new UnauthorizedAccessException();
         var exercise = await _context.Exercises.FirstOrDefaultAsync(e => e.Id == request.Id && (e.CreatedByUserId == userId || _currentUser.IsInRole("admin")), ct)
-            ?? throw new InvalidOperationException("Exercise not found");
-        if (await _context.WorkoutExercises.AnyAsync(e => e.ExerciseId == request.Id, ct)) throw new InvalidOperationException("Exercise is used by workouts");
+            ?? throw new EntityNotFoundException("Exercise not found");
+        if (await _context.WorkoutExercises.AnyAsync(e => e.ExerciseId == request.Id, ct))
+            throw new ConflictException("This exercise is in workouts you logged, so it stays.");
+        var templates = await _context.WorkoutTemplateExercises.Where(e => e.ExerciseId == request.Id)
+            .Select(e => e.Template.Name).Distinct().OrderBy(name => name).ToListAsync(ct);
+        if (templates.Count > 0)
+            throw new ConflictException($"This exercise is in your template{(templates.Count == 1 ? "" : "s")} {string.Join(", ", templates)}. Take it out of {(templates.Count == 1 ? "that template" : "those templates")} first.");
         _context.Exercises.Remove(exercise); await _context.SaveChangesAsync(ct);
     }
 }
@@ -56,7 +63,7 @@ public sealed class PromoteExerciseCommandHandler : IRequestHandler<PromoteExerc
     public async Task Handle(PromoteExerciseCommand request, CancellationToken ct)
     {
         if (!_currentUser.IsInRole("admin")) throw new UnauthorizedAccessException();
-        var exercise = await _context.Exercises.FirstOrDefaultAsync(e => e.Id == request.Id, ct) ?? throw new InvalidOperationException("Exercise not found");
+        var exercise = await _context.Exercises.FirstOrDefaultAsync(e => e.Id == request.Id, ct) ?? throw new EntityNotFoundException("Exercise not found");
         exercise.IsCustom = false; exercise.IsApproved = true; exercise.CreatedByUserId = null;
         await _context.SaveChangesAsync(ct);
     }

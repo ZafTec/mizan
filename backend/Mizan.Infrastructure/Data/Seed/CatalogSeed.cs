@@ -10,7 +10,11 @@ namespace Mizan.Infrastructure.Data.Seed;
 /// </summary>
 public static class CatalogSeed
 {
-    public const string Sql = """
+    /// <summary>
+    /// The exercise library alone. The workout catalogue migration runs it again to add the moves
+    /// added later, without touching the programs or achievements.
+    /// </summary>
+    public const string ExerciseSql = """
                 WITH seed(name, category, muscle_group, equipment) AS (VALUES
                   ('Back Squat','Strength','Legs','Barbell'),('Front Squat','Strength','Legs','Barbell'),('Goblet Squat','Strength','Legs','Dumbbell'),
                   ('Bulgarian Split Squat','Strength','Legs','Dumbbell'),('Leg Press','Strength','Legs','Machine'),('Leg Extension','Strength','Legs','Machine'),
@@ -46,12 +50,23 @@ public static class CatalogSeed
                   ('Chest Stretch','Flexibility','Chest','None'),('Lat Stretch','Flexibility','Back','None'),('Shoulder Stretch','Flexibility','Shoulders','None'),
                   ('Calf Stretch','Flexibility','Calves','None'),('Child Pose','Flexibility','Back','None'),('Cobra Stretch','Flexibility','Core','None'),
                   ('Single Leg Balance','Balance','Legs','None'),('Bosu Squat','Balance','Legs','Bosu Ball'),('Bird Dog','Balance','Core','None'),
-                  ('Dead Bug','Balance','Core','None'),('Single Leg Romanian Deadlift','Balance','Legs','Dumbbell'),('Heel to Toe Walk','Balance','Legs','None')
+                  ('Dead Bug','Balance','Core','None'),('Single Leg Romanian Deadlift','Balance','Legs','Dumbbell'),('Heel to Toe Walk','Balance','Legs','None'),
+                  ('Sit-Up','Strength','Core','Bodyweight'),('Crunch','Strength','Core','Bodyweight'),('Bicycle Crunch','Strength','Core','Bodyweight'),
+                  ('Reverse Crunch','Strength','Core','Bodyweight'),('Lying Leg Raise','Strength','Core','Bodyweight'),('Lying Toe Touch','Strength','Core','Bodyweight'),
+                  ('Seated Kick-Out','Strength','Core','Bodyweight'),('Flutter Kick','Strength','Core','Bodyweight'),('Scissor Kick','Strength','Core','Bodyweight'),
+                  ('V-Up','Strength','Core','Bodyweight'),('Heel Touch','Strength','Core','Bodyweight'),('Hollow Hold','Strength','Core','Bodyweight'),
+                  ('Mountain Climber','Strength','Core','Bodyweight'),('Burpee','Strength','Full Body','Bodyweight'),('Jumping Jack','Strength','Full Body','Bodyweight'),
+                  ('High Knees','Strength','Legs','Bodyweight'),('Air Squat','Strength','Legs','Bodyweight'),('Jump Squat','Strength','Legs','Bodyweight'),
+                  ('Wall Sit','Strength','Legs','Bodyweight'),('Superman','Strength','Back','Bodyweight'),('Inverted Row','Strength','Back','Bodyweight'),
+                  ('Dead Hang','Strength','Back','Bodyweight'),('Pike Push Up','Strength','Shoulders','Bodyweight'),('Diamond Push Up','Strength','Arms','Bodyweight'),
+                  ('Bench Dip','Strength','Arms','Bodyweight')
                 )
                 INSERT INTO exercises(id,name,description,category,muscle_group,equipment,is_custom,is_approved,created_at)
                 SELECT md5('mizan-exercise:' || name)::uuid,name,NULL,category,muscle_group,equipment,false,true,NOW() FROM seed
                 ON CONFLICT (id) DO NOTHING;
+""";
 
+    public const string Sql = ExerciseSql + "\n" + """
                 INSERT INTO workout_templates(id,user_id,name,program_name,session_order,notes,is_built_in,sort_order,created_at,updated_at) VALUES
                   (md5('mizan-template:ss-a')::uuid,NULL,'Starting Strength A','Starting Strength',1,'Squat, bench press, deadlift',true,10,NOW(),NOW()),
                   (md5('mizan-template:ss-b')::uuid,NULL,'Starting Strength B','Starting Strength',2,'Squat, overhead press, power clean',true,11,NOW(),NOW()),

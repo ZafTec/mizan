@@ -31,7 +31,14 @@ public record WorkoutSummaryDto(
     string? Notes,
     DateTime CreatedAt,
     List<WorkoutExerciseSummaryDto> Exercises
-);
+)
+{
+    /// <summary>Sets ticked as done; a set planned but not done is not counted.</summary>
+    public int CompletedSets => Exercises.Sum(exercise => exercise.Sets.Count(set => set.Completed));
+
+    /// <summary>Weight times reps over the completed sets, kg.</summary>
+    public decimal VolumeKg => Exercises.Sum(exercise => exercise.Sets.Where(set => set.Completed).Sum(set => (set.WeightKg ?? 0) * (set.Reps ?? 0)));
+}
 
 public record WorkoutExerciseSummaryDto(
     Guid Id,
@@ -43,7 +50,14 @@ public record WorkoutExerciseSummaryDto(
     string? Notes,
     bool SupersetWithNext,
     List<WorkoutSetDto> Sets
-);
+)
+{
+    public string? Equipment { get; init; }
+
+    /// <summary>How the sets were recorded: WeightReps, Reps, Time or Distance (<see cref="Mizan.Domain.ExerciseTracking"/>).</summary>
+    public string Tracking => Mizan.Domain.ExerciseTracking.ForLogged(Category, Equipment,
+        Sets.Select(set => (set.WeightKg, set.Reps, set.DurationSeconds, set.DistanceMeters)), ExerciseName);
+}
 
 public record WorkoutSetDto(
     int SetNumber,
@@ -131,7 +145,8 @@ public class GetWorkoutsQueryHandler : IRequestHandler<GetWorkoutsQuery, PagedRe
                         s.CompletedAt,
                         s.Completed
                     )).ToList()
-                )).ToList()
+                )
+                { Equipment = we.Exercise.Equipment }).ToList()
             ))
             .ToListAsync(cancellationToken);
 

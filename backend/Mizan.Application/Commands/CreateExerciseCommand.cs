@@ -1,6 +1,7 @@
 using FluentValidation;
 using MediatR;
 using Mizan.Application.Interfaces;
+using Mizan.Domain;
 using Mizan.Domain.Entities;
 
 namespace Mizan.Application.Commands;
@@ -28,7 +29,7 @@ public class CreateExerciseCommandValidator : AbstractValidator<CreateExerciseCo
     public CreateExerciseCommandValidator()
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(255);
-        RuleFor(x => x.Category).NotEmpty().Must(value => new[] { "Strength", "Cardio", "Flexibility", "Balance" }.Contains(value, StringComparer.OrdinalIgnoreCase));
+        RuleFor(x => x.Category).Must(value => ExerciseCategories.Normalize(value) is not null).WithMessage(ExerciseCategories.Problem);
         RuleFor(x => x.MuscleGroup).MaximumLength(100);
         RuleFor(x => x.Equipment).MaximumLength(100);
         RuleFor(x => x.Description).MaximumLength(2000);
@@ -61,11 +62,11 @@ public class CreateExerciseCommandHandler : IRequestHandler<CreateExerciseComman
         var exercise = new Exercise
         {
             Id = Guid.NewGuid(),
-            Name = request.Name,
+            Name = request.Name.Trim(),
             Description = request.Description,
-            Category = char.ToUpperInvariant(request.Category[0]) + request.Category[1..].ToLowerInvariant(),
-            MuscleGroup = request.MuscleGroup,
-            Equipment = request.Equipment,
+            Category = ExerciseCategories.Normalize(request.Category)!,
+            MuscleGroup = string.IsNullOrWhiteSpace(request.MuscleGroup) ? null : request.MuscleGroup.Trim(),
+            Equipment = ExerciseCategories.Equipment(request.Category, request.Equipment),
             VideoUrl = request.VideoUrl,
             ImageUrl = request.ImageUrl,
             IsCustom = true,
