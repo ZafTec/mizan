@@ -11,6 +11,7 @@ export interface AdminUser {
   name?: string | null;
   image?: string | null;
   role: string;
+  roles?: string[] | null;
   emailVerified: boolean;
   banned: boolean;
   banReason?: string | null;

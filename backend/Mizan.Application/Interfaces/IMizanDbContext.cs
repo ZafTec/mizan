@@ -7,6 +7,7 @@ public interface IMizanDbContext
 {
     // Identity, owned by this backend since v2 (docs/ARCHITECTURE.md#identity)
     DbSet<User> Users { get; }
+    DbSet<UserRoleGrant> UserRoleGrants { get; }
     DbSet<UserSession> UserSessions { get; }
     DbSet<UserToken> UserTokens { get; }
     DbSet<TelegramLink> TelegramLinks { get; }

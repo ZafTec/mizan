@@ -14,6 +14,7 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
     // BetterAuth core tables (managed by frontend Drizzle)
     // User is read-only for backend (excluded from migrations via SetIsTableExcludedFromMigrations)
     public DbSet<User> Users => Set<User>();
+    public DbSet<UserRoleGrant> UserRoleGrants => Set<UserRoleGrant>();
     public DbSet<UserSession> UserSessions => Set<UserSession>();
     public DbSet<UserToken> UserTokens => Set<UserToken>();
     public DbSet<TelegramLink> TelegramLinks => Set<TelegramLink>();
@@ -254,6 +255,15 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
         modelBuilder.HasPostgresExtension("pg_trgm");
 
         // User configuration (READ-ONLY - managed by frontend Drizzle, excluded from backend migrations)
+        // Roles an account holds beyond "user" (#211).
+        modelBuilder.Entity<UserRoleGrant>(entity =>
+        {
+            entity.ToTable("user_roles");
+            entity.HasKey(e => new { e.UserId, e.Role });
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.Role).HasColumnName("role").HasMaxLength(20);
+        });
+
         modelBuilder.Entity<User>(entity =>
         {
             entity.ToTable("users");
@@ -272,6 +282,8 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.Property(e => e.QuietHoursStart).HasColumnName("quiet_hours_start");
             entity.Property(e => e.QuietHoursEnd).HasColumnName("quiet_hours_end");
             entity.Property(e => e.Role).HasColumnName("role");
+            entity.Ignore(e => e.Roles);
+            entity.HasMany(e => e.RoleGrants).WithOne(g => g.User).HasForeignKey(g => g.UserId).OnDelete(DeleteBehavior.Cascade);
             entity.Property(e => e.Banned).HasColumnName("banned");
             entity.Property(e => e.BanReason).HasColumnName("ban_reason");
             entity.Property(e => e.BanExpires).HasColumnName("ban_expires");

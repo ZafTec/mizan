@@ -39,12 +39,12 @@ public sealed class StartImpersonationCommandHandler : IRequestHandler<StartImpe
         if (_currentUser.ImpersonatorId is not null) throw new ForbiddenAccessException("Leave the current view before opening another.");
         if (request.Id == adminId) throw new DomainValidationException("You are already signed in as yourself.");
 
-        var target = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == request.Id, ct)
+        var target = await _context.Users.AsNoTracking().Include(u => u.RoleGrants).FirstOrDefaultAsync(u => u.Id == request.Id, ct)
             ?? throw new EntityNotFoundException("User not found");
 
         // Another administrator's account is not for viewing, and an account that cannot sign in would be turned
         // away on its first request anyway, so say so now.
-        if (string.Equals(target.Role, "admin", StringComparison.OrdinalIgnoreCase))
+        if (target.Roles.Contains("admin") || string.Equals(target.Role, "admin", StringComparison.OrdinalIgnoreCase))
             throw new ForbiddenAccessException("You cannot view the site as another administrator.");
         if (!target.EmailVerified) throw new DomainValidationException("This account has not confirmed its email address.");
         if (target.Banned && (target.BanExpires is null || target.BanExpires > DateTime.UtcNow))

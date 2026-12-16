@@ -71,12 +71,14 @@ export default function ProfilePage() {
   const plan = subscription
     ? `${subscription.plan}${subscription.isLifetime ? ", lifetime" : ""}`
     : null;
+  const roles = user.roles?.length ? user.roles : [user.role];
   const role =
-    user.role === "admin"
-      ? "Administrator"
-      : user.role === "trainer"
-        ? "Trainer"
-        : null;
+    [
+      roles.includes("admin") && "Administrator",
+      roles.includes("trainer") && "Trainer",
+    ]
+      .filter(Boolean)
+      .join(", ") || null;
   const since = [
     facts ? `Member since ${monthYear(facts.joinedAt)}` : null,
     plan,

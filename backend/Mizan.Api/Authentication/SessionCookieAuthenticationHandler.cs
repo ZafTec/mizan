@@ -62,9 +62,10 @@ public class SessionCookieAuthenticationHandler : AuthenticationHandler<SessionC
         {
             new(ClaimTypes.NameIdentifier, id),
             new("sub", id),
-            new(ClaimTypes.Role, status.Role),
-            new("role", status.Role),
+            new("role", status.RoleSet[0]),
         };
+        // One claim for each role the account holds, so a trainer who is also an administrator passes both (#211).
+        claims.AddRange(status.RoleSet.Select(role => new Claim(ClaimTypes.Role, role)));
 
         // An administrator viewing the site as this user. Who they are rides every request, so audit entries and the
         // restrictions below can name them.

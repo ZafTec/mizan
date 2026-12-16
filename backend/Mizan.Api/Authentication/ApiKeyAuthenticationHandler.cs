@@ -123,18 +123,18 @@ public class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKeyAuthentic
             // administrator is served as an ordinary user, so the bot, the usage call and every other
             // adapter work for them while admin endpoints stay closed. Only the admin key, which the
             // MCP service alone holds, carries the role through.
-            var role = ServiceRole(status.Role, isAdminKey);
+            var roles = ServiceRoles(status.RoleSet, isAdminKey);
+            var role = roles[0];
 
             var claims = new List<Claim>
             {
                 new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
                 new Claim("sub", userId.ToString()),
                 new Claim("type", "service_impersonation"),
-                new Claim(ClaimTypes.Role, role),
                 new Claim("role", role),
-                // Add standard role claim for Identity
-                new Claim("http://schemas.microsoft.com/ws/2008/06/identity/claims/role", role)
             };
+            // ClaimTypes.Role is the Identity role claim: one for each role the call may act with (#211).
+            claims.AddRange(roles.Select(r => new Claim(ClaimTypes.Role, r)));
 
             claims.AddRange(keyClaims);
             if (viaGateway) claims.Add(new Claim(GatewayAccess.Claim, GatewayAccess.Path));
@@ -199,6 +199,10 @@ public class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKeyAuthentic
     }
 
     /// <summary>The role a service call acts with: the person's own, except that only the admin key carries <c>admin</c>.</summary>
-    public static string ServiceRole(string accountRole, bool isAdminKey) =>
-        string.Equals(accountRole, "admin", StringComparison.OrdinalIgnoreCase) && !isAdminKey ? "user" : accountRole;
+    public static string ServiceRole(string accountRole, bool isAdminKey) => ServiceRoles([accountRole], isAdminKey)[0];
+
+    /// <summary>The roles a service call acts with, highest first: the person's own, without <c>admin</c> unless the admin key is used.</summary>
+    public static List<string> ServiceRoles(IEnumerable<string> accountRoles, bool isAdminKey) =>
+        Mizan.Domain.Users.AccountRoles.Normalize(accountRoles.Where(r =>
+            isAdminKey || !string.Equals(r, Mizan.Domain.Users.AccountRoles.Admin, StringComparison.OrdinalIgnoreCase)));
 }

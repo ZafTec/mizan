@@ -11,7 +11,6 @@ import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Modal } from "@/components/ui/dialog";
 import { appToast } from "@/lib/toast";
-import { Select } from "@/components/ui/select";
 
 type Role = "user" | "trainer" | "admin";
 
@@ -20,6 +19,7 @@ interface User {
   name?: string | null;
   email: string;
   role: string | null;
+  roles?: string[] | null;
   banned: boolean | null;
   banReason?: string | null;
   banExpires?: string | Date | null;
@@ -79,14 +79,14 @@ export function UserActions({ user }: { user: User }) {
     }
   }
 
-  async function handleSetRole(role: Role) {
+  async function handleSetRoles(roles: Role[]) {
     setIsLoading(true);
     setError(null);
 
     try {
       // Trainer is grantable again: the backend owns the users table since v2,
       // so all three roles go through one endpoint.
-      await updateAdminUser(user.id, { role });
+      await updateAdminUser(user.id, { roles });
 
       setShowRoleDialog(false);
       appToast.success("User role updated");
@@ -237,8 +237,8 @@ export function UserActions({ user }: { user: User }) {
       <RoleDialog
         open={showRoleDialog}
         isLoading={isLoading}
-        currentRole={user.role || "user"}
-        onConfirm={handleSetRole}
+        currentRoles={user.roles?.length ? user.roles : [user.role || "user"]}
+        onConfirm={handleSetRoles}
         onCancel={() => setShowRoleDialog(false)}
       />
 
@@ -385,25 +385,29 @@ function BanDialog({
 function RoleDialog({
   open,
   isLoading,
-  currentRole,
+  currentRoles,
   onConfirm,
   onCancel,
 }: {
   open: boolean;
   isLoading: boolean;
-  currentRole: string;
-  onConfirm: (role: Role) => void;
+  currentRoles: string[];
+  onConfirm: (roles: Role[]) => void;
   onCancel: () => void;
 }) {
-  const [role, setRole] = useState<Role>(
-    currentRole === "admin" || currentRole === "trainer" ? currentRole : "user",
-  );
+  // An account can coach and administer at once (#211); with neither it is a plain user.
+  const [trainer, setTrainer] = useState(currentRoles.includes("trainer"));
+  const [admin, setAdmin] = useState(currentRoles.includes("admin"));
+  const roles: Role[] = [
+    ...(admin ? (["admin"] as const) : []),
+    ...(trainer ? (["trainer"] as const) : []),
+  ];
 
   return (
     <Modal
       open={open}
       onClose={onCancel}
-      title="Change role"
+      title="Change roles"
       footer={
         <>
           <button
@@ -416,32 +420,34 @@ function RoleDialog({
           </button>
           <button
             type="button"
-            onClick={() => onConfirm(role)}
+            onClick={() => onConfirm(roles.length ? roles : ["user"])}
             disabled={isLoading}
             className="btn-primary"
           >
-            {isLoading ? "Updating…" : "Update role"}
+            {isLoading ? "Updating…" : "Update roles"}
           </button>
         </>
       }
     >
-      <div className="space-y-4">
-        <div>
-          <label htmlFor="new-role" className="label">
-            New role
-          </label>
-          <Select
-            id="new-role"
-            value={role}
-            onChange={(next) => setRole(next as Role)}
-            options={[
-              { value: "user", label: "User" },
-              { value: "trainer", label: "Trainer" },
-              { value: "admin", label: "Admin" },
-            ]}
+      <fieldset className="space-y-3">
+        <legend className="label">Roles beyond a regular user</legend>
+        <label className="flex items-center gap-2 text-[14px]">
+          <input
+            type="checkbox"
+            checked={trainer}
+            onChange={(event) => setTrainer(event.target.checked)}
           />
-        </div>
-      </div>
+          Trainer
+        </label>
+        <label className="flex items-center gap-2 text-[14px]">
+          <input
+            type="checkbox"
+            checked={admin}
+            onChange={(event) => setAdmin(event.target.checked)}
+          />
+          Admin
+        </label>
+      </fieldset>
     </Modal>
   );
 }

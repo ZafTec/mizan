@@ -50,7 +50,7 @@ public class AdminUsersController : ControllerBase
     {
         await _mediator.Send(new UpdateAdminUserCommand(
             userId, request.Role, request.Banned, request.BanReason,
-            request.BanExpires, request.EmailVerified, request.NewPassword));
+            request.BanExpires, request.EmailVerified, request.NewPassword, request.Roles));
         return NoContent();
     }
 
@@ -103,5 +103,6 @@ public class AdminUsersController : ControllerBase
         string? BanReason,
         DateTime? BanExpires,
         bool? EmailVerified,
-        string? NewPassword);
+        string? NewPassword,
+        IReadOnlyList<string>? Roles = null);
 }

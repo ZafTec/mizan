@@ -17,13 +17,13 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261111194657_QueryIndexes";
+    public override string LastMigrationId => "20261216145647_AccountRoleSets";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.0-rc.3.26522.148")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
@@ -4888,6 +4888,22 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("user_household_preferences");
             });
 
+        modelBuilder.Entity("Mizan.Domain.Entities.UserRoleGrant", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<string>("Role")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("role");
+
+                b.HasKey("UserId", "Role");
+
+                b.ToTable("user_roles");
+            });
+
         modelBuilder.Entity("Mizan.Domain.Entities.UserSession", b =>
             {
                 b.Property<Guid>("Id")
@@ -6567,6 +6583,17 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("User");
             });
 
+        modelBuilder.Entity("Mizan.Domain.Entities.UserRoleGrant", b =>
+            {
+                b.HasOne("Mizan.Domain.Entities.User", "User")
+                    .WithMany("RoleGrants")
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("User");
+            });
+
         modelBuilder.Entity("Mizan.Domain.Entities.UserSession", b =>
             {
                 b.HasOne("Mizan.Domain.Entities.User", "User")
@@ -6767,6 +6794,8 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("HouseholdMemberships");
 
                 b.Navigation("Recipes");
+
+                b.Navigation("RoleGrants");
 
                 b.Navigation("Sessions");
 

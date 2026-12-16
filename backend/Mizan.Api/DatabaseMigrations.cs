@@ -39,6 +39,18 @@ public static class DatabaseMigrations
             return 1;
         }
 
+        // Accounts from before role sets (#211) hold only their single role: grant it as a set of one. Safe to run on
+        // every deploy, since a grant that exists is left alone.
+        try
+        {
+            var backfilled = await BackfillRoleSetsAsync(db);
+            if (backfilled > 0) Log.Information("Gave {Count} account(s) a role set from their role", backfilled);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not fill the role sets from the single roles");
+        }
+
         // A catalogue with no shared food leaves logging and planning with nothing to offer (issue #122). It is not
         // a schema step, so a failure is logged and the deploy goes on; an administrator can import from the prices page.
         try
@@ -56,6 +68,11 @@ public static class DatabaseMigrations
 
         return 0;
     }
+
+    /// <summary>Grants each account its single role as a role set (#211). Returns how many grants it added.</summary>
+    public static Task<int> BackfillRoleSetsAsync(MizanDbContext db) =>
+        db.Database.ExecuteSqlRawAsync(
+            "INSERT INTO user_roles (user_id, role) SELECT id, role FROM users WHERE role <> 'user' ON CONFLICT DO NOTHING");
 
     /// <summary>Throws when the database is behind this build, so the API does not start on the wrong schema.</summary>
     public static async Task RequireCurrentAsync(IServiceProvider services)

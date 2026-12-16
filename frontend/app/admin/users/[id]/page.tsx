@@ -66,7 +66,12 @@ export default async function UserDetailPage({
       : "Suspended";
 
   const fields: { label: string; value: React.ReactNode; mono?: boolean }[] = [
-    { label: "Role", value: user.role || "user" },
+    {
+      label: "Roles",
+      value: (user.roles?.length ? user.roles : [user.role || "user"]).join(
+        ", ",
+      ),
+    },
     { label: "Status", value: status },
     { label: "Email verified", value: user.emailVerified ? "Yes" : "No" },
     { label: "Open sessions", value: user.activeSessions },

@@ -35,8 +35,15 @@ public class CurrentUserService : ICurrentUserService
     public string? Email => Context?.User?.FindFirst(ClaimTypes.Email)?.Value
         ?? Context?.User?.FindFirst("email")?.Value;
 
-    public string? Role => Context?.User?.FindFirst(ClaimTypes.Role)?.Value
-        ?? Context?.User?.FindFirst("role")?.Value;
+    /// <summary>The highest role the request acts with.</summary>
+    public string? Role => Context?.User?.FindFirst("role")?.Value
+        ?? Context?.User?.FindFirst(ClaimTypes.Role)?.Value;
+
+    /// <summary>Every role the request acts with (#211).</summary>
+    public IReadOnlyList<string> Roles =>
+        Context?.User?.FindAll(ClaimTypes.Role).Select(c => c.Value).Distinct().ToList() is { Count: > 0 } roles
+            ? roles
+            : Role is { } single ? [single] : [];
 
     public string? IpAddress => Context?.Connection?.RemoteIpAddress?.ToString();
 
@@ -81,6 +88,6 @@ public class CurrentUserService : ICurrentUserService
             return false;
         }
 
-        return string.Equals(Role, role, StringComparison.OrdinalIgnoreCase);
+        return Roles.Any(held => string.Equals(held, role, StringComparison.OrdinalIgnoreCase));
     }
 }

@@ -41,6 +41,11 @@ public enum ToolRole
 /// </summary>
 public sealed record ToolCallContext(Guid UserId, ToolSurface Surface, string Role, GrantContext? Grant, bool Impersonating = false, bool Gateway = false)
 {
+    /// <summary>Every role the caller acts with (#211); <see cref="Role"/> alone when not set.</summary>
+    public IReadOnlyList<string>? Roles { get; init; }
+
+    public IReadOnlyList<string> RoleSet => Roles is { Count: > 0 } roles ? roles : [Role];
+
     /// <summary>The person's date in their own time zone, set by the runner before a mode builds its request.</summary>
     public DateOnly? Today { get; init; }
 

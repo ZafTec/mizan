@@ -45,7 +45,25 @@ public class User
     /// </summary>
     public TimeOnly? QuietHoursStart { get; set; }
     public TimeOnly? QuietHoursEnd { get; set; }
+    /// <summary>The highest role in <see cref="Roles"/>. Set it through <see cref="SetRoles"/>.</summary>
     public string Role { get; set; } = "user";
+
+    /// <summary>The roles held beyond "user" (#211). Set them through <see cref="SetRoles"/>.</summary>
+    public List<UserRoleGrant> RoleGrants { get; set; } = [];
+
+    /// <summary>Every role the account holds, highest first. Load <see cref="RoleGrants"/> to see more than <see cref="Role"/>.</summary>
+    public IReadOnlyList<string> Roles =>
+        Mizan.Domain.Users.AccountRoles.Normalize([.. RoleGrants.Select(g => g.Role), Role]);
+
+    /// <summary>Replaces the account's roles and keeps <see cref="Role"/> the highest of them. Load <see cref="RoleGrants"/> first.</summary>
+    public void SetRoles(IEnumerable<string> roles)
+    {
+        var set = Mizan.Domain.Users.AccountRoles.Normalize(roles);
+        RoleGrants.RemoveAll(g => !set.Contains(g.Role));
+        foreach (var role in set.Where(r => r != Mizan.Domain.Users.AccountRoles.User && RoleGrants.All(g => g.Role != r)))
+            RoleGrants.Add(new UserRoleGrant { UserId = Id, Role = role, User = this });
+        Role = set[0];
+    }
     public bool Banned { get; set; } = false;
     public string? BanReason { get; set; }
     public DateTime? BanExpires { get; set; }

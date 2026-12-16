@@ -10,10 +10,9 @@ namespace Mizan.Application.Admin;
 
 public static class UserRoles
 {
-    public static readonly string[] All = { "user", "trainer", "admin" };
+    public static readonly string[] All = Mizan.Domain.Users.AccountRoles.All;
 
-    public static bool IsValid(string? role) =>
-        role is not null && All.Contains(role, StringComparer.Ordinal);
+    public static bool IsValid(string? role) => Mizan.Domain.Users.AccountRoles.IsValid(role);
 }
 
 public record CreateAdminUserCommand(
@@ -63,12 +62,12 @@ public class CreateAdminUserCommandHandler : IRequestHandler<CreateAdminUserComm
             Email = email,
             Name = string.IsNullOrWhiteSpace(request.Name) ? null : request.Name.Trim(),
             PasswordHash = _passwordHasher.Hash(request.Password),
-            Role = request.Role,
             EmailVerified = request.EmailVerified,
             CreatedAt = now,
             UpdatedAt = now,
         };
 
+        user.SetRoles([request.Role]);
         _context.Users.Add(user);
         await _context.SaveChangesAsync(cancellationToken);
         return user.Id;
@@ -86,9 +85,13 @@ public record UpdateAdminUserCommand(
     string? BanReason = null,
     DateTime? BanExpires = null,
     bool? EmailVerified = null,
-    string? NewPassword = null) : IRequest<Unit>, IRedactedAudit
+    string? NewPassword = null,
+    IReadOnlyList<string>? Roles = null) : IRequest<Unit>, IRedactedAudit
 {
-    object IRedactedAudit.AuditDetails => new { UserId, Role, Banned, BanReason, BanExpires, EmailVerified, PasswordChanged = NewPassword is not null };
+    object IRedactedAudit.AuditDetails => new { UserId, Role, Roles, Banned, BanReason, BanExpires, EmailVerified, PasswordChanged = NewPassword is not null };
+
+    /// <summary>The roles the account ends with: <see cref="Roles"/> when given, else <see cref="Role"/> alone (#211).</summary>
+    public IReadOnlyList<string>? NewRoles => Roles ?? (Role is null ? null : [Role]);
 }
 
 public class UpdateAdminUserCommandValidator : AbstractValidator<UpdateAdminUserCommand>
@@ -98,6 +101,9 @@ public class UpdateAdminUserCommandValidator : AbstractValidator<UpdateAdminUser
         RuleFor(x => x.Role).Must(UserRoles.IsValid)
             .When(x => x.Role is not null)
             .WithMessage("Role must be user, trainer or admin.");
+        RuleFor(x => x.Roles!).NotEmpty().WithMessage("Give at least one role.")
+            .Must(roles => roles.All(UserRoles.IsValid)).WithMessage("Each role must be user, trainer or admin.")
+            .When(x => x.Roles is not null);
         RuleFor(x => x.NewPassword).MinimumLength(10).MaximumLength(256)
             .When(x => x.NewPassword is not null);
     }
@@ -127,18 +133,18 @@ public class UpdateAdminUserCommandHandler : IRequestHandler<UpdateAdminUserComm
 
     public async Task<Unit> Handle(UpdateAdminUserCommand request, CancellationToken cancellationToken)
     {
-        var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == request.UserId, cancellationToken)
+        var user = await _context.Users.Include(u => u.RoleGrants).FirstOrDefaultAsync(u => u.Id == request.UserId, cancellationToken)
             ?? throw new EntityNotFoundException("User", request.UserId);
 
         // An admin who bans or demotes themselves locks everyone out of the
         // panel, so the one guard worth having is against self-harm.
         var isSelf = _currentUser.UserId == user.Id;
-        if (isSelf && (request.Banned == true || (request.Role is not null && request.Role != "admin")))
+        if (isSelf && (request.Banned == true || (request.NewRoles is { } own && !own.Contains("admin"))))
         {
             throw new DomainValidationException("You cannot ban or demote your own account.");
         }
 
-        if (request.Role is not null) user.Role = request.Role;
+        if (request.NewRoles is { } roles) user.SetRoles(roles);
         if (request.EmailVerified is { } verified) user.EmailVerified = verified;
 
         if (request.Banned is { } banned)

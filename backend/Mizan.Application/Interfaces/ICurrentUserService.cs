@@ -7,6 +7,9 @@ public interface ICurrentUserService
     Guid? UserId { get; }
     string? Email { get; }
     string? Role { get; }
+
+    /// <summary>Every role the request acts with, highest first (#211). <see cref="Role"/> is the highest.</summary>
+    IReadOnlyList<string> Roles => Role is { } role ? [role] : [];
     string? IpAddress { get; }
     bool IsAuthenticated { get; }
     bool IsInRole(string role);
