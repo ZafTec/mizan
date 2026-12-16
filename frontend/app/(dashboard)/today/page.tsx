@@ -6,13 +6,21 @@ import { getUserServer } from "@/helper/session";
 import {
   getDayDiary,
   getLogGoal,
+  getQuickItems,
   getLogMeasurements,
   getLogWorkouts,
   type DayDiary,
   type LogMeal,
 } from "@/data/log";
 import { dateInTimeZone, formatLogDate, isLogDate } from "@/lib/log-date";
-import { formatMealType, MEAL_TYPES } from "@/lib/utils/mealType";
+import {
+  defaultMealTypeForHour,
+  formatMealType,
+  MEAL_TYPES,
+} from "@/lib/utils/mealType";
+import QuickRow from "@/components/log/QuickRow";
+import DraftBar from "@/components/log/DraftBar";
+import FocusMeal from "@/components/log/FocusMeal";
 import DateNavigator from "@/components/log/DateNavigator";
 import DeleteLogEntry from "@/components/log/DeleteLogEntry";
 import EditLogEntry from "@/components/log/EditLogEntry";
@@ -133,11 +141,22 @@ export default async function TodayPage({
   const today = dateInTimeZone(user.timeZoneId || "UTC");
   const date =
     isLogDate(params.date) && params.date <= today ? params.date : today;
-  const [diary, goal, workouts, measurements] = await Promise.all([
+  // The slot the person is in now, for Today's quick row.
+  const slot = defaultMealTypeForHour(
+    Number(
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone: user.timeZoneId || "UTC",
+        hour: "numeric",
+        hourCycle: "h23",
+      }).format(new Date()),
+    ),
+  );
+  const [diary, goal, workouts, measurements, quick] = await Promise.all([
     getDayDiary(date),
     getLogGoal(),
     getLogWorkouts(date, date),
     getLogMeasurements(date, date),
+    date === today ? getQuickItems(slot, today) : Promise.resolve([]),
   ]);
   const nutrients = [
     {
@@ -252,6 +271,9 @@ export default async function TodayPage({
           </Link>
         </p>
       )}
+      {date === today && (
+        <QuickRow date={today} mealType={slot} items={quick} />
+      )}
       <Suspense fallback={null}>
         <TodayPlan date={date} />
       </Suspense>
@@ -290,7 +312,9 @@ export default async function TodayPage({
                   <div
                     role="group"
                     aria-label={formatMealType(type)}
-                    className="mt-6"
+                    id={`meal-${type}`}
+                    tabIndex={-1}
+                    className="mt-6 scroll-mt-6 outline-none"
                     key={type}
                   >
                     <div className="meal-group-header">
@@ -465,6 +489,10 @@ export default async function TodayPage({
           </section>
         </div>
       </div>
+      <DraftBar userId={user.id} today={today} />
+      <Suspense fallback={null}>
+        <FocusMeal />
+      </Suspense>
     </div>
   );
 }

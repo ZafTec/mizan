@@ -123,14 +123,9 @@ for (const capture of captures) {
       .click();
     await expect(page.getByRole("dialog")).toBeVisible();
     if (capture.dialog === "meal") {
-      await page
-        .getByRole("button", { name: "Search foods", exact: true })
-        .click();
-      await page.getByRole("searchbox").first().fill("Greek");
-      await page
-        .getByRole("button", { name: "Add Greek yogurt", exact: true })
-        .click();
-      await page.getByLabel("Greek yogurt quantity in grams").fill("150");
+      await page.getByRole("combobox", { name: /Add food/ }).fill("Greek");
+      await page.getByRole("option", { name: /^Greek yogurt/ }).click();
+      await page.getByLabel("Greek yogurt amount in grams").fill("150");
       await expect(
         page.getByRole("button", { name: "Log meal", exact: true }),
       ).toBeInViewport({ ratio: 1 });

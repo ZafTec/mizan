@@ -2156,58 +2156,186 @@ const server = Bun.serve({
     // PreviewMealQuery: a food by grams, a recipe by servings, an estimate by
     // its per-100 g figures, a custom line as typed. A read, so not a write.
     if (path === "/api/Meals/preview" && method === "POST") {
-      const body = (await request.json()) as { lines: MealPreviewLine[] };
+      const body = (await request.json()) as {
+        lines: MealPreviewLine[];
+        date?: string | null;
+      };
       const cents = (value: number) => Math.round(value * 100) / 100;
-      const lines = body.lines.map((line) => {
+      const tenth = (value: number) => Math.round(value * 10) / 10;
+      const unknown = {
+        calories: null,
+        proteinGrams: null,
+        carbsGrams: null,
+        fatGrams: null,
+      };
+      const scaled = (
+        per: { calories: number; protein: number; carbs: number; fat: number },
+        factor: number,
+      ) => ({
+        calories: cents(per.calories * factor),
+        proteinGrams: cents(per.protein * factor),
+        carbsGrams: cents(per.carbs * factor),
+        fatGrams: cents(per.fat * factor),
+      });
+      const figures = body.lines.map((line) => {
         const food = foods.find((item) => item.id === line.foodId);
         const recipe = state.recipes.find((item) => item.id === line.recipeId);
-        const perServing = (
-          recipe?.nutrition as Record<string, number | null> | undefined
-        )?.caloriesPerServing;
-        const proteinPerServing = (
-          recipe?.nutrition as Record<string, number | null> | undefined
-        )?.proteinGrams;
+        const nutrition = recipe?.nutrition as
+          Record<string, number | null> | undefined;
         if (line.foodId)
           return food && line.grams != null
-            ? {
-                key: line.key,
-                calories: cents((food.caloriesPer100g * line.grams) / 100),
-                proteinGrams: cents((food.proteinPer100g * line.grams) / 100),
-              }
-            : { key: line.key, calories: null, proteinGrams: null };
+            ? scaled(
+                {
+                  calories: food.caloriesPer100g,
+                  protein: food.proteinPer100g,
+                  carbs: food.carbsPer100g,
+                  fat: food.fatPer100g,
+                },
+                line.grams / 100,
+              )
+            : unknown;
         if (line.recipeId)
-          return perServing != null && line.servings != null
-            ? {
-                key: line.key,
-                calories: cents(perServing * line.servings),
-                proteinGrams: cents((proteinPerServing ?? 0) * line.servings),
-              }
-            : { key: line.key, calories: null, proteinGrams: null };
+          return nutrition?.caloriesPerServing != null && line.servings != null
+            ? scaled(
+                {
+                  calories: nutrition.caloriesPerServing ?? 0,
+                  protein: nutrition.proteinGrams ?? 0,
+                  carbs: nutrition.carbsGrams ?? 0,
+                  fat: nutrition.fatGrams ?? 0,
+                },
+                line.servings,
+              )
+            : unknown;
         if (line.per100g && line.grams != null)
-          return {
-            key: line.key,
-            calories: cents((line.per100g.calories * line.grams) / 100),
-            proteinGrams: cents((line.per100g.proteinGrams * line.grams) / 100),
-          };
-        return {
-          key: line.key,
-          calories: line.calories ?? null,
-          proteinGrams: line.calories != null ? (line.proteinGrams ?? 0) : null,
-        };
+          return scaled(
+            {
+              calories: line.per100g.calories,
+              protein: line.per100g.proteinGrams,
+              carbs: line.per100g.carbsGrams,
+              fat: line.per100g.fatGrams,
+            },
+            line.grams / 100,
+          );
+        return line.calories != null
+          ? {
+              calories: line.calories,
+              proteinGrams: line.proteinGrams ?? 0,
+              carbsGrams: line.carbsGrams ?? 0,
+              fatGrams: line.fatGrams ?? 0,
+            }
+          : unknown;
       });
-      const known = lines.filter((line) => line.calories != null);
+      const sum = (pick: (line: (typeof figures)[number]) => number | null) =>
+        tenth(figures.reduce((total, line) => total + (pick(line) ?? 0), 0));
+      const protein = sum((line) => line.proteinGrams);
+      const carbs = sum((line) => line.carbsGrams);
+      const fat = sum((line) => line.fatGrams);
+      const calories = sum((line) => line.calories);
+      // MacroBalance.Of: energy shares by 4, 4 and 9 kcal a gram, by largest remainder.
+      const energy = [protein * 4, carbs * 4, fat * 9];
+      const whole = energy.reduce((a, b) => a + b, 0);
+      let balance: MealPreviewResult["balance"] = undefined;
+      if (whole > 0) {
+        const exact = energy.map((part) => (part / whole) * 100);
+        const floors = exact.map(Math.floor);
+        const order = exact
+          .map((value, index) => ({ rest: value - Math.floor(value), index }))
+          .sort((a, b) => b.rest - a.rest || a.index - b.index);
+        for (let i = 0; i < 100 - floors.reduce((a, b) => a + b, 0); i++)
+          floors[order[i].index]++;
+        balance = { protein: floors[0], carbs: floors[1], fat: floors[2] };
+      }
+      let day: MealPreviewResult["day"] = undefined;
+      if (body.date) {
+        const eaten = subtotal(
+          state.meals.filter((meal) =>
+            meal.loggedAt.startsWith(String(body.date)),
+          ),
+        );
+        const target = state.goal;
+        const left = (t: number | null | undefined, value: number) =>
+          t ? tenth(t - value) : null;
+        day = {
+          date: body.date,
+          eaten: {
+            calories: eaten.calories,
+            proteinGrams: eaten.protein,
+            carbsGrams: eaten.carbs,
+            fatGrams: eaten.fat,
+          },
+          targets: {
+            calories: target?.targetCalories ?? null,
+            proteinGrams: target?.targetProteinGrams ?? null,
+            carbsGrams: target?.targetCarbsGrams ?? null,
+            fatGrams: target?.targetFatGrams ?? null,
+          },
+          leftNow: {
+            calories: left(target?.targetCalories, eaten.calories),
+            proteinGrams: left(target?.targetProteinGrams, eaten.protein),
+            carbsGrams: left(target?.targetCarbsGrams, eaten.carbs),
+            fatGrams: left(target?.targetFatGrams, eaten.fat),
+          },
+          leftAfterMeal: {
+            calories: left(target?.targetCalories, eaten.calories + calories),
+            proteinGrams: left(
+              target?.targetProteinGrams,
+              eaten.protein + protein,
+            ),
+            carbsGrams: left(target?.targetCarbsGrams, eaten.carbs + carbs),
+            fatGrams: left(target?.targetFatGrams, eaten.fat + fat),
+          },
+        };
+      }
       return json({
-        lines,
-        calories:
-          Math.round(
-            known.reduce((sum, l) => sum + (l.calories ?? 0), 0) * 10,
-          ) / 10,
-        proteinGrams:
-          Math.round(
-            known.reduce((sum, l) => sum + (l.proteinGrams ?? 0), 0) * 10,
-          ) / 10,
-        complete: known.length === lines.length,
+        lines: body.lines.map((line, index) => ({
+          key: line.key,
+          ...figures[index],
+          proteinShare:
+            protein > 0
+              ? Math.round(
+                  Math.min(1, (figures[index].proteinGrams ?? 0) / protein) *
+                    100,
+                )
+              : 0,
+        })),
+        calories,
+        proteinGrams: protein,
+        carbsGrams: carbs,
+        fatGrams: fat,
+        complete: figures.every((line) => line.calories != null),
+        balance,
+        day,
       } satisfies MealPreviewResult);
+    }
+    // GetMealSuggestionsQuery, as fixed answers: yogurt is the usual, oats go with it.
+    if (path === "/api/Meals/suggestions" && method === "GET") {
+      const inMeal = url.searchParams.getAll("foodIds");
+      const yogurt = {
+        kind: "food",
+        foodId: food.id,
+        name: food.name,
+        grams: 150,
+        calories: 145.5,
+        proteinGrams: 13.5,
+        timesLogged: 4,
+      };
+      const oatsSuggestion = {
+        kind: "food",
+        foodId: oats.id,
+        name: oats.name,
+        grams: 40,
+        calories: 155.6,
+        proteinGrams: 6.8,
+        timesLogged: 2,
+      };
+      return json({
+        mealType: String(parameter(url, "mealType") ?? "SNACK").toUpperCase(),
+        quick: state.empty ? [] : [yogurt, oatsSuggestion],
+        paired:
+          inMeal.includes(food.id) && !inMeal.includes(oats.id)
+            ? [oatsSuggestion]
+            : [],
+      } satisfies components["schemas"]["MealLogSuggestionsResult"]);
     }
     if (path === "/api/Meals" && method === "POST") {
       const body = (await request.json()) as Record<string, unknown>;

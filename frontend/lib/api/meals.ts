@@ -51,8 +51,9 @@ export const mealSuggestions = ({
 export type LogFoodResult = Schemas["LogFoodResult"];
 
 /** Logs a food by the grams typed, or a recipe by servings. The answer names the row, or the recipe's group. */
-export const logFood = (body: Schemas["LogFoodCommand"]) =>
-  clientApi<LogFoodResult>("/api/Nutrition/log", { method: "POST", body });
+export const logFood = (
+  body: Omit<Schemas["LogFoodCommand"], "servings"> & { servings?: number },
+) => clientApi<LogFoodResult>("/api/Nutrition/log", { method: "POST", body });
 
 /** Removes one logged row, or every row of a logged recipe by its group. */
 export const deleteLogged = (ref: { id: string; groupId?: string | null }) =>
