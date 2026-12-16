@@ -32,12 +32,14 @@ public class DeleteFoodCommandHandler : IRequestHandler<DeleteFoodCommand, Delet
     private readonly HybridCache _cache;
 
     private readonly ICurrentUserService _currentUser;
+    private readonly IResourceAccess _access;
 
-    public DeleteFoodCommandHandler(IMizanDbContext context, HybridCache cache, ICurrentUserService currentUser)
+    public DeleteFoodCommandHandler(IMizanDbContext context, HybridCache cache, ICurrentUserService currentUser, IResourceAccess access)
     {
         _context = context;
         _cache = cache;
         _currentUser = currentUser;
+        _access = access;
     }
 
     public async Task<DeleteFoodResult> Handle(DeleteFoodCommand request, CancellationToken cancellationToken)
@@ -51,10 +53,7 @@ public class DeleteFoodCommandHandler : IRequestHandler<DeleteFoodCommand, Delet
 
         // A user may maintain the foods they created; the shared catalogue stays
         // admin-only. Without this an owned food would be uneditable by its owner.
-        if (!_currentUser.IsInRole("admin") && food.UserId != _currentUser.UserId)
-        {
-            throw new ForbiddenAccessException("This food belongs to someone else");
-        }
+        _access.EnsureOwnerOrAdmin(food.UserId, "This food belongs to someone else");
 
         _context.Foods.Remove(food);
         await _context.SaveChangesAsync(cancellationToken);

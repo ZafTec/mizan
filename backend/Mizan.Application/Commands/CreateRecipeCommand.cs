@@ -58,20 +58,20 @@ public class CreateRecipeCommandValidator : AbstractValidator<CreateRecipeComman
 public class CreateRecipeCommandHandler : IRequestHandler<CreateRecipeCommand, CreateRecipeResult>
 {
     private readonly IMizanDbContext _context;
-    private readonly IHouseholdAccess _households;
+    private readonly IResourceAccess _resources;
     private readonly ICurrentUserService _currentUser;
     private readonly ILogger<CreateRecipeCommandHandler> _logger;
     private readonly IAchievementEvaluator? _achievements;
     private readonly HybridCache _cache;
 
     public CreateRecipeCommandHandler(
-        IMizanDbContext context, IHouseholdAccess households,
+        IMizanDbContext context, IResourceAccess resources,
         ICurrentUserService currentUser,
         ILogger<CreateRecipeCommandHandler> logger,
         HybridCache cache,
         IAchievementEvaluator? achievements = null)
     {
-        _households = households;
+        _resources = resources;
         _context = context;
         _currentUser = currentUser;
         _logger = logger;
@@ -92,8 +92,7 @@ public class CreateRecipeCommandHandler : IRequestHandler<CreateRecipeCommand, C
             f => foodIds.Contains(f.Id) && (f.UserId == null || f.UserId == userId), cancellationToken);
         if (accessible != foodIds.Count)
             throw new ForbiddenAccessException("One or more ingredients are unavailable to you");
-        if (request.HouseholdId.HasValue && !await _households.CanAccessAsync(request.HouseholdId.Value, cancellationToken))
-            throw new ForbiddenAccessException("You are not a member of this household");
+        await _resources.EnsureHouseholdAsync(request.HouseholdId, "You are not a member of this household", cancellationToken);
 
         var recipe = new Recipe
         {

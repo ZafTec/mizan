@@ -38,19 +38,16 @@ public class GetClientNutritionQueryHandler : IRequestHandler<GetClientNutrition
 {
     private readonly IMizanDbContext _context;
     private readonly ITrainerAuthorizationService _trainerAuthorization;
-    private readonly IDataAccessPolicy _policy;
-    private readonly ICurrentUserService _currentUser;
+    private readonly IResourceAccess _access;
 
     public GetClientNutritionQueryHandler(
         IMizanDbContext context,
         ITrainerAuthorizationService trainerAuthorization,
-        IDataAccessPolicy policy,
-        ICurrentUserService currentUser)
+        IResourceAccess access)
     {
         _context = context;
         _trainerAuthorization = trainerAuthorization;
-        _policy = policy;
-        _currentUser = currentUser;
+        _access = access;
     }
 
     public async Task<ClientNutritionDto?> Handle(GetClientNutritionQuery request, CancellationToken cancellationToken)
@@ -63,7 +60,7 @@ public class GetClientNutritionQueryHandler : IRequestHandler<GetClientNutrition
         // Through the policy rather than reading the flag here: one place to
         // audit, and the reason CanViewMeasurements was missed for so long
         // (docs/AI.md#consent).
-        await ClientReadAccess.EnsureAsync(_policy, _currentUser, relationship.TrainerId, request.ClientId,
+        await _access.EnsureCoachReadsAsync(relationship.TrainerId, request.ClientId,
             DataAxis.Nutrition, "No permission to view client nutrition data", cancellationToken);
 
         // Get food diary entries for the specified date (or today if not specified)

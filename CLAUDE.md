@@ -18,6 +18,7 @@ Read [README](README.md) for setup and verification, and [architecture](docs/ARC
 - After API/DTO changes, run the API and `bun run codegen` in `frontend`. It generates `types/api.generated.ts`, the only source of API types in the frontend: pages and `lib/api/*` modules import from it and declare no response types of their own. Maintain Zod form validation separately. The API clients already normalize response keys to camelCase.
 - Browser authentication uses the backend's opaque session cookie. Server API calls forward it; internal service credentials must never enter browser code.
 - Cache keys retain viewer and household scope. Writes invalidate affected tags; cached reads must not bypass current consent or grants.
+- A handler checks who may act on a record through `IResourceAccess`: owner, administrator, household through the grant, coach with what the client shares. Controllers name policies through `AuthPolicies`. An account holds a set of roles (`user_roles`); `User.Role` is only its highest.
 - Fetch AI context only through `IDataAccessPolicy`. Every provider call must reserve and settle through `IAiQuotaService`, including failures. Read [AI](docs/AI.md) before changing consent, tools, prompts, or usage limits.
 - Use `IStorageService` for uploads and the transactional outbox for durable background work. Read [MCP](docs/MCP.md) or [Telegram](docs/TELEGRAM.md) before changing their service boundaries.
 

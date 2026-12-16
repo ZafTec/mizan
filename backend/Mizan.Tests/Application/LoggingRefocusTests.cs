@@ -228,7 +228,7 @@ public class LoggingRefocusTests
             CarbsGrams = 17,
             FatGrams = 1
         }, default);
-        var recipeId = await new PromoteMealToRecipeCommandHandler(_db, new Mizan.Application.Services.HouseholdAccess(_db, User), User, _cache).Handle(
+        var recipeId = await new PromoteMealToRecipeCommandHandler(_db, TestAccess.For(_db, User), User, _cache).Handle(
             new PromoteMealToRecipeCommand(_day, request.MealType, "Photo meal and bread"), default);
         var recipe = await _db.Recipes.Include(r => r.Ingredients).SingleAsync(r => r.Id == recipeId);
         recipe.Ingredients.Single(i => i.IngredientText == "Photo meal").Amount.Should().Be(175);

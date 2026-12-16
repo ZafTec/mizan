@@ -66,7 +66,7 @@ public class FoodOwnershipTests
         db.Foods.Add(food);
         await db.SaveChangesAsync();
 
-        await new UpdateFoodCommandHandler(db, cache, user).Handle(
+        await new UpdateFoodCommandHandler(db, cache, user, TestAccess.For(db, user)).Handle(
             new UpdateFoodCommand { Id = food.Id, Name = "Mine", IsVerified = true, ServingSize = 100, ServingUnit = "g" }, default);
 
         food.IsVerified.Should().BeFalse();
@@ -93,7 +93,7 @@ public class FoodOwnershipTests
         db.Foods.Add(new Food { Id = foodId, UserId = OtherUserId, Name = "Theirs" });
         await db.SaveChangesAsync();
 
-        var handler = new DeleteFoodCommandHandler(db, cache, user);
+        var handler = new DeleteFoodCommandHandler(db, cache, user, TestAccess.For(db, user));
 
         var act = () => handler.Handle(new DeleteFoodCommand { Id = foodId }, CancellationToken.None);
 
@@ -108,7 +108,7 @@ public class FoodOwnershipTests
         db.Foods.Add(new Food { Id = foodId, UserId = null, Name = "Shared catalogue entry" });
         await db.SaveChangesAsync();
 
-        var handler = new DeleteFoodCommandHandler(db, cache, user);
+        var handler = new DeleteFoodCommandHandler(db, cache, user, TestAccess.For(db, user));
 
         var act = () => handler.Handle(new DeleteFoodCommand { Id = foodId }, CancellationToken.None);
 
@@ -123,7 +123,7 @@ public class FoodOwnershipTests
         db.Foods.Add(new Food { Id = foodId, UserId = UserId, Name = "Mine" });
         await db.SaveChangesAsync();
 
-        var handler = new DeleteFoodCommandHandler(db, cache, user);
+        var handler = new DeleteFoodCommandHandler(db, cache, user, TestAccess.For(db, user));
         var result = await handler.Handle(new DeleteFoodCommand { Id = foodId }, CancellationToken.None);
 
         result.Success.Should().BeTrue();
@@ -138,7 +138,7 @@ public class FoodOwnershipTests
         db.Foods.Add(new Food { Id = foodId, UserId = null, Name = "Shared catalogue entry" });
         await db.SaveChangesAsync();
 
-        var handler = new DeleteFoodCommandHandler(db, cache, user);
+        var handler = new DeleteFoodCommandHandler(db, cache, user, TestAccess.For(db, user));
         var result = await handler.Handle(new DeleteFoodCommand { Id = foodId }, CancellationToken.None);
 
         result.Success.Should().BeTrue();

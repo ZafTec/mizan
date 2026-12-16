@@ -25,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<Tools.ITaskToolRunner, Tools.TaskToolRunner>();
         services.AddScoped<OAuth.OAuthClientResolver>();
         services.AddScoped<Interfaces.IHouseholdAccess, Services.HouseholdAccess>();
+        services.AddScoped<Interfaces.IResourceAccess, Services.ResourceAccess>();
         services.AddScoped<Planning.PlanAccess>();
         services.AddScoped<Planning.PlanEntryBuilder>();
         services.AddScoped<Planning.PlanReadModel>();

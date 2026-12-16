@@ -20,14 +20,14 @@ public class CreateShoppingListCommandValidator : AbstractValidator<CreateShoppi
 public class CreateShoppingListCommandHandler : IRequestHandler<CreateShoppingListCommand, Guid>
 {
     private readonly IMizanDbContext _context;
-    private readonly IHouseholdAccess _households;
+    private readonly IResourceAccess _resources;
     private readonly ShoppingListAccess _access;
     private readonly HybridCache _cache;
 
-    public CreateShoppingListCommandHandler(IMizanDbContext context, IHouseholdAccess households, ShoppingListAccess access, HybridCache cache)
+    public CreateShoppingListCommandHandler(IMizanDbContext context, IResourceAccess resources, ShoppingListAccess access, HybridCache cache)
     {
         _context = context;
-        _households = households;
+        _resources = resources;
         _access = access;
         _cache = cache;
     }
@@ -37,8 +37,7 @@ public class CreateShoppingListCommandHandler : IRequestHandler<CreateShoppingLi
         var userId = _access.RequireUserId();
 
         // Without this a list could be filed under someone else's household.
-        if (request.HouseholdId.HasValue && !await _households.CanAccessAsync(request.HouseholdId.Value, cancellationToken))
-            throw new ForbiddenAccessException("You are not a member of this household");
+        await _resources.EnsureHouseholdAsync(request.HouseholdId, "You are not a member of this household", cancellationToken);
 
         var now = DateTime.UtcNow;
         var list = new ShoppingList

@@ -30,14 +30,14 @@ public class ApplyTemplateCommandValidator : AbstractValidator<ApplyTemplateComm
 public class ApplyTemplateCommandHandler : IRequestHandler<ApplyTemplateCommand, MealPlanCreatedResult>
 {
     private readonly IMizanDbContext _context;
-    private readonly IHouseholdAccess _households;
+    private readonly IResourceAccess _resources;
     private readonly PlanAccess _access;
     private readonly HybridCache _cache;
 
-    public ApplyTemplateCommandHandler(IMizanDbContext context, IHouseholdAccess households, PlanAccess access, HybridCache cache)
+    public ApplyTemplateCommandHandler(IMizanDbContext context, IResourceAccess resources, PlanAccess access, HybridCache cache)
     {
         _context = context;
-        _households = households;
+        _resources = resources;
         _access = access;
         _cache = cache;
     }
@@ -48,8 +48,7 @@ public class ApplyTemplateCommandHandler : IRequestHandler<ApplyTemplateCommand,
         var template = await _access.LoadForReadingAsync(request.TemplateId, cancellationToken);
         if (template.Kind != PlanKind.Template)
             throw new EntityNotFoundException("Template", request.TemplateId);
-        if (request.HouseholdId.HasValue && !await _households.CanAccessAsync(request.HouseholdId.Value, cancellationToken))
-            throw new ForbiddenAccessException("You are not a member of this household");
+        await _resources.EnsureHouseholdAsync(request.HouseholdId, "You are not a member of this household", cancellationToken);
 
         var plan = Copy(template, userId, request.StartDate, request.Name, request.HouseholdId, PlanStatus.Active, authoredBy: null);
         _context.MealPlans.Add(plan);

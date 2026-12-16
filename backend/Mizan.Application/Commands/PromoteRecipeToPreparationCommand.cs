@@ -25,12 +25,14 @@ public class PromoteRecipeToPreparationCommandHandler : IRequestHandler<PromoteR
     private readonly IMizanDbContext _context;
     private readonly ICurrentUserService _currentUser;
     private readonly HybridCache _cache;
+    private readonly IResourceAccess _access;
 
-    public PromoteRecipeToPreparationCommandHandler(IMizanDbContext context, ICurrentUserService currentUser, HybridCache cache)
+    public PromoteRecipeToPreparationCommandHandler(IMizanDbContext context, ICurrentUserService currentUser, HybridCache cache, IResourceAccess access)
     {
         _context = context;
         _currentUser = currentUser;
         _cache = cache;
+        _access = access;
     }
 
     public async Task<Guid> Handle(PromoteRecipeToPreparationCommand request, CancellationToken cancellationToken)
@@ -39,8 +41,7 @@ public class PromoteRecipeToPreparationCommandHandler : IRequestHandler<PromoteR
         var recipe = await _context.Recipes.Include(r => r.Ingredients)
             .FirstOrDefaultAsync(r => r.Id == request.RecipeId, cancellationToken)
             ?? throw new EntityNotFoundException("Recipe", request.RecipeId);
-        if (recipe.UserId != userId)
-            throw new ForbiddenAccessException("Recipe does not belong to the current user");
+        _access.EnsureOwner(recipe.UserId, "Recipe does not belong to the current user");
         var yieldGrams = request.YieldGrams ?? recipe.YieldGrams;
         if (yieldGrams is null or <= 0)
             throw new DomainValidationException("This recipe needs a finished weight in grams before it can be used as an ingredient.");
