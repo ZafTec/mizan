@@ -37,11 +37,13 @@ public class PreviewMealQueryHandler : IRequestHandler<PreviewMealQuery, MealPre
 {
     private readonly IMizanDbContext _context;
     private readonly ICurrentUserService _currentUser;
+    private readonly ISender _sender;
 
-    public PreviewMealQueryHandler(IMizanDbContext context, ICurrentUserService currentUser)
+    public PreviewMealQueryHandler(IMizanDbContext context, ICurrentUserService currentUser, ISender sender)
     {
         _context = context;
         _currentUser = currentUser;
+        _sender = sender;
     }
 
     public async Task<MealPreviewResult> Handle(PreviewMealQuery request, CancellationToken cancellationToken)
@@ -77,17 +79,55 @@ public class PreviewMealQueryHandler : IRequestHandler<PreviewMealQuery, MealPre
                     : null,
                 { Per100g: { } per100g, Grams: { } grams } => MealScale.ForGrams(
                     new EntryNutrition(per100g.Calories, per100g.ProteinGrams, per100g.CarbsGrams, per100g.FatGrams, per100g.FiberGrams ?? 0), grams),
-                { Calories: { } calories } => new EntryNutrition(calories, line.ProteinGrams ?? 0, 0, 0, 0),
+                { Calories: { } calories } => new EntryNutrition(calories, line.ProteinGrams ?? 0, line.CarbsGrams ?? 0, line.FatGrams ?? 0, 0),
                 _ => null,
             };
             return (line.Key, Nutrition: nutrition);
         }).ToList();
 
         var total = EntryNutrition.Sum(lines.Where(l => l.Nutrition.HasValue).Select(l => l.Nutrition!.Value));
+        var balance = MacroBalance.Of(total.ProteinGrams, total.CarbsGrams, total.FatGrams);
         return new MealPreviewResult(
-            lines.Select(l => new MealPreviewLineResult(l.Key, l.Nutrition?.Calories, l.Nutrition?.ProteinGrams)).ToList(),
+            lines.Select(l => new MealPreviewLineResult(
+                l.Key,
+                l.Nutrition?.Calories,
+                l.Nutrition?.ProteinGrams,
+                l.Nutrition?.CarbsGrams,
+                l.Nutrition?.FatGrams,
+                MacroBalance.ShareOf(l.Nutrition?.ProteinGrams ?? 0, total.ProteinGrams))).ToList(),
             total.Calories,
             total.ProteinGrams,
-            lines.All(l => l.Nutrition.HasValue));
+            lines.All(l => l.Nutrition.HasValue),
+            total.CarbsGrams,
+            total.FatGrams,
+            balance is { } b ? new MacroEnergyShares(b.Protein, b.Carbs, b.Fat) : null,
+            request.Date is { } date ? await DayAsync(date, total, cancellationToken) : null);
+    }
+
+    /// <summary>The day's totals and targets as Today shows them, and what is left before and after this meal.</summary>
+    private async Task<MealPreviewDay> DayAsync(DateOnly date, EntryNutrition meal, CancellationToken cancellationToken)
+    {
+        var day = await _sender.Send(new GetDailyNutritionQuery { Date = date }, cancellationToken);
+        var targets = DayTargets.From(day.TargetCalories, day.TargetProtein, day.TargetCarbs, day.TargetFat);
+        var eaten = new Macros(day.TotalCalories, day.TotalProtein, day.TotalCarbs, day.TotalFat);
+        var after = new Macros(
+            eaten.Calories + meal.Calories, eaten.Protein + meal.ProteinGrams, eaten.Carbs + meal.CarbsGrams, eaten.Fat + meal.FatGrams);
+
+        MacroFigures Left(Macros consumed)
+        {
+            var left = RecipeFit.Remaining(consumed, targets);
+            static decimal? Where(decimal? target, decimal value) => target is > 0 ? Math.Round(value, 1) : null;
+            return new MacroFigures(
+                Where(targets.Calories, left.Calories), Where(targets.Protein, left.Protein),
+                Where(targets.Carbs, left.Carbs), Where(targets.Fat, left.Fat));
+        }
+
+        static decimal? Target(decimal? value) => value is > 0 ? value : null;
+        return new MealPreviewDay(
+            date,
+            new MacroFigures(Math.Round(eaten.Calories, 1), Math.Round(eaten.Protein, 1), Math.Round(eaten.Carbs, 1), Math.Round(eaten.Fat, 1)),
+            new MacroFigures(Target(targets.Calories), Target(targets.Protein), Target(targets.Carbs), Target(targets.Fat)),
+            Left(eaten),
+            Left(after));
     }
 }

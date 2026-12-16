@@ -18,13 +18,16 @@ export type FoodAnalysis = components["schemas"]["FoodAnalysisResult"];
  * Multipart, so this goes through fetch rather than the JSON client. The
  * response is a proposal - nothing is written until the user confirms it.
  */
-export async function analyzeFoodPhoto(file: File): Promise<FoodAnalysis> {
+export async function analyzeFoodPhoto(
+  file: File,
+  signal?: AbortSignal,
+): Promise<FoodAnalysis> {
   const body = new FormData();
   body.append("image", file);
 
   const response = await fetch(
     `${resolvePublicApiOrigin()}/api/Nutrition/ai/analyze-image`,
-    { method: "POST", credentials: "include", body },
+    { method: "POST", credentials: "include", body, signal },
   );
 
   if (!response.ok) {
@@ -43,10 +46,11 @@ export function isEstimateAllowanceUsed(error: unknown): boolean {
 }
 
 /** A sentence becomes a proposal the way a photo does. Nothing is logged until the person confirms it. */
-export const analyzeFoodText = (description: string) =>
+export const analyzeFoodText = (description: string, signal?: AbortSignal) =>
   clientApi<FoodAnalysis>("/api/Nutrition/ai/analyze-text", {
     method: "POST",
     body: { description },
+    signal,
   });
 
 export type LogMealBody = components["schemas"]["CreateFoodDiaryEntryCommand"];

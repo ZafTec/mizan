@@ -49,6 +49,8 @@ export interface ApiRequestOptions {
   headers?: Record<string, string>;
   requireAuth?: boolean;
   expectedStatuses?: number[];
+  /** Ends the request early, for a call the caller stops waiting for. */
+  signal?: AbortSignal;
 }
 
 /**
@@ -71,6 +73,7 @@ export async function request<T>(
     headers: extraHeaders,
     requireAuth = true,
     expectedStatuses = [],
+    signal,
   } = options;
 
   if (requireAuth && auth.mode === "none") {
@@ -96,6 +99,7 @@ export async function request<T>(
       // The browser holds the cookie; on the server it rides in the header above.
       credentials: auth.mode === "browser" ? "include" : "omit",
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal,
     });
 
     const duration = Date.now() - startTime;

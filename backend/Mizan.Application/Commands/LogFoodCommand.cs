@@ -19,6 +19,9 @@ public record LogFoodCommand : LogFoodRequest, IRequest<LogFoodResult>;
 public record LogFoodResult
 {
     public Guid Id { get; init; }
+
+    /// <summary>The group of rows a logged recipe was stored as; null for a food. Undo deletes it as one.</summary>
+    public Guid? GroupId { get; init; }
     public decimal Calories { get; init; }
     public decimal ProteinGrams { get; init; }
     public decimal CarbsGrams { get; init; }
@@ -128,6 +131,7 @@ public class LogFoodCommandHandler : IRequestHandler<LogFoodCommand, LogFoodResu
         return new LogFoodResult
         {
             Id = entries[0].Id,
+            GroupId = entries[0].GroupId,
             Calories = entries.Sum(e => e.Calories ?? 0),
             ProteinGrams = entries.Sum(e => e.ProteinGrams ?? 0),
             CarbsGrams = entries.Sum(e => e.CarbsGrams ?? 0),
