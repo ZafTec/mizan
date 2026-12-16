@@ -58,6 +58,35 @@ public static class FoodNameMatch
         return best;
     }
 
+    /// <summary>
+    /// True when the two names are the same once case, plurals and the common other spellings are
+    /// ignored. A recipe is taken for an estimated food only on this, never on a title that merely
+    /// contains the written words: "baked tilapia" is not "Lemon baked tilapia" (#173).
+    /// </summary>
+    public static bool SameName(string? written, string? candidate)
+    {
+        var wanted = CanonicalWords(written);
+        return wanted.Length > 0 && wanted.SequenceEqual(CanonicalWords(candidate));
+    }
+
+    /// <summary>Words that say how a food was cooked, not which food it is.</summary>
+    private static readonly HashSet<string> PreparationWords = new(StringComparer.Ordinal)
+    {
+        "baked", "boiled", "braised", "broiled", "cooked", "fried", "grilled", "pan", "poached",
+        "roast", "roasted", "sauteed", "sautéed", "seared", "steamed", "stewed", "toasted",
+    };
+
+    /// <summary>
+    /// The written name without the words that only say how it was cooked ("baked tilapia" is
+    /// "tilapia"), or null when there are none to drop or nothing would be left.
+    /// </summary>
+    public static string? WithoutPreparation(string? written)
+    {
+        var words = Words(written);
+        var kept = words.Where(w => !PreparationWords.Contains(w)).ToArray();
+        return kept.Length == words.Length || kept.Length == 0 ? null : string.Join(' ', kept);
+    }
+
     /// <summary>The words of a name: runs of letters and digits, lower case.</summary>
     public static string[] Words(string? value)
     {

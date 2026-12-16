@@ -55,6 +55,15 @@ public record RecognizedFood
     /// </summary>
     public Guid? RecipeId { get; init; }
 
+    /// <summary>
+    /// The person's own recipe of the same name, when it was not used for the numbers because its
+    /// batch weight is unknown, so a portion in grams cannot be turned into servings. Offer it.
+    /// </summary>
+    public Guid? SuggestedRecipeId { get; init; }
+
+    /// <summary>Why the numbers come from a recipe or a catalogue food, in words a client can show.</summary>
+    public string? MatchReason { get; init; }
+
     /// <summary>Servings of <see cref="RecipeId"/>: from the portion when the recipe's yield is known, else one.</summary>
     public decimal? Servings { get; init; }
 

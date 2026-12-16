@@ -97,7 +97,7 @@ public class FoodTextTests
         var world = new PlanningWorld(_fixture);
         var egg = await _fixture.SeedFoodAsync("Egg", 143, 12.6m, 0.7m, 9.5m);
         await _fixture.SeedFoodAsync("Eggplant", 25, 1, 6, 0.2m);
-        await _fixture.SeedFoodAsync("Misir wot", 150, 8, 18, 5);
+        var misirFood = await _fixture.SeedFoodAsync("Misir wot", 150, 8, 18, 5);
         var lentils = await _fixture.SeedFoodAsync("Lentils", 116, 9, 20, 0.4m);
         // Four servings of 200 g lentils: 232 kcal, P 18 g, C 40 g, F 0.8 g a serving.
         var misir = await world.RecipeAsync(user, "Misir wot", 4, isPublic: false, (lentils, 800m, "g", null));
@@ -112,10 +112,55 @@ public class FoodTextTests
 
         var eggs = result!.Foods[0];
         (eggs.FoodId, eggs.RecipeId, eggs.Name, eggs.Source, eggs.Calories).Should().Be((egg.Id, (Guid?)null, "Egg", "catalogue", 143m));
+        // The recipe has no batch weight, so 250 g cannot be turned into servings: the catalogue food
+        // gives the numbers and the recipe is offered (#173).
         var stew = result.Foods[1];
-        (stew.RecipeId, stew.FoodId, stew.Name, stew.Source, stew.Servings).Should().Be((misir.Id, (Guid?)null, "Misir wot", "recipe", 1m));
-        (stew.Calories, stew.Protein, stew.Carbs, stew.Fat).Should().Be((232m, 18m, 40m, 0.8m));
-        result.TotalCalories.Should().Be(375);
+        (stew.FoodId, stew.SuggestedRecipeId, stew.Source, stew.Calories).Should().Be((misirFood.Id, (Guid?)misir.Id, "catalogue", 375m));
+        result.TotalCalories.Should().Be(518);
+    }
+
+    /// <summary>#173: a recipe whose title only contains the written words does not win over the catalogue.</summary>
+    [Fact]
+    public async Task AFoodWhoseNameARecipeTitleContains_ComesFromTheCatalogue_AtItsWeight()
+    {
+        var (client, user) = await ProUserAsync();
+        var world = new PlanningWorld(_fixture);
+        var tilapia = await _fixture.SeedFoodAsync("Tilapia", 96, 20.1m, 0, 1.7m);
+        var flour = await _fixture.SeedFoodAsync("Wheat flour", 364, 10, 76, 1);
+        await world.RecipeAsync(user, "Lemon baked tilapia", 3, isPublic: false, (tilapia, 450m, "g", null), (flour, 200m, "g", null));
+        _fixture.Ai.Reply("""
+            {"foods":[{"name":"baked tilapia","portionGrams":300,"calories":400,"protein":50,"carbs":20,"fat":10,"fiber":null}],
+             "totalCalories":400,"confidence":0.6}
+            """);
+
+        var result = await (await Post(client, "300 g baked tilapia")).Content.ReadFromJsonAsync<FoodAnalysisResult>();
+
+        var fish = result!.Foods.Single();
+        (fish.FoodId, fish.RecipeId, fish.SuggestedRecipeId, fish.Source).Should().Be((tilapia.Id, (Guid?)null, (Guid?)null, "catalogue"));
+        (fish.Calories, fish.Protein, fish.Carbs, fish.Fat).Should().Be((288m, 60.3m, 0m, 5.1m));
+        fish.MatchReason.Should().Contain("Tilapia").And.Contain("300 g");
+    }
+
+    /// <summary>A recipe with a known batch weight is still the food, in servings of that weight.</summary>
+    [Fact]
+    public async Task ARecipeWithItsBatchWeight_IsTheFood_InServings()
+    {
+        var (client, user) = await ProUserAsync();
+        var world = new PlanningWorld(_fixture);
+        var lentils = await _fixture.SeedFoodAsync("Lentils", 116, 9, 20, 0.4m);
+        var misir = await world.RecipeAsync(user, "Misir wot", 4, isPublic: false, (lentils, 800m, "g", null));
+        await _fixture.Services.CreateScope().ServiceProvider.GetRequiredService<MizanDbContext>()
+            .Recipes.Where(r => r.Id == misir.Id).ExecuteUpdateAsync(r => r.SetProperty(x => x.YieldGrams, 1000m));
+        _fixture.Ai.Reply("""
+            {"foods":[{"name":"misir wat","portionGrams":500,"calories":300,"protein":15,"carbs":40,"fat":8,"fiber":null}],
+             "totalCalories":300,"confidence":0.6}
+            """);
+
+        var result = await (await Post(client, "a big plate of misir wat")).Content.ReadFromJsonAsync<FoodAnalysisResult>();
+
+        var stew = result!.Foods.Single();
+        (stew.RecipeId, stew.Source, stew.Servings, stew.Calories).Should().Be((misir.Id, "recipe", 2m, 464m));
+        stew.MatchReason.Should().Contain("Misir wot");
     }
 
     [Fact]

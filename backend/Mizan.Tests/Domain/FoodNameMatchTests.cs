@@ -60,3 +60,25 @@ public class FoodNameMatchTests
     public void SearchKeys_FindEveryNameThatCouldMatch(string _, string written, string[] expected) =>
         FoodNameMatch.SearchKeys(written).Should().Equal(expected);
 }
+
+public class RecipeTitleMatchTests
+{
+    [Theory]
+    [InlineData("baked tilapia", "Lemon baked tilapia", false)]
+    [InlineData("lemon baked tilapia", "Lemon baked tilapia", true)]
+    [InlineData("Misir wat", "Misir wot", true)]
+    [InlineData("  ", "Misir wot", false)]
+    public void ARecipeIsTheFoodOnlyByItsExactTitle(string written, string title, bool same) =>
+        FoodNameMatch.SameName(written, title).Should().Be(same);
+}
+
+public class PreparationWordTests
+{
+    [Theory]
+    [InlineData("baked tilapia", "tilapia")]
+    [InlineData("Grilled chicken breast", "chicken breast")]
+    [InlineData("tilapia", null)]
+    [InlineData("fried", null)]
+    public void TheCookingWordsAreDropped_LeavingTheFood(string written, string? food) =>
+        FoodNameMatch.WithoutPreparation(written).Should().Be(food);
+}
