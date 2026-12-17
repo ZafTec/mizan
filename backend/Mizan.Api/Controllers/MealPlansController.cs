@@ -1,5 +1,6 @@
 using Mizan.Api.Authorization;
 using MediatR;
+using Mizan.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Mizan.Application.Common;
@@ -92,9 +93,11 @@ public class MealPlansController : ControllerBase
         return CreatedAtAction(nameof(GetMealPlanById), new { id = result.Id }, result);
     }
 
-    [HttpGet("{id:guid}")]
-    public async Task<ActionResult<MealPlanDetailDto>> GetMealPlanById(Guid id)
+    /// <summary>Takes the id or the slug (#282).</summary>
+    [HttpGet("{key}")]
+    public async Task<ActionResult<MealPlanDetailDto>> GetMealPlanById(string key, [FromServices] IRecordKeys keys)
     {
+        var id = await keys.IdAsync<Mizan.Domain.Entities.MealPlan>(key, HttpContext.RequestAborted);
         var result = await _mediator.Send(new GetMealPlanByIdQuery(id));
         if (result is null) return NotFound();
         return Ok(result);

@@ -1,5 +1,6 @@
 using Mizan.Api.Authorization;
 using MediatR;
+using Mizan.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Mizan.Application.Common;
@@ -26,9 +27,11 @@ public class ShoppingListsController : ControllerBase
     public async Task<ActionResult<PagedResult<ShoppingListSummaryDto>>> GetShoppingLists([FromQuery] GetShoppingListsQuery query)
         => Ok(await _mediator.Send(query));
 
-    [HttpGet("{id:guid}")]
-    public async Task<ActionResult<ShoppingListDetailDto>> GetShoppingList(Guid id)
+    /// <summary>Takes the id or the slug (#283).</summary>
+    [HttpGet("{key}")]
+    public async Task<ActionResult<ShoppingListDetailDto>> GetShoppingList(string key, [FromServices] IRecordKeys keys)
     {
+        var id = await keys.IdAsync<Mizan.Domain.Entities.ShoppingList>(key, HttpContext.RequestAborted);
         var result = await _mediator.Send(new GetShoppingListQuery(id));
         if (result is null) return NotFound();
         return Ok(result);
@@ -39,7 +42,7 @@ public class ShoppingListsController : ControllerBase
     public async Task<ActionResult<Guid>> CreateShoppingList([FromBody] CreateShoppingListRequest request)
     {
         var id = await _mediator.Send(new CreateShoppingListCommand(request.Name, request.HouseholdId));
-        return CreatedAtAction(nameof(GetShoppingList), new { id }, id);
+        return CreatedAtAction(nameof(GetShoppingList), new { key = id }, id);
     }
 
     [HttpPut("{id:guid}")]

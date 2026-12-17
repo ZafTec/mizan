@@ -1,5 +1,6 @@
 using Mizan.Api.Authorization;
 using MediatR;
+using Mizan.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Mizan.Application.Commands;
@@ -21,10 +22,12 @@ public class FoodsController : ControllerBase
         _mediator = mediator;
     }
 
-    [HttpGet("{id}")]
+    /// <summary>Takes the id or the slug (#281).</summary>
+    [HttpGet("{key}")]
     [Authorize(Policy = AuthPolicies.OptionalUserOrMcp)]
-    public async Task<ActionResult<FoodDto>> GetFood(Guid id)
+    public async Task<ActionResult<FoodDto>> GetFood(string key, [FromServices] IRecordKeys keys)
     {
+        var id = await keys.IdAsync<Mizan.Domain.Entities.Food>(key, HttpContext.RequestAborted);
         var result = await _mediator.Send(new GetFoodByIdQuery(id));
 
         if (result == null)
@@ -50,7 +53,7 @@ public class FoodsController : ControllerBase
     public async Task<ActionResult<CreateFoodResult>> CreateFood([FromBody] CreateFoodCommand command)
     {
         var result = await _mediator.Send(command);
-        return CreatedAtAction(nameof(GetFood), new { id = result.Id }, result);
+        return CreatedAtAction(nameof(GetFood), new { key = result.Id }, result);
     }
 
     [HttpPut("{id}")]

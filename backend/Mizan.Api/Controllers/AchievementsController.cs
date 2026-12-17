@@ -1,5 +1,6 @@
 using Mizan.Api.Authorization;
 using MediatR;
+using Mizan.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Mizan.Application.Commands;
@@ -41,10 +42,12 @@ public class AchievementsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
     }
 
-    [HttpGet("{id:guid}")]
+    /// <summary>Takes the id or the slug (#286).</summary>
+    [HttpGet("{key}")]
     [Authorize(Policy = AuthPolicies.RequireAdmin)]
-    public async Task<ActionResult<AchievementDto>> GetById(Guid id)
+    public async Task<ActionResult<AchievementDto>> GetById(string key, [FromServices] IRecordKeys keys)
     {
+        var id = await keys.IdAsync<Mizan.Domain.Entities.Achievement>(key, HttpContext.RequestAborted);
         var match = await _mediator.Send(new Mizan.Application.Tools.Admin.GetAdminAchievementQuery(id));
         return match is null ? NotFound() : Ok(match);
     }

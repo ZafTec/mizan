@@ -33,9 +33,11 @@ public class HouseholdsController : ControllerBase
         return Ok(result);
     }
 
-    [HttpGet("{id:guid}")]
-    public async Task<ActionResult<HouseholdDto>> GetHousehold(Guid id)
+    /// <summary>Takes the id or the slug (#285).</summary>
+    [HttpGet("{key}")]
+    public async Task<ActionResult<HouseholdDto>> GetHousehold(string key, [FromServices] IRecordKeys keys)
     {
+        var id = await keys.IdAsync<Mizan.Domain.Entities.Household>(key, HttpContext.RequestAborted);
         var result = await _mediator.Send(new GetHouseholdQuery(id));
         if (result == null) return NotFound();
         return Ok(result);
@@ -154,10 +156,13 @@ public class HouseholdsController : ControllerBase
     }
 
     /// <summary>One household for support: members with roles and join dates, the owner, invitations, plan and list counts.</summary>
-    [HttpGet("admin/{id:guid}")]
+    [HttpGet("admin/{key}")]
     [Authorize(Policy = AuthPolicies.RequireAdmin)]
-    public async Task<ActionResult<Mizan.Contracts.Admin.AdminHouseholdDetailDto>> AdminGet(Guid id)
-        => Ok(await _mediator.Send(new GetAdminHouseholdQuery(id)));
+    public async Task<ActionResult<Mizan.Contracts.Admin.AdminHouseholdDetailDto>> AdminGet(string key, [FromServices] IRecordKeys keys)
+    {
+        var id = await keys.IdAsync<Mizan.Domain.Entities.Household>(key, HttpContext.RequestAborted);
+        return Ok(await _mediator.Send(new GetAdminHouseholdQuery(id)));
+    }
 
     [HttpDelete("admin/{id:guid}")]
     [Authorize(Policy = AuthPolicies.RequireAdmin)]

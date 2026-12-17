@@ -17,6 +17,7 @@ public record CreateRecipeCommand : CreateRecipeRequest, IRequest<CreateRecipeRe
 public record CreateRecipeResult
 {
     public Guid Id { get; init; }
+    public string Slug { get; init; } = string.Empty;
     public string Title { get; init; } = string.Empty;
 }
 
@@ -169,6 +170,6 @@ public class CreateRecipeCommandHandler : IRequestHandler<CreateRecipeCommand, C
         _logger.LogInformation("[CreateRecipe] Created {RecipeId} with {Count} ingredients",
             recipe.Id, recipe.Ingredients.Count);
 
-        return new CreateRecipeResult { Id = recipe.Id, Title = recipe.Title };
+        return new CreateRecipeResult { Id = recipe.Id, Slug = recipe.Slug, Title = recipe.Title };
     }
 }

@@ -6,9 +6,15 @@ namespace Mizan.Domain.Entities;
 /// A meal plan, or a template for one. Entries carry a day index; a personal
 /// plan places day 0 on <see cref="StartDate"/>. See docs/PLANNING.md.
 /// </summary>
-public class MealPlan
+public class MealPlan : ISlugged
 {
     public Guid Id { get; set; }
+
+    /// <summary>Names the record in page addresses and links (#279). Set when first saved; kept on rename.</summary>
+    public string Slug { get; set; } = string.Empty;
+
+    string? ISlugged.SlugSource => Name;
+    string ISlugged.SlugKind => "meal plan";
 
     /// <summary>The owner. Null only for a global template an administrator published.</summary>
     public Guid? UserId { get; set; }

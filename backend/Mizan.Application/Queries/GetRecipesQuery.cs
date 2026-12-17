@@ -62,6 +62,7 @@ public record GetRecipesQuery : IRequest<PagedResult<RecipeDto>>, IPagedQuery, I
 public record RecipeDto
 {
     public Guid Id { get; init; }
+    public string Slug { get; init; } = string.Empty;
     public string Title { get; init; } = string.Empty;
     public string? Description { get; init; }
     public int Servings { get; init; }
@@ -347,6 +348,7 @@ public class GetRecipesQueryHandler : IRequestHandler<GetRecipesQuery, PagedResu
     private IQueryable<RecipeDto> Project(IQueryable<Domain.Entities.Recipe> recipes) => recipes.Select(r => new RecipeDto
     {
         Id = r.Id,
+        Slug = r.Slug,
         Title = r.Title,
         Description = r.Description,
         Servings = r.Servings,

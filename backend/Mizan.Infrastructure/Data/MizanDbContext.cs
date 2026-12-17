@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Mizan.Application.Interfaces;
+using Mizan.Domain;
 using Mizan.Domain.Entities;
 using Mizan.Domain.Pricing;
 
@@ -177,14 +178,50 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
+        AssignSlugsAsync(sync: true, CancellationToken.None).GetAwaiter().GetResult();
         StampChanges();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
+        await AssignSlugsAsync(sync: false, cancellationToken);
         StampChanges();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    /// <summary>
+    /// Gives each new record a page names by slug its slug (#279), whichever surface added it. A slug two new rows
+    /// would share in one save goes to the first; the second gets a suffix.
+    /// </summary>
+    private async Task AssignSlugsAsync(bool sync, CancellationToken cancellationToken)
+    {
+        var added = ChangeTracker.Entries()
+            .Where(e => e.State == EntityState.Added && e.Entity is ISlugged { Slug.Length: 0 })
+            .Select(e => (ISlugged)e.Entity)
+            .ToList();
+        if (added.Count == 0) return;
+
+        var claimed = new HashSet<(Type, string)>();
+        foreach (var record in added)
+        {
+            var type = Model.FindEntityType(record.GetType())!.ClrType;
+            record.Slug = await Slugs.PickAsync(record.SlugSource, record.SlugKind, async candidate =>
+                claimed.Contains((type, candidate)) || await SlugTakenAsync(type, candidate, sync, cancellationToken));
+            claimed.Add((type, record.Slug));
+        }
+    }
+
+    private Task<bool> SlugTakenAsync(Type type, string slug, bool sync, CancellationToken cancellationToken) =>
+        (Task<bool>)SlugTakenMethod.MakeGenericMethod(type).Invoke(this, [slug, sync, cancellationToken])!;
+
+    private static readonly System.Reflection.MethodInfo SlugTakenMethod =
+        typeof(MizanDbContext).GetMethod(nameof(SlugTaken), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+
+    private Task<bool> SlugTaken<T>(string slug, bool sync, CancellationToken cancellationToken) where T : class, ISlugged
+    {
+        var query = Set<T>().IgnoreQueryFilters().Where(e => e.Slug == slug);
+        return sync ? Task.FromResult(query.Any()) : query.AnyAsync(cancellationToken);
     }
 
     private static readonly IReadOnlyDictionary<Type, string> TombstoneTypes = new Dictionary<Type, string>
@@ -1910,6 +1947,21 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
         });
 
         SeedAchievements(modelBuilder);
+        ConfigureSlugs(modelBuilder);
+    }
+
+    /// <summary>
+    /// Every record a page names by slug (#279): a required column, unique in its table. A row the migration added
+    /// the column to holds an empty slug until <see cref="SlugBackfill"/> fills it, so the index leaves those out.
+    /// </summary>
+    private static void ConfigureSlugs(ModelBuilder modelBuilder)
+    {
+        foreach (var type in modelBuilder.Model.GetEntityTypes().Where(t => typeof(ISlugged).IsAssignableFrom(t.ClrType) && !t.IsOwned()).ToList())
+        {
+            var entity = modelBuilder.Entity(type.ClrType);
+            entity.Property(nameof(ISlugged.Slug)).HasColumnName("slug").HasMaxLength(Slugs.MaxLength).IsRequired();
+            entity.HasIndex(nameof(ISlugged.Slug)).IsUnique().HasFilter("slug <> ''");
+        }
     }
 
     private static void SeedAchievements(ModelBuilder modelBuilder)
@@ -1918,36 +1970,36 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
 
         modelBuilder.Entity<Achievement>().HasData(
             // Nutrition - meals logged
-            new Achievement { Id = AchId(1), Name = "First Meal", Description = "Log your first meal", Category = "nutrition", CriteriaType = "meals_logged", Threshold = 1, Points = 10 },
-            new Achievement { Id = AchId(2), Name = "Getting Started", Description = "Log 10 meals", Category = "nutrition", CriteriaType = "meals_logged", Threshold = 10, Points = 25 },
-            new Achievement { Id = AchId(3), Name = "Century Club", Description = "Log 100 meals", Category = "nutrition", CriteriaType = "meals_logged", Threshold = 100, Points = 100 },
-            new Achievement { Id = AchId(4), Name = "Half Grand", Description = "Log 500 meals", Category = "nutrition", CriteriaType = "meals_logged", Threshold = 500, Points = 250 },
+            new Achievement { Id = AchId(1), Name = "First Meal", Slug = "first-meal", Description = "Log your first meal", Category = "nutrition", CriteriaType = "meals_logged", Threshold = 1, Points = 10 },
+            new Achievement { Id = AchId(2), Name = "Getting Started", Slug = "getting-started", Description = "Log 10 meals", Category = "nutrition", CriteriaType = "meals_logged", Threshold = 10, Points = 25 },
+            new Achievement { Id = AchId(3), Name = "Century Club", Slug = "century-club", Description = "Log 100 meals", Category = "nutrition", CriteriaType = "meals_logged", Threshold = 100, Points = 100 },
+            new Achievement { Id = AchId(4), Name = "Half Grand", Slug = "half-grand", Description = "Log 500 meals", Category = "nutrition", CriteriaType = "meals_logged", Threshold = 500, Points = 250 },
 
             // Consistency - nutrition streak
-            new Achievement { Id = AchId(5), Name = "Three-Day Runner", Description = "Log meals 3 days in a row", Category = "consistency", CriteriaType = "streak_nutrition", Threshold = 3, Points = 15 },
-            new Achievement { Id = AchId(6), Name = "One-Week Warrior", Description = "Log meals 7 days in a row", Category = "consistency", CriteriaType = "streak_nutrition", Threshold = 7, Points = 50 },
-            new Achievement { Id = AchId(7), Name = "Two-Week Titan", Description = "Log meals 14 days in a row", Category = "consistency", CriteriaType = "streak_nutrition", Threshold = 14, Points = 100 },
-            new Achievement { Id = AchId(8), Name = "Monthly Master", Description = "Log meals 30 days in a row", Category = "consistency", CriteriaType = "streak_nutrition", Threshold = 30, Points = 250 },
-            new Achievement { Id = AchId(9), Name = "Quarter-Year Habit", Description = "Log meals 90 days in a row", Category = "consistency", CriteriaType = "streak_nutrition", Threshold = 90, Points = 500 },
+            new Achievement { Id = AchId(5), Name = "Three-Day Runner", Slug = "three-day-runner", Description = "Log meals 3 days in a row", Category = "consistency", CriteriaType = "streak_nutrition", Threshold = 3, Points = 15 },
+            new Achievement { Id = AchId(6), Name = "One-Week Warrior", Slug = "one-week-warrior", Description = "Log meals 7 days in a row", Category = "consistency", CriteriaType = "streak_nutrition", Threshold = 7, Points = 50 },
+            new Achievement { Id = AchId(7), Name = "Two-Week Titan", Slug = "two-week-titan", Description = "Log meals 14 days in a row", Category = "consistency", CriteriaType = "streak_nutrition", Threshold = 14, Points = 100 },
+            new Achievement { Id = AchId(8), Name = "Monthly Master", Slug = "monthly-master", Description = "Log meals 30 days in a row", Category = "consistency", CriteriaType = "streak_nutrition", Threshold = 30, Points = 250 },
+            new Achievement { Id = AchId(9), Name = "Quarter-Year Habit", Slug = "quarter-year-habit", Description = "Log meals 90 days in a row", Category = "consistency", CriteriaType = "streak_nutrition", Threshold = 90, Points = 500 },
 
             // Workout
-            new Achievement { Id = AchId(10), Name = "First Rep", Description = "Log your first workout", Category = "workout", CriteriaType = "workouts_logged", Threshold = 1, Points = 10 },
-            new Achievement { Id = AchId(11), Name = "Gym Regular", Description = "Log 10 workouts", Category = "workout", CriteriaType = "workouts_logged", Threshold = 10, Points = 50 },
-            new Achievement { Id = AchId(12), Name = "Iron Habit", Description = "Log 50 workouts", Category = "workout", CriteriaType = "workouts_logged", Threshold = 50, Points = 200 },
-            new Achievement { Id = AchId(13), Name = "Workout Week", Description = "Complete workouts 7 days in a row", Category = "workout", CriteriaType = "streak_workout", Threshold = 7, Points = 75 },
+            new Achievement { Id = AchId(10), Name = "First Rep", Slug = "first-rep", Description = "Log your first workout", Category = "workout", CriteriaType = "workouts_logged", Threshold = 1, Points = 10 },
+            new Achievement { Id = AchId(11), Name = "Gym Regular", Slug = "gym-regular", Description = "Log 10 workouts", Category = "workout", CriteriaType = "workouts_logged", Threshold = 10, Points = 50 },
+            new Achievement { Id = AchId(12), Name = "Iron Habit", Slug = "iron-habit", Description = "Log 50 workouts", Category = "workout", CriteriaType = "workouts_logged", Threshold = 50, Points = 200 },
+            new Achievement { Id = AchId(13), Name = "Workout Week", Slug = "workout-week", Description = "Complete workouts 7 days in a row", Category = "workout", CriteriaType = "streak_workout", Threshold = 7, Points = 75 },
 
             // Body measurements
-            new Achievement { Id = AchId(14), Name = "Baseline Set", Description = "Record your first body measurement", Category = "milestone", CriteriaType = "body_measurements_logged", Threshold = 1, Points = 10 },
-            new Achievement { Id = AchId(15), Name = "Body Tracker", Description = "Record 10 body measurements", Category = "milestone", CriteriaType = "body_measurements_logged", Threshold = 10, Points = 50 },
+            new Achievement { Id = AchId(14), Name = "Baseline Set", Slug = "baseline-set", Description = "Record your first body measurement", Category = "milestone", CriteriaType = "body_measurements_logged", Threshold = 1, Points = 10 },
+            new Achievement { Id = AchId(15), Name = "Body Tracker", Slug = "body-tracker", Description = "Record 10 body measurements", Category = "milestone", CriteriaType = "body_measurements_logged", Threshold = 10, Points = 50 },
 
             // Recipes
-            new Achievement { Id = AchId(16), Name = "Kitchen Opener", Description = "Create your first recipe", Category = "nutrition", CriteriaType = "recipes_created", Threshold = 1, Points = 15 },
-            new Achievement { Id = AchId(17), Name = "Chef's Shelf", Description = "Create 10 recipes", Category = "nutrition", CriteriaType = "recipes_created", Threshold = 10, Points = 75 },
+            new Achievement { Id = AchId(16), Name = "Kitchen Opener", Slug = "kitchen-opener", Description = "Create your first recipe", Category = "nutrition", CriteriaType = "recipes_created", Threshold = 1, Points = 15 },
+            new Achievement { Id = AchId(17), Name = "Chef's Shelf", Slug = "chef-s-shelf", Description = "Create 10 recipes", Category = "nutrition", CriteriaType = "recipes_created", Threshold = 10, Points = 75 },
 
             // Points milestones (meta)
-            new Achievement { Id = AchId(18), Name = "Bronze Badge", Description = "Earn 100 achievement points", Category = "milestone", CriteriaType = "points_total", Threshold = 100, Points = 0 },
-            new Achievement { Id = AchId(19), Name = "Silver Badge", Description = "Earn 500 achievement points", Category = "milestone", CriteriaType = "points_total", Threshold = 500, Points = 0 },
-            new Achievement { Id = AchId(20), Name = "Gold Badge", Description = "Earn 1500 achievement points", Category = "milestone", CriteriaType = "points_total", Threshold = 1500, Points = 0 }
+            new Achievement { Id = AchId(18), Name = "Bronze Badge", Slug = "bronze-badge", Description = "Earn 100 achievement points", Category = "milestone", CriteriaType = "points_total", Threshold = 100, Points = 0 },
+            new Achievement { Id = AchId(19), Name = "Silver Badge", Slug = "silver-badge", Description = "Earn 500 achievement points", Category = "milestone", CriteriaType = "points_total", Threshold = 500, Points = 0 },
+            new Achievement { Id = AchId(20), Name = "Gold Badge", Slug = "gold-badge", Description = "Earn 1500 achievement points", Category = "milestone", CriteriaType = "points_total", Threshold = 1500, Points = 0 }
         );
     }
 }

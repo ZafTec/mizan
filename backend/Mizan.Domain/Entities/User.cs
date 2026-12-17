@@ -5,9 +5,16 @@ namespace Mizan.Domain.Entities;
 /// docs/ARCHITECTURE.md#identity. PasswordHash is null for accounts that only ever signed
 /// in through Google or GitHub.
 /// </summary>
-public class User
+public class User : ISlugged
 {
     public Guid Id { get; set; }
+
+    /// <summary>Names the record in page addresses and links (#279). Set when first saved; kept on rename.</summary>
+    public string Slug { get; set; } = string.Empty;
+
+    string? ISlugged.SlugSource => Name;
+    string ISlugged.SlugKind => "member";
+
     public string Email { get; set; } = string.Empty;
     public bool EmailVerified { get; set; }
     public string? Name { get; set; }

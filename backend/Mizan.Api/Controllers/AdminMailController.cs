@@ -1,5 +1,6 @@
 using Mizan.Api.Authorization;
 using MediatR;
+using Mizan.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Mizan.Application.Common;
@@ -29,9 +30,13 @@ public class AdminMailController : ControllerBase
     public async Task<ActionResult<MailStatsDto>> Stats()
         => Ok(await _mediator.Send(new GetMailStatsQuery()));
 
-    [HttpGet("{id:guid}")]
-    public async Task<ActionResult<EmailMessageDto>> Get(Guid id)
-        => Ok(await _mediator.Send(new GetEmailMessageQuery(id)));
+    /// <summary>Takes the id or the slug (#286).</summary>
+    [HttpGet("{key}")]
+    public async Task<ActionResult<EmailMessageDto>> Get(string key, [FromServices] IRecordKeys keys)
+    {
+        var id = await keys.IdAsync<Mizan.Domain.Entities.EmailMessage>(key, HttpContext.RequestAborted);
+        return Ok(await _mediator.Send(new GetEmailMessageQuery(id)));
+    }
 
     /// <summary>Queues a message that did not go out once more. Refused (409) for one that was sent.</summary>
     [HttpPost("{id:guid}/retry")]
