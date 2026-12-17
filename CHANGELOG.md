@@ -1,5 +1,21 @@
 # Changelog
 
+## [3.5.0](https://github.com/ZafTec/mizan/compare/v3.4.1...v3.5.0) (2026-12-17)
+
+
+### Features
+
+* a shopping list that weighs what you type and keeps its ticks, plans that follow the goal, editable food logs, recipe search by macros and dates, and springfield prices ([#241](https://github.com/ZafTec/mizan/issues/241)) ([63a9847](https://github.com/ZafTec/mizan/commit/63a98476d74e90bf585c9c8062dbe293af7ef1fa))
+* name records by slug in every page address ([#289](https://github.com/ZafTec/mizan/issues/289)) ([5fa00dc](https://github.com/ZafTec/mizan/commit/5fa00dcf1cfd6767e896120b642a86c3f912ca95))
+* one logging sheet with a meal ledger, add box, tabs, macro balance, drafts and one-tap logging from today ([#274](https://github.com/ZafTec/mizan/issues/274)) ([09a8a09](https://github.com/ZafTec/mizan/commit/09a8a09c64f323ee7e4f9cf6efa11db22a8d4fc6))
+* upgrade the whole stack, patch security advisories, write recipes from mcp, web and telegram, and give accounts a set of roles ([#206](https://github.com/ZafTec/mizan/issues/206)) ([e5cf2a8](https://github.com/ZafTec/mizan/commit/e5cf2a83fb311472b9eef55f6b2a61e5a57d19f7))
+* **workouts:** sets for every kind of exercise, a template editor, editable history and /workout in telegram ([#275](https://github.com/ZafTec/mizan/issues/275)) ([fa45376](https://github.com/ZafTec/mizan/commit/fa45376d01b5f01003d829faedbd5a561cbbe80e))
+
+
+### Bug Fixes
+
+* run the logging sheet story on today's date ([#277](https://github.com/ZafTec/mizan/issues/277)) ([fef8fb6](https://github.com/ZafTec/mizan/commit/fef8fb6c26cc19bb78c1048dad4a2c95ca25195a))
+
 ## [3.4.1](https://github.com/ZafTec/mizan/compare/v3.4.0...v3.4.1) (2026-11-12)
 
 
