@@ -33,8 +33,7 @@ export default async function HouseholdSettingsPage({
   const my = await getMyHouseholds();
 
   // `?household=` names a household by its slug; an old link with its id moves to the slug (#285).
-  const asked =
-    typeof params.household === "string" ? params.household : null;
+  const asked = typeof params.household === "string" ? params.household : null;
   const named = asked
     ? my.households.find((h) => h.slug === asked || h.id === asked)
     : undefined;

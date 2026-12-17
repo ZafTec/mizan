@@ -16,13 +16,36 @@ public sealed class ToolArgs
     /// <summary>The JSON the API speaks: camelCase, enums as strings either way, numbers that may be quoted.</summary>
     public static readonly JsonSerializerOptions Json = Create();
 
-    private static JsonSerializerOptions Create()
+    /// <summary>
+    /// A tool's reply: <see cref="Json"/> without the slugs. A slug names a record in a page address (#279); a
+    /// tool names it by id, so the slugs would only lengthen the reply.
+    /// </summary>
+    public static readonly JsonSerializerOptions Reply = Create(withoutSlugs: true);
+
+    private static JsonSerializerOptions Create(bool withoutSlugs = false)
     {
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
         {
             NumberHandling = JsonNumberHandling.AllowReadingFromString,
         };
         options.Converters.Add(new JsonStringEnumConverter());
+        if (withoutSlugs)
+        {
+            options.TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver
+            {
+                Modifiers =
+                {
+                    info =>
+                    {
+                        if (info.Kind != System.Text.Json.Serialization.Metadata.JsonTypeInfoKind.Object) return;
+                        foreach (var property in info.Properties.Where(p => p.Name == "slug" || p.Name.EndsWith("Slug", StringComparison.Ordinal)).ToList())
+                        {
+                            info.Properties.Remove(property);
+                        }
+                    },
+                },
+            };
+        }
         return options;
     }
 

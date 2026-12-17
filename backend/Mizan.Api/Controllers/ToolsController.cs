@@ -43,7 +43,7 @@ public class ToolsController : ControllerBase
             result.Mode,
             result.IsError,
             result.Text,
-            result.Data is null ? null : JsonSerializer.SerializeToElement(result.Data, ToolArgs.Json),
+            result.Data is null ? null : JsonSerializer.SerializeToElement(result.Data, ToolArgs.Reply),
             result.ErrorCode,
             result.Needs,
             result.Confirmation));

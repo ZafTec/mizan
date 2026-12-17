@@ -94,7 +94,10 @@ export default async function MessagingPage({
       (selectedRelationship !== undefined &&
         c.relationshipId === selectedRelationship),
   );
-  if (named && (selectedRelationship || selectedPerson !== named.otherPartySlug)) {
+  if (
+    named &&
+    (selectedRelationship || selectedPerson !== named.otherPartySlug)
+  ) {
     redirect(`/messaging?with=${encodeURIComponent(named.otherPartySlug)}`);
   }
   const active = named ?? conversations[0] ?? null;

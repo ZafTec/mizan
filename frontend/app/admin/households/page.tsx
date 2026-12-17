@@ -79,7 +79,9 @@ const columns: Column<AdminHouseholdSummary>[] = [
     header: "",
     align: "right",
     width: "1%",
-    cell: (h) => <HouseholdRowActions id={h.id} slug={slugOf(h)} name={h.name} />,
+    cell: (h) => (
+      <HouseholdRowActions id={h.id} slug={slugOf(h)} name={h.name} />
+    ),
   },
 ];
 

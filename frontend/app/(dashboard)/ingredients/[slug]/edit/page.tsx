@@ -17,7 +17,9 @@ export default async function EditIngredientPage({
   ]);
 
   if (user.role !== "admin") {
-    redirect(`/ingredients/${ingredient ? slugOf(ingredient) : encodeURIComponent(slug)}`);
+    redirect(
+      `/ingredients/${ingredient ? slugOf(ingredient) : encodeURIComponent(slug)}`,
+    );
   }
 
   if (!ingredient) {

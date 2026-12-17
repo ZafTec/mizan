@@ -32,11 +32,12 @@ public static class MiniAppPaths
         };
     }
 
-    /// <summary>An id, or a slug as <c>Slugs</c> makes them; anything else is not a record's address.</summary>
+    /// <summary>An id, or a slug as <c>Slugs</c> makes them; anything else, a route word such as <c>shopping-list</c> included, is not a record's address.</summary>
     private static string? ToKey(string raw)
     {
         if (Guid.TryParse(raw, out var guid)) return guid.ToString("D");
-        return raw.Length is > 0 and <= Mizan.Domain.Slugs.MaxLength && raw.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '-')
+        return raw.Length <= Mizan.Domain.Slugs.MaxLength && Mizan.Domain.Slugs.CanStandAlone(raw)
+            && raw.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '-')
             ? raw
             : null;
     }

@@ -181,7 +181,7 @@ Administrators manage regions, sources, aliases, the review queue, and manual pr
 
 ### Where prices show
 
-- The food page (`/ingredients/[id]`) shows the price for the user's region as the API quotes it: the listed price and amount, the price per kg, the confidence (Estimated reads as a rough guess), the source and the date. **Report a wrong price** opens a dialog (price, quantity, unit, note).
+- The food page (`/ingredients/[slug]`) shows the price for the user's region as the API quotes it: the listed price and amount, the price per kg, the confidence (Estimated reads as a rough guess), the source and the date. **Report a wrong price** opens a dialog (price, quantity, unit, note).
 - The plan page shows the weekly cost against `WeeklyBudget` in the facts strip, marked when over budget, with the share priced and the confidence; each day shows its cost, against `DailyBudget` and marked when the API says it is over, and the unpriced items are listed below the plan.
 - The shopping list shows a cost after each item's amount and a total with its confidence and the count without a price.
 - The region is chosen under Prices on `/profile/settings`. When the API sends a null cost (a region without prices), no cost element shows. The web does no price arithmetic: `formatMoney` in `lib/prices/format.ts` only formats the API's numbers.
@@ -267,16 +267,16 @@ Pages follow [DESIGN](../DESIGN.md): `log-page`, `facts-strip`, `ledger-row`, on
 | Route | Content |
 | --- | --- |
 | `/meal-plan` | Active plan first, then drafts and past plans. A draft from a coach or the assistant shows **Accept** and **Decline**; the assistant's says "Drafted by the assistant" (`generatedFrom`). |
-| `/meal-plan/[id]` | Day tabs, entries per slot, nutrition per day against targets, violations, cost. **Log** on each entry. **Make shopping list**. A generated draft is labelled and can be accepted or declined. |
-| `/meal-plan/[id]/edit` | Rules, entries, prep sessions. |
-| `/meal-plan/new` | From a template or empty; a coach sends the same form as a draft from `/trainer/clients/[id]/plan`, from their own templates, a global one, or empty. **Draft with the assistant** calls the generate route and previews the draft, which the person keeps (opens it) or discards (declines it, so it moves to past plans). A `422 plan_needs_foods` replaces the form with [PlanRefusal](../frontend/components/planning/PlanRefusal.tsx): the API's sentence, the empty days and missing foods, three ways forward (**Add foods** to `/ingredients`, **Loosen the rules** back to the same form, **Build the plan by hand** at `#manual-plan`) and the request as typed. |
-| `/meal-plan/shopping-list` and `/shopping-lists/[id]` | Items by category or prep session, add, edit, delete, toggle, clear checked, cost. |
+| `/meal-plan/[slug]` | Day tabs, entries per slot, nutrition per day against targets, violations, cost. **Log** on each entry. **Make shopping list**. A generated draft is labelled and can be accepted or declined. |
+| `/meal-plan/[slug]/edit` | Rules, entries, prep sessions. |
+| `/meal-plan/new` | From a template or empty; a coach sends the same form as a draft from `/trainer/clients/[slug]/plan`, from their own templates, a global one, or empty. **Draft with the assistant** calls the generate route and previews the draft, which the person keeps (opens it) or discards (declines it, so it moves to past plans). A `422 plan_needs_foods` replaces the form with [PlanRefusal](../frontend/components/planning/PlanRefusal.tsx): the API's sentence, the empty days and missing foods, three ways forward (**Add foods** to `/ingredients`, **Loosen the rules** back to the same form, **Build the plan by hand** at `#manual-plan`) and the request as typed. |
+| `/meal-plan/shopping-list` and `/shopping-lists/[slug]` | Items by category or prep session, add, edit, delete, toggle, clear checked, cost. |
 | `/today` | The plan entries for today with **Log**, when an active plan covers today. |
-| `/trainer/clients/[id]/plan` | Draft for a client when the client granted meal planning; the client grants it on `/trainers/my-trainer`. |
-| `/admin/meal-plans`, `/admin/meal-plans/[id]` | Global templates: count and entries in the facts strip, the list (each row opens the plan editor, **Delete** asks first), and **New template** (name, length, description, rules), which opens the new template in the editor. The editor is the plan editor without a start date: rules, entries, prep sessions. |
-| `/trainer/templates`, `/trainer/templates/[id]` | A coach's own templates, the same list and editor. Linked from the trainer dashboard. |
+| `/trainer/clients/[slug]/plan` | Draft for a client when the client granted meal planning; the client grants it on `/trainers/my-trainer`. |
+| `/admin/meal-plans`, `/admin/meal-plans/[slug]` | Global templates: count and entries in the facts strip, the list (each row opens the plan editor, **Delete** asks first), and **New template** (name, length, description, rules), which opens the new template in the editor. The editor is the plan editor without a start date: rules, entries, prep sessions. |
+| `/trainer/templates`, `/trainer/templates/[slug]` | A coach's own templates, the same list and editor. Linked from the trainer dashboard. |
 | `/admin/prices` | Regions (create, enable, disable), sources (create, edit, delete, **Run now** with the API's 202, 409 or 502 message), the review queue (the suggested food and size on each product, tabs for all, with a suggestion and no match, ticked products sent together as **Accept N suggestions** with the skipped ones and their reasons reported, or map by hand or ignore), manual prices, **Import starter foods** (what was added and what was already there), **Seed Addis Ababa staples**, and reports (accept, reject, filter by status). |
-| `/ingredients/[id]`, `/profile/settings` | The food price and its report; the price region. |
+| `/ingredients/[slug]`, `/profile/settings` | The food price and its report; the price region. |
 
 Global templates are managed on `/admin/meal-plans` and through the admin MCP tools; a coach manages their own on `/trainer/templates` and through the coach's MCP tools.
 
@@ -294,7 +294,7 @@ The MCP App `meal-plan` renders `get_meal_plan` and `get_plan_day`. It calls `lo
 | --- | --- |
 | `/plan` or `/plan tomorrow` | The entries of the day with one **Log** button per entry (`pe:{entryId}`), **Open** button to the Mini App. Violations and the eating window at the end. |
 | `/shop` | The newest list, ten items per page, one toggle button per item (`sh:{itemId}`), **Open** button to the Mini App. A tick or a page change edits the card in place (`editMessageText`). When Telegram refuses the edit, the bot sends a new card. |
-| Mini App | `/tg` (home: today's totals, the next planned meal with **Log**, links to log a meal, the plan and the list; main button **Log a meal** to `/tg/log`), `/tg/plan?planId=&day=` (today's plan without `planId`) and `/tg/shopping-list?listId=` (the newest list without `listId`) render `PlanDetail` and `ShoppingListView` without the shell after the session exchange. Telegram's main button carries **Make shopping list** and **Clear checked**. A refusal shows one sentence and one action. |
+| Mini App | `/tg` (home: today's totals, the next planned meal with **Log**, links to log a meal, the plan and the list; main button **Log a meal** to `/tg/log`), `/tg/plan?plan=&day=` (today's plan without `plan`) and `/tg/shopping-list?list=` (the newest list without `list`); both take a slug, and an older button's `planId=` or `listId=` still opens the record render `PlanDetail` and `ShoppingListView` without the shell after the session exchange. Telegram's main button carries **Make shopping list** and **Clear checked**. A refusal shows one sentence and one action. |
 | Evening reminder | An outbox job at `EatingWindowEnd` minus 30 minutes in the person's zone, once a day: "Your window closes at 20:00. Today: 1,640 of 1,800 kcal." (the diary's calories against `TargetCalories`). Everyone who follows the plan that day gets one: the owner and, for a household plan, each member without an active personal plan of their own covering the day, each with their own zone and diary. In-app notification, push, and Telegram through the bot service for a person who turned on notifications in Telegram. See [Telegram](TELEGRAM.md#evening-reminder). |
 
 Callback data stays under 64 bytes because it carries ids only.
@@ -303,7 +303,7 @@ Templates are not managed in Telegram: building one needs the plan editor, so ad
 
 ### Telegram Mini App
 
-The Mini App is the web app. Next.js serves `/tg`, `/tg/log`, `/tg/plan` and `/tg/shopping-list`; the plan and list pages render the same components as `/meal-plan/[id]` and the shopping list without the shell. On open, the page sends `initData` to `POST /telegram/miniapp/session` on the bot service. The bot service verifies the HMAC with the bot token and checks that `auth_date` is within five minutes. It then calls `POST /api/Telegram/sessions` with the service key for the linked user. The API applies the sign-in and Pro checks and returns an ordinary session with a 24-hour sliding life, and the page receives the `mizan_session` cookie. A chat that is not linked gets the link page (`404 not_linked` with `linkUrl`). The `/help` reply, the `/plan` card, and the `/shop` card carry a `web_app` button. See [Telegram](TELEGRAM.md#mini-app) for the wire shapes.
+The Mini App is the web app. Next.js serves `/tg`, `/tg/log`, `/tg/plan` and `/tg/shopping-list`; the plan and list pages render the same components as `/meal-plan/[slug]` and the shopping list without the shell. On open, the page sends `initData` to `POST /telegram/miniapp/session` on the bot service. The bot service verifies the HMAC with the bot token and checks that `auth_date` is within five minutes. It then calls `POST /api/Telegram/sessions` with the service key for the linked user. The API applies the sign-in and Pro checks and returns an ordinary session with a 24-hour sliding life, and the page receives the `mizan_session` cookie. A chat that is not linked gets the link page (`404 not_linked` with `linkUrl`). The `/help` reply, the `/plan` card, and the `/shop` card carry a `web_app` button. See [Telegram](TELEGRAM.md#mini-app) for the wire shapes.
 
 ## Tests
 

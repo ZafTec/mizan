@@ -138,9 +138,12 @@ export async function getFavoriteRecipesCount(): Promise<number> {
  */
 export async function getRecipeById(recipeId: string): Promise<Recipe | null> {
   try {
-    const result = await serverApi<Recipe>(`/api/Recipes/${encodeURIComponent(recipeId)}`, {
-      requireAuth: false,
-    });
+    const result = await serverApi<Recipe>(
+      `/api/Recipes/${encodeURIComponent(recipeId)}`,
+      {
+        requireAuth: false,
+      },
+    );
     return result;
   } catch (error) {
     recipeLogger.error("Failed to get recipe by ID", { error, recipeId });

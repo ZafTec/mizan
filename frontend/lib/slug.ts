@@ -22,7 +22,11 @@ export function redirectToSlug(
   if (!record.slug || key === record.slug) return;
   const search = new URLSearchParams();
   for (const [name, value] of Object.entries(query ?? {})) {
-    for (const item of Array.isArray(value) ? value : value === undefined ? [] : [value]) {
+    for (const item of Array.isArray(value)
+      ? value
+      : value === undefined
+        ? []
+        : [value]) {
       search.append(name, item);
     }
   }

@@ -216,6 +216,7 @@ public class ReminderStoryTests
         var byApi = rows.Single(r => r.Id == fromApi.Id);
         byAssistant.Should().BeEquivalentTo(byApi, options => options
             .Excluding(r => r.Id)
+            .Excluding(r => r.Slug)
             .Excluding(r => r.CreatedAt)
             .Excluding(r => r.UpdatedAt));
     }

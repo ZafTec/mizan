@@ -39,9 +39,15 @@ export default async function ClientPlanPage({
     }),
   ]);
   if (client) {
-    redirectToSlug(slug, { slug: client.clientSlug }, (s) => `/trainer/clients/${s}/plan`);
+    redirectToSlug(
+      slug,
+      { slug: client.clientSlug },
+      (s) => `/trainer/clients/${s}/plan`,
+    );
   }
-  const clientSlug = client ? slugOf({ id: client.clientId, slug: client.clientSlug }) : slug;
+  const clientSlug = client
+    ? slugOf({ id: client.clientId, slug: client.clientSlug })
+    : slug;
   const name = client?.clientName || client?.clientEmail || "This client";
   return (
     <div className="log-page space-y-8" data-testid="trainer-client-plan-page">

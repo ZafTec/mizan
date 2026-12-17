@@ -58,6 +58,7 @@ const food: Ingredient = {
 const oats: Ingredient = {
   ...food,
   id: "22222222-2222-4222-8222-222222222222",
+  slug: "22222222-2222-4222-8222-222222222222",
   name: "Rolled oats",
   caloriesPer100g: 389,
   proteinPer100g: 17,

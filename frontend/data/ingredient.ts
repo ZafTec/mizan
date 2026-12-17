@@ -80,9 +80,12 @@ export async function getIngredientById(
   id: string,
 ): Promise<Ingredient | null> {
   try {
-    const result = await serverApi<Ingredient>(`/api/Foods/${encodeURIComponent(id)}`, {
-      requireAuth: false,
-    });
+    const result = await serverApi<Ingredient>(
+      `/api/Foods/${encodeURIComponent(id)}`,
+      {
+        requireAuth: false,
+      },
+    );
     return result;
   } catch (error) {
     ingredientLogger.error("Failed to get ingredient by ID", {

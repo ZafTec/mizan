@@ -47,6 +47,8 @@ public static class SlugBackfill
                 .ToListAsync(cancellationToken);
             if (batch.Count == 0) return filled;
 
+            // The table name comes from the EF model, never from input; the values go in as parameters.
+            var sql = "UPDATE \"" + table + "\" AS t SET slug = v.slug FROM unnest(@ids, @slugs) AS v(id, slug) WHERE t.id = v.id AND t.slug = ''";
             var ids = new Guid[batch.Count];
             var slugs = new string[batch.Count];
             for (var i = 0; i < batch.Count; i++)
@@ -58,7 +60,7 @@ public static class SlugBackfill
             }
 
             await db.Database.ExecuteSqlRawAsync(
-                $"UPDATE \"{table}\" AS t SET slug = v.slug FROM unnest(@ids, @slugs) AS v(id, slug) WHERE t.id = v.id AND t.slug = ''",
+                sql,
                 [new NpgsqlParameter("ids", ids), new NpgsqlParameter("slugs", slugs)],
                 cancellationToken);
             filled += batch.Count;

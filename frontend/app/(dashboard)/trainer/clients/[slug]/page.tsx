@@ -14,7 +14,11 @@ export default async function ClientDetailPage({
   const { slug } = await params;
   const client = await getTrainerClientServer(slug);
   if (!client) notFound();
-  redirectToSlug(slug, { slug: client.clientSlug }, (s) => `/trainer/clients/${s}`);
+  redirectToSlug(
+    slug,
+    { slug: client.clientSlug },
+    (s) => `/trainer/clients/${s}`,
+  );
   const id = client.clientId;
 
   return (

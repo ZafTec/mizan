@@ -97,7 +97,9 @@ const columns: Column<Ingredient>[] = [
     header: "",
     align: "right",
     width: "1%",
-    cell: (i) => <AdminIngredientActions id={i.id} slug={slugOf(i)} name={i.name} />,
+    cell: (i) => (
+      <AdminIngredientActions id={i.id} slug={slugOf(i)} name={i.name} />
+    ),
   },
 ];
 

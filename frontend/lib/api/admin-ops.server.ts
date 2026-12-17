@@ -40,9 +40,11 @@ export const getMailStatsServer = () =>
 export async function getMailServer(id: string): Promise<EmailMessage | null> {
   try {
     return await serverApi<EmailMessage>(
-      `/api/admin/mail/${encodeURIComponent(id)}`, {
-      expectedStatuses: [400, 404],
-    });
+      `/api/admin/mail/${encodeURIComponent(id)}`,
+      {
+        expectedStatuses: [400, 404],
+      },
+    );
   } catch {
     return null;
   }
@@ -56,9 +58,11 @@ export async function getContactServer(
 ): Promise<ContactSubmission | null> {
   try {
     return await serverApi<ContactSubmission>(
-      `/api/admin/contact/${encodeURIComponent(id)}`, {
-      expectedStatuses: [400, 404],
-    });
+      `/api/admin/contact/${encodeURIComponent(id)}`,
+      {
+        expectedStatuses: [400, 404],
+      },
+    );
   } catch {
     return null;
   }
