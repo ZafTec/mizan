@@ -34,9 +34,16 @@ public enum AiChatThreadKind
 /// bad answer is findable rather than buried in a serialized lump
 /// (docs/AI.md).
 /// </summary>
-public class AiChatThread
+public class AiChatThread : ISlugged
 {
     public Guid Id { get; set; }
+
+    /// <summary>Names the record in page addresses and links (#279). Set when first saved; kept on rename.</summary>
+    public string Slug { get; set; } = string.Empty;
+
+    string? ISlugged.SlugSource => Title;
+    string ISlugged.SlugKind => "conversation";
+
     public Guid UserId { get; set; }
 
     /// <summary>Taken from the opening question. A conversation nobody can identify is a conversation nobody returns to.</summary>

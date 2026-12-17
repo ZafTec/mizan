@@ -201,6 +201,7 @@ export function initialPlanning(
     {
       relationshipId: "re000000-0000-4000-8000-000000000001",
       clientId: CLIENT_ID,
+      clientSlug: CLIENT_ID,
       clientName: "Sam Rivera",
       clientEmail: "sam@example.test",
       status: "active",
@@ -622,6 +623,7 @@ function dayDto(
 function summary(plan: StoredPlan): MealPlanSummary {
   return {
     id: plan.id,
+    slug: plan.id,
     name: plan.name,
     description: plan.description,
     kind: plan.kind,
@@ -770,6 +772,7 @@ function costSummary(items: ShoppingListItem[], host: PlanningHost) {
 function templateDto(plan: StoredPlan): TemplateDto {
   return {
     id: plan.id,
+    slug: plan.id,
     name: plan.name,
     description: plan.description,
     durationDays: plan.durationDays,
@@ -879,6 +882,7 @@ function amountText(
 function listSummary(list: StoredList): ShoppingListSummary {
   return {
     id: list.id,
+    slug: list.id,
     name: list.name,
     userId: list.userId,
     householdId: list.householdId,
@@ -1061,6 +1065,7 @@ export async function handlePlanning(
     plan.global ? host.role === "admin" : plan.userId === host.userId;
   const created = (plan: StoredPlan): MealPlanCreatedResult => ({
     id: plan.id,
+    slug: plan.id,
     name: plan.name,
     status: plan.status,
     entryCount: plan.entries.length,
@@ -1190,6 +1195,7 @@ export async function handlePlanning(
       );
     const view: PlanDayView = {
       planId: plan.id,
+      planSlug: plan.id,
       planName: plan.name,
       date,
       day: dayDto(
@@ -1551,6 +1557,7 @@ export async function handlePlanning(
       record(input as unknown as Record<string, unknown>);
       const result: GenerateShoppingListResult = {
         listId: list.id,
+        listSlug: list.id,
         itemCount: items.length,
         needsReviewCount: items.filter((item) => item.needsReview).length,
       };

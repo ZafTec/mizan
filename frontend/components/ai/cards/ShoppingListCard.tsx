@@ -12,7 +12,7 @@ export default function ShoppingListCard({
     <CardFrame
       caption="Shopping list"
       label="Shopping list"
-      href={`/shopping-lists/${data.listId}`}
+      href={`/shopping-lists/${data.listSlug || data.listId}`}
       linkText="Open the list"
     >
       <p className="tabular-nums">

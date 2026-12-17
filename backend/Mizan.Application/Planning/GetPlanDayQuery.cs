@@ -88,6 +88,7 @@ public class GetPlanDayQueryHandler : IRequestHandler<GetPlanDayQuery, PlanDayVi
         return new PlanDayViewDto
         {
             PlanId = plan.Id,
+            PlanSlug = plan.Slug,
             PlanName = plan.Name,
             Date = day,
             Day = built.Day,
@@ -116,6 +117,7 @@ public class GetPlanDayQueryHandler : IRequestHandler<GetPlanDayQuery, PlanDayVi
         return new PlanDayViewDto
         {
             PlanId = plan.Id,
+            PlanSlug = plan.Slug,
             PlanName = plan.Name,
             Date = date,
             Day = day,

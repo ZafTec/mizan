@@ -499,6 +499,14 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>, IAsyncLifet
             $"The outbox still had work after {maxPasses} passes.");
     }
 
+    /// <summary>The slug a record got when it was saved (#279), for asserting the links built from it.</summary>
+    public async Task<string> SlugAsync<T>(Guid id) where T : class, Mizan.Domain.ISlugged
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<MizanDbContext>();
+        return await db.Set<T>().AsNoTracking().Where(e => e.Id == id).Select(e => e.Slug).SingleAsync();
+    }
+
     public async Task<User> SeedUserAsync(Guid id, string email, bool emailVerified = true, string role = "user", bool banned = false, DateTime? banExpires = null)
     {
         using var scope = Services.CreateScope();

@@ -13,11 +13,15 @@ public record ContactAcceptedDto(bool Accepted);
 public record ContactSubmissionDto
 {
     public Guid Id { get; init; }
+    public string Slug { get; init; } = string.Empty;
     public string Name { get; init; } = string.Empty;
     public string Email { get; init; } = string.Empty;
     public string Subject { get; init; } = string.Empty;
     public string Message { get; init; } = string.Empty;
     public Guid? UserId { get; init; }
+
+    /// <summary>The account's slug, for its admin page (#284).</summary>
+    public string? UserSlug { get; init; }
 
     /// <summary>New or Handled.</summary>
     public string Status { get; init; } = string.Empty;
@@ -27,6 +31,9 @@ public record ContactSubmissionDto
     public Guid? HandledByUserId { get; init; }
     public string? HandledByName { get; init; }
     public Guid? ReplyEmailMessageId { get; init; }
+
+    /// <summary>The reply's slug, for the mail page (#286).</summary>
+    public string? ReplyEmailMessageSlug { get; init; }
 
     /// <summary>Queued, Sent or Failed: where the reply is, when there is one.</summary>
     public string? ReplyStatus { get; init; }

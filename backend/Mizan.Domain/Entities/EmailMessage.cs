@@ -17,9 +17,16 @@ public enum EmailMessageStatus
 /// and the outbox payload already holds the body for exactly as long as the
 /// job needs it. Recipient, subject and kind are enough to find a message.
 /// </summary>
-public class EmailMessage
+public class EmailMessage : ISlugged
 {
     public Guid Id { get; set; }
+
+    /// <summary>Names the record in page addresses and links (#279). Set when first saved; kept on rename.</summary>
+    public string Slug { get; set; } = string.Empty;
+
+    string? ISlugged.SlugSource => Subject;
+    string ISlugged.SlugKind => "email";
+
     public Guid? ToUserId { get; set; }
     public string ToAddress { get; set; } = string.Empty;
     public string Subject { get; set; } = string.Empty;

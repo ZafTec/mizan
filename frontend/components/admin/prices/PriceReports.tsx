@@ -101,7 +101,7 @@ export default function PriceReports({
               <div className="flex flex-wrap items-start gap-3">
                 <span className="min-w-0 flex-1 basis-56">
                   <Link
-                    href={`/ingredients/${report.foodId}`}
+                    href={`/ingredients/${report.foodSlug || report.foodId}`}
                     className="break-words text-link"
                   >
                     {report.foodName ?? "Food"}

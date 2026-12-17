@@ -1,5 +1,6 @@
 using Mizan.Api.Authorization;
 using MediatR;
+using Mizan.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Mizan.Application.Notifications;
@@ -25,9 +26,13 @@ public class AdminNotificationCampaignsController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<NotificationCampaignDto>>> List() =>
         Ok(await _mediator.Send(new ListNotificationCampaignsQuery()));
 
-    [HttpGet("{id:guid}")]
-    public async Task<ActionResult<NotificationCampaignDto>> Get(Guid id) =>
-        Ok(await _mediator.Send(new GetNotificationCampaignQuery(id)));
+    /// <summary>Takes the id or the slug (#286).</summary>
+    [HttpGet("{key}")]
+    public async Task<ActionResult<NotificationCampaignDto>> Get(string key, [FromServices] IRecordKeys keys)
+    {
+        var id = await keys.IdAsync<Mizan.Domain.Entities.NotificationSchedule>(key, HttpContext.RequestAborted);
+        return Ok(await _mediator.Send(new GetNotificationCampaignQuery(id)));
+    }
 
     [HttpPost]
     public async Task<ActionResult<NotificationCampaignDto>> Create([FromBody] SaveNotificationCampaignRequest request) =>

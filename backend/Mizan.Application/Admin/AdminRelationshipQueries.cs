@@ -11,9 +11,11 @@ public record AdminRelationshipDto
 {
     public Guid Id { get; init; }
     public Guid TrainerId { get; init; }
+    public string TrainerSlug { get; init; } = string.Empty;
     public string? TrainerName { get; init; }
     public string TrainerEmail { get; init; } = string.Empty;
     public Guid ClientId { get; init; }
+    public string ClientSlug { get; init; } = string.Empty;
     public string? ClientName { get; init; }
     public string ClientEmail { get; init; } = string.Empty;
     public string Status { get; init; } = string.Empty;
@@ -96,9 +98,11 @@ public class ListAdminRelationshipsQueryHandler
             {
                 Id = r.Id,
                 TrainerId = r.TrainerId,
+                TrainerSlug = r.Trainer.Slug,
                 TrainerName = r.Trainer.Name,
                 TrainerEmail = r.Trainer.Email,
                 ClientId = r.ClientId,
+                ClientSlug = r.Client.Slug,
                 ClientName = r.Client.Name,
                 ClientEmail = r.Client.Email,
                 Status = r.Status,

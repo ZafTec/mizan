@@ -38,6 +38,7 @@ import {
   NAV_BACK,
   SharedTitle,
 } from "@/components/motion/DirectionalTransition";
+import { slugOf } from "@/lib/slug";
 
 const SLOT_ORDER = ["BREAKFAST", "LUNCH", "DINNER", "SNACK"];
 
@@ -322,8 +323,8 @@ export default function PlanDetail({
       );
       router.push(
         embedded
-          ? `/tg/shopping-list?listId=${result.listId}`
-          : `/shopping-lists/${result.listId}`,
+          ? `/tg/shopping-list?list=${result.listSlug || result.listId}`
+          : `/shopping-lists/${result.listSlug || result.listId}`,
       );
     } catch (error) {
       appToast.error(error, "Could not make the shopping list");
@@ -378,7 +379,7 @@ export default function PlanDetail({
           {plan.canEdit && !embedded && (
             <>
               <Link
-                href={`/meal-plan/${plan.id}/edit`}
+                href={`/meal-plan/${slugOf(plan)}/edit`}
                 className="btn-secondary btn-sm min-h-9"
               >
                 Edit
@@ -582,7 +583,7 @@ export default function PlanDetail({
                 <span className="min-w-0 flex-1 font-medium break-words">
                   {item.foodId ? (
                     <Link
-                      href={`/ingredients/${item.foodId}`}
+                      href={`/ingredients/${item.foodSlug || item.foodId}`}
                       className="text-link"
                     >
                       {item.name}
@@ -605,8 +606,8 @@ export default function PlanDetail({
           <Link
             href={
               embedded
-                ? `/tg/shopping-list?listId=${plan.shoppingListId}`
-                : `/shopping-lists/${plan.shoppingListId}`
+                ? `/tg/shopping-list?list=${plan.shoppingListSlug || plan.shoppingListId}`
+                : `/shopping-lists/${plan.shoppingListSlug || plan.shoppingListId}`
             }
             className="btn-primary min-h-11 flex-1 sm:flex-none"
           >

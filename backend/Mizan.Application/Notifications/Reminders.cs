@@ -145,9 +145,9 @@ public sealed class ReminderBook
     }
 
     /// <summary>The message a reminder sends: its title, its note, and one button to where the reminder is done.</summary>
-    public static (NotificationMessage Message, string Path) Message(string title, string? note, ReminderDetails details, DateOnly? planDay)
+    public static (NotificationMessage Message, string Path) Message(string title, string? note, ReminderDetails details, DateOnly? planDay, string? planSlug = null)
     {
-        var (label, path) = ReminderKinds.Action(details.Kind, details.MealPlanId, planDay);
+        var (label, path) = ReminderKinds.Action(details.Kind, planSlug ?? details.MealPlanId?.ToString("D"), planDay);
         return (new NotificationMessage(NotificationKinds.Reminders, title, note, null, [new NotificationAction(label, path)]), path);
     }
 
@@ -242,6 +242,7 @@ public sealed class CreateReminderCommandHandler : IRequestHandler<CreateReminde
         var channels = ReminderBook.Channels(request.Channels);
         var details = new ReminderDetails { Kind = kind! };
         DateOnly? planDay = null;
+        string? planSlug = null;
         NotificationTrigger trigger;
 
         switch (kind)
@@ -257,6 +258,7 @@ public sealed class CreateReminderCommandHandler : IRequestHandler<CreateReminde
                     var lead = request.LeadMinutes ?? ReminderRules.DefaultLeadMinutes;
                     trigger = ReminderBook.PreCookTrigger(plan, session, prepTime, lead, zone, now);
                     planDay = plan.StartDate!.Value.AddDays(session.DayIndex);
+                    planSlug = plan.Slug;
                     details.MealPlanId = plan.Id;
                     details.PrepSessionId = session.Id;
                     details.PrepTime = prepTime;
@@ -307,7 +309,7 @@ public sealed class CreateReminderCommandHandler : IRequestHandler<CreateReminde
 
         await _book.EnsureRoomAsync(null, cancellationToken);
 
-        var (message, path) = ReminderBook.Message(title, note, details, planDay);
+        var (message, path) = ReminderBook.Message(title, note, details, planDay, planSlug);
         var schedule = await _schedules.CreateForPersonAsync(
             userId,
             NotificationScheduleOwner.User,
@@ -351,6 +353,7 @@ public sealed class UpdateReminderCommandHandler : IRequestHandler<UpdateReminde
         var now = _book.Now;
         var wasActive = ReminderBook.IsActive(schedule);
         DateOnly? planDay = null;
+        string? planSlug = null;
 
         if (details.Kind == ReminderKinds.PreCook)
         {
@@ -359,6 +362,7 @@ public sealed class UpdateReminderCommandHandler : IRequestHandler<UpdateReminde
             var session = plan.PrepSessions.FirstOrDefault(s => s.Id == details.PrepSessionId)
                 ?? throw new EntityNotFoundException("That prep session is no longer in the plan.");
             planDay = plan.StartDate?.AddDays(session.DayIndex);
+            planSlug = plan.Slug;
             if (request.PrepTime is not null || request.LeadMinutes is not null)
             {
                 details.PrepTime = CreateReminderCommandHandler.ParseTime(request.PrepTime) ?? details.PrepTime ?? ReminderRules.DefaultPrepTime;
@@ -377,7 +381,7 @@ public sealed class UpdateReminderCommandHandler : IRequestHandler<UpdateReminde
         var title = request.Title is null ? schedule.Message.Title : ReminderBook.CleanTitle(request.Title)
             ?? throw new DomainValidationException("A reminder needs a title.");
         var note = request.Note is null ? schedule.Message.Body : ReminderBook.CleanNote(request.Note);
-        var (message, path) = ReminderBook.Message(title, note, details, planDay);
+        var (message, path) = ReminderBook.Message(title, note, details, planDay, planSlug);
         schedule.Message = NotificationSchedules.Template(ReminderBook.NotificationType, message, path);
         // A changed owned value has to be reassigned for the JSON column to be written.
         schedule.Reminder = new ReminderDetails

@@ -11,6 +11,7 @@ public record GetRecipeByIdQuery(Guid Id) : IRequest<RecipeDetailDto?>;
 public record RecipeDetailDto
 {
     public Guid Id { get; init; }
+    public string Slug { get; init; } = string.Empty;
     public string Title { get; init; } = string.Empty;
     public string? Description { get; init; }
     public int Servings { get; init; }
@@ -121,6 +122,7 @@ public class GetRecipeByIdQueryHandler : IRequestHandler<GetRecipeByIdQuery, Rec
         return new RecipeDetailDto
         {
             Id = recipe.Id,
+            Slug = recipe.Slug,
             Title = recipe.Title,
             Description = recipe.Description,
             Servings = recipe.Servings,

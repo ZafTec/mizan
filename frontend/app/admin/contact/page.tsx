@@ -14,6 +14,7 @@ import {
 } from "@/lib/api/admin-ops.server";
 import ContactActions from "./ContactActions";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import { redirectToSlug, slugOf } from "@/lib/slug";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +57,12 @@ export default async function AdminContactPage({
     }),
     params.open ? getContactServer(params.open) : Promise.resolve(null),
   ]);
+  // `?open=` names the row by its slug; an old link with its id moves to the slug (#286).
+  if (open && params.open) {
+    redirectToSlug(params.open, open, (s) =>
+      withParams("/admin/contact", params, { open: s }),
+    );
+  }
 
   const columns: Column<ContactSubmission>[] = [
     {
@@ -128,7 +135,7 @@ export default async function AdminContactPage({
           totalCount: list.totalCount,
           totalPages: list.totalPages,
         }}
-        href={(c) => withParams("/admin/contact", params, { open: c.id })}
+        href={(c) => withParams("/admin/contact", params, { open: slugOf(c) })}
         empty={{
           title: "No messages",
           description: "Nothing matches, or nobody has written yet.",
@@ -147,7 +154,10 @@ export default async function AdminContactPage({
             </DrawerField>
             <DrawerField label="Account">
               {open.userId ? (
-                <a className="text-link" href={`/admin/users/${open.userId}`}>
+                <a
+                  className="text-link"
+                  href={`/admin/users/${open.userSlug || open.userId}`}
+                >
                   Signed in
                 </a>
               ) : (
@@ -163,7 +173,7 @@ export default async function AdminContactPage({
               <DrawerField label="Reply">
                 <a
                   className="text-link"
-                  href={`/admin/mail?open=${open.replyEmailMessageId}`}
+                  href={`/admin/mail?open=${open.replyEmailMessageSlug || open.replyEmailMessageId}`}
                 >
                   {open.replyStatus}
                 </a>

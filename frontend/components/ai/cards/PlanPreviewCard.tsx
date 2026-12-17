@@ -22,7 +22,7 @@ export default function PlanPreviewCard({
     <CardFrame
       caption="Plan"
       label={`Plan ${name}`}
-      href={`/meal-plan/${data.planId}`}
+      href={`/meal-plan/${data.planSlug || data.planId}`}
       linkText="Open the plan"
     >
       <div>

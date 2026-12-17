@@ -304,7 +304,7 @@ public sealed class TaskToolRunner : ITaskToolRunner
                 : $"This connection is not allowed to use {tool.Name} ({mode.Name}). It needs '{needs}'. The person can change that in Mizan under More, Connected apps.";
 
     public static string Serialize(object? data) =>
-        data is null ? "null" : JsonSerializer.Serialize(data, ToolArgs.Json);
+        data is null ? "null" : JsonSerializer.Serialize(data, ToolArgs.Reply);
 
     private static ToolRunResult Error(string tool, string? mode, string code, string message, string? needs = null, object? data = null) =>
         new(tool, mode, true, message, data, code, needs);

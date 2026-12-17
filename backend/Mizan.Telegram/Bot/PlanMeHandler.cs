@@ -114,10 +114,13 @@ public sealed class PlanMeHandler
             return;
         }
 
+        // The link names the plan by its slug (#282).
+        var plan = confirm ? await _api.GetAsAsync<MealPlanDetailDto>(user.UserId, $"api/MealPlans/{planId}", ct) : null;
+        var address = plan?.Slug is { Length: > 0 } slug ? slug : planId.ToString("D");
         await _telegram.SendMessageAsync(
             chatId,
             confirm
-                ? $"Done. It is your plan now: {_options.PublicUrl.TrimEnd('/')}/meal-plan/{planId}"
+                ? $"Done. It is your plan now: {_options.PublicUrl.TrimEnd('/')}/meal-plan/{address}"
                 : "Discarded. The draft is archived and nothing changed in your plans.",
             ct: ct);
         await _context.ReportAsync(

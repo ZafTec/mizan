@@ -99,6 +99,12 @@ public interface IMizanDbContext
     DbSet<UsageLimitOverride> UsageLimitOverrides { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gives the records added since the last save their slugs now (#279), for a link built before the save.
+    /// Saving does the same for any record still without one.
+    /// </summary>
+    Task AssignSlugsAsync(CancellationToken cancellationToken = default);
     Task<T> ExecuteInTransactionAsync<T>(Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken = default);
 
     /// <summary>

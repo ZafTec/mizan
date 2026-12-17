@@ -96,6 +96,7 @@ public class GetMealPlansQueryHandler : IRequestHandler<GetMealPlansQuery, Paged
         var items = rows.Select(r => new MealPlanSummaryDto
         {
             Id = r.Plan.Id,
+            Slug = r.Plan.Slug,
             Name = r.Plan.Name,
             Description = r.Plan.Description,
             Kind = r.Plan.Kind.ToString(),

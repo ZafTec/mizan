@@ -51,6 +51,18 @@ public static class DatabaseMigrations
             Log.Error(ex, "Could not fill the role sets from the single roles");
         }
 
+        // Records from before slugs (#279) get theirs, so every page and link can name them. Not a schema step: a
+        // failure is logged and the deploy goes on, and a record without a slug is still opened by its id.
+        try
+        {
+            var slugged = await SlugBackfill.FillAsync(db);
+            if (slugged > 0) Log.Information("Gave {Count} record(s) a slug", slugged);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not fill the missing slugs");
+        }
+
         // A catalogue with no shared food leaves logging and planning with nothing to offer (issue #122). It is not
         // a schema step, so a failure is logged and the deploy goes on; an administrator can import from the prices page.
         try

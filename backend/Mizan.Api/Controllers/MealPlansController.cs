@@ -1,5 +1,6 @@
 using Mizan.Api.Authorization;
 using MediatR;
+using Mizan.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Mizan.Application.Common;
@@ -68,7 +69,7 @@ public class MealPlansController : ControllerBase
     public async Task<ActionResult<MealPlanCreatedResult>> CreateTemplate([FromBody] CreateTemplateCommand command)
     {
         var result = await _mediator.Send(command);
-        return CreatedAtAction(nameof(GetMealPlanById), new { id = result.Id }, result);
+        return CreatedAtAction(nameof(GetMealPlanById), new { key = result.Id }, result);
     }
 
     [HttpPut("templates/{id:guid}")]
@@ -89,12 +90,14 @@ public class MealPlansController : ControllerBase
     public async Task<ActionResult<MealPlanCreatedResult>> ApplyTemplate(Guid id, [FromBody] ApplyTemplateRequest request)
     {
         var result = await _mediator.Send(new ApplyTemplateCommand(id, request.StartDate, request.HouseholdId, request.Name));
-        return CreatedAtAction(nameof(GetMealPlanById), new { id = result.Id }, result);
+        return CreatedAtAction(nameof(GetMealPlanById), new { key = result.Id }, result);
     }
 
-    [HttpGet("{id:guid}")]
-    public async Task<ActionResult<MealPlanDetailDto>> GetMealPlanById(Guid id)
+    /// <summary>Takes the id or the slug (#282).</summary>
+    [HttpGet("{key}")]
+    public async Task<ActionResult<MealPlanDetailDto>> GetMealPlanById(string key, [FromServices] IRecordKeys keys)
     {
+        var id = await keys.IdAsync<Mizan.Domain.Entities.MealPlan>(key, HttpContext.RequestAborted);
         var result = await _mediator.Send(new GetMealPlanByIdQuery(id));
         if (result is null) return NotFound();
         return Ok(result);
@@ -104,7 +107,7 @@ public class MealPlansController : ControllerBase
     public async Task<ActionResult<MealPlanCreatedResult>> CreateMealPlan([FromBody] CreateMealPlanCommand command)
     {
         var result = await _mediator.Send(command);
-        return CreatedAtAction(nameof(GetMealPlanById), new { id = result.Id }, result);
+        return CreatedAtAction(nameof(GetMealPlanById), new { key = result.Id }, result);
     }
 
     [HttpPut("{id:guid}")]
@@ -146,7 +149,7 @@ public class MealPlansController : ControllerBase
     public async Task<ActionResult<PlanEntryCreatedResult>> AddEntry(Guid id, [FromBody] PlanEntryRequest request)
     {
         var result = await _mediator.Send(new AddPlanEntryCommand(id, request));
-        return CreatedAtAction(nameof(GetMealPlanById), new { id }, result);
+        return CreatedAtAction(nameof(GetMealPlanById), new { key = id }, result);
     }
 
     [HttpPut("{id:guid}/entries/{entryId:guid}")]
@@ -172,7 +175,7 @@ public class MealPlansController : ControllerBase
     public async Task<ActionResult<PrepSessionCreatedResult>> AddPrepSession(Guid id, [FromBody] PrepSessionRequest request)
     {
         var result = await _mediator.Send(new AddPrepSessionCommand(id, request));
-        return CreatedAtAction(nameof(GetMealPlanById), new { id }, result);
+        return CreatedAtAction(nameof(GetMealPlanById), new { key = id }, result);
     }
 
     [HttpPut("{id:guid}/prep-sessions/{sessionId:guid}")]

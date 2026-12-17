@@ -1,5 +1,6 @@
 using Mizan.Api.Authorization;
 using MediatR;
+using Mizan.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Mizan.Application.Common;
@@ -22,9 +23,13 @@ public class AdminContactController : ControllerBase
     public async Task<ActionResult<PagedResult<ContactSubmissionDto>>> List([FromQuery] ListContactSubmissionsQuery query)
         => Ok(await _mediator.Send(query));
 
-    [HttpGet("{id:guid}")]
-    public async Task<ActionResult<ContactSubmissionDto>> Get(Guid id)
-        => Ok(await _mediator.Send(new GetContactSubmissionQuery(id)));
+    /// <summary>Takes the id or the slug (#286).</summary>
+    [HttpGet("{key}")]
+    public async Task<ActionResult<ContactSubmissionDto>> Get(string key, [FromServices] IRecordKeys keys)
+    {
+        var id = await keys.IdAsync<Mizan.Domain.Entities.ContactSubmission>(key, HttpContext.RequestAborted);
+        return Ok(await _mediator.Send(new GetContactSubmissionQuery(id)));
+    }
 
     [HttpPost("{id:guid}/handled")]
     public async Task<ActionResult<ContactSubmissionDto>> MarkHandled(Guid id)

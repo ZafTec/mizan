@@ -119,7 +119,7 @@ public class GenerateShoppingListCommandHandler : IRequestHandler<GenerateShoppi
         await _context.SaveChangesAsync(cancellationToken);
         await ShoppingListAccess.InvalidateAsync(_cache, list, cancellationToken);
 
-        return new GenerateShoppingListResult(list.Id, draft.Count, draft.Count(i => i.NeedsReview));
+        return new GenerateShoppingListResult(list.Id, draft.Count, draft.Count(i => i.NeedsReview), list.Slug);
     }
 
     private static string TickKey(Guid? foodId, string name, Guid? session) =>

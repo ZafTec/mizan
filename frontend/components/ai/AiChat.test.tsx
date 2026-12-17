@@ -99,10 +99,16 @@ beforeEach(() => {
   window.localStorage.clear();
   vi.mocked(api.getAiConsent).mockResolvedValue(consent());
   vi.mocked(api.listAiChatThreads).mockResolvedValue([
-    { id: "t0", title: "Last week", updatedAt: "2026-09-24T10:00:00Z" },
+    {
+      id: "t0",
+      slug: "last-week",
+      title: "Last week",
+      updatedAt: "2026-09-24T10:00:00Z",
+    },
   ]);
   vi.mocked(api.getAiChatThread).mockResolvedValue({
     id: "t0",
+    slug: "last-week",
     title: "Last week",
     updatedAt: "2026-09-24T10:00:00Z",
     messages: [
@@ -350,6 +356,7 @@ describe("photos", () => {
   it("shows a photo in a past conversation only through the guarded image", async () => {
     vi.mocked(api.getAiChatThread).mockResolvedValue({
       id: "t0",
+      slug: "last-week",
       title: "Last week",
       updatedAt: "2026-09-24T10:00:00Z",
       messages: [

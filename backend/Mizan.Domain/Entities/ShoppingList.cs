@@ -1,8 +1,15 @@
 namespace Mizan.Domain.Entities;
 
-public class ShoppingList
+public class ShoppingList : ISlugged
 {
     public Guid Id { get; set; }
+
+    /// <summary>Names the record in page addresses and links (#279). Set when first saved; kept on rename.</summary>
+    public string Slug { get; set; } = string.Empty;
+
+    string? ISlugged.SlugSource => Name;
+    string ISlugged.SlugKind => "list";
+
     public Guid UserId { get; set; }
     public Guid? HouseholdId { get; set; }
     public string? Name { get; set; }

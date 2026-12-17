@@ -156,13 +156,13 @@ public class TelegramHandlerTests
         var open = rows[rows.GetArrayLength() - 1].EnumerateArray().Should().ContainSingle("Open has a row of its own, like /help").Subject;
         open.GetProperty("text").GetString().Should().Be("Open");
         open.GetProperty("web_app").GetProperty("url").GetString()
-            .Should().Be($"https://mizan.test/tg/plan?planId={_world.PlanId:D}&day=2026-10-22");
+            .Should().Be($"https://mizan.test/tg/plan?plan={_world.PlanId:D}&day=2026-10-22");
         open.TryGetProperty("callback_data", out _).Should().BeFalse();
         _world.LastKeyboard().Should().OnlyContain(b => System.Text.Encoding.UTF8.GetByteCount(b.Data) <= 64);
 
         await _world.Handler().HandleAsync(Press("pd:2026-10-23"), CancellationToken.None);
         _world.LastWebAppButtons().Should().ContainSingle()
-            .Which.Url.Should().Be($"https://mizan.test/tg/plan?planId={_world.PlanId:D}&day=2026-10-23", "the Tomorrow card opens tomorrow");
+            .Which.Url.Should().Be($"https://mizan.test/tg/plan?plan={_world.PlanId:D}&day=2026-10-23", "the Tomorrow card opens tomorrow");
     }
 
     [Fact]
@@ -174,7 +174,7 @@ public class TelegramHandlerTests
         var open = rows[rows.GetArrayLength() - 1].EnumerateArray().Should().ContainSingle().Subject;
         open.GetProperty("text").GetString().Should().Be("Open");
         open.GetProperty("web_app").GetProperty("url").GetString()
-            .Should().Be($"https://mizan.test/tg/shopping-list?listId={_world.ShoppingListId:D}");
+            .Should().Be($"https://mizan.test/tg/shopping-list?list={_world.ShoppingListId:D}");
         _world.LastKeyboard().Should().OnlyContain(b => System.Text.Encoding.UTF8.GetByteCount(b.Data) <= 64);
     }
 

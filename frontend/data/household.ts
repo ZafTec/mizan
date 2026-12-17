@@ -21,6 +21,8 @@ function apiErrorMessage(error: unknown, fallback: string): string {
 
 export interface HouseholdSummary {
   id: string;
+  /** Names the household in page addresses (#285). */
+  slug: string;
   name: string;
   myRole: string;
   memberCount: number;
@@ -54,6 +56,7 @@ export interface HouseholdMemberDto {
 
 export interface HouseholdDetail {
   id: string;
+  slug: string;
   name: string;
   createdBy?: string | null;
   createdAt: string;
@@ -84,7 +87,9 @@ export async function getHousehold(
   id: string,
 ): Promise<HouseholdDetail | null> {
   try {
-    return await serverApi<HouseholdDetail>(`/api/Households/${id}`);
+    return await serverApi<HouseholdDetail>(
+      `/api/Households/${encodeURIComponent(id)}`,
+    );
   } catch (error) {
     householdLogger.error("Failed to load household", { error, id });
     return null;
@@ -106,14 +111,16 @@ export async function getHouseholdPendingInvites(
 
 export async function createHousehold(
   name: string,
-): Promise<{ id: string } | null> {
+): Promise<{ id: string; slug: string } | null> {
   try {
     const id = await serverApi<string>("/api/Households", {
       method: "POST",
       body: { name },
     });
     revalidatePath("/settings/household");
-    return { id };
+    // Its page names it by slug (#285).
+    const created = await getHousehold(id);
+    return { id, slug: created?.slug || id };
   } catch (error) {
     householdLogger.error("Create household failed", { error });
     return null;

@@ -79,7 +79,7 @@ export default function PlanCostTable({
                 <span className="block font-medium break-words">
                   {item.foodId ? (
                     <Link
-                      href={`/ingredients/${item.foodId}`}
+                      href={`/ingredients/${item.foodSlug || item.foodId}`}
                       className="text-link"
                     >
                       {item.name}

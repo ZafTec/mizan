@@ -28,6 +28,7 @@ public class GetFoodByIdQueryHandler : IRequestHandler<GetFoodByIdQuery, FoodDto
         return new FoodDto
         {
             Id = food.Id,
+            Slug = food.Slug,
             Name = food.Name,
             Brand = food.Brand,
             Barcode = food.Barcode,

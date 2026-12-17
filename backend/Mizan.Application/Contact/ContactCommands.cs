@@ -125,28 +125,33 @@ public record GetContactSubmissionQuery(Guid Id) : IRequest<ContactSubmissionDto
 
 internal static class ContactRead
 {
-    internal sealed record Row(ContactSubmission Submission, string? HandledByName, EmailMessageStatus? ReplyStatus);
+    internal sealed record Row(ContactSubmission Submission, string? HandledByName, EmailMessageStatus? ReplyStatus, string? UserSlug = null, string? ReplySlug = null);
 
     public static IQueryable<Row> Project(IQueryable<ContactSubmission> submissions, IMizanDbContext context) =>
         submissions.Select(c => new Row(
             c,
             context.Users.Where(u => u.Id == c.HandledByUserId).Select(u => u.Name ?? u.Email).FirstOrDefault(),
-            context.EmailMessages.Where(m => m.Id == c.ReplyEmailMessageId).Select(m => (EmailMessageStatus?)m.Status).FirstOrDefault()));
+            context.EmailMessages.Where(m => m.Id == c.ReplyEmailMessageId).Select(m => (EmailMessageStatus?)m.Status).FirstOrDefault(),
+            context.Users.Where(u => u.Id == c.UserId).Select(u => u.Slug).FirstOrDefault(),
+            context.EmailMessages.Where(m => m.Id == c.ReplyEmailMessageId).Select(m => m.Slug).FirstOrDefault()));
 
     public static ContactSubmissionDto ToDto(Row row) => new()
     {
         Id = row.Submission.Id,
+        Slug = row.Submission.Slug,
         Name = row.Submission.Name,
         Email = row.Submission.Email,
         Subject = row.Submission.Subject,
         Message = row.Submission.Message,
         UserId = row.Submission.UserId,
+        UserSlug = row.UserSlug,
         Status = row.Submission.Status.ToString(),
         CreatedAt = row.Submission.CreatedAt,
         HandledAt = row.Submission.HandledAt,
         HandledByUserId = row.Submission.HandledByUserId,
         HandledByName = row.HandledByName,
         ReplyEmailMessageId = row.Submission.ReplyEmailMessageId,
+        ReplyEmailMessageSlug = row.ReplySlug,
         ReplyStatus = row.ReplyStatus?.ToString(),
     };
 

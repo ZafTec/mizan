@@ -11,6 +11,7 @@ import {
   readSort,
   type Column,
 } from "@/components/ui/data-table";
+import { slugOf } from "@/lib/slug";
 
 export const metadata = {
   title: "Users | Admin",
@@ -93,7 +94,7 @@ const columns: Column<AdminUser>[] = [
     width: "1%",
     cell: (u) => (
       <Link
-        href={`/admin/users/${u.id}`}
+        href={`/admin/users/${slugOf(u)}`}
         className="text-link whitespace-nowrap"
       >
         Details

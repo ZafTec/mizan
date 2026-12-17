@@ -126,9 +126,15 @@ public class NotificationCampaign
 /// <see cref="NextRunAt"/> is when it next fires (for an event trigger, null: its source says);
 /// <see cref="LastRunAt"/> is the last occurrence staged.
 /// </summary>
-public class NotificationSchedule
+public class NotificationSchedule : ISlugged
 {
     public Guid Id { get; set; }
+
+    /// <summary>Names the record in page addresses and links (#279). Set when first saved; kept on rename.</summary>
+    public string Slug { get; set; } = string.Empty;
+
+    string? ISlugged.SlugSource => Campaign?.Name;
+    string ISlugged.SlugKind => "notice";
 
     /// <summary>A built-in schedule's stable name, such as <c>evening-reminder</c>; null for others.</summary>
     public string? Key { get; set; }

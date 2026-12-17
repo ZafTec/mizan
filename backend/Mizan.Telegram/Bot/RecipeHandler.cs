@@ -142,7 +142,7 @@ public sealed partial class RecipeHandler
 
         if (linked.Count > 0)
             text.Append("\n\nLinked:\n").Append(string.Join('\n', linked.Select(l => "• " + Escape(l))));
-        text.Append("\n\nLink the rest or adjust it at ").Append(_options.PublicUrl.TrimEnd('/')).Append("/recipes/").Append(recipe.Id);
+        text.Append("\n\nLink the rest or adjust it at ").Append(_options.PublicUrl.TrimEnd('/')).Append("/recipes/").Append(string.IsNullOrEmpty(recipe.Slug) ? recipe.Id.ToString("D") : recipe.Slug);
         return text.ToString();
     }
 
@@ -165,7 +165,7 @@ public sealed partial class RecipeHandler
     [GeneratedRegex(@"^(\d+(?:[.,]\d+)?)\s*(?:g|gr|gram|grams)\b\.?\s+(?:of\s+)?(.+)$", RegexOptions.IgnoreCase)]
     private static partial Regex GramsLine();
 
-    private sealed record CreatedRecipe(Guid Id, string Title);
+    private sealed record CreatedRecipe(Guid Id, string Slug, string Title);
 
     private sealed record FoodHit(Guid Id, string Name);
 

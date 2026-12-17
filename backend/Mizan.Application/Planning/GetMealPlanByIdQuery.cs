@@ -59,7 +59,8 @@ public class GetMealPlanByIdQueryHandler : IRequestHandler<GetMealPlanByIdQuery,
         if (plan is null || plan.Kind == "Template") return plan;
 
         // Read beside the cache: making a list does not clear the plan's entry.
-        return plan with { ShoppingListId = await _lists.NewestForPlanAsync(plan.Id, cancellationToken) };
+        var newest = await _lists.NewestForPlanAsync(plan.Id, cancellationToken);
+        return plan with { ShoppingListId = newest?.Id, ShoppingListSlug = newest?.Slug };
     }
 
     private async ValueTask<MealPlanDetailDto?> LoadAsync(GetMealPlanByIdQuery request, Guid userId, CancellationToken cancellationToken)

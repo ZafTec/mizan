@@ -278,7 +278,7 @@ test("a person makes the day's shopping list from Telegram's main button", async
     });
 
   await pressMainButton(page);
-  await page.waitForURL(/\/tg\/shopping-list\?listId=/);
+  await page.waitForURL(/\/tg\/shopping-list\?list=/);
   await expect(
     page.getByRole("heading", { name: "Steady week shopping" }),
   ).toBeVisible();

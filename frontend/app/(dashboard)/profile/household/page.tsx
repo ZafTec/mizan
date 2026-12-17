@@ -14,6 +14,7 @@ import { MemberList } from "./parts/MemberList";
 import { InviteForm } from "./parts/InviteForm";
 import { LeaveHouseholdButton } from "./parts/LeaveHouseholdButton";
 import { DeleteHouseholdButton } from "./parts/DeleteHouseholdButton";
+import { redirectToSlug, slugOf } from "@/lib/slug";
 
 export const dynamic = "force-dynamic";
 
@@ -31,8 +32,17 @@ export default async function HouseholdSettingsPage({
   const params = await searchParams;
   const my = await getMyHouseholds();
 
+  // `?household=` names a household by its slug; an old link with its id moves to the slug (#285).
+  const asked = typeof params.household === "string" ? params.household : null;
+  const named = asked
+    ? my.households.find((h) => h.slug === asked || h.id === asked)
+    : undefined;
+  if (named) {
+    redirectToSlug(asked!, named, (s) => `/profile/household?household=${s}`);
+  }
   const focusedId =
-    (typeof params.household === "string" && params.household) ||
+    named?.id ||
+    (asked && !named ? asked : null) ||
     my.activeHouseholdId ||
     my.households[0]?.id ||
     null;
@@ -156,7 +166,7 @@ export default async function HouseholdSettingsPage({
               {my.households.map((h) => (
                 <li key={h.id}>
                   <Link
-                    href={`/profile/household?household=${h.id}`}
+                    href={`/profile/household?household=${slugOf(h)}`}
                     className={`block rounded-2xl border px-3 py-2 text-sm transition-colors duration-150 ease-out ${
                       h.id === focusedId
                         ? "border-brand-500/40 bg-brand-500/5 text-charcoal-blue-900 dark:bg-brand-500/10 dark:text-charcoal-blue-50"

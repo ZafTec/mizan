@@ -11,9 +11,12 @@ export async function getShoppingListServer(
   id: string,
 ): Promise<ShoppingListDetail | null> {
   try {
-    return await serverApi<ShoppingListDetail>(`/api/ShoppingLists/${id}`, {
-      expectedStatuses: [404],
-    });
+    return await serverApi<ShoppingListDetail>(
+      `/api/ShoppingLists/${encodeURIComponent(id)}`,
+      {
+        expectedStatuses: [404],
+      },
+    );
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;

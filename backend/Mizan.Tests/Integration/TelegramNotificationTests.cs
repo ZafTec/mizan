@@ -80,7 +80,7 @@ public class TelegramNotificationTests
         var sent = _fixture.TelegramBot.Sent.Should().ContainSingle().Subject;
         sent.TelegramUserId.Should().Be(1001);
         sent.Text.Should().Be("Test User drafted a meal plan for you\n\"Week\" is waiting for you to accept or decline.");
-        sent.OpenPath.Should().Be($"plan?planId={planIds[optedInId]:D}");
+        sent.OpenPath.Should().Be($"plan?plan={await _fixture.SlugAsync<Mizan.Domain.Entities.MealPlan>(planIds[optedInId])}");
 
         // Disconnecting the chat turns the switch off again.
         (await optedIn.DeleteAsync("/api/Telegram/link")).EnsureSuccessStatusCode();

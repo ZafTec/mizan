@@ -4,6 +4,7 @@ namespace Mizan.Contracts.Admin;
 public record EmailMessageDto
 {
     public Guid Id { get; init; }
+    public string Slug { get; init; } = string.Empty;
     public Guid? ToUserId { get; init; }
     public string ToAddress { get; init; } = string.Empty;
     public string Subject { get; init; } = string.Empty;

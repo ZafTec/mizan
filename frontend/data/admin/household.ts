@@ -85,7 +85,7 @@ export async function adminRemoveHouseholdMember(
       `/api/Households/admin/${householdId}/members/${userId}`,
       { method: "DELETE" },
     );
-    revalidatePath(`/admin/households/${householdId}`);
+    revalidatePath("/admin/households/[slug]", "page");
     return result;
   } catch (error) {
     adminHouseholdLogger.error("Admin remove member failed", {

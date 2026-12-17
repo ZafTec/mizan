@@ -1,8 +1,15 @@
 namespace Mizan.Domain.Entities;
 
-public class Recipe
+public class Recipe : ISlugged
 {
     public Guid Id { get; set; }
+
+    /// <summary>Names the record in page addresses and links (#279). Set when first saved; kept on rename.</summary>
+    public string Slug { get; set; } = string.Empty;
+
+    string? ISlugged.SlugSource => Title;
+    string ISlugged.SlugKind => "recipe";
+
     public Guid? UserId { get; set; }
     public Guid? HouseholdId { get; set; }
     public string Title { get; set; } = string.Empty;

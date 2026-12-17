@@ -60,7 +60,9 @@ export async function getAdminAchievement(
   id: string,
 ): Promise<AdminAchievement | null> {
   try {
-    return await serverApi<AdminAchievement>(`/api/Achievements/${id}`);
+    return await serverApi<AdminAchievement>(
+      `/api/Achievements/${encodeURIComponent(id)}`,
+    );
   } catch (error) {
     achievementLogger.warn("Achievement not found", { error, id });
     return null;

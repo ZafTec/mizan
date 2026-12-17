@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { clientApi } from "@/lib/api.client";
 import { appToast, getErrorMessage } from "@/lib/toast";
 import type { FoodResult } from "@/components/logging/logging";
+import { slugOf } from "@/lib/slug";
 
 /** One ingredient line: a catalogue food with its grams, or a note such as "salt to taste". */
 type NewLine =
@@ -114,37 +115,38 @@ export default function NewRecipeForm() {
     setBusy(true);
     setError("");
     try {
-      const created = await clientApi<{ id: string; title: string }>(
-        "/api/Recipes",
-        {
-          method: "POST",
-          body: {
-            title: String(form.get("title") ?? "").trim(),
-            servings: Number(form.get("servings")),
-            instructions: String(form.get("instructions") ?? "").trim() || null,
-            ingredients: lines.map((line) =>
-              line.kind === "food"
-                ? {
-                    foodId: line.foodId,
-                    ingredientText: `${line.grams} g ${line.name}`,
-                    amount: Number(line.grams),
-                    unit: "g",
-                  }
-                : { ingredientText: line.text },
-            ),
-            statedNutritionPerServing: statesNutrition
+      const created = await clientApi<{
+        id: string;
+        slug: string;
+        title: string;
+      }>("/api/Recipes", {
+        method: "POST",
+        body: {
+          title: String(form.get("title") ?? "").trim(),
+          servings: Number(form.get("servings")),
+          instructions: String(form.get("instructions") ?? "").trim() || null,
+          ingredients: lines.map((line) =>
+            line.kind === "food"
               ? {
-                  calories: stated[0],
-                  proteinGrams: stated[1],
-                  carbsGrams: stated[2],
-                  fatGrams: stated[3],
+                  foodId: line.foodId,
+                  ingredientText: `${line.grams} g ${line.name}`,
+                  amount: Number(line.grams),
+                  unit: "g",
                 }
-              : null,
-          },
+              : { ingredientText: line.text },
+          ),
+          statedNutritionPerServing: statesNutrition
+            ? {
+                calories: stated[0],
+                proteinGrams: stated[1],
+                carbsGrams: stated[2],
+                fatGrams: stated[3],
+              }
+            : null,
         },
-      );
+      });
       appToast.success("Recipe saved");
-      router.push(`/recipes/${encodeURIComponent(created.id)}`);
+      router.push(`/recipes/${slugOf(created)}`);
     } catch (cause) {
       setError(getErrorMessage(cause, "Could not save the recipe."));
       setBusy(false);

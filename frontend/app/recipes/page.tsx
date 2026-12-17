@@ -10,6 +10,7 @@ import { serverApi } from "@/lib/api.server";
 import type { RecipeDto } from "@/data/recipe";
 import { LogEntryButton } from "@/components/logging/LogEntryButton";
 import Pagination from "@/components/Pagination";
+import { slugOf } from "@/lib/slug";
 
 export const metadata = {
   title: "Recipes · Mizan",
@@ -267,7 +268,7 @@ export default async function RecipesPage({
                 key={recipe.id}
               >
                 <IntentLink
-                  href={`/recipes/${recipe.id}`}
+                  href={`/recipes/${slugOf(recipe)}`}
                   transitionTypes={NAV_FORWARD}
                   className="min-w-0 flex-1"
                 >
@@ -294,7 +295,7 @@ export default async function RecipesPage({
                   </p>
                 </IntentLink>
                 <IntentLink
-                  href={`/recipes/${recipe.id}`}
+                  href={`/recipes/${slugOf(recipe)}`}
                   transitionTypes={NAV_FORWARD}
                   className="icon-button"
                   aria-label={`View ${recipe.title}`}

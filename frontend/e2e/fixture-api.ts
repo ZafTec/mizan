@@ -43,6 +43,7 @@ const dateAgo = (days: number) => {
 };
 const food: Ingredient = {
   id: "11111111-1111-4111-8111-111111111111",
+  slug: "11111111-1111-4111-8111-111111111111",
   name: "Greek yogurt",
   servingSize: 100,
   servingUnit: "g",
@@ -57,6 +58,7 @@ const food: Ingredient = {
 const oats: Ingredient = {
   ...food,
   id: "22222222-2222-4222-8222-222222222222",
+  slug: "22222222-2222-4222-8222-222222222222",
   name: "Rolled oats",
   caloriesPer100g: 389,
   proteinPer100g: 17,
@@ -356,6 +358,7 @@ function initialNotificationPreferences(
 }
 type FixtureThread = {
   id: string;
+  slug: string;
   title: string;
   updatedAt: string;
   messages: {
@@ -485,6 +488,7 @@ function initialState(empty = false): FixtureState {
       : [
           {
             id: "thread-1",
+            slug: "thread-1",
             title: "Protein ideas",
             updatedAt: `${dateAgo(1)}T09:00:00Z`,
             messages: [
@@ -1447,6 +1451,7 @@ const server = Bun.serve({
       const now = new Date().toISOString();
       const target = state.threads.find((item) => item.id === threadId) ?? {
         id: `thread-${state.threads.length + 1}`,
+        slug: `thread-${state.threads.length + 1}`,
         title: message.slice(0, 40) || "Photo",
         updatedAt: now,
         messages: [],

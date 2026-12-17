@@ -68,7 +68,7 @@ export const listMealPlans = (query: MealPlanListQuery = {}) =>
   clientApi<MealPlanPage>(`/api/MealPlans?${listQuery(query)}`);
 
 export const getMealPlan = (id: string) =>
-  clientApi<MealPlanDetail>(`/api/MealPlans/${id}`);
+  clientApi<MealPlanDetail>(`/api/MealPlans/${encodeURIComponent(id)}`);
 
 /** Throws an ApiError with status 404 (`no_active_plan`) when no plan covers the date. */
 export const getPlanDay = (date?: string) =>

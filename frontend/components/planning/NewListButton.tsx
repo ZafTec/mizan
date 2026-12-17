@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createShoppingList } from "@/lib/api/shoppingLists";
+import { createShoppingList, getShoppingList } from "@/lib/api/shoppingLists";
 import { appToast } from "@/lib/toast";
+import { slugOf } from "@/lib/slug";
 
 /** Starts an empty list and opens it. A list from a plan is made on the plan itself. */
 export default function NewListButton() {
@@ -20,7 +21,9 @@ export default function NewListButton() {
           const id = await createShoppingList({
             name: `Shopping ${new Date().toLocaleDateString(undefined, { day: "numeric", month: "short" })}`,
           });
-          router.push(`/shopping-lists/${id}`);
+          // The answer is the id; the page is named by the list's slug (#283).
+          const list = await getShoppingList(id);
+          router.push(`/shopping-lists/${slugOf(list)}`);
         } catch (error) {
           appToast.error(error, "Could not create the list");
           setBusy(false);

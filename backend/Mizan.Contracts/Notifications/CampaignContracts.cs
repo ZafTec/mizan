@@ -113,6 +113,7 @@ public record CampaignSkippedChannel(string Channel, string Reason);
 /// </summary>
 public record NotificationCampaignDto(
     Guid Id,
+    string Slug,
     string Name,
     string Purpose,
     string Kind,

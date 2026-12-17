@@ -39,9 +39,12 @@ export const getMailStatsServer = () =>
 /** Null for an id that is not in the log, so the drawer simply stays shut. */
 export async function getMailServer(id: string): Promise<EmailMessage | null> {
   try {
-    return await serverApi<EmailMessage>(`/api/admin/mail/${id}`, {
-      expectedStatuses: [400, 404],
-    });
+    return await serverApi<EmailMessage>(
+      `/api/admin/mail/${encodeURIComponent(id)}`,
+      {
+        expectedStatuses: [400, 404],
+      },
+    );
   } catch {
     return null;
   }
@@ -54,9 +57,12 @@ export async function getContactServer(
   id: string,
 ): Promise<ContactSubmission | null> {
   try {
-    return await serverApi<ContactSubmission>(`/api/admin/contact/${id}`, {
-      expectedStatuses: [400, 404],
-    });
+    return await serverApi<ContactSubmission>(
+      `/api/admin/contact/${encodeURIComponent(id)}`,
+      {
+        expectedStatuses: [400, 404],
+      },
+    );
   } catch {
     return null;
   }
@@ -91,7 +97,7 @@ export async function getAdminHouseholdServer(
 ): Promise<AdminHouseholdDetail | null> {
   try {
     return await serverApi<AdminHouseholdDetail>(
-      `/api/Households/admin/${id}`,
+      `/api/Households/admin/${encodeURIComponent(id)}`,
       { expectedStatuses: [404] },
     );
   } catch {

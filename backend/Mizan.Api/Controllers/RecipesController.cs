@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Mizan.Application.Commands;
 using Mizan.Application.Common;
+using Mizan.Application.Interfaces;
 using Mizan.Application.Queries;
 
 namespace Mizan.Api.Controllers;
@@ -36,10 +37,12 @@ public class RecipesController : ControllerBase
     public async Task<ActionResult<Mizan.Contracts.Nutrition.RecipeFitResult>> GetRecipesThatFit([FromQuery] DateOnly? date, [FromQuery] int count = 5) =>
         Ok(await _mediator.Send(new RankRecipesForDayQuery { Date = date, Count = count }));
 
-    [HttpGet("{id:guid}")]
+    /// <summary>A recipe by its id or its slug (#280).</summary>
+    [HttpGet("{key}")]
     [Authorize(Policy = AuthPolicies.OptionalUserOrMcp)]
-    public async Task<ActionResult<RecipeDetailDto>> GetRecipeById(Guid id)
+    public async Task<ActionResult<RecipeDetailDto>> GetRecipeById(string key, [FromServices] IRecordKeys keys)
     {
+        if (await keys.FindIdAsync<Mizan.Domain.Entities.Recipe>(key, HttpContext.RequestAborted) is not { } id) return NotFound();
         var result = await _mediator.Send(new GetRecipeByIdQuery(id));
         if (result == null)
             return NotFound();
@@ -53,7 +56,7 @@ public class RecipesController : ControllerBase
     public async Task<ActionResult<CreateRecipeResult>> CreateRecipe([FromBody] CreateRecipeCommand command)
     {
         var result = await _mediator.Send(command);
-        return CreatedAtAction(nameof(GetRecipeById), new { id = result.Id }, result);
+        return CreatedAtAction(nameof(GetRecipeById), new { key = result.Id }, result);
     }
 
     [HttpPut("{id}")]
@@ -89,7 +92,7 @@ public class RecipesController : ControllerBase
     public async Task<ActionResult<object>> PromoteMeal([FromBody] PromoteMealToRecipeCommand command)
     {
         var id = await _mediator.Send(command);
-        return CreatedAtAction(nameof(GetRecipeById), new { id }, new { RecipeId = id });
+        return CreatedAtAction(nameof(GetRecipeById), new { key = id }, new { RecipeId = id });
     }
 
     /// <summary>

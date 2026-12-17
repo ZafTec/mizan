@@ -41,7 +41,8 @@ public record PlanCostItemDto(
     decimal? Grams,
     decimal? Cost,
     string? Confidence,
-    string? Reason);
+    string? Reason,
+    string? FoodSlug = null);
 
 /// <summary>
 /// What a plan costs in the person's price region. <c>WeeklyTotal</c> scales the total to seven

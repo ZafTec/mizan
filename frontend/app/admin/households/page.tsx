@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/data-table";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import HouseholdRowActions from "./HouseholdRowActions";
+import { slugOf } from "@/lib/slug";
 
 export const dynamic = "force-dynamic";
 
@@ -78,7 +79,9 @@ const columns: Column<AdminHouseholdSummary>[] = [
     header: "",
     align: "right",
     width: "1%",
-    cell: (h) => <HouseholdRowActions id={h.id} name={h.name} />,
+    cell: (h) => (
+      <HouseholdRowActions id={h.id} slug={slugOf(h)} name={h.name} />
+    ),
   },
 ];
 

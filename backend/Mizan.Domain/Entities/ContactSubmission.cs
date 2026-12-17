@@ -12,7 +12,7 @@ public enum ContactSubmissionStatus
 /// form. The address is kept only as a hash, enough to limit how often one
 /// address may write.
 /// </summary>
-public class ContactSubmission
+public class ContactSubmission : ISlugged
 {
     public const int NameMax = 120;
     public const int EmailMax = 320;
@@ -20,6 +20,13 @@ public class ContactSubmission
     public const int MessageMax = 5000;
 
     public Guid Id { get; set; }
+
+    /// <summary>Names the record in page addresses and links (#279). Set when first saved; kept on rename.</summary>
+    public string Slug { get; set; } = string.Empty;
+
+    string? ISlugged.SlugSource => Subject;
+    string ISlugged.SlugKind => "message";
+
     public string Name { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string Subject { get; set; } = string.Empty;

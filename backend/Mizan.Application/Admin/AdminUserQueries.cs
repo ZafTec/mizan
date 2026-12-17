@@ -10,6 +10,7 @@ namespace Mizan.Application.Admin;
 
 public record AdminUserDto(
     Guid Id,
+    string Slug,
     string Email,
     string? Name,
     string? Image,
@@ -29,6 +30,7 @@ public record AdminUserDto(
 public record AdminSessionDto(
     Guid Id,
     Guid UserId,
+    string UserSlug,
     string? UserName,
     string? UserEmail,
     string? IpAddress,
@@ -199,7 +201,7 @@ public class GetAdminUserQueryHandler : IRequestHandler<GetAdminUserQuery, Admin
             .OrderByDescending(s => s.LastSeenAt)
             .Take(5)
             .Select(s => new AdminSessionDto(
-                s.Id, s.UserId, user.Name, user.Email,
+                s.Id, s.UserId, user.Slug, user.Name, user.Email,
                 s.IpAddress, s.UserAgent, s.CreatedAt, s.LastSeenAt, s.ExpiresAt))
             .ToListAsync(cancellationToken);
 
@@ -238,7 +240,7 @@ public class ListAdminSessionsQueryHandler : IRequestHandler<ListAdminSessionsQu
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(s => new AdminSessionDto(
-                s.Id, s.UserId, s.User!.Name, s.User.Email,
+                s.Id, s.UserId, s.User!.Slug, s.User.Name, s.User.Email,
                 s.IpAddress, s.UserAgent, s.CreatedAt, s.LastSeenAt, s.ExpiresAt))
             .ToListAsync(cancellationToken);
 
@@ -250,6 +252,6 @@ internal static class AdminUserProjection
 {
     public static System.Linq.Expressions.Expression<Func<Domain.Entities.User, AdminUserDto>> Expression =>
         u => new AdminUserDto(
-            u.Id, u.Email, u.Name, u.Image, u.Role, u.EmailVerified,
+            u.Id, u.Slug, u.Email, u.Name, u.Image, u.Role, u.EmailVerified,
             u.Banned, u.BanReason, u.BanExpires, u.CreatedAt, u.UpdatedAt, u.RoleGrants.Select(g => g.Role).ToList());
 }

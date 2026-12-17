@@ -483,8 +483,8 @@ export default function ShoppingListView({
               <Link
                 href={
                   embedded
-                    ? `/tg/plan?planId=${list.mealPlanId}`
-                    : `/meal-plan/${list.mealPlanId}`
+                    ? `/tg/plan?plan=${list.mealPlanSlug || list.mealPlanId}`
+                    : `/meal-plan/${list.mealPlanSlug || list.mealPlanId}`
                 }
                 className="text-link"
               >

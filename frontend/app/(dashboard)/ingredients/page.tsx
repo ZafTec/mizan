@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/data-table";
 import SearchBar from "@/components/IngredientTable/SearchInputField";
 import IngredientFilters from "./IngredientFilters";
+import { slugOf } from "@/lib/slug";
 
 export const dynamic = "force-dynamic";
 
@@ -127,7 +128,7 @@ export default async function IngredientsPage({
         columns={columns}
         rows={ingredients}
         rowKey={(i) => i.id}
-        href={(i) => `/ingredients/${i.id}`}
+        href={(i) => `/ingredients/${slugOf(i)}`}
         pathname="/ingredients"
         searchParams={params}
         sort={sort}

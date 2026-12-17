@@ -68,7 +68,7 @@ const key = (planId?: string, day?: string) =>
 /** Starts loading today's plan, as the home page's "Today's plan" row opens it. */
 export const preloadMiniAppPlan = () => preload(key(), () => load());
 
-/** The plan's day in the Mini App: /tg/plan?planId=&day=, or today's plan without them. */
+/** The plan's day in the Mini App: /tg/plan?plan=&day=, or today's plan without them. */
 export default function MiniAppPlan({
   planId,
   day,

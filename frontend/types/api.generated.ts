@@ -114,7 +114,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/Achievements/{id}": {
+    "/api/Achievements/{key}": {
         parameters: {
             query?: never;
             header?: never;
@@ -126,7 +126,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    id: string;
+                    key: string;
                 };
                 cookie?: never;
             };
@@ -145,6 +145,22 @@ export interface paths {
                 };
             };
         };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Achievements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
         put: {
             parameters: {
                 query?: never;
@@ -866,7 +882,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/contact/{id}": {
+    "/api/admin/contact/{key}": {
         parameters: {
             query?: never;
             header?: never;
@@ -878,7 +894,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    id: string;
+                    key: string;
                 };
                 cookie?: never;
             };
@@ -1409,7 +1425,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/mail/{id}": {
+    "/api/admin/mail/{key}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1421,7 +1437,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    id: string;
+                    key: string;
                 };
                 cookie?: never;
             };
@@ -1633,7 +1649,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/notification-campaigns/{id}": {
+    "/api/admin/notification-campaigns/{key}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1645,7 +1661,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    id: string;
+                    key: string;
                 };
                 cookie?: never;
             };
@@ -1664,6 +1680,22 @@ export interface paths {
                 };
             };
         };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/notification-campaigns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
         put: {
             parameters: {
                 query?: never;
@@ -3418,7 +3450,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/users/{userId}": {
+    "/api/admin/users/{key}": {
         parameters: {
             query?: never;
             header?: never;
@@ -3430,7 +3462,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    userId: string;
+                    key: string;
                 };
                 cookie?: never;
             };
@@ -3449,6 +3481,22 @@ export interface paths {
                 };
             };
         };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
         put?: never;
         post?: never;
         delete: {
@@ -4146,7 +4194,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/Ai/threads/{id}": {
+    "/api/Ai/threads/{key}": {
         parameters: {
             query?: never;
             header?: never;
@@ -4158,7 +4206,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    id: string;
+                    key: string;
                 };
                 cookie?: never;
             };
@@ -4177,6 +4225,22 @@ export interface paths {
                 };
             };
         };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Ai/threads/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
         put?: never;
         post?: never;
         delete: {
@@ -5567,7 +5631,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/Foods/{id}": {
+    "/api/Foods/{key}": {
         parameters: {
             query?: never;
             header?: never;
@@ -5579,7 +5643,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    id: string;
+                    key: string;
                 };
                 cookie?: never;
             };
@@ -5598,61 +5662,9 @@ export interface paths {
                 };
             };
         };
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["UpdateFoodCommand"];
-                    "text/json": components["schemas"]["UpdateFoodCommand"];
-                    "application/*+json": components["schemas"]["UpdateFoodCommand"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["UpdateFoodResult"];
-                        "application/json": components["schemas"]["UpdateFoodResult"];
-                        "text/json": components["schemas"]["UpdateFoodResult"];
-                    };
-                };
-            };
-        };
+        put?: never;
         post?: never;
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["DeleteFoodResult"];
-                        "application/json": components["schemas"]["DeleteFoodResult"];
-                        "text/json": components["schemas"]["DeleteFoodResult"];
-                    };
-                };
-            };
-        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5741,6 +5753,74 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Foods/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateFoodCommand"];
+                    "text/json": components["schemas"]["UpdateFoodCommand"];
+                    "application/*+json": components["schemas"]["UpdateFoodCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["UpdateFoodResult"];
+                        "application/json": components["schemas"]["UpdateFoodResult"];
+                        "text/json": components["schemas"]["UpdateFoodResult"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DeleteFoodResult"];
+                        "application/json": components["schemas"]["DeleteFoodResult"];
+                        "text/json": components["schemas"]["DeleteFoodResult"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -6152,7 +6232,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/Households/{id}": {
+    "/api/Households/{key}": {
         parameters: {
             query?: never;
             header?: never;
@@ -6164,7 +6244,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    id: string;
+                    key: string;
                 };
                 cookie?: never;
             };
@@ -6185,36 +6265,7 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["DeleteHouseholdRequest"];
-                    "text/json": components["schemas"]["DeleteHouseholdRequest"];
-                    "application/*+json": components["schemas"]["DeleteHouseholdRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["HouseholdDeletionResult"];
-                        "application/json": components["schemas"]["HouseholdDeletionResult"];
-                        "text/json": components["schemas"]["HouseholdDeletionResult"];
-                    };
-                };
-            };
-        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -6537,6 +6588,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Households/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DeleteHouseholdRequest"];
+                    "text/json": components["schemas"]["DeleteHouseholdRequest"];
+                    "application/*+json": components["schemas"]["DeleteHouseholdRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["HouseholdDeletionResult"];
+                        "application/json": components["schemas"]["HouseholdDeletionResult"];
+                        "text/json": components["schemas"]["HouseholdDeletionResult"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Households/admin/all": {
         parameters: {
             query?: never;
@@ -6580,7 +6676,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/Households/admin/{id}": {
+    "/api/Households/admin/{key}": {
         parameters: {
             query?: never;
             header?: never;
@@ -6592,7 +6688,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    id: string;
+                    key: string;
                 };
                 cookie?: never;
             };
@@ -6611,6 +6707,22 @@ export interface paths {
                 };
             };
         };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Households/admin/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
         put?: never;
         post?: never;
         delete: {
@@ -7696,7 +7808,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/MealPlans/{id}": {
+    "/api/MealPlans/{key}": {
         parameters: {
             query?: never;
             header?: never;
@@ -7708,7 +7820,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    id: string;
+                    key: string;
                 };
                 cookie?: never;
             };
@@ -7727,6 +7839,22 @@ export interface paths {
                 };
             };
         };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/MealPlans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
         put: {
             parameters: {
                 query?: never;
@@ -9643,7 +9771,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/Recipes/{id}": {
+    "/api/Recipes/{key}": {
         parameters: {
             query?: never;
             header?: never;
@@ -9655,7 +9783,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    id: string;
+                    key: string;
                 };
                 cookie?: never;
             };
@@ -9674,6 +9802,22 @@ export interface paths {
                 };
             };
         };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Recipes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
         put: {
             parameters: {
                 query?: never;
@@ -10172,7 +10316,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/ShoppingLists/{id}": {
+    "/api/ShoppingLists/{key}": {
         parameters: {
             query?: never;
             header?: never;
@@ -10184,7 +10328,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    id: string;
+                    key: string;
                 };
                 cookie?: never;
             };
@@ -10203,6 +10347,22 @@ export interface paths {
                 };
             };
         };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ShoppingLists/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
         put: {
             parameters: {
                 query?: never;
@@ -13124,6 +13284,7 @@ export interface components {
         AchievementDto: {
             /** Format: uuid */
             id: string;
+            slug: string;
             name: string;
             description?: string | null;
             iconUrl?: string | null;
@@ -13227,6 +13388,7 @@ export interface components {
         AdminHouseholdDetailDto: {
             /** Format: uuid */
             id: string;
+            slug: string;
             name: string;
             /** Format: date-time */
             createdAt: string;
@@ -13234,6 +13396,7 @@ export interface components {
             createdBy: string;
             /** Format: uuid */
             ownerUserId?: string | null;
+            ownerUserSlug?: string | null;
             ownerName?: string | null;
             ownerEmail?: string | null;
             members: components["schemas"]["AdminHouseholdMemberDto"][];
@@ -13255,6 +13418,7 @@ export interface components {
         AdminHouseholdMemberDto: {
             /** Format: uuid */
             userId: string;
+            userSlug: string;
             name?: string | null;
             email: string;
             role: string;
@@ -13265,6 +13429,7 @@ export interface components {
         AdminHouseholdSummary: {
             /** Format: uuid */
             id: string;
+            slug: string;
             name: string;
             /** Format: uuid */
             createdBy: string;
@@ -13350,10 +13515,12 @@ export interface components {
             id: string;
             /** Format: uuid */
             trainerId: string;
+            trainerSlug: string;
             trainerName?: string | null;
             trainerEmail: string;
             /** Format: uuid */
             clientId: string;
+            clientSlug: string;
             clientName?: string | null;
             clientEmail: string;
             status: string;
@@ -13384,6 +13551,7 @@ export interface components {
             id: string;
             /** Format: uuid */
             userId: string;
+            userSlug: string;
             userName?: string | null;
             userEmail?: string | null;
             ipAddress?: string | null;
@@ -13415,6 +13583,7 @@ export interface components {
         AdminUserDto: {
             /** Format: uuid */
             id: string;
+            slug: string;
             email: string;
             name?: string | null;
             image?: string | null;
@@ -13467,6 +13636,7 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             messages: components["schemas"]["AiChatMessageDto"][];
+            slug: string;
         };
         AiChatThreadDto: {
             /** Format: uuid */
@@ -13474,6 +13644,7 @@ export interface components {
             title: string;
             /** Format: date-time */
             updatedAt: string;
+            slug: string;
         };
         AiChatTurnDto: {
             /** Format: uuid */
@@ -14036,12 +14207,14 @@ export interface components {
         ContactSubmissionDto: {
             /** Format: uuid */
             id: string;
+            slug: string;
             name: string;
             email: string;
             subject: string;
             message: string;
             /** Format: uuid */
             userId?: string | null;
+            userSlug?: string | null;
             status: string;
             /** Format: date-time */
             createdAt: string;
@@ -14052,6 +14225,7 @@ export interface components {
             handledByName?: string | null;
             /** Format: uuid */
             replyEmailMessageId?: string | null;
+            replyEmailMessageSlug?: string | null;
             replyStatus?: string | null;
         };
         ContactSubmissionDtoPagedResult: {
@@ -14096,6 +14270,7 @@ export interface components {
             /** Format: uuid */
             planId: string;
             cost: components["schemas"]["PlanCostDto"];
+            planSlug: string;
         };
         CreateAchievementCommand: {
             name: string;
@@ -14326,6 +14501,7 @@ export interface components {
         CreateRecipeResult: {
             /** Format: uuid */
             id: string;
+            slug: string;
             title: string;
         };
         CreateReminderRequest: {
@@ -14464,6 +14640,7 @@ export interface components {
             planId: string;
             planName?: string | null;
             day: components["schemas"]["PlanDayDto"];
+            planSlug: string;
         };
         DecideAuthorizationResult: {
             redirectUrl: string;
@@ -14525,6 +14702,7 @@ export interface components {
         EmailMessageDto: {
             /** Format: uuid */
             id: string;
+            slug: string;
             /** Format: uuid */
             toUserId?: string | null;
             toAddress: string;
@@ -14767,6 +14945,7 @@ export interface components {
         FoodDto: {
             /** Format: uuid */
             id: string;
+            slug: string;
             name: string;
             brand?: string | null;
             barcode?: string | null;
@@ -14872,6 +15051,7 @@ export interface components {
             itemCount: number;
             /** Format: int32 */
             needsReviewCount: number;
+            listSlug: string;
         };
         GeneratedPlanDto: {
             plan: components["schemas"]["MealPlanDetailDto"];
@@ -15058,6 +15238,7 @@ export interface components {
         HouseholdDto: {
             /** Format: uuid */
             id: string;
+            slug: string;
             name: string;
             /** Format: uuid */
             createdBy?: string | null;
@@ -15378,10 +15559,12 @@ export interface components {
             status: string;
             /** Format: int32 */
             entryCount: number;
+            slug: string;
         };
         MealPlanDetailDto: {
             /** Format: uuid */
             id: string;
+            slug: string;
             name?: string | null;
             description?: string | null;
             kind: string;
@@ -15422,6 +15605,7 @@ export interface components {
             generatedFrom?: components["schemas"]["PlanGenerationDto"];
             /** Format: uuid */
             shoppingListId?: string | null;
+            shoppingListSlug?: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -15430,6 +15614,7 @@ export interface components {
         MealPlanSummaryDto: {
             /** Format: uuid */
             id: string;
+            slug: string;
             name?: string | null;
             description?: string | null;
             kind: string;
@@ -15596,6 +15781,7 @@ export interface components {
         MyHouseholdSummary: {
             /** Format: uuid */
             id: string;
+            slug: string;
             name: string;
             myRole: string;
             /** Format: int32 */
@@ -15634,6 +15820,7 @@ export interface components {
             relationshipId: string;
             /** Format: uuid */
             trainerId: string;
+            trainerSlug: string;
             trainerName?: string | null;
             trainerEmail?: string | null;
             trainerImage?: string | null;
@@ -15703,6 +15890,7 @@ export interface components {
         NotificationCampaignDto: {
             /** Format: uuid */
             id: string;
+            slug: string;
             name: string;
             purpose: string;
             kind: string;
@@ -15882,6 +16070,7 @@ export interface components {
             cost?: number | null;
             confidence?: string | null;
             reason?: string | null;
+            foodSlug?: string | null;
         };
         PlanDayDto: {
             /** Format: int32 */
@@ -15904,6 +16093,7 @@ export interface components {
         PlanDayViewDto: {
             /** Format: uuid */
             planId: string;
+            planSlug: string;
             planName?: string | null;
             /** Format: date */
             date: string;
@@ -16007,6 +16197,7 @@ export interface components {
             weeklyCost?: number | null;
             currency?: string | null;
             violations: components["schemas"]["PlanViolationDto"][];
+            planSlug: string;
         };
         PlanRulesDto: {
             macroMode: string;
@@ -16170,6 +16361,7 @@ export interface components {
             userName?: string | null;
             /** Format: uuid */
             foodId: string;
+            foodSlug: string;
             foodName?: string | null;
             regionCode: string;
             currency: string;
@@ -16349,6 +16541,7 @@ export interface components {
         RecipeDetailDto: {
             /** Format: uuid */
             id: string;
+            slug: string;
             title: string;
             description?: string | null;
             /** Format: int32 */
@@ -16375,6 +16568,7 @@ export interface components {
         RecipeDto: {
             /** Format: uuid */
             id: string;
+            slug: string;
             title: string;
             description?: string | null;
             /** Format: int32 */
@@ -16831,10 +17025,12 @@ export interface components {
             itemCount: number;
             /** Format: int32 */
             needsReviewCount: number;
+            listSlug: string;
         };
         ShoppingListDetailDto: {
             /** Format: uuid */
             id: string;
+            slug: string;
             name?: string | null;
             /** Format: uuid */
             userId: string;
@@ -16842,6 +17038,7 @@ export interface components {
             householdId?: string | null;
             /** Format: uuid */
             mealPlanId?: string | null;
+            mealPlanSlug?: string | null;
             mealPlanName?: string | null;
             /** Format: date-time */
             generatedAt?: string | null;
@@ -16899,6 +17096,7 @@ export interface components {
         ShoppingListSummaryDto: {
             /** Format: uuid */
             id: string;
+            slug: string;
             name?: string | null;
             /** Format: uuid */
             userId: string;
@@ -16906,6 +17104,7 @@ export interface components {
             householdId?: string | null;
             /** Format: uuid */
             mealPlanId?: string | null;
+            mealPlanSlug?: string | null;
             /** Format: date-time */
             generatedAt?: string | null;
             /** Format: int32 */
@@ -17153,6 +17352,7 @@ export interface components {
         TemplateDto: {
             /** Format: uuid */
             id: string;
+            slug: string;
             name?: string | null;
             description?: string | null;
             /** Format: int32 */
@@ -17245,6 +17445,7 @@ export interface components {
             relationshipId: string;
             /** Format: uuid */
             clientId: string;
+            clientSlug: string;
             clientName?: string | null;
             clientEmail?: string | null;
             status: string;
@@ -17325,6 +17526,7 @@ export interface components {
             /** Format: uuid */
             foodId?: string | null;
             reason: string;
+            foodSlug?: string | null;
         };
         UnresolvedPlanLineDto: {
             /** Format: int32 */

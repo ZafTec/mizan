@@ -8,6 +8,7 @@ import {
   type Column,
 } from "@/components/ui/data-table";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import { slugOf } from "@/lib/slug";
 
 export const dynamic = "force-dynamic";
 
@@ -99,7 +100,7 @@ export default async function AdminRecipesPage({
         columns={columns}
         rows={recipes}
         rowKey={(r) => r.id}
-        href={(r) => `/recipes/${r.id}`}
+        href={(r) => `/recipes/${slugOf(r)}`}
         pathname="/admin/recipes"
         searchParams={params}
         sort={sort}

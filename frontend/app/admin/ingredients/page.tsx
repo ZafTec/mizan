@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/data-table";
 import AdminIngredientActions from "./AdminIngredientActions";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import { slugOf } from "@/lib/slug";
 
 export const dynamic = "force-dynamic";
 
@@ -96,7 +97,9 @@ const columns: Column<Ingredient>[] = [
     header: "",
     align: "right",
     width: "1%",
-    cell: (i) => <AdminIngredientActions id={i.id} name={i.name} />,
+    cell: (i) => (
+      <AdminIngredientActions id={i.id} slug={slugOf(i)} name={i.name} />
+    ),
   },
 ];
 

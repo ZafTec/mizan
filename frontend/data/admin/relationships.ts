@@ -8,9 +8,11 @@ const relLogger = logger.createModuleLogger("admin-relationships");
 export interface AdminRelationship {
   id: string;
   trainerId: string;
+  trainerSlug: string;
   trainerName?: string | null;
   trainerEmail: string;
   clientId: string;
+  clientSlug: string;
   clientName?: string | null;
   clientEmail: string;
   status: string;

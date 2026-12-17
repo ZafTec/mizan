@@ -34,6 +34,7 @@ const item = (overrides: Partial<ShoppingListItem>): ShoppingListItem => ({
 
 const list: ShoppingListDetail = {
   id: "list-1",
+  slug: "weekly-shop",
   name: "Weekly shop",
   userId: "user",
   totalItems: 2,

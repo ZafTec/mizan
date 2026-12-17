@@ -1,5 +1,6 @@
 using Mizan.Api.Authorization;
 using MediatR;
+using Mizan.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Mizan.Application.Admin;
@@ -34,15 +35,19 @@ public class AdminUsersController : ControllerBase
     public async Task<ActionResult<PagedResult<AdminUserDto>>> ListUsers([FromQuery] ListAdminUsersQuery query)
         => Ok(await _mediator.Send(query));
 
-    [HttpGet("users/{userId:guid}")]
-    public async Task<ActionResult<AdminUserDetailDto>> GetUser(Guid userId)
-        => Ok(await _mediator.Send(new GetAdminUserQuery(userId)));
+    /// <summary>Takes the id or the slug (#284).</summary>
+    [HttpGet("users/{key}")]
+    public async Task<ActionResult<AdminUserDetailDto>> GetUser(string key, [FromServices] IRecordKeys keys)
+    {
+        var userId = await keys.IdAsync<Mizan.Domain.Entities.User>(key, HttpContext.RequestAborted);
+        return Ok(await _mediator.Send(new GetAdminUserQuery(userId)));
+    }
 
     [HttpPost("users")]
     public async Task<ActionResult<object>> CreateUser([FromBody] CreateAdminUserCommand command)
     {
         var id = await _mediator.Send(command);
-        return CreatedAtAction(nameof(GetUser), new { userId = id }, new { id });
+        return CreatedAtAction(nameof(GetUser), new { key = id }, new { id });
     }
 
     [HttpPatch("users/{userId:guid}")]

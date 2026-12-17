@@ -21,6 +21,7 @@ public record SearchFoodsQuery : IRequest<PagedResult<FoodDto>>, IPagedQuery, IS
 public record FoodDto
 {
     public Guid Id { get; init; }
+    public string Slug { get; init; } = string.Empty;
     public string Name { get; init; } = string.Empty;
     public string? Brand { get; init; }
     public string? Barcode { get; init; }
@@ -122,6 +123,7 @@ public class SearchFoodsQueryHandler : IRequestHandler<SearchFoodsQuery, PagedRe
             .Select(f => new FoodDto
             {
                 Id = f.Id,
+                Slug = f.Slug,
                 Name = f.Name,
                 Brand = f.Brand,
                 Barcode = f.Barcode,

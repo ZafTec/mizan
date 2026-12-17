@@ -66,12 +66,13 @@ public record PlanDayDto
 }
 
 /// <summary>A shopping line that has no cost, and why: no food linked, no weight, or no price in the region.</summary>
-public record UnpricedItemDto(string Name, Guid? FoodId, string Reason);
+public record UnpricedItemDto(string Name, Guid? FoodId, string Reason, string? FoodSlug = null);
 
 /// <summary>A row of GET /api/MealPlans. <c>Kind</c> and <c>Status</c> travel as names.</summary>
 public record MealPlanSummaryDto
 {
     public Guid Id { get; init; }
+    public string Slug { get; init; } = string.Empty;
     public string? Name { get; init; }
     public string? Description { get; init; }
     public string Kind { get; init; } = "Personal";
@@ -96,6 +97,7 @@ public record MealPlanSummaryDto
 public record MealPlanDetailDto
 {
     public Guid Id { get; init; }
+    public string Slug { get; init; } = string.Empty;
     public string? Name { get; init; }
     public string? Description { get; init; }
     public string Kind { get; init; } = "Personal";
@@ -147,6 +149,9 @@ public record MealPlanDetailDto
     /// <summary>The newest shopping list made from this plan that the viewer can see; null when there is none.</summary>
     public Guid? ShoppingListId { get; init; }
 
+    /// <summary>The slug of <c>ShoppingListId</c>, for its page address (#283).</summary>
+    public string? ShoppingListSlug { get; init; }
+
     public DateTime CreatedAt { get; init; }
     public DateTime UpdatedAt { get; init; }
 }
@@ -155,6 +160,9 @@ public record MealPlanDetailDto
 public record PlanDayViewDto
 {
     public Guid PlanId { get; init; }
+
+    /// <summary>The plan's slug, for its page address (#282).</summary>
+    public string PlanSlug { get; init; } = string.Empty;
     public string? PlanName { get; init; }
     public DateOnly Date { get; init; }
     public PlanDayDto Day { get; init; } = new();
@@ -171,6 +179,7 @@ public record PlanDayViewDto
 public record TemplateDto
 {
     public Guid Id { get; init; }
+    public string Slug { get; init; } = string.Empty;
     public string? Name { get; init; }
     public string? Description { get; init; }
     public int DurationDays { get; init; }
@@ -182,13 +191,13 @@ public record TemplateDto
     public DateTime UpdatedAt { get; init; }
 }
 
-public record MealPlanCreatedResult(Guid Id, string? Name, string Status, int EntryCount);
+public record MealPlanCreatedResult(Guid Id, string? Name, string Status, int EntryCount, string Slug = "");
 
 public record PlanEntryCreatedResult(Guid Id);
 
 public record PrepSessionCreatedResult(Guid Id);
 
-public record GenerateShoppingListResult(Guid ListId, int ItemCount, int NeedsReviewCount);
+public record GenerateShoppingListResult(Guid ListId, int ItemCount, int NeedsReviewCount, string ListSlug = "");
 
 /// <summary>
 /// One effective daily target. <c>Source</c> is <c>typed</c> (the person's value), <c>mode</c>

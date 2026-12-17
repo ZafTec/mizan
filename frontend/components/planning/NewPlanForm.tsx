@@ -20,6 +20,7 @@ import {
 } from "@/lib/planning/rules";
 import { appToast, getErrorMessage } from "@/lib/toast";
 import RulesFields from "./RulesFields";
+import { slugOf } from "@/lib/slug";
 
 /**
  * A new plan: from a template with a start date, or empty with its own rules.
@@ -32,12 +33,15 @@ export default function NewPlanForm({
   household,
   today,
   clientId,
+  clientSlug,
   clientName,
 }: {
   templates: Template[];
   household: { id: string; name: string } | null;
   today: string;
   clientId?: string;
+  /** Names the client in the link back (#284). */
+  clientSlug?: string;
   clientName?: string;
 }) {
   const router = useRouter();
@@ -90,7 +94,7 @@ export default function NewPlanForm({
           name: parsed.plan.name || null,
         });
         appToast.success(`${created.name ?? "Plan"} created`);
-        router.push(`/meal-plan/${created.id}`);
+        router.push(`/meal-plan/${slugOf(created)}`);
       } catch (caught) {
         setError(getErrorMessage(caught, "Could not create the plan"));
         setBusy(false);
@@ -122,7 +126,7 @@ export default function NewPlanForm({
         return;
       }
       appToast.success(`${created.name ?? "Plan"} created`);
-      router.push(`/meal-plan/${created.id}`);
+      router.push(`/meal-plan/${slugOf(created)}`);
     } catch (caught) {
       setError(getErrorMessage(caught, "Could not create the plan"));
       setBusy(false);
@@ -133,7 +137,10 @@ export default function NewPlanForm({
     return (
       <p role="status" className="log-empty">
         Draft sent to {clientName ?? "your client"}.{" "}
-        <Link href={`/trainer/clients/${clientId}`} className="text-link">
+        <Link
+          href={`/trainer/clients/${clientSlug ?? clientId}`}
+          className="text-link"
+        >
           Back to {clientName ?? "the client"}
         </Link>
       </p>

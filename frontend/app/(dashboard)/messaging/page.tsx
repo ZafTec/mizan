@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getUserServer } from "@/helper/session";
 import { serverApi } from "@/lib/api.server";
 import MessagingThread from "@/components/Messaging/MessagingThread";
@@ -9,6 +10,8 @@ export const dynamic = "force-dynamic";
 interface ConversationSummary {
   relationshipId: string;
   otherPartyId: string;
+  /** Names the conversation in `?with=` (#284). */
+  otherPartySlug: string;
   otherPartyName: string;
   otherPartyImage: string | null;
   otherPartyRoleLabel: string;
@@ -25,6 +28,7 @@ async function loadMyTrainer(): Promise<ConversationSummary | null> {
     return {
       relationshipId: data.relationshipId,
       otherPartyId: data.trainerId,
+      otherPartySlug: data.trainerSlug || data.trainerId,
       otherPartyName: data.trainerName || data.trainerEmail || "Your coach",
       otherPartyImage: data.trainerImage ?? null,
       otherPartyRoleLabel: "Coach",
@@ -44,6 +48,7 @@ async function loadTrainerClients(): Promise<ConversationSummary[]> {
     return (data?.items ?? []).map((c) => ({
       relationshipId: c.relationshipId,
       otherPartyId: c.clientId,
+      otherPartySlug: c.clientSlug || c.clientId,
       otherPartyName: c.clientName || c.clientEmail || "Client",
       otherPartyImage: null,
       otherPartyRoleLabel: "Client",
@@ -58,10 +63,11 @@ async function loadTrainerClients(): Promise<ConversationSummary[]> {
 export default async function MessagingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ r?: string }>;
+  searchParams: Promise<{ with?: string; r?: string }>;
 }) {
   const user = await getUserServer();
-  const { r: selectedRelationship } = await searchParams;
+  // `?with=` names the other person by slug; `?r=` is an older link by relationship id (#284).
+  const { with: selectedPerson, r: selectedRelationship } = await searchParams;
 
   const isTrainer = ["trainer", "admin"].some(
     (role) => user.role === role || user.roles?.includes(role),
@@ -80,10 +86,21 @@ export default async function MessagingPage({
       ? [myTrainer]
       : [];
 
-  const active =
-    conversations.find((c) => c.relationshipId === selectedRelationship) ??
-    conversations[0] ??
-    null;
+  const named = conversations.find(
+    (c) =>
+      (selectedPerson !== undefined &&
+        (c.otherPartySlug === selectedPerson ||
+          c.otherPartyId === selectedPerson)) ||
+      (selectedRelationship !== undefined &&
+        c.relationshipId === selectedRelationship),
+  );
+  if (
+    named &&
+    (selectedRelationship || selectedPerson !== named.otherPartySlug)
+  ) {
+    redirect(`/messaging?with=${encodeURIComponent(named.otherPartySlug)}`);
+  }
+  const active = named ?? conversations[0] ?? null;
 
   return (
     <div className="space-y-6 lg:space-y-8">
@@ -140,7 +157,7 @@ export default async function MessagingPage({
                 return (
                   <Link
                     key={c.relationshipId}
-                    href={`/messaging?r=${c.relationshipId}`}
+                    href={`/messaging?with=${c.otherPartySlug}`}
                     className={`flex items-center gap-3 rounded-2xl px-3 py-3 text-sm transition-colors ${
                       isActive
                         ? "bg-verdigris-500/15 text-charcoal-blue-900 dark:bg-verdigris-500/20 dark:text-charcoal-blue-50"

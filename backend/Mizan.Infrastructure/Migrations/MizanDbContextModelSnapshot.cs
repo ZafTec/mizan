@@ -17,7 +17,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216191902_WorkoutCatalogueAndDurations";
+    public override string LastMigrationId => "20261217085932_RecordSlugs";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -94,6 +94,12 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue(0)
                     .HasColumnName("points");
 
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("slug");
+
                 b.Property<int>("Threshold")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("integer")
@@ -101,6 +107,10 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("threshold");
 
                 b.HasKey("Id");
+
+                b.HasIndex("Slug")
+                    .IsUnique()
+                    .HasFilter("slug <> ''");
 
                 b.HasIndex("CriteriaType", "Threshold");
 
@@ -115,6 +125,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                         Description = "Log your first meal",
                         Name = "First Meal",
                         Points = 10,
+                        Slug = "first-meal",
                         Threshold = 1
                     },
                     new
@@ -125,6 +136,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                         Description = "Log 10 meals",
                         Name = "Getting Started",
                         Points = 25,
+                        Slug = "getting-started",
                         Threshold = 10
                     },
                     new
@@ -135,6 +147,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                         Description = "Log 100 meals",
                         Name = "Century Club",
                         Points = 100,
+                        Slug = "century-club",
                         Threshold = 100
                     },
                     new
@@ -145,6 +158,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                         Description = "Log 500 meals",
                         Name = "Half Grand",
                         Points = 250,
+                        Slug = "half-grand",
                         Threshold = 500
                     },
                     new
@@ -155,6 +169,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                         Description = "Log meals 3 days in a row",
                         Name = "Three-Day Runner",
                         Points = 15,
+                        Slug = "three-day-runner",
                         Threshold = 3
                     },
                     new
@@ -165,6 +180,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                         Description = "Log meals 7 days in a row",
                         Name = "One-Week Warrior",
                         Points = 50,
+                        Slug = "one-week-warrior",
                         Threshold = 7
                     },
                     new
@@ -175,6 +191,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                         Description = "Log meals 14 days in a row",
                         Name = "Two-Week Titan",
                         Points = 100,
+                        Slug = "two-week-titan",
                         Threshold = 14
                     },
                     new
@@ -185,6 +202,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                         Description = "Log meals 30 days in a row",
                         Name = "Monthly Master",
                         Points = 250,
+                        Slug = "monthly-master",
                         Threshold = 30
                     },
                     new
@@ -195,6 +213,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                         Description = "Log meals 90 days in a row",
                         Name = "Quarter-Year Habit",
                         Points = 500,
+                        Slug = "quarter-year-habit",
                         Threshold = 90
                     },
                     new
@@ -205,6 +224,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                         Description = "Log your first workout",
                         Name = "First Rep",
                         Points = 10,
+                        Slug = "first-rep",
                         Threshold = 1
                     },
                     new
@@ -215,6 +235,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                         Description = "Log 10 workouts",
                         Name = "Gym Regular",
                         Points = 50,
+                        Slug = "gym-regular",
                         Threshold = 10
                     },
                     new
@@ -225,6 +246,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                         Description = "Log 50 workouts",
                         Name = "Iron Habit",
                         Points = 200,
+                        Slug = "iron-habit",
                         Threshold = 50
                     },
                     new
@@ -235,6 +257,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                         Description = "Complete workouts 7 days in a row",
                         Name = "Workout Week",
                         Points = 75,
+                        Slug = "workout-week",
                         Threshold = 7
                     },
                     new
@@ -245,6 +268,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                         Description = "Record your first body measurement",
                         Name = "Baseline Set",
                         Points = 10,
+                        Slug = "baseline-set",
                         Threshold = 1
                     },
                     new
@@ -255,6 +279,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                         Description = "Record 10 body measurements",
                         Name = "Body Tracker",
                         Points = 50,
+                        Slug = "body-tracker",
                         Threshold = 10
                     },
                     new
@@ -265,6 +290,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                         Description = "Create your first recipe",
                         Name = "Kitchen Opener",
                         Points = 15,
+                        Slug = "kitchen-opener",
                         Threshold = 1
                     },
                     new
@@ -275,6 +301,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                         Description = "Create 10 recipes",
                         Name = "Chef's Shelf",
                         Points = 75,
+                        Slug = "chef-s-shelf",
                         Threshold = 10
                     },
                     new
@@ -285,6 +312,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                         Description = "Earn 100 achievement points",
                         Name = "Bronze Badge",
                         Points = 0,
+                        Slug = "bronze-badge",
                         Threshold = 100
                     },
                     new
@@ -295,6 +323,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                         Description = "Earn 500 achievement points",
                         Name = "Silver Badge",
                         Points = 0,
+                        Slug = "silver-badge",
                         Threshold = 500
                     },
                     new
@@ -305,6 +334,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                         Description = "Earn 1500 achievement points",
                         Name = "Gold Badge",
                         Points = 0,
+                        Slug = "gold-badge",
                         Threshold = 1500
                     });
             });
@@ -380,6 +410,12 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("pending_context_until");
 
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("slug");
+
                 b.Property<int>("SummarisedThrough")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("integer")
@@ -407,6 +443,10 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("user_id");
 
                 b.HasKey("Id");
+
+                b.HasIndex("Slug")
+                    .IsUnique()
+                    .HasFilter("slug <> ''");
 
                 b.HasIndex("UserId", "Kind");
 
@@ -1185,6 +1225,12 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("reply_email_message_id");
 
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("slug");
+
                 b.Property<string>("Status")
                     .IsRequired()
                     .HasMaxLength(16)
@@ -1202,6 +1248,10 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("user_id");
 
                 b.HasKey("Id");
+
+                b.HasIndex("Slug")
+                    .IsUnique()
+                    .HasFilter("slug <> ''");
 
                 b.HasIndex("IpHash", "CreatedAt");
 
@@ -1396,6 +1446,12 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("sent_at");
 
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("slug");
+
                 b.Property<string>("Status")
                     .IsRequired()
                     .HasMaxLength(16)
@@ -1423,6 +1479,10 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CreatedAt");
 
                 b.HasIndex("OutboxJobId");
+
+                b.HasIndex("Slug")
+                    .IsUnique()
+                    .HasFilter("slug <> ''");
 
                 b.HasIndex("ToUserId");
 
@@ -1971,6 +2031,12 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("g")
                     .HasColumnName("serving_unit");
 
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("slug");
+
                 b.Property<decimal?>("SodiumPer100g")
                     .HasPrecision(8, 2)
                     .HasColumnType("numeric(8,2)")
@@ -2010,6 +2076,10 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlIndexBuilderExtensions.HasMethod(index0, "gin");
                 NpgsqlIndexBuilderExtensions.HasOperators(index0, new[] { "gin_trgm_ops" });
+
+                b.HasIndex("Slug")
+                    .IsUnique()
+                    .HasFilter("slug <> ''");
 
                 b.HasIndex("SourceRecipeId");
 
@@ -2309,7 +2379,17 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(255)")
                     .HasColumnName("name");
 
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("slug");
+
                 b.HasKey("Id");
+
+                b.HasIndex("Slug")
+                    .IsUnique()
+                    .HasFilter("slug <> ''");
 
                 b.ToTable("households");
             });
@@ -2638,6 +2718,12 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(255)")
                     .HasColumnName("name");
 
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("slug");
+
                 b.Property<DateOnly?>("StartDate")
                     .HasColumnType("date")
                     .HasColumnName("start_date");
@@ -2665,6 +2751,10 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("AuthoredByUserId");
 
                 b.HasIndex("HouseholdId");
+
+                b.HasIndex("Slug")
+                    .IsUnique()
+                    .HasFilter("slug <> ''");
 
                 b.HasIndex("Kind", "UserId")
                     .HasDatabaseName("ix_meal_plans_kind_user");
@@ -2830,6 +2920,12 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("skip_until");
 
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("slug");
+
                 b.Property<DateTime>("UpdatedAt")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("timestamp with time zone")
@@ -2843,6 +2939,10 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("key IS NOT NULL");
 
                 b.HasIndex("OwnerUserId");
+
+                b.HasIndex("Slug")
+                    .IsUnique()
+                    .HasFilter("slug <> ''");
 
                 b.HasIndex("Enabled", "NextRunAt");
 
@@ -3817,6 +3917,12 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue(1)
                     .HasColumnName("servings");
 
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("slug");
+
                 b.Property<string>("SourceUrl")
                     .HasColumnType("text")
                     .HasColumnName("source_url");
@@ -3845,6 +3951,10 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("HouseholdId");
+
+                b.HasIndex("Slug")
+                    .IsUnique()
+                    .HasFilter("slug <> ''");
 
                 b.HasIndex("UserId");
 
@@ -3987,6 +4097,12 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(255)")
                     .HasColumnName("name");
 
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("slug");
+
                 b.Property<DateTime>("UpdatedAt")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("timestamp with time zone")
@@ -4002,6 +4118,10 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("HouseholdId");
 
                 b.HasIndex("MealPlanId");
+
+                b.HasIndex("Slug")
+                    .IsUnique()
+                    .HasFilter("slug <> ''");
 
                 b.HasIndex("UserId", "UpdatedAt")
                     .HasDatabaseName("ix_shopping_lists_user_updated");
@@ -4642,6 +4762,12 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("role");
 
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("slug");
+
                 b.Property<string>("ThemePreference")
                     .IsRequired()
                     .HasColumnType("text")
@@ -4662,6 +4788,10 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("Email")
                     .IsUnique();
+
+                b.HasIndex("Slug")
+                    .IsUnique()
+                    .HasFilter("slug <> ''");
 
                 b.ToTable("users");
             });

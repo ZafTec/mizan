@@ -177,7 +177,9 @@ public class PlanningSharingTests
             Entries = [RecipeEntry(coachRecipe.Id, 1, day: 0)],
         });
         drafted.StatusCode.Should().Be(HttpStatusCode.Created, await drafted.Content.ReadAsStringAsync());
-        var draftId = (await drafted.Content.ReadFromJsonAsync<MealPlanCreatedResult>())!.Id;
+        var draftResult = (await drafted.Content.ReadFromJsonAsync<MealPlanCreatedResult>())!;
+        var draftId = draftResult.Id;
+        var draftSlug = draftResult.Slug;
 
         // Both see the draft; the client is told.
         var draft = await PlanAsync(client, draftId);
@@ -189,7 +191,7 @@ public class PlanningSharingTests
         (await coach.GetFromJsonAsync<PagedOf<MealPlanSummaryDto>>("/api/MealPlans"))!.Items.Should().ContainSingle(p => p.Id == draftId);
         (await client.GetFromJsonAsync<PagedOf<MealPlanSummaryDto>>("/api/MealPlans"))!.Items.Select(p => p.Id).Should().BeEquivalentTo([oldPlan, draftId]);
         var clientNotifications = await client.GetFromJsonAsync<NotificationsOf>("/api/Notifications");
-        clientNotifications!.Items.Should().ContainSingle(n => n.Type == "meal_plan_drafted" && n.LinkUrl == $"/meal-plan/{draftId}");
+        clientNotifications!.Items.Should().ContainSingle(n => n.Type == "meal_plan_drafted" && n.LinkUrl == $"/meal-plan/{draftSlug}");
 
         // While it is a draft, the coach edits it and the client does not.
         (await coach.PostAsJsonAsync($"/api/MealPlans/{draftId}/entries", FoodEntry(rice.Id, 100, day: 1))).StatusCode.Should().Be(HttpStatusCode.Created);
@@ -206,7 +208,8 @@ public class PlanningSharingTests
         accepted.EntryCount.Should().Be(2);
         (await PlanAsync(client, oldPlan)).Status.Should().Be("Archived");
         (await coach.PostAsJsonAsync($"/api/MealPlans/{draftId}/entries", FoodEntry(rice.Id, 100, day: 3))).StatusCode.Should().Be(HttpStatusCode.Forbidden, "the coach's say ends with the draft");
-        (await coach.GetFromJsonAsync<NotificationsOf>("/api/Notifications"))!.Items.Should().ContainSingle(n => n.Type == "meal_plan_accepted" && n.LinkUrl == $"/trainer/clients/{clientId}/plan");
+        var clientSlug = await _fixture.SlugAsync<Mizan.Domain.Entities.User>(clientId);
+        (await coach.GetFromJsonAsync<NotificationsOf>("/api/Notifications"))!.Items.Should().ContainSingle(n => n.Type == "meal_plan_accepted" && n.LinkUrl == $"/trainer/clients/{clientSlug}/plan");
         var entry = Entries(accepted.Days[0]).Single();
         (await client.PostAsJsonAsync($"/api/MealPlans/{draftId}/entries/{entry.Id}/log", new LogPlanEntryRequest())).StatusCode.Should().Be(HttpStatusCode.OK);
         (await client.PostAsync($"/api/MealPlans/{draftId}/accept", null)).StatusCode.Should().Be(HttpStatusCode.BadRequest, "it is no longer a draft");
@@ -262,7 +265,9 @@ public class PlanningSharingTests
         // The coach drafts the client's plan from it: the client's draft, with the sessions copied.
         var drafted = await coach.PostAsJsonAsync($"/api/Trainers/clients/{clientId}/meal-plans/from-template", apply);
         drafted.StatusCode.Should().Be(HttpStatusCode.Created, await drafted.Content.ReadAsStringAsync());
-        var draftId = (await drafted.Content.ReadFromJsonAsync<MealPlanCreatedResult>())!.Id;
+        var draftResult = (await drafted.Content.ReadFromJsonAsync<MealPlanCreatedResult>())!;
+        var draftId = draftResult.Id;
+        var draftSlug = draftResult.Slug;
         var draft = await PlanAsync(client, draftId);
         draft.Kind.Should().Be("Personal");
         draft.Status.Should().Be("Draft");
@@ -274,7 +279,7 @@ public class PlanningSharingTests
         draft.EntryCount.Should().Be(2);
         Entries(draft.Days[0]).Single().PrepSessionId.Should().Be(draft.PrepSessions.Single().Id);
         (await client.GetFromJsonAsync<NotificationsOf>("/api/Notifications"))!.Items
-            .Should().ContainSingle(n => n.Type == "meal_plan_drafted" && n.LinkUrl == $"/meal-plan/{draftId}");
+            .Should().ContainSingle(n => n.Type == "meal_plan_drafted" && n.LinkUrl == $"/meal-plan/{draftSlug}");
 
         // Deleting the template leaves the draft alone.
         (await coach.DeleteAsync($"/api/MealPlans/templates/{templateId}")).StatusCode.Should().Be(HttpStatusCode.NoContent);

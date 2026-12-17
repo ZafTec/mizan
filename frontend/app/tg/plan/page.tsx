@@ -7,7 +7,10 @@ type Search = Promise<Record<string, string | string[] | undefined>>;
 const one = (value: string | string[] | undefined) =>
   Array.isArray(value) ? value[0] : value || undefined;
 
-/** The /plan card's Open button: /tg/plan?planId=...&day=yyyy-MM-dd. */
+/**
+ * The /plan card's Open button: /tg/plan?plan=<slug>&day=yyyy-MM-dd. An older
+ * button sends `?planId=` with the id, which still opens the plan (#288).
+ */
 export default async function MiniAppPlanPage({
   searchParams,
 }: {
@@ -17,7 +20,10 @@ export default async function MiniAppPlanPage({
   return (
     <DirectionalTransition>
       <MiniAppGate>
-        <MiniAppPlan planId={one(params.planId)} day={one(params.day)} />
+        <MiniAppPlan
+          planId={one(params.plan) ?? one(params.planId)}
+          day={one(params.day)}
+        />
       </MiniAppGate>
     </DirectionalTransition>
   );

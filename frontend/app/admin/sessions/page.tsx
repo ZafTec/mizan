@@ -106,7 +106,7 @@ const columns: Column<AdminSession>[] = [
     width: "1%",
     cell: (s) => (
       <Link
-        href={`/admin/users/${s.userId}`}
+        href={`/admin/users/${s.userSlug || s.userId}`}
         className="text-link whitespace-nowrap"
       >
         User

@@ -32,7 +32,7 @@ public class ListAiChatThreadsQueryHandler
             .Where(t => t.UserId == userId && t.Kind == AiChatThreadKind.Chat)
             .OrderByDescending(t => t.UpdatedAt)
             .Take(Math.Clamp(request.Take, 1, 100))
-            .Select(t => new AiChatThreadDto(t.Id, t.Title, t.UpdatedAt))
+            .Select(t => new AiChatThreadDto(t.Id, t.Title, t.UpdatedAt, t.Slug))
             .ToListAsync(cancellationToken);
     }
 }
@@ -41,7 +41,8 @@ public record AiChatThreadDetailDto(
     Guid Id,
     string Title,
     DateTime UpdatedAt,
-    IReadOnlyList<AiChatMessageDto> Messages);
+    IReadOnlyList<AiChatMessageDto> Messages,
+    string Slug = "");
 
 public record GetAiChatThreadQuery(Guid Id) : IRequest<AiChatThreadDetailDto>;
 
@@ -63,7 +64,7 @@ public class GetAiChatThreadQueryHandler : IRequestHandler<GetAiChatThreadQuery,
 
         var thread = await _context.AiChatThreads.AsNoTracking()
             .Where(t => t.Id == request.Id && t.UserId == userId)
-            .Select(t => new { t.Id, t.Title, t.UpdatedAt })
+            .Select(t => new { t.Id, t.Title, t.UpdatedAt, t.Slug })
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new EntityNotFoundException("Chat thread", request.Id);
 
@@ -73,7 +74,7 @@ public class GetAiChatThreadQueryHandler : IRequestHandler<GetAiChatThreadQuery,
             .Select(m => new AiChatMessageDto(m.Id, m.Role == AiChatRole.User, m.Content, m.CreatedAt, m.ImageUrl))
             .ToListAsync(cancellationToken);
 
-        return new AiChatThreadDetailDto(thread.Id, thread.Title, thread.UpdatedAt, messages);
+        return new AiChatThreadDetailDto(thread.Id, thread.Title, thread.UpdatedAt, messages, thread.Slug);
     }
 }
 
@@ -103,7 +104,7 @@ public class GetAiOnboardingThreadQueryHandler
         var thread = await _context.AiChatThreads.AsNoTracking()
             .Where(t => t.UserId == userId && t.Kind == AiChatThreadKind.Onboarding)
             .OrderByDescending(t => t.UpdatedAt)
-            .Select(t => new { t.Id, t.Title, t.UpdatedAt })
+            .Select(t => new { t.Id, t.Title, t.UpdatedAt, t.Slug })
             .FirstOrDefaultAsync(cancellationToken);
 
         if (thread is null) return null;
@@ -114,6 +115,6 @@ public class GetAiOnboardingThreadQueryHandler
             .Select(m => new AiChatMessageDto(m.Id, m.Role == AiChatRole.User, m.Content, m.CreatedAt, m.ImageUrl))
             .ToListAsync(cancellationToken);
 
-        return new AiChatThreadDetailDto(thread.Id, thread.Title, thread.UpdatedAt, messages);
+        return new AiChatThreadDetailDto(thread.Id, thread.Title, thread.UpdatedAt, messages, thread.Slug);
     }
 }

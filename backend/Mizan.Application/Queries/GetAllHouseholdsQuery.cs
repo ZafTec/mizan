@@ -20,6 +20,7 @@ public record GetAllHouseholdsQuery : IRequest<PagedResult<AdminHouseholdSummary
 
 public record AdminHouseholdSummary(
     Guid Id,
+    string Slug,
     string Name,
     Guid CreatedBy,
     string? CreatedByName,
@@ -71,6 +72,7 @@ public class GetAllHouseholdsQueryHandler : IRequestHandler<GetAllHouseholdsQuer
             .Select(h => new
             {
                 h.Id,
+                h.Slug,
                 h.Name,
                 h.CreatedBy,
                 h.CreatedAt,
@@ -87,6 +89,7 @@ public class GetAllHouseholdsQueryHandler : IRequestHandler<GetAllHouseholdsQuer
 
         var items = page.Select(p => new AdminHouseholdSummary(
             p.Id,
+            p.Slug,
             p.Name,
             p.CreatedBy,
             creators.TryGetValue(p.CreatedBy, out var c) ? c.Name : null,

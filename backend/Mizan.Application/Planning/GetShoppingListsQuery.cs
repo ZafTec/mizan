@@ -77,10 +77,12 @@ public class GetShoppingListsQueryHandler : IRequestHandler<GetShoppingListsQuer
             .Select(l => new ShoppingListSummaryDto
             {
                 Id = l.Id,
+                Slug = l.Slug,
                 Name = l.Name,
                 UserId = l.UserId,
                 HouseholdId = l.HouseholdId,
                 MealPlanId = l.MealPlanId,
+                MealPlanSlug = l.MealPlan != null ? l.MealPlan.Slug : null,
                 GeneratedAt = l.GeneratedAt,
                 TotalItems = l.Items.Count,
                 CheckedItems = l.Items.Count(i => i.IsChecked),

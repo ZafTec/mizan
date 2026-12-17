@@ -3,6 +3,7 @@ namespace Mizan.Contracts.Admin;
 /// <summary>A member as the administrator sees them on GET /api/Households/admin/{id}.</summary>
 public record AdminHouseholdMemberDto(
     Guid UserId,
+    string UserSlug,
     string? Name,
     string Email,
     string Role,
@@ -23,10 +24,12 @@ public record AdminHouseholdInvitationDto(
 /// </summary>
 public record AdminHouseholdDetailDto(
     Guid Id,
+    string Slug,
     string Name,
     DateTime CreatedAt,
     Guid CreatedBy,
     Guid? OwnerUserId,
+    string? OwnerUserSlug,
     string? OwnerName,
     string? OwnerEmail,
     IReadOnlyList<AdminHouseholdMemberDto> Members,

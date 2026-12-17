@@ -26,7 +26,8 @@ public static class AiPlanningTools
         draft.BudgetCeiling,
         draft.Cost.WeeklyTotal,
         draft.Cost.Currency,
-        draft.Violations);
+        draft.Violations,
+        draft.Plan.Slug);
 
     /// <summary>What the model reads back: each draft with its ids, entries, cost and problems, in plain lines.</summary>
     internal static string DescribeGenerated(GenerateMealPlanResult result)
