@@ -82,9 +82,10 @@ public class GetShoppingListQueryHandler : IRequestHandler<GetShoppingListQuery,
             ? new Dictionary<Guid, (int Day, string Title)>()
             : await _context.PrepSessions.AsNoTracking().Where(s => sessionIds.Contains(s.Id))
                 .ToDictionaryAsync(s => s.Id, s => (Day: s.DayIndex, Title: s.Title), cancellationToken);
-        var planName = list.MealPlanId is { } planId
-            ? await _context.MealPlans.AsNoTracking().Where(p => p.Id == planId).Select(p => p.Name).FirstOrDefaultAsync(cancellationToken)
+        var plan = list.MealPlanId is { } planId
+            ? await _context.MealPlans.AsNoTracking().Where(p => p.Id == planId).Select(p => new { p.Name, p.Slug }).FirstOrDefaultAsync(cancellationToken)
             : null;
+        var planName = plan?.Name;
 
         var ordered = list.Items
             .OrderBy(i => i.PrepSessionId.HasValue ? 0 : 1)
@@ -127,11 +128,13 @@ public class GetShoppingListQueryHandler : IRequestHandler<GetShoppingListQuery,
         return new ShoppingListDetailDto
         {
             Id = list.Id,
+            Slug = list.Slug,
             Name = list.Name,
             UserId = list.UserId,
             HouseholdId = list.HouseholdId,
             MealPlanId = list.MealPlanId,
             MealPlanName = planName,
+            MealPlanSlug = plan?.Slug,
             GeneratedAt = list.GeneratedAt,
             Items = items,
             TotalItems = items.Count,

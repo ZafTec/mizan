@@ -33,6 +33,7 @@ public class GetTemplatesQueryHandler : IRequestHandler<GetTemplatesQuery, List<
         return rows.Select(r => new TemplateDto
         {
             Id = r.Plan.Id,
+            Slug = r.Plan.Slug,
             Name = r.Plan.Name,
             Description = r.Plan.Description,
             DurationDays = r.Plan.DurationDays,

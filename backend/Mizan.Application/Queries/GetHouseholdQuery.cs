@@ -8,6 +8,7 @@ public record GetHouseholdQuery(Guid HouseholdId) : IRequest<HouseholdDto?>;
 
 public record HouseholdDto(
     Guid Id,
+    string Slug,
     string Name,
     Guid? CreatedBy,
     DateTime CreatedAt,
@@ -62,6 +63,7 @@ public class GetHouseholdQueryHandler : IRequestHandler<GetHouseholdQuery, House
 
         return new HouseholdDto(
             household.Id,
+            household.Slug,
             household.Name,
             household.CreatedBy,
             household.CreatedAt,

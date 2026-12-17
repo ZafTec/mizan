@@ -17,6 +17,7 @@ import { planDates } from "@/lib/planning/rules";
 import { DRAFTED_BY_ASSISTANT, isGenerated } from "@/lib/planning/draft";
 import DraftActions from "@/components/planning/DraftActions";
 import { logger } from "@/lib/logger";
+import { slugOf } from "@/lib/slug";
 
 const log = logger.createModuleLogger("meal-plan-page");
 
@@ -59,7 +60,7 @@ function PlanRow({
   return (
     <li className="ledger-row">
       <IntentLink
-        href={`/meal-plan/${plan.id}`}
+        href={`/meal-plan/${slugOf(plan)}`}
         transitionTypes={NAV_FORWARD}
         className="flex min-w-0 flex-1 items-center gap-3"
       >

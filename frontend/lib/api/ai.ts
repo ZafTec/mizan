@@ -99,7 +99,7 @@ export const listAiChatThreads = () =>
   clientApi<AiChatThread[]>("/api/Ai/threads");
 
 export const getAiChatThread = (id: string) =>
-  clientApi<AiChatThreadDetail>(`/api/Ai/threads/${id}`);
+  clientApi<AiChatThreadDetail>(`/api/Ai/threads/${encodeURIComponent(id)}`);
 
 export const deleteAiChatThread = (id: string) =>
   clientApi<void>(`/api/Ai/threads/${id}`, { method: "DELETE" });

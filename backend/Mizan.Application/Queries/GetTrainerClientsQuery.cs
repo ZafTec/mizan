@@ -16,6 +16,7 @@ public record GetTrainerClientsQuery : IRequest<PagedResult<TrainerClientDto>>, 
 public record TrainerClientDto(
     Guid RelationshipId,
     Guid ClientId,
+    string ClientSlug,
     string? ClientName,
     string? ClientEmail,
     string Status,
@@ -54,6 +55,7 @@ public class GetTrainerClientsQueryHandler : IRequestHandler<GetTrainerClientsQu
             .Select(r => new TrainerClientDto(
                 r.Id,
                 r.ClientId,
+                r.Client.Slug,
                 r.Client.Name,
                 r.Client.Email,
                 r.Status,

@@ -48,7 +48,7 @@ public class HouseholdsController : ControllerBase
     {
         if (!_currentUser.UserId.HasValue) return Unauthorized();
         var householdId = await _mediator.Send(new CreateHouseholdCommand(request.Name, _currentUser.UserId.Value));
-        return CreatedAtAction(nameof(GetHousehold), new { id = householdId }, householdId);
+        return CreatedAtAction(nameof(GetHousehold), new { key = householdId }, householdId);
     }
 
     // ---------- Active household ----------

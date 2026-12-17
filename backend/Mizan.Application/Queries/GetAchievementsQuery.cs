@@ -34,6 +34,7 @@ public record GetAchievementsResult
 public record AchievementDto
 {
     public Guid Id { get; init; }
+    public string Slug { get; init; } = string.Empty;
     public string Name { get; init; } = string.Empty;
     public string? Description { get; init; }
     public string? IconUrl { get; init; }
@@ -130,6 +131,7 @@ public class GetAchievementsQueryHandler : IRequestHandler<GetAchievementsQuery,
         var items = pageAchievements.Select(a => new AchievementDto
         {
             Id = a.Id,
+            Slug = a.Slug,
             Name = a.Name,
             Description = a.Description,
             IconUrl = _urls.Asset(a.IconUrl),

@@ -56,7 +56,7 @@ public class ApplyTemplateCommandHandler : IRequestHandler<ApplyTemplateCommand,
         await _access.ActivateAsync(_cache, plan, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
         await PlanAccess.InvalidateAsync(_cache, plan, cancellationToken);
-        return new MealPlanCreatedResult(plan.Id, plan.Name, plan.Status.ToString(), plan.Entries.Count);
+        return new MealPlanCreatedResult(plan.Id, plan.Name, plan.Status.ToString(), plan.Entries.Count, plan.Slug);
     }
 
     /// <summary>

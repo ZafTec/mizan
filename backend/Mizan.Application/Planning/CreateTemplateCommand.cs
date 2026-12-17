@@ -71,6 +71,6 @@ public class CreateTemplateCommandHandler : IRequestHandler<CreateTemplateComman
         _context.MealPlans.Add(template);
         await _context.SaveChangesAsync(cancellationToken);
         await PlanAccess.InvalidateAsync(_cache, template, cancellationToken);
-        return new MealPlanCreatedResult(template.Id, template.Name, template.Status.ToString(), template.Entries.Count);
+        return new MealPlanCreatedResult(template.Id, template.Name, template.Status.ToString(), template.Entries.Count, template.Slug);
     }
 }

@@ -122,7 +122,8 @@ export function AssistantProvider({
     }
   }, [restored, userId, threadId]);
 
-  // `/ai?thread=<id>` arrives as `?panel=assistant&thread=<id>`; the host opens the panel.
+  // `/ai?thread=<slug>` arrives as `?panel=assistant&thread=<slug>`; the host opens the panel.
+  // An older link with the conversation's id opens it too (#287).
   const linkedThread =
     searchParams.get("panel") === "assistant"
       ? searchParams.get("thread")

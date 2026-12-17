@@ -32,7 +32,7 @@ export async function getMealPlanServer(
   id: string,
 ): Promise<MealPlanDetail | null> {
   try {
-    return await serverApi<MealPlanDetail>(`/api/MealPlans/${id}`, {
+    return await serverApi<MealPlanDetail>(`/api/MealPlans/${encodeURIComponent(id)}`, {
       expectedStatuses: [404],
     });
   } catch (error) {
@@ -116,5 +116,10 @@ export async function getTrainerClientServer(
   const result = await serverApi<
     components["schemas"]["TrainerClientDtoPagedResult"]
   >("/api/Trainers/clients?PageSize=100");
-  return result.items.find((client) => client.clientId === clientId) ?? null;
+  // A client is named by slug in page addresses; an old link names them by id (#284).
+  return (
+    result.items.find(
+      (client) => client.clientSlug === clientId || client.clientId === clientId,
+    ) ?? null
+  );
 }

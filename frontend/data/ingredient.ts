@@ -13,6 +13,8 @@ const ingredientLogger = logger.createModuleLogger("ingredient-data");
 
 export interface Ingredient {
   id: string;
+  /** Names the food in page addresses (#281). */
+  slug: string;
   name: string;
   brand?: string;
   barcode?: string;
@@ -72,13 +74,13 @@ export async function getAllIngredient(
 }
 
 /**
- * Get ingredient by ID from the backend API
+ * Get an ingredient by its id or slug from the backend API
  */
 export async function getIngredientById(
   id: string,
 ): Promise<Ingredient | null> {
   try {
-    const result = await serverApi<Ingredient>(`/api/Foods/${id}`, {
+    const result = await serverApi<Ingredient>(`/api/Foods/${encodeURIComponent(id)}`, {
       requireAuth: false,
     });
     return result;
@@ -203,7 +205,7 @@ export async function updateIngredientData(
   });
 
   revalidatePath("/ingredients");
-  revalidatePath(`/ingredients/${id}`);
+  revalidatePath("/ingredients/[slug]", "page");
 }
 
 /**

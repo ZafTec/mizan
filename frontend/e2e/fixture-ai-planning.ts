@@ -355,8 +355,10 @@ export async function handleAiPlanning(
     );
     const read = detail(plan, planning);
     const now = new Date().toISOString();
+    const id = crypto.randomUUID();
     const thread = host.threads.find((item) => item.id === input.threadId) ?? {
-      id: crypto.randomUUID(),
+      id,
+      slug: id,
       title: "Plan my week",
       updatedAt: now,
       messages: [],
@@ -399,6 +401,7 @@ export async function handleAiPlanning(
           type: "plan_preview",
           data: {
             planId: plan.id,
+            planSlug: plan.id,
             name: read.name,
             status: read.status,
             startDate: read.startDate,
@@ -422,6 +425,7 @@ export async function handleAiPlanning(
           type: "day_plan",
           data: {
             planId: plan.id,
+            planSlug: plan.id,
             planName: read.name,
             day: read.days[0],
           } satisfies Schemas["DayPlanCardData"],
@@ -430,6 +434,7 @@ export async function handleAiPlanning(
           type: "cost_table",
           data: {
             planId: plan.id,
+            planSlug: plan.id,
             cost: cost(1500),
           } satisfies Schemas["CostTableCardData"],
         },
@@ -437,6 +442,7 @@ export async function handleAiPlanning(
           type: "shopping_list",
           data: {
             listId: LIST_ID,
+            listSlug: LIST_ID,
             itemCount: 6,
             needsReviewCount: 1,
           } satisfies Schemas["ShoppingListCardData"],

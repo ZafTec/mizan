@@ -14,6 +14,7 @@ import {
 import DeleteAchievementButton from "./DeleteAchievementButton";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import AdminFacts from "@/components/admin/AdminFacts";
+import { slugOf } from "@/lib/slug";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +43,7 @@ const columns: Column<AchievementAnalyticsRow>[] = [
     cell: (a) => (
       <div className="min-w-0">
         <Link
-          href={`/admin/achievements/${a.id}/edit`}
+          href={`/admin/achievements/${slugOf(a)}/edit`}
           className="truncate font-medium text-charcoal-blue-900 hover:underline dark:text-charcoal-blue-50"
         >
           {a.name}
@@ -103,7 +104,7 @@ const columns: Column<AchievementAnalyticsRow>[] = [
     width: "1%",
     cell: (a) => (
       <div className="flex items-center justify-end gap-3">
-        <Link href={`/admin/achievements/${a.id}/edit`} className="text-link">
+        <Link href={`/admin/achievements/${slugOf(a)}/edit`} className="text-link">
           Edit
         </Link>
         <DeleteAchievementButton

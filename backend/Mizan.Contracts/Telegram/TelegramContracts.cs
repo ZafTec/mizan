@@ -40,7 +40,7 @@ public record MiniAppSessionResponse(string Token, DateTime ExpiresAt);
 /// </summary>
 /// <param name="TelegramUserId">The linked Telegram user; in a private chat it is also the chat id.</param>
 /// <param name="Text">Plain text, not HTML.</param>
-/// <param name="OpenPath">A path under the Mini App base, such as <c>plan?planId=...&amp;day=...</c>.</param>
+/// <param name="OpenPath">A path under the Mini App base, such as <c>plan?plan=...&amp;day=...</c>.</param>
 /// <param name="Card">The structured message, or null for a plain line.</param>
 public record TelegramNotifyRequest(long TelegramUserId, string Text, string? OpenPath = null, TelegramNotifyCard? Card = null);
 

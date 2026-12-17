@@ -79,4 +79,4 @@ public record AiConversationDto(Guid? ThreadId, string? PendingContext, DateTime
 public record AiContextNoteRequest(string Note, int? HoldMinutes = null);
 
 /// <summary>One row of GET /api/Ai/threads, newest first.</summary>
-public record AiChatThreadDto(Guid Id, string Title, DateTime UpdatedAt);
+public record AiChatThreadDto(Guid Id, string Title, DateTime UpdatedAt, string Slug = "");

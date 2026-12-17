@@ -6,7 +6,7 @@ namespace Mizan.Application.Planning;
 public readonly record struct EveningReminderDue(DateOnly Day, DateTimeOffset At, DateTimeOffset ClosesAt);
 
 /// <summary>A plan a person follows, as the evening reminder reads it.</summary>
-public sealed record FollowedPlan(Guid PlanId, DateOnly? Start, int DurationDays, TimeOnly? WindowEnd, decimal? TargetCalories);
+public sealed record FollowedPlan(Guid PlanId, DateOnly? Start, int DurationDays, TimeOnly? WindowEnd, decimal? TargetCalories, string Slug = "");
 
 /// <summary>
 /// When the evening reminder is due. It goes out <see cref="Lead"/> before the

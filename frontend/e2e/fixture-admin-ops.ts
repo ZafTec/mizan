@@ -51,6 +51,7 @@ function initial(): OpsState {
     extra: Partial<AdminUser> = {},
   ): AdminUser => ({
     id,
+    slug: id,
     name,
     email,
     image: null,
@@ -66,6 +67,7 @@ function initial(): OpsState {
   });
   const email = (id: string, values: Partial<Email>): Email => ({
     id,
+    slug: id,
     toUserId: null,
     toAddress: "someone@example.test",
     subject: "",
@@ -118,6 +120,7 @@ function initial(): OpsState {
     contact: [
       {
         id: NEW_CONTACT_ID,
+        slug: NEW_CONTACT_ID,
         name: "Sam Rivera",
         email: "sam@example.test",
         subject: "Billing question",
@@ -133,6 +136,7 @@ function initial(): OpsState {
       },
       {
         id: "cccccccc-0000-4000-8000-000000000002",
+        slug: "cccccccc-0000-4000-8000-000000000002",
         name: "Pat Lee",
         email: "pat@example.test",
         subject: "Thanks",
@@ -168,6 +172,7 @@ function initial(): OpsState {
 const HOUSEHOLDS: (HouseholdDetail & { search: string })[] = [
   {
     id: BLUE_DOOR_ID,
+    slug: BLUE_DOOR_ID,
     name: "Blue door",
     createdAt: at(30),
     createdBy: LIDYA_ID,
@@ -177,6 +182,7 @@ const HOUSEHOLDS: (HouseholdDetail & { search: string })[] = [
     members: [
       {
         userId: LIDYA_ID,
+        userSlug: LIDYA_ID,
         name: "Lidya Bekele",
         email: "lidya.blue@example.test",
         role: "owner",
@@ -185,6 +191,7 @@ const HOUSEHOLDS: (HouseholdDetail & { search: string })[] = [
       },
       {
         userId: SAM_ID,
+        userSlug: SAM_ID,
         name: "Sam Rivera",
         email: "sam@example.test",
         role: "member",
@@ -200,6 +207,7 @@ const HOUSEHOLDS: (HouseholdDetail & { search: string })[] = [
   },
   {
     id: GREEN_GATE_ID,
+    slug: GREEN_GATE_ID,
     name: "Green gate",
     createdAt: at(20),
     createdBy: SAM_ID,
@@ -209,6 +217,7 @@ const HOUSEHOLDS: (HouseholdDetail & { search: string })[] = [
     members: [
       {
         userId: SAM_ID,
+        userSlug: SAM_ID,
         name: "Sam Rivera",
         email: "sam@example.test",
         role: "owner",
@@ -399,9 +408,11 @@ export async function handleAdminOps(
     const resolved = resolveAudience(state, request.audience);
     if (!state.announcements.includes(request.announcementId)) {
       state.announcements.push(request.announcementId);
-      for (const recipient of resolved.recipients)
+      for (const recipient of resolved.recipients) {
+        const id = crypto.randomUUID();
         state.mail.push({
-          id: crypto.randomUUID(),
+          id,
+          slug: id,
           toUserId: recipient.id,
           toAddress: recipient.email,
           subject: request.subject,
@@ -416,6 +427,7 @@ export async function handleAdminOps(
           createdByName: "Alex Morgan",
           canRetry: false,
         });
+      }
     }
     return json({
       announcementId: request.announcementId,
@@ -482,6 +494,7 @@ export async function handleAdminOps(
       const id = crypto.randomUUID();
       state.mail.push({
         id,
+        slug: id,
         toUserId: found.userId ?? null,
         toAddress: found.email,
         subject: `Re: ${found.subject}`,
@@ -511,6 +524,7 @@ export async function handleAdminOps(
       (h) => !search || h.search.includes(search),
     ).map((h) => ({
       id: h.id,
+      slug: h.id,
       name: h.name,
       createdBy: h.createdBy,
       createdByName: h.ownerName,

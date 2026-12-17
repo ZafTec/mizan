@@ -87,14 +87,15 @@ public static class CoachDrafts
     {
         var clientId = plan.UserId ?? throw new InvalidOperationException("A coach's draft belongs to the client.");
         context.MealPlans.Add(plan);
+        await context.AssignSlugsAsync(cancellationToken);
 
         var coachName = await context.Users.AsNoTracking().Where(u => u.Id == trainerId).Select(u => u.Name).FirstOrDefaultAsync(cancellationToken);
         await notifications.SendAsync(
-            new NotificationSend(clientId, "meal_plan_drafted", NotificationMessages.PlanDrafted(coachName ?? "Your coach", plan), $"/meal-plan/{plan.Id}"),
+            new NotificationSend(clientId, "meal_plan_drafted", NotificationMessages.PlanDrafted(coachName ?? "Your coach", plan), $"/meal-plan/{plan.Slug}"),
             cancellationToken);
 
         await context.SaveChangesAsync(cancellationToken);
         await PlanAccess.InvalidateAsync(cache, plan, cancellationToken);
-        return new MealPlanCreatedResult(plan.Id, plan.Name, plan.Status.ToString(), plan.Entries.Count);
+        return new MealPlanCreatedResult(plan.Id, plan.Name, plan.Status.ToString(), plan.Entries.Count, plan.Slug);
     }
 }

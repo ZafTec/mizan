@@ -1103,7 +1103,7 @@ public sealed class UpdateHandler
         await _telegram.SendMessageAsync(
             chatId,
             card,
-            PlanDayKeyboard(result.Value, MiniAppLink($"{MiniAppPages.Plan}?planId={result.Value.PlanId:D}&day={result.Value.Date:yyyy-MM-dd}")),
+            PlanDayKeyboard(result.Value, MiniAppLink($"{MiniAppPages.Plan}?plan={MiniAppPages.Key(result.Value.PlanSlug, result.Value.PlanId)}&day={result.Value.Date:yyyy-MM-dd}")),
             ct);
         await _context.ReportAsync(user, ChatContext.Showed(source, card), ct);
     }
@@ -1593,7 +1593,7 @@ public sealed class UpdateHandler
     /// <summary>The Mini App URL for <paramref name="path"/>, or null when it is not HTTPS and Telegram would refuse it.</summary>
     internal string? MiniAppLink(string path = "") => _options.MiniAppButtonUrl(path);
 
-    private string? ShoppingListLink(ShoppingListDetailDto list) => MiniAppLink($"{MiniAppPages.ShoppingList}?listId={list.Id:D}");
+    private string? ShoppingListLink(ShoppingListDetailDto list) => MiniAppLink($"{MiniAppPages.ShoppingList}?list={MiniAppPages.Key(list.Slug, list.Id)}");
 
     /// <summary>A <c>web_app</c> button in its own row, the shape the /help button has.</summary>
     private static object OpenButton(string url) => InlineKeyboardButton.OpenWebApp("Open", url);

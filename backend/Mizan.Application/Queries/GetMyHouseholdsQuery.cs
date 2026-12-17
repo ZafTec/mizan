@@ -8,6 +8,7 @@ public record GetMyHouseholdsQuery(Guid UserId) : IRequest<GetMyHouseholdsResult
 
 public record MyHouseholdSummary(
     Guid Id,
+    string Slug,
     string Name,
     string MyRole,
     int MemberCount,
@@ -71,6 +72,7 @@ public class GetMyHouseholdsQueryHandler : IRequestHandler<GetMyHouseholdsQuery,
         var summaries = memberships
             .Select(x => new MyHouseholdSummary(
                 x.Household.Id,
+                x.Household.Slug,
                 x.Household.Name,
                 x.Membership.Role,
                 memberCounts.TryGetValue(x.Household.Id, out var c) ? c : 0,

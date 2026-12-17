@@ -10,6 +10,7 @@ import { dayLabel } from "./PlanDetail";
 import PlanCostTable from "./PlanCostTable";
 import PlanDayEntries from "./PlanDayEntries";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { slugOf } from "@/lib/slug";
 
 /**
  * One draft the assistant made, as the generate call answered it: the days
@@ -123,7 +124,7 @@ export default function DraftPreview({
             try {
               await acceptPlan(plan.id);
               appToast.success(`${name} is now your plan`);
-              router.push(`/meal-plan/${plan.id}`);
+              router.push(`/meal-plan/${slugOf(plan)}`);
             } catch (error) {
               appToast.error(error, "Could not start this plan");
               setUsing(false);

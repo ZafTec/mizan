@@ -91,7 +91,7 @@ public static class PlanningTools
                     Shape = result => result ?? new { day = (object?)null, message = "No active plan covers that date. Drafts are not active until accepted; pass planId to read one." },
                     Describe = result => result is PlanDayViewDto day ? AiPlanningTools.DescribeDay(day) : "No active plan covers that day. Drafts are not active until the person accepts them: list the plans to find one, then ask for its day with planId.",
                     Cards = result => result is PlanDayViewDto day
-                        ? [new AiCardDraft(AiCardTypes.DayPlan, new DayPlanCardData(day.PlanId, day.PlanName, day.Day))]
+                        ? [new AiCardDraft(AiCardTypes.DayPlan, new DayPlanCardData(day.PlanId, day.PlanName, day.Day, day.PlanSlug))]
                         : [],
                 },
                 new ToolMode
@@ -180,7 +180,7 @@ public static class PlanningTools
                         ? generated.Drafts.SelectMany(draft => new[]
                         {
                             new AiCardDraft(AiCardTypes.PlanPreview, AiPlanningTools.Preview(draft)),
-                            new AiCardDraft(AiCardTypes.CostTable, new CostTableCardData(draft.Plan.Id, draft.Cost)),
+                            new AiCardDraft(AiCardTypes.CostTable, new CostTableCardData(draft.Plan.Id, draft.Cost, draft.Plan.Slug)),
                         }).ToList()
                         : [],
                 },
@@ -408,7 +408,7 @@ public static class PlanningTools
                         ? $"Made shopping list {list.ListId} with {list.ItemCount} item(s), {list.NeedsReviewCount} to review."
                         : "Made the shopping list.",
                     Cards = result => result is GenerateShoppingListResult list
-                        ? [new AiCardDraft(AiCardTypes.ShoppingList, new ShoppingListCardData(list.ListId, list.ItemCount, list.NeedsReviewCount))]
+                        ? [new AiCardDraft(AiCardTypes.ShoppingList, new ShoppingListCardData(list.ListId, list.ItemCount, list.NeedsReviewCount, list.ListSlug))]
                         : [],
                 },
                 new ToolMode

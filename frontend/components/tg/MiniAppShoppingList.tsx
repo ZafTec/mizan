@@ -52,7 +52,7 @@ const key = (listId?: string) => `list:${listId ?? ""}`;
 /** Starts loading the newest list, as the home page's "Shopping list" row opens it. */
 export const preloadMiniAppList = () => preload(key(), () => load());
 
-/** A shopping list in the Mini App: /tg/shopping-list?listId=, or the newest one. */
+/** A shopping list in the Mini App: /tg/shopping-list?list=, or the newest one. */
 export default function MiniAppShoppingList({ listId }: { listId?: string }) {
   useBackButton();
   const [loaded, setLoaded] = useState<Loaded | null>(() =>

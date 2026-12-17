@@ -24,9 +24,11 @@ interface ClientRelationship {
 
 interface ClientHeaderProps {
   clientId: string;
+  /** Names the client in links (#284). */
+  clientSlug: string;
 }
 
-export function ClientHeader({ clientId }: ClientHeaderProps) {
+export function ClientHeader({ clientId, clientSlug }: ClientHeaderProps) {
   const [relationship, setRelationship] = useState<ClientRelationship | null>(
     null,
   );
@@ -127,13 +129,13 @@ export function ClientHeader({ clientId }: ClientHeaderProps) {
 
         <div className="flex flex-wrap gap-2">
           <Link
-            href={`/trainer/clients/${clientId}/plan`}
+            href={`/trainer/clients/${clientSlug}/plan`}
             className="btn-secondary"
           >
             Draft a plan
           </Link>
           {relationship.canMessage && (
-            <Link href={`/chat?clientId=${clientId}`}>
+            <Link href={`/messaging?with=${clientSlug}`}>
               <Button>
                 <MessageSquare className="w-4 h-4 mr-2" />
                 Message Client

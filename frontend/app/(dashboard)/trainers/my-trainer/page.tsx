@@ -12,6 +12,7 @@ import { ConfirmButton } from "@/components/ConfirmDialog";
 interface MyTrainerDto {
   relationshipId: string;
   trainerId: string;
+  trainerSlug: string;
   trainerName: string | null;
   trainerEmail: string | null;
   trainerImage: string | null;
@@ -315,7 +316,7 @@ export default function MyTrainerPage() {
           {trainer.canMessage &&
             (trainer.trainerId ? (
               <Link
-                href={`/chat?recipientId=${trainer.trainerId}`}
+                href={`/messaging?with=${trainer.trainerSlug || trainer.trainerId}`}
                 className="btn-primary w-full"
               >
                 Send Message

@@ -103,6 +103,7 @@ public record FoodPriceDto
 {
     public Guid Id { get; init; }
     public Guid FoodId { get; init; }
+
     public string? FoodName { get; init; }
     public string RegionCode { get; init; } = string.Empty;
     public string Currency { get; init; } = string.Empty;
@@ -141,6 +142,8 @@ public record PriceReportDto
     public Guid UserId { get; init; }
     public string? UserName { get; init; }
     public Guid FoodId { get; init; }
+    /// <summary>The food's slug, for its page address (#281).</summary>
+    public string FoodSlug { get; init; } = string.Empty;
     public string? FoodName { get; init; }
     public string RegionCode { get; init; } = string.Empty;
     public string Currency { get; init; } = string.Empty;

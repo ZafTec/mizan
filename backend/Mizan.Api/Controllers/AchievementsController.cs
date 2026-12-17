@@ -39,7 +39,7 @@ public class AchievementsController : ControllerBase
     public async Task<ActionResult<CreateAchievementResult>> Create([FromBody] CreateAchievementCommand command)
     {
         var result = await _mediator.Send(command);
-        return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+        return CreatedAtAction(nameof(GetById), new { key = result.Id }, result);
     }
 
     /// <summary>Takes the id or the slug (#286).</summary>

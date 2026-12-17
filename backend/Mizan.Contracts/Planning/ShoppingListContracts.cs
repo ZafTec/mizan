@@ -36,10 +36,14 @@ public record ToggleShoppingListItemRequest(bool IsChecked);
 public record ShoppingListSummaryDto
 {
     public Guid Id { get; init; }
+    public string Slug { get; init; } = string.Empty;
     public string? Name { get; init; }
     public Guid UserId { get; init; }
     public Guid? HouseholdId { get; init; }
     public Guid? MealPlanId { get; init; }
+
+    /// <summary>The slug of <c>MealPlanId</c>, for its page address (#282).</summary>
+    public string? MealPlanSlug { get; init; }
     public DateTime? GeneratedAt { get; init; }
     public int TotalItems { get; init; }
     public int CheckedItems { get; init; }
@@ -81,10 +85,14 @@ public record ShoppingListItemDto
 public record ShoppingListDetailDto
 {
     public Guid Id { get; init; }
+    public string Slug { get; init; } = string.Empty;
     public string? Name { get; init; }
     public Guid UserId { get; init; }
     public Guid? HouseholdId { get; init; }
     public Guid? MealPlanId { get; init; }
+
+    /// <summary>The slug of <c>MealPlanId</c>, for its page address (#282).</summary>
+    public string? MealPlanSlug { get; init; }
     public string? MealPlanName { get; init; }
     public DateTime? GeneratedAt { get; init; }
     public List<ShoppingListItemDto> Items { get; init; } = [];

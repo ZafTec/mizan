@@ -57,7 +57,7 @@ public class TelegramBotOptions
     public string MiniAppBaseUrl =>
         string.IsNullOrWhiteSpace(MiniAppUrl) ? $"{PublicUrl.TrimEnd('/')}/tg" : MiniAppUrl.TrimEnd('/');
 
-    /// <summary>A path under the Mini App base, such as <c>plan?planId=...</c>.</summary>
+    /// <summary>A path under the Mini App base, such as <c>plan?plan=...</c>.</summary>
     public string MiniAppPageUrl(string path = "") =>
         path.Length == 0 ? MiniAppBaseUrl : $"{MiniAppBaseUrl}/{path.TrimStart('/')}";
 

@@ -880,6 +880,7 @@ export async function handlePrices(
         const food = foodById(item.foodId);
         return {
           ...item,
+          foodSlug: item.foodId,
           foodName: food?.name ?? null,
           currency: currencyOf(prices, item.regionCode),
           suggestedPricePerKg: food

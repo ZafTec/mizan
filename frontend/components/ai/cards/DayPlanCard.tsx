@@ -11,7 +11,7 @@ export default function DayPlanCard({ data }: { data: DayPlanCardData }) {
     <CardFrame
       caption={name}
       label={`${name}, ${label}`}
-      href={`/meal-plan/${data.planId}`}
+      href={`/meal-plan/${data.planSlug || data.planId}`}
       linkText="Open the plan"
     >
       <PlanDayEntries day={data.day} label={label} headingLevel={4} />

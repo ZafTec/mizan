@@ -39,11 +39,12 @@ public static class ReminderKinds
     };
 
     /// <summary>The button a reminder's message carries, and where it goes.</summary>
-    public static (string Label, string Path) Action(string kind, Guid? mealPlanId = null, DateOnly? planDay = null) => kind switch
+    /// <param name="mealPlan">The plan's slug (#282), or its id for a plan saved before slugs.</param>
+    public static (string Label, string Path) Action(string kind, string? mealPlan = null, DateOnly? planDay = null) => kind switch
     {
         Workout => ("Start a workout", "/workouts"),
         Measurement => ("Log measurements", "/body-measurements"),
-        PreCook when mealPlanId is { } plan => ("Open the plan", planDay is { } day ? $"/meal-plan/{plan:D}?day={day:yyyy-MM-dd}" : $"/meal-plan/{plan:D}"),
+        PreCook when mealPlan is { Length: > 0 } plan => ("Open the plan", planDay is { } day ? $"/meal-plan/{plan}?day={day:yyyy-MM-dd}" : $"/meal-plan/{plan}"),
         MealLog => ("Log a meal", "/meals/add"),
         _ => ("Open Mizan", "/today"),
     };

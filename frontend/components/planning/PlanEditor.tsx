@@ -41,6 +41,7 @@ import RulesFields from "./RulesFields";
 import { dayLabel } from "./PlanDetail";
 import { Select } from "@/components/ui/select";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { slugOf } from "@/lib/slug";
 
 type EntryDraft = {
   dayIndex: number;
@@ -481,7 +482,10 @@ export default function PlanEditor({
   const day = plan.days.find((d) => d.dayIndex === dayIndex) ?? plan.days[0];
   const isTemplate = plan.kind === "Template";
   const planName = plan.name || (isTemplate ? "Template" : "Meal plan");
-  const backLink = back ?? { href: `/meal-plan/${plan.id}`, label: planName };
+  const backLink = back ?? {
+    href: `/meal-plan/${slugOf(plan)}`,
+    label: planName,
+  };
 
   // Added and removed entries and sessions arrive and leave as a list change.
   const reload = async () => {

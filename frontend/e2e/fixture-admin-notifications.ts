@@ -43,6 +43,7 @@ function campaignOf(id: string, request: Save, base?: Campaign): Campaign {
   const channels = [...(request.channels ?? ["inApp"])];
   return {
     id,
+    slug: id,
     name: request.name,
     purpose: request.purpose,
     kind: request.purpose === "marketing" ? "marketing" : "account",

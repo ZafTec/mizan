@@ -20,11 +20,12 @@ import {
 } from "@/lib/planning/rules";
 import { appToast, getErrorMessage } from "@/lib/toast";
 import RulesFields from "./RulesFields";
+import { slugOf } from "@/lib/slug";
 
 /**
  * The templates one keeper manages: an administrator's global ones on
  * /admin/meal-plans, a coach's own on /trainer/templates. Each row opens the
- * plan editor at `${basePath}/${id}`; a new template starts with its rules
+ * plan editor at `${basePath}/${slug}`; a new template starts with its rules
  * and opens there to be filled. The API decides who may keep which kind.
  */
 export default function TemplateManager({
@@ -71,7 +72,7 @@ export default function TemplateManager({
         prepSessions: [],
       });
       appToast.success(`${created.name ?? "Template"} created`);
-      router.push(`${basePath}/${created.id}`);
+      router.push(`${basePath}/${slugOf(created)}`);
     } catch (caught) {
       setError(getErrorMessage(caught, "Could not create the template"));
       setBusy(false);
@@ -103,7 +104,7 @@ export default function TemplateManager({
                 aria-label={template.name ?? "Template"}
               >
                 <Link
-                  href={`${basePath}/${template.id}`}
+                  href={`${basePath}/${slugOf(template)}`}
                   className="flex min-h-11 min-w-0 flex-1 items-center gap-3"
                 >
                   <span className="min-w-0 flex-1">

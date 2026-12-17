@@ -194,6 +194,8 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
     /// Gives each new record a page names by slug its slug (#279), whichever surface added it. A slug two new rows
     /// would share in one save goes to the first; the second gets a suffix.
     /// </summary>
+    public Task AssignSlugsAsync(CancellationToken cancellationToken = default) => AssignSlugsAsync(sync: false, cancellationToken);
+
     private async Task AssignSlugsAsync(bool sync, CancellationToken cancellationToken)
     {
         var added = ChangeTracker.Entries()

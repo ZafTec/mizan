@@ -31,6 +31,7 @@ import {
 import { fieldErrors } from "@/lib/admin-ops/schema";
 import { appToast, getErrorMessage } from "@/lib/toast";
 import ChannelPreviews from "./ChannelPreviews";
+import { slugOf } from "@/lib/slug";
 
 const errorText = "mt-1 text-sm text-burnt-peach-700 dark:text-burnt-peach-400";
 
@@ -155,7 +156,7 @@ export default function CampaignEditor({
         ? await updateCampaign(campaign.id, request)
         : await createCampaign(request);
       appToast.success(campaign ? "Saved" : "Saved as a draft");
-      router.push(`/admin/notifications/${saved.id}`);
+      router.push(`/admin/notifications/${slugOf(saved)}`);
       router.refresh();
     } catch (error) {
       setErrors({ form: getErrorMessage(error, "Could not save it") });

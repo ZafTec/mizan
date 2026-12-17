@@ -9,11 +9,13 @@ import { appToast } from "@/lib/toast";
 
 interface AdminIngredientActionsProps {
   id: string;
+  slug: string;
   name: string;
 }
 
 export default function AdminIngredientActions({
   id,
+  slug,
   name,
 }: AdminIngredientActionsProps) {
   const router = useRouter();
@@ -21,7 +23,7 @@ export default function AdminIngredientActions({
   return (
     <div className="flex items-center justify-end gap-2">
       <Link
-        href={`/admin/ingredients/${id}/edit`}
+        href={`/admin/ingredients/${slug}/edit`}
         className="icon-button"
         aria-label="Edit ingredient"
       >

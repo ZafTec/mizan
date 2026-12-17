@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { clientApi } from "@/lib/api.client";
 import { appToast, getErrorMessage } from "@/lib/toast";
 import type { FoodResult } from "@/components/logging/logging";
+import { slugOf } from "@/lib/slug";
 
 /** One ingredient line: a catalogue food with its grams, or a note such as "salt to taste". */
 type NewLine =
@@ -114,7 +115,7 @@ export default function NewRecipeForm() {
     setBusy(true);
     setError("");
     try {
-      const created = await clientApi<{ id: string; title: string }>(
+      const created = await clientApi<{ id: string; slug: string; title: string }>(
         "/api/Recipes",
         {
           method: "POST",
@@ -144,7 +145,7 @@ export default function NewRecipeForm() {
         },
       );
       appToast.success("Recipe saved");
-      router.push(`/recipes/${encodeURIComponent(created.id)}`);
+      router.push(`/recipes/${slugOf(created)}`);
     } catch (cause) {
       setError(getErrorMessage(cause, "Could not save the recipe."));
       setBusy(false);

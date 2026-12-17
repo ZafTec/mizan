@@ -7,6 +7,8 @@ const adminLogger = logger.createModuleLogger("admin-users-data");
 
 export interface AdminUser {
   id: string;
+  /** Names the account in admin addresses (#284). */
+  slug: string;
   email: string;
   name?: string | null;
   image?: string | null;
@@ -23,6 +25,8 @@ export interface AdminUser {
 export interface AdminSession {
   id: string;
   userId: string;
+  /** Names the account in admin addresses (#284). */
+  userSlug: string;
   userName?: string | null;
   userEmail?: string | null;
   ipAddress?: string | null;
@@ -78,7 +82,9 @@ export async function getAdminUser(
   userId: string,
 ): Promise<AdminUserDetail | null> {
   try {
-    return await serverApi<AdminUserDetail>(`/api/admin/users/${userId}`);
+    return await serverApi<AdminUserDetail>(
+      `/api/admin/users/${encodeURIComponent(userId)}`,
+    );
   } catch (error) {
     adminLogger.error("Failed to load user", { error, userId });
     return null;

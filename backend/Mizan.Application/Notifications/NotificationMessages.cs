@@ -79,7 +79,7 @@ public static class NotificationMessages
             NotificationKinds.Planning,
             $"{coachName} drafted a meal plan for you",
             string.IsNullOrWhiteSpace(plan.Name) ? "Open it to accept or decline." : $"\"{plan.Name}\" is waiting for you to accept or decline.",
-            Actions: [new NotificationAction("Open plan", $"/meal-plan/{plan.Id}")],
+            Actions: [new NotificationAction("Open plan", $"/meal-plan/{plan.Slug}")],
             Facts: plan.StartDate is { } start
                 ? [new NotificationFact("Starts", start.ToString("ddd d MMM", CultureInfo.InvariantCulture)), new NotificationFact("Days", plan.DurationDays.ToString(CultureInfo.InvariantCulture))]
                 : null);

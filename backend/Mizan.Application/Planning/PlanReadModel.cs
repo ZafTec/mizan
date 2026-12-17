@@ -41,6 +41,7 @@ public sealed class PlanReadModel
         return new MealPlanDetailDto
         {
             Id = plan.Id,
+            Slug = plan.Slug,
             Name = plan.Name,
             Description = plan.Description,
             Kind = plan.Kind.ToString(),
@@ -71,7 +72,7 @@ public sealed class PlanReadModel
             OverBudget = PlanCosting.OverBudget(resolved.Cost.WeeklyCost, plan.Rules.WeeklyBudget, plan.Rules.Currency, resolved.Currency),
             CostCoverage = resolved.Cost.Summary.Coverage,
             CostConfidence = resolved.Cost.Summary.LowestConfidence?.ToString(),
-            UnpricedItems = resolved.Cost.Summary.Unpriced.Select(i => new UnpricedItemDto(i.Name, i.FoodId, i.Reason ?? string.Empty)).ToList(),
+            UnpricedItems = resolved.Cost.Summary.Unpriced.Select(i => new UnpricedItemDto(i.Name, i.FoodId, i.Reason ?? string.Empty, i.FoodId is { } f && resolved.Foods.TryGetValue(f, out var food) ? food.Slug : null)).ToList(),
             GeneratedFrom = PlanGenerationMapping.ToDto(plan.GeneratedFrom),
             CreatedAt = plan.CreatedAt,
             UpdatedAt = plan.UpdatedAt,

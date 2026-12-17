@@ -7,7 +7,10 @@ type Search = Promise<Record<string, string | string[] | undefined>>;
 const one = (value: string | string[] | undefined) =>
   Array.isArray(value) ? value[0] : value || undefined;
 
-/** The /shop card's Open button: /tg/shopping-list?listId=.... */
+/**
+ * The /shop card's Open button: /tg/shopping-list?list=<slug>. An older
+ * button sends `?listId=` with the id, which still opens the list (#288).
+ */
 export default async function MiniAppShoppingListPage({
   searchParams,
 }: {
@@ -17,7 +20,7 @@ export default async function MiniAppShoppingListPage({
   return (
     <DirectionalTransition>
       <MiniAppGate>
-        <MiniAppShoppingList listId={one(params.listId)} />
+        <MiniAppShoppingList listId={one(params.list) ?? one(params.listId)} />
       </MiniAppGate>
     </DirectionalTransition>
   );

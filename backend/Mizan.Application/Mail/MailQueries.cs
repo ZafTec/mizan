@@ -44,6 +44,7 @@ internal static class EmailMessageRead
     public static EmailMessageDto ToDto(Row row) => new()
     {
         Id = row.Message.Id,
+        Slug = row.Message.Slug,
         ToUserId = row.Message.ToUserId,
         ToAddress = row.Message.ToAddress,
         Subject = row.Message.Subject,

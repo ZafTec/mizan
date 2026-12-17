@@ -4,6 +4,7 @@ import { listShoppingListsServer } from "@/lib/api/shoppingLists.server";
 import type { ShoppingListSummary } from "@/lib/api/shoppingLists";
 import NewListButton from "@/components/planning/NewListButton";
 import { logger } from "@/lib/logger";
+import { slugOf } from "@/lib/slug";
 
 const log = logger.createModuleLogger("shopping-lists-page");
 
@@ -70,7 +71,7 @@ export default async function ShoppingListsPage() {
               {lists.map((list) => (
                 <li key={list.id}>
                   <Link
-                    href={`/shopping-lists/${list.id}`}
+                    href={`/shopping-lists/${slugOf(list)}`}
                     className="ledger-row transition-colors hover:bg-muted"
                   >
                     <span className="min-w-0 flex-1">

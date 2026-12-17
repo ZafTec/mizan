@@ -61,7 +61,8 @@ public sealed class PlanCostTable
                     i.Grams is { } g ? Math.Round(g, 1) : null,
                     i.Cost,
                     i.Confidence?.ToString(),
-                    i.Reason))
+                    i.Reason,
+                    i.FoodId is { } f && foods.TryGetValue(f, out var food) ? food.Slug : null))
                 .ToList());
     }
 }

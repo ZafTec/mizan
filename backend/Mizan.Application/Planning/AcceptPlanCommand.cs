@@ -58,14 +58,14 @@ public static class DraftDecision
         IMizanDbContext context, INotificationWriter notifications, MealPlan plan, Guid clientId, bool accepted, CancellationToken cancellationToken)
     {
         if (plan.AuthoredByUserId is not { } coachId) return;
-        var clientName = await context.Users.AsNoTracking().Where(u => u.Id == clientId).Select(u => u.Name).FirstOrDefaultAsync(cancellationToken)
-            ?? "Your client";
+        var client = await context.Users.AsNoTracking().Where(u => u.Id == clientId).Select(u => new { u.Name, u.Slug }).FirstOrDefaultAsync(cancellationToken);
+        var clientName = client?.Name ?? "Your client";
         var planName = string.IsNullOrWhiteSpace(plan.Name) ? "the meal plan" : $"\"{plan.Name}\"";
         await notifications.AddAsync(
             coachId,
             accepted ? "meal_plan_accepted" : "meal_plan_declined",
             accepted ? $"{clientName} accepted {planName}" : $"{clientName} declined {planName}",
-            linkUrl: $"/trainer/clients/{clientId}/plan",
+            linkUrl: $"/trainer/clients/{(client?.Slug is { Length: > 0 } slug ? slug : clientId.ToString("D"))}/plan",
             cancellationToken: cancellationToken);
     }
 }

@@ -294,6 +294,7 @@ public sealed class CampaignReports
 
         return new NotificationCampaignDto(
             schedule.Id,
+            schedule.Slug,
             campaign.Name,
             CampaignMessages.Name(campaign.Purpose),
             schedule.Message.Kind,

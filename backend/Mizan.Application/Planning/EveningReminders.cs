@@ -130,7 +130,7 @@ public sealed class EveningReminders : INotificationEventSource
         var text = EveningReminderText.Build(plan.WindowEnd!.Value, calories, plan.TargetCalories);
 
         // The day is named so a reminder sent the evening before opens the right day.
-        var link = $"/meal-plan/{plan.PlanId}?day={job.Day:yyyy-MM-dd}";
+        var link = $"/meal-plan/{(plan.Slug is { Length: > 0 } slug ? slug : plan.PlanId.ToString("D"))}?day={job.Day:yyyy-MM-dd}";
         var sentOn = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, StreakClock.Zone(zoneId)).DateTime);
         await _notifications.SendAsync(
             new NotificationSend(job.UserId, NotificationType, NotificationMessages.EveningReminder(NotificationTitle, text, plan.WindowEnd.Value, calories, plan.TargetCalories, link), link)
@@ -147,7 +147,7 @@ public sealed class EveningReminders : INotificationEventSource
             .Where(p => p.Kind == PlanKind.Personal && p.Status == PlanStatus.Active && p.StartDate != null);
 
     private static readonly System.Linq.Expressions.Expression<Func<MealPlan, PlanWindow>> Window = p =>
-        new PlanWindow(p.Id, p.UserId, p.HouseholdId, p.StartDate, p.DurationDays, p.Rules.EatingWindowEnd, p.Rules.TargetCalories, p.UpdatedAt);
+        new PlanWindow(p.Id, p.UserId, p.HouseholdId, p.StartDate, p.DurationDays, p.Rules.EatingWindowEnd, p.Rules.TargetCalories, p.UpdatedAt, p.Slug);
 
     /// <summary>Who follows each plan: its owner and, for a household plan, every member of the household.</summary>
     private static Dictionary<Guid, List<PlanWindow>> Followers(List<PlanWindow> plans, List<Membership> members)
@@ -175,7 +175,7 @@ public sealed class EveningReminders : INotificationEventSource
         plans
             .OrderBy(p => p.UserId == userId && p.HouseholdId == null ? 0 : p.UserId == userId ? 1 : 2)
             .ThenByDescending(p => p.UpdatedAt)
-            .Select(p => new FollowedPlan(p.Id, p.StartDate, p.DurationDays, p.WindowEnd, p.TargetCalories))
+            .Select(p => new FollowedPlan(p.Id, p.StartDate, p.DurationDays, p.WindowEnd, p.TargetCalories, p.Slug))
             .ToList();
 
     /// <summary>When each person was last reminded, from the notifications themselves: the once-a-day rule needs no column of its own.</summary>
@@ -226,7 +226,7 @@ public sealed class EveningReminders : INotificationEventSource
     }
 
     private sealed record PlanWindow(
-        Guid Id, Guid? UserId, Guid? HouseholdId, DateOnly? StartDate, int DurationDays, TimeOnly? WindowEnd, decimal? TargetCalories, DateTime UpdatedAt);
+        Guid Id, Guid? UserId, Guid? HouseholdId, DateOnly? StartDate, int DurationDays, TimeOnly? WindowEnd, decimal? TargetCalories, DateTime UpdatedAt, string Slug);
 
     private sealed record Membership(Guid HouseholdId, Guid UserId);
 }

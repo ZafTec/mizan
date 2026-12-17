@@ -42,13 +42,15 @@ public class GetAdminHouseholdQueryHandler : IRequestHandler<GetAdminHouseholdQu
 
         return new AdminHouseholdDetailDto(
             household.Id,
+            household.Slug,
             household.Name,
             household.CreatedAt,
             household.CreatedBy,
             ownerId,
+            owner?.Slug,
             owner?.Name,
             owner?.Email,
-            members.Select(m => new AdminHouseholdMemberDto(m.UserId, m.User.Name, m.User.Email, m.Role, m.JoinedAt, m.UserId == ownerId)).ToList(),
+            members.Select(m => new AdminHouseholdMemberDto(m.UserId, m.User.Slug, m.User.Name, m.User.Email, m.Role, m.JoinedAt, m.UserId == ownerId)).ToList(),
             invitations,
             await _context.MealPlans.CountAsync(p => p.HouseholdId == household.Id, cancellationToken),
             await _context.ShoppingLists.CountAsync(l => l.HouseholdId == household.Id, cancellationToken));

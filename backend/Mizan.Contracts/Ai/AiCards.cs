@@ -41,13 +41,14 @@ public record PlanPreviewCardData(
     decimal? BudgetCeiling,
     decimal? WeeklyCost,
     string? Currency,
-    IReadOnlyList<PlanViolationDto> Violations);
+    IReadOnlyList<PlanViolationDto> Violations,
+    string PlanSlug = "");
 
 /// <summary><c>day_plan</c>: one day of a plan in the same shape the plan page shows.</summary>
-public record DayPlanCardData(Guid PlanId, string? PlanName, PlanDayDto Day);
+public record DayPlanCardData(Guid PlanId, string? PlanName, PlanDayDto Day, string PlanSlug = "");
 
 /// <summary><c>cost_table</c>: what a plan costs, line by line, with the unpriced lines named.</summary>
-public record CostTableCardData(Guid PlanId, PlanCostDto Cost);
+public record CostTableCardData(Guid PlanId, PlanCostDto Cost, string PlanSlug = "");
 
 /// <summary><c>shopping_list</c>: a list made from a plan.</summary>
-public record ShoppingListCardData(Guid ListId, int ItemCount, int NeedsReviewCount);
+public record ShoppingListCardData(Guid ListId, int ItemCount, int NeedsReviewCount, string ListSlug = "");

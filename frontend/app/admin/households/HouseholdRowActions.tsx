@@ -8,16 +8,18 @@ import { appToast } from "@/lib/toast";
 
 export default function HouseholdRowActions({
   id,
+  slug,
   name,
 }: {
   id: string;
+  slug: string;
   name: string;
 }) {
   const router = useRouter();
 
   return (
     <div className="flex items-center justify-end gap-2">
-      <Link href={`/admin/households/${id}`} className="btn-ghost h-8">
+      <Link href={`/admin/households/${slug}`} className="btn-ghost h-8">
         Inspect
       </Link>
       <ConfirmButton

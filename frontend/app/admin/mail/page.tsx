@@ -19,6 +19,7 @@ import ComposeAnnouncement from "./ComposeAnnouncement";
 import DateRangeFilter from "./DateRangeFilter";
 import RetryEmailButton from "./RetryEmailButton";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import { redirectToSlug, slugOf } from "@/lib/slug";
 
 export const dynamic = "force-dynamic";
 
@@ -70,6 +71,12 @@ export default async function AdminMailPage({
     getMailStatsServer(),
     params.open ? getMailServer(params.open) : Promise.resolve(null),
   ]);
+  // `?open=` names the row by its slug; an old link with its id moves to the slug (#286).
+  if (open && params.open) {
+    redirectToSlug(params.open, open, (s) =>
+      withParams("/admin/mail", params, { open: s }),
+    );
+  }
 
   const columns: Column<EmailMessage>[] = [
     {
@@ -174,7 +181,7 @@ export default async function AdminMailPage({
           totalCount: list.totalCount,
           totalPages: list.totalPages,
         }}
-        href={(m) => withParams("/admin/mail", params, { open: m.id })}
+        href={(m) => withParams("/admin/mail", params, { open: slugOf(m) })}
         rowClassName={(m) =>
           m.status === "Failed" ? "bg-danger-wash" : undefined
         }

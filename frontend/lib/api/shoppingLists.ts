@@ -26,7 +26,7 @@ export const listShoppingLists = (pageSize = 50) =>
   clientApi<ShoppingListPage>(`/api/ShoppingLists?PageSize=${pageSize}`);
 
 export const getShoppingList = (id: string) =>
-  clientApi<ShoppingListDetail>(`/api/ShoppingLists/${id}`);
+  clientApi<ShoppingListDetail>(`/api/ShoppingLists/${encodeURIComponent(id)}`);
 
 /** Answers with the new list's id. */
 export const createShoppingList = (

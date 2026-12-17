@@ -74,7 +74,7 @@ export function CreateHouseholdForm() {
       if (result) {
         appToast.success("Household created.");
         setName("");
-        router.push(`/profile/household?household=${result.id}`);
+        router.push(`/profile/household?household=${result.slug}`);
       } else {
         appToast.error("Could not create household.");
       }

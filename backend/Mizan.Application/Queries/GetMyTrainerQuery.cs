@@ -9,6 +9,7 @@ public record GetMyTrainerQuery : IRequest<MyTrainerDto?>;
 public record MyTrainerDto(
     Guid RelationshipId,
     Guid TrainerId,
+    string TrainerSlug,
     string? TrainerName,
     string? TrainerEmail,
     string? TrainerImage,
@@ -56,6 +57,7 @@ public class GetMyTrainerQueryHandler : IRequestHandler<GetMyTrainerQuery, MyTra
         return new MyTrainerDto(
             relationship.Id,
             relationship.TrainerId,
+            relationship.Trainer.Slug,
             relationship.Trainer.Name,
             relationship.Trainer.Email,
             relationship.Trainer.Image,

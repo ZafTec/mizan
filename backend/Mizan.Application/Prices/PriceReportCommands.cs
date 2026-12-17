@@ -196,6 +196,7 @@ public class GetPriceReportsQueryHandler : IRequestHandler<GetPriceReportsQuery,
             UserId = r.Report.UserId,
             UserName = r.UserName,
             FoodId = r.Report.FoodId,
+            FoodSlug = r.Food.Slug,
             FoodName = r.Food.Name,
             RegionCode = r.Report.RegionCode,
             Currency = r.Currency,
@@ -285,7 +286,7 @@ public class ResolvePriceReportCommandHandler : IRequestHandler<ResolvePriceRepo
             "price_report_resolved",
             request.Accept ? $"Your price for {report.Food.Name} was accepted" : $"Your price report for {report.Food.Name} was reviewed",
             report.ResolutionNote,
-            $"/ingredients/{report.FoodId}",
+            $"/ingredients/{(report.Food.Slug is { Length: > 0 } slug ? slug : report.FoodId.ToString("D"))}",
             cancellationToken);
 
         await _context.SaveChangesAsync(cancellationToken);

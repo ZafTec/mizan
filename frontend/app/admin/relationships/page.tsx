@@ -68,7 +68,7 @@ const columns: Column<AdminRelationship>[] = [
     cell: (r) => (
       <div className="min-w-0">
         <Link
-          href={`/admin/users/${r.trainerId}`}
+          href={`/admin/users/${r.trainerSlug || r.trainerId}`}
           className="truncate font-medium text-charcoal-blue-900 hover:underline dark:text-charcoal-blue-50"
         >
           {r.trainerName || "Unnamed"}
@@ -86,7 +86,7 @@ const columns: Column<AdminRelationship>[] = [
     cell: (r) => (
       <div className="min-w-0">
         <Link
-          href={`/admin/users/${r.clientId}`}
+          href={`/admin/users/${r.clientSlug || r.clientId}`}
           className="truncate font-medium text-charcoal-blue-900 hover:underline dark:text-charcoal-blue-50"
         >
           {r.clientName || "Unnamed"}

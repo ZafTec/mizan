@@ -325,6 +325,8 @@ export default function AiChat({
         loaded.current = thread.id;
         setMessages(thread.messages);
         stickToBottom.current = true;
+        // A link names the conversation by its slug (#287); the panel carries on with its id.
+        if (thread.id !== threadId) onThreadChange(thread.id);
       })
       .catch(() => {
         // Deleted elsewhere, or never this person's: start fresh rather than show an error.
@@ -752,7 +754,12 @@ export default function AiChat({
       return rest;
     });
     setThreads((current) => [
-      { id: event.threadId, title: event.title, updatedAt: reply.createdAt },
+      {
+        id: event.threadId,
+        title: event.title,
+        updatedAt: reply.createdAt,
+        slug: current.find((t) => t.id === event.threadId)?.slug ?? "",
+      },
       ...current.filter((t) => t.id !== event.threadId),
     ]);
   }
