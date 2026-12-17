@@ -1,8 +1,10 @@
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Mizan.Application.Common;
 using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
+using Mizan.Domain;
 using Mizan.Domain.Entities;
 using Mizan.Domain.Nutrition;
 using Mizan.Contracts.Workouts;
@@ -11,7 +13,11 @@ namespace Mizan.Application.Commands;
 
 public record LogWorkoutCommand : LogWorkoutRequest, IRequest<LogWorkoutResult>;
 
-public record PersonalRecordResult(Guid ExerciseId, string ExerciseName, decimal WeightKg, decimal? PreviousBestKg);
+/// <summary>
+/// A new best for an exercise. <paramref name="Measure"/> is Weight (kg), Reps (in one set),
+/// Distance (metres) or Time (seconds); <paramref name="PreviousBest"/> is the earlier best in it.
+/// </summary>
+public record PersonalRecordResult(Guid ExerciseId, string ExerciseName, string Measure, decimal Value, decimal? PreviousBest);
 
 public record LogWorkoutResult
 {
@@ -98,28 +104,26 @@ public class LogWorkoutCommandHandler : IRequestHandler<LogWorkoutCommand, LogWo
             throw new DomainValidationException("One or more exercises are invalid or inaccessible");
         }
 
-        var previousBestWeights = await _context.ExerciseSets
-            .Where(set => set.WorkoutExercise.Workout.UserId == _currentUser.UserId.Value
-                && exerciseIds.Contains(set.WorkoutExercise.ExerciseId)
-                && set.Completed
-                && set.WeightKg > 0)
-            .GroupBy(set => set.WorkoutExercise.ExerciseId)
-            .Select(group => new { ExerciseId = group.Key, WeightKg = group.Max(set => set.WeightKg!.Value) })
-            .ToDictionaryAsync(item => item.ExerciseId, item => item.WeightKg, cancellationToken);
         var exerciseNames = existingExercises.ToDictionary(exercise => exercise.Id, exercise => exercise.Name);
+        var previousBests = (await WorkoutBests.ForUserAsync(_context, _currentUser.UserId.Value, exerciseIds, cancellationToken))
+            .GroupBy(best => (best.ExerciseId, best.Measure))
+            .ToDictionary(group => group.Key, group => group.Max(best => best.Value));
         var personalRecords = request.Exercises
-            .Select(exercise => new
+            .GroupBy(exercise => exercise.ExerciseId)
+            .Select(group =>
             {
-                exercise.ExerciseId,
-                WeightKg = exercise.Sets.Where(set => set.Completed && set.WeightKg > 0).Max(set => set.WeightKg)
+                var done = group.SelectMany(exercise => exercise.Sets).Where(set => set.Completed).ToList();
+                return (ExerciseId: group.Key, Best: PersonalRecords.Best(new SetMaxima(
+                    done.Max(set => set.WeightKg), done.Max(set => set.Reps), done.Max(set => set.DistanceMeters), done.Max(set => set.DurationSeconds))));
             })
-            .Where(item => item.WeightKg.HasValue
-                && (!previousBestWeights.TryGetValue(item.ExerciseId, out var previousBest) || item.WeightKg.Value > previousBest))
-            .Select(item => new PersonalRecordResult(
-                item.ExerciseId,
-                exerciseNames[item.ExerciseId],
-                item.WeightKg!.Value,
-                previousBestWeights.TryGetValue(item.ExerciseId, out var previousBest) ? previousBest : null))
+            .Where(item => item.Best.HasValue)
+            .Select(item =>
+            {
+                var (measure, value) = item.Best!.Value;
+                decimal? previous = previousBests.TryGetValue((item.ExerciseId, measure), out var prior) ? prior : null;
+                return new PersonalRecordResult(item.ExerciseId, exerciseNames[item.ExerciseId], measure, value, previous);
+            })
+            .Where(record => record.PreviousBest is null || record.Value > record.PreviousBest)
             .ToList();
 
         var workout = new Workout
@@ -132,7 +136,7 @@ public class LogWorkoutCommandHandler : IRequestHandler<LogWorkoutCommand, LogWo
             BodyweightKg = request.BodyweightKg,
             StartedAt = request.StartedAt,
             CompletedAt = request.CompletedAt ?? DateTime.UtcNow,
-            DurationMinutes = request.DurationMinutes,
+            DurationMinutes = request.DurationMinutes ?? WorkoutDuration.Minutes(request.StartedAt, request.CompletedAt ?? DateTime.UtcNow),
             CaloriesBurned = request.CaloriesBurned,
             Notes = request.Notes,
             CreatedAt = DateTime.UtcNow

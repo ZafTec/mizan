@@ -45,6 +45,9 @@ public record ExerciseDto
     public bool IsCustom { get; init; }
     public bool IsApproved { get; init; }
     public bool IsOwner { get; init; }
+
+    /// <summary>How a set of it is recorded: WeightReps, Reps, Time or Distance.</summary>
+    public string Tracking => Mizan.Domain.ExerciseTracking.For(Category, Equipment, null, Name);
 }
 
 public class GetExercisesQueryHandler : IRequestHandler<GetExercisesQuery, GetExercisesResult>
@@ -78,9 +81,12 @@ public class GetExercisesQueryHandler : IRequestHandler<GetExercisesQuery, GetEx
 
         if (!string.IsNullOrWhiteSpace(request.SearchTerm))
         {
-            var searchTerm = request.SearchTerm.ToLower();
+            // "situp", "sit up" and "Sit-Up" find the same exercise.
+            var searchTerm = request.SearchTerm.Trim().ToLower();
+            var compact = searchTerm.Replace("-", "").Replace(" ", "");
             query = query.Where(e =>
                 e.Name.ToLower().Contains(searchTerm) ||
+                e.Name.ToLower().Replace("-", "").Replace(" ", "").Contains(compact) ||
                 (e.Description != null && e.Description.ToLower().Contains(searchTerm)));
         }
 

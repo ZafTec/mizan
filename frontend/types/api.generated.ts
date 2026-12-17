@@ -13005,6 +13005,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/WorkoutTemplates/{id}/log-planned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LogWorkoutResult"];
+                        "application/json": components["schemas"]["LogWorkoutResult"];
+                        "text/json": components["schemas"]["LogWorkoutResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/WorkoutTemplates/{id}/next-session": {
         parameters: {
             query?: never;
@@ -14559,6 +14598,7 @@ export interface components {
             isCustom: boolean;
             isApproved: boolean;
             isOwner: boolean;
+            readonly tracking: string;
         };
         ExercisePoint: {
             /** Format: date */
@@ -14568,6 +14608,9 @@ export interface components {
             /** Format: double */
             estimatedOneRepMax: number;
             isPersonalRecord: boolean;
+            measure: string;
+            /** Format: double */
+            best: number;
         };
         ExerciseSetDto: {
             /** Format: int32 */
@@ -14593,6 +14636,7 @@ export interface components {
             exerciseId: string;
             name: string;
             points: components["schemas"]["ExercisePoint"][];
+            muscleGroup?: string | null;
         };
         ExistingGrantView: {
             scopes: string[];
@@ -15526,6 +15570,8 @@ export interface components {
             muscleGroup: string;
             /** Format: int32 */
             sets: number;
+            /** Format: double */
+            setsPerWeek: number;
         };
         MyAiUsageDto: {
             today: components["schemas"]["AiQuotaSnapshot"];
@@ -15646,6 +15692,9 @@ export interface components {
             /** Format: int32 */
             restSecondsFailure?: number | null;
             sets: components["schemas"]["PlannedSetDto"][];
+            targetType: string;
+            muscleGroup?: string | null;
+            tracking: string;
         };
         NotificationAction: {
             label: string;
@@ -15783,10 +15832,11 @@ export interface components {
             /** Format: uuid */
             exerciseId: string;
             exerciseName: string;
+            measure: string;
             /** Format: double */
-            weightKg: number;
+            value: number;
             /** Format: double */
-            previousBestKg?: number | null;
+            previousBest?: number | null;
         };
         PlanChangePreviewDto: {
             /** Format: uuid */
@@ -17650,6 +17700,8 @@ export interface components {
             notes?: string | null;
             supersetWithNext: boolean;
             sets: components["schemas"]["WorkoutSetDto"][];
+            equipment?: string | null;
+            readonly tracking: string;
         };
         WorkoutFeedExerciseDto: {
             name: string;
@@ -17710,6 +17762,10 @@ export interface components {
             maxSessionVolume: number;
             perExercise: components["schemas"]["ExerciseStatsDto"][];
             perMuscleGroup: components["schemas"]["MuscleGroupSetsDto"][];
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
         };
         WorkoutSummaryDto: {
             /** Format: uuid */
@@ -17733,6 +17789,10 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             exercises: components["schemas"]["WorkoutExerciseSummaryDto"][];
+            /** Format: int32 */
+            readonly completedSets: number;
+            /** Format: double */
+            readonly volumeKg: number;
         };
         WorkoutSummaryDtoPagedResult: {
             items: components["schemas"]["WorkoutSummaryDto"][];
@@ -17759,6 +17819,9 @@ export interface components {
             /** Format: int32 */
             sortOrder: number;
             exercises: components["schemas"]["WorkoutTemplateExerciseDto"][];
+            /** Format: date */
+            lastLoggedOn?: string | null;
+            isNext: boolean;
         };
         WorkoutTemplateExerciseDto: {
             /** Format: uuid */
@@ -17793,6 +17856,8 @@ export interface components {
             targetSeconds?: number | null;
             /** Format: double */
             targetDistanceMeters?: number | null;
+            equipment?: string | null;
+            readonly tracking: string;
         };
         WorkoutTemplateExerciseInput: {
             /** Format: uuid */

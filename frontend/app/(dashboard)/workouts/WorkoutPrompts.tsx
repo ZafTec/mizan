@@ -5,6 +5,7 @@ import { useState } from "react";
 import { clientApi } from "@/lib/api.client";
 import { appToast } from "@/lib/toast";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { formatDistance, formatSeconds } from "@/lib/workouts/draft";
 
 export function ResumePrompt({
   onResume,
@@ -58,17 +59,36 @@ export function ResumePrompt({
   );
 }
 
-type PersonalRecord = {
+export type PersonalRecord = {
   exerciseId: string;
   exerciseName: string;
-  weightKg: number;
-  previousBestKg?: number | null;
+  /** What the record measures: Weight, Reps, Distance or Time. */
+  measure: string;
+  value: number;
+  previousBest?: number | null;
 };
+
+/** A record's value in the unit of what it measures. */
+export function formatRecord(measure: string, value: number) {
+  switch (measure) {
+    case "Weight":
+      return `${value} kg`;
+    case "Reps":
+      return `${value} reps`;
+    case "Distance":
+      return formatDistance(value);
+    case "Time":
+      return formatSeconds(value);
+    default:
+      return String(value);
+  }
+}
 
 export function PostWorkout({
   summary,
   defaultPublish,
   onClose,
+  onSaveAsTemplate,
 }: {
   summary: {
     id: string;
@@ -78,6 +98,7 @@ export function PostWorkout({
   };
   defaultPublish: boolean;
   onClose: () => void;
+  onSaveAsTemplate?: () => void;
 }) {
   const [publish, setPublish] = useState(defaultPublish);
   const [caption, setCaption] = useState("");
@@ -111,53 +132,35 @@ export function PostWorkout({
   }
 
   return (
-    <div className="mx-auto max-w-2xl card p-6 text-center sm:p-8">
-      <Image
-        src="/illustrations/success-check.svg"
-        alt=""
-        width={144}
-        height={144}
-        className="mx-auto h-auto w-36"
-        priority
-      />
-      <p className="eyebrow mt-5">Workout complete</p>
+    <div className="mx-auto max-w-2xl card p-6 sm:p-8">
+      <p className="eyebrow">Workout complete</p>
       <h1 className="mt-3 text-3xl font-semibold">Strong work</h1>
       <p className="mt-2 text-charcoal-blue-500">
         {summary.exercises} exercises · {summary.sets} sets recorded
       </p>
 
       {summary.personalRecords.length > 0 && (
-        <section className="mt-6 rounded-3xl border border-tuscan-sun-300 bg-tuscan-sun-50 p-5 text-left dark:border-tuscan-sun-500/30 dark:bg-tuscan-sun-950/30">
-          <div className="flex items-center gap-3">
-            <Image
-              src="/illustrations/celebration-pr.svg"
-              alt=""
-              width={72}
-              height={72}
-              className="size-18"
-            />
-            <div>
-              <p className="eyebrow">
-                New personal{" "}
-                {summary.personalRecords.length === 1 ? "record" : "records"}
-              </p>
-              <h2 className="mt-1 text-lg font-semibold">
-                You moved the ceiling
-              </h2>
-            </div>
-          </div>
-          <ul className="mt-4 space-y-2">
+        <section className="mt-6" aria-label="New personal records">
+          <h2 className="log-section-header">
+            New personal{" "}
+            {summary.personalRecords.length === 1 ? "record" : "records"}
+          </h2>
+          <ul>
             {summary.personalRecords.map((record) => (
               <li
-                key={record.exerciseId}
-                className="flex items-center justify-between rounded-2xl bg-charcoal-blue-50 px-4 py-3 text-sm dark:bg-charcoal-blue-950"
+                key={`${record.exerciseId}-${record.measure}`}
+                className="ledger-row"
               >
-                <strong>{record.exerciseName}</strong>
-                <span>
-                  {record.weightKg} kg
-                  {record.previousBestKg
-                    ? ` · +${record.weightKg - record.previousBestKg} kg`
-                    : " · first record"}
+                <span className="min-w-0 flex-1 truncate font-medium">
+                  {record.exerciseName}
+                </span>
+                <span className="tabular-nums">
+                  {formatRecord(record.measure, record.value)}
+                  <span className="ml-2 text-sm text-muted-foreground">
+                    {record.previousBest
+                      ? `was ${formatRecord(record.measure, record.previousBest)}`
+                      : "first record"}
+                  </span>
                 </span>
               </li>
             ))}
@@ -165,7 +168,7 @@ export function PostWorkout({
         </section>
       )}
 
-      <section className="mt-6 space-y-3 rounded-3xl border border-charcoal-blue-200 p-5 text-left dark:border-white/10">
+      <section className="mt-6 space-y-3 border-t border-border pt-5">
         <label className="flex items-center justify-between gap-4">
           <span>
             <strong className="block">Share to your training circle</strong>
@@ -194,13 +197,22 @@ export function PostWorkout({
         )}
       </section>
 
-      <div className="mt-7 flex flex-wrap justify-center gap-3">
+      <div className="mt-7 flex flex-wrap gap-3">
         <button className="btn-primary" disabled={saving} onClick={finish}>
           {saving ? "Saving…" : publish ? "Share and continue" : "Continue"}
         </button>
         {publish && (
           <button className="btn-secondary" disabled={saving} onClick={onClose}>
             Skip sharing
+          </button>
+        )}
+        {onSaveAsTemplate && (
+          <button
+            className="btn-secondary"
+            disabled={saving}
+            onClick={onSaveAsTemplate}
+          >
+            Save as template
           </button>
         )}
       </div>

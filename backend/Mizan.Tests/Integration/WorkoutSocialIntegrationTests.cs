@@ -136,9 +136,9 @@ public sealed class WorkoutSocialIntegrationTests
         var lower = await LogWorkoutAsync(client, exerciseId, 95m);
         var improved = await LogWorkoutAsync(client, exerciseId, 102.5m);
 
-        first.PersonalRecords.Should().ContainSingle(record => record.WeightKg == 100m && record.PreviousBestKg == null);
+        first.PersonalRecords.Should().ContainSingle(record => record.Measure == "Weight" && record.Value == 100m && record.PreviousBest == null);
         lower.PersonalRecords.Should().BeEmpty();
-        improved.PersonalRecords.Should().ContainSingle(record => record.WeightKg == 102.5m && record.PreviousBestKg == 100m);
+        improved.PersonalRecords.Should().ContainSingle(record => record.Value == 102.5m && record.PreviousBest == 100m);
     }
 
     [Fact]
@@ -401,7 +401,7 @@ public sealed class WorkoutSocialIntegrationTests
 
     private sealed record ApiError(string ErrorCode);
     private sealed record LogWorkoutResponse(List<PersonalRecordResponse> PersonalRecords);
-    private sealed record PersonalRecordResponse(Guid ExerciseId, string ExerciseName, decimal WeightKg, decimal? PreviousBestKg);
+    private sealed record PersonalRecordResponse(Guid ExerciseId, string ExerciseName, string Measure, decimal Value, decimal? PreviousBest);
     private sealed record IdResponse(Guid Id);
     private sealed record SocialProfileResponse(Guid UserId, string DisplayName, string? ShareToken);
     private sealed record FeedResponse(List<FeedItemResponse> Items);

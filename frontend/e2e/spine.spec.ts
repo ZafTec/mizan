@@ -422,7 +422,6 @@ test("a workout draft survives a reload", async ({ context, page }) => {
   await page.getByRole("button", { name: /Empty workout/ }).click();
   await page.getByLabel("Workout name").fill("Evening session");
   await page.getByPlaceholder("Search exercises").fill("Bench");
-  await page.getByRole("button", { name: "Search", exact: true }).click();
   await page.getByRole("button", { name: /Bench press.*Add/ }).click();
   await expect(page.getByText("Session saved", { exact: true })).toBeVisible();
   await page.reload();
@@ -437,6 +436,8 @@ test("a workout draft survives a reload", async ({ context, page }) => {
   await page
     .getByRole("button", { name: "Finish workout", exact: true })
     .click();
+  // Two sets were not ticked, so finishing asks which to log.
+  await page.getByRole("button", { name: "Log the 1 done" }).click();
   await expect(
     page.getByText("Workout finished", { exact: true }),
   ).toBeVisible();
@@ -444,7 +445,7 @@ test("a workout draft survives a reload", async ({ context, page }) => {
   expect(state.draft).toBeNull();
   expect(state.workouts[0]).toMatchObject({
     name: "Evening session",
-    exercises: [{ sets: [{ weightKg: 60, completed: true }, {}, {}] }],
+    exercises: [{ sets: [{ weightKg: 60, completed: true }] }],
   });
 });
 

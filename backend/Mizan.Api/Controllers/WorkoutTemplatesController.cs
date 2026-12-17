@@ -39,6 +39,11 @@ public sealed class WorkoutTemplatesController : ControllerBase
     [HttpPost("{id:guid}/duplicate")]
     public async Task<ActionResult<object>> Duplicate(Guid id) => Ok(new { id = await _mediator.Send(new DuplicateWorkoutTemplateCommand(id)) });
 
+    /// <summary>Logs the template's next session as done as planned, on the person's today.</summary>
+    [HttpPost("{id:guid}/log-planned")]
+    public async Task<ActionResult<LogWorkoutResult>> LogPlanned(Guid id)
+        => Ok(await _mediator.Send(new LogPlannedSessionCommand(id)));
+
     [HttpGet("{id:guid}/next-session")]
     public async Task<ActionResult<NextSessionDto>> Next(Guid id)
     {

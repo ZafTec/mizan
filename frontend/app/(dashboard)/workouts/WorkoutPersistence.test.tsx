@@ -43,12 +43,15 @@ const lastWorkout: WorkoutSummaryDto = {
   name: "Strength day",
   workoutDate: "2026-08-31",
   createdAt: "2026-08-31T12:00:00Z",
+  completedSets: 1,
+  volumeKg: 400,
   exercises: [
     {
       id: "previous-exercise",
       exerciseId: "bench-press",
       exerciseName: "Bench press",
       category: "Strength",
+      tracking: "WeightReps",
       sortOrder: 0,
       supersetWithNext: false,
       sets: [{ setNumber: 1, reps: 5, weightKg: 80, completed: true }],

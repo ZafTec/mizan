@@ -2,9 +2,10 @@
 
 import { RemindMeButton } from "@/components/reminders/RemindMeButton";
 import type { WorkoutSummaryDto, WorkoutTemplateDto } from "@/types/workout";
+import { groupTemplates, templateSummary } from "./WorkoutOverview";
 
 const START_ROW =
-  "flex min-h-24 w-full items-center gap-5 px-4 py-[22px] text-left hover:bg-muted [&>svg]:shrink-0 [&>svg]:text-muted-foreground";
+  "flex min-h-20 w-full items-center gap-5 px-4 py-4 text-left hover:bg-muted [&>svg]:shrink-0 [&>svg]:text-muted-foreground";
 
 export default function StartWorkoutPanel({
   templates,
@@ -19,6 +20,13 @@ export default function StartWorkoutPanel({
   onRepeat: (workout: WorkoutSummaryDto) => void;
   onEmpty: () => void;
 }) {
+  // Your own sessions that come next lead; built-in programs only when you have none of your own.
+  const own = templates.filter((template) => !template.isBuiltIn);
+  const nextUp = (own.length ? own : templates).filter(
+    (template) => template.isNext,
+  );
+  const rest = templates.filter((template) => !nextUp.includes(template));
+
   return (
     <div className="space-y-8">
       <div className="border-y divide-y">
@@ -42,42 +50,74 @@ export default function StartWorkoutPanel({
         )}
       </div>
       <section id="programs">
-        <h2 className="text-xl font-semibold mb-4">Your templates</h2>
-        {templates.length ? (
-          <div className="border-t divide-y">
-            {templates.map((template) => (
-              <div
-                key={template.id}
-                className="flex items-center gap-2 pr-4 hover:bg-muted"
-              >
-                <button
-                  className={`${START_ROW} hover:bg-transparent`}
-                  onClick={() => onTemplate(template.id)}
-                >
-                  <span className="flex-1">
-                    <span className="block font-medium">{template.name}</span>
-                    {template.programName && (
-                      <span className="text-sm text-muted-foreground mt-1">
-                        {template.programName}
-                      </span>
-                    )}
-                  </span>
-                </button>
-                <RemindMeButton
-                  heading={`Remind me to train: ${template.name}`}
-                  base={{ kind: "workout", workoutTemplateId: template.id }}
-                  className="shrink-0"
+        <header className="log-section-header">
+          <h2>Next up</h2>
+        </header>
+        {nextUp.length ? (
+          <TemplateRows templates={nextUp} onTemplate={onTemplate} />
+        ) : (
+          <p className="log-empty text-sm text-muted-foreground">
+            No saved templates yet. Start an empty workout to build your
+            session, or make a template under Templates.
+          </p>
+        )}
+      </section>
+      {rest.length > 0 && (
+        <details>
+          <summary className="min-h-11 cursor-pointer text-sm font-medium">
+            All templates ({rest.length})
+          </summary>
+          <div className="mt-3 space-y-6">
+            {groupTemplates(rest).map((group) => (
+              <div key={group.key}>
+                <p className="eyebrow mb-1">{group.title}</p>
+                <TemplateRows
+                  templates={group.templates}
+                  onTemplate={onTemplate}
                 />
               </div>
             ))}
           </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            No saved templates yet. Start an empty workout to build your
-            session.
-          </p>
-        )}
-      </section>
+        </details>
+      )}
     </div>
+  );
+}
+
+function TemplateRows({
+  templates,
+  onTemplate,
+}: {
+  templates: WorkoutTemplateDto[];
+  onTemplate: (id: string) => void;
+}) {
+  return (
+    <ul className="divide-y border-b">
+      {templates.map((template) => (
+        <li
+          key={template.id}
+          className="flex items-center gap-2 pr-4 hover:bg-muted"
+        >
+          <button
+            className={`${START_ROW} hover:bg-transparent`}
+            onClick={() => onTemplate(template.id)}
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">{template.name}</span>
+              <span className="mt-1 line-clamp-2 block text-sm text-muted-foreground">
+                {[template.programName, templateSummary(template)]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            </span>
+          </button>
+          <RemindMeButton
+            heading={`Remind me to train: ${template.name}`}
+            base={{ kind: "workout", workoutTemplateId: template.id }}
+            className="shrink-0"
+          />
+        </li>
+      ))}
+    </ul>
   );
 }

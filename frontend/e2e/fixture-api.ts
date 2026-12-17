@@ -226,6 +226,7 @@ type FixtureState = {
   meals: DiaryRow[];
   measurements: BodyMeasurement[];
   workouts: WorkoutSummary[];
+  templates: FixtureTemplate[];
   recipes: Record<string, unknown>[];
   draft: { payload: string; updatedAt: string } | null;
   empty: boolean;
@@ -364,6 +365,17 @@ type FixtureThread = {
     createdAt: string;
     imageUrl?: string | null;
   }[];
+};
+type FixtureTemplate = {
+  id: string;
+  name: string;
+  programName?: string | null;
+  exercises: Record<string, unknown>[];
+  isBuiltIn: boolean;
+  sessionOrder: number;
+  sortOrder: number;
+  isNext: boolean;
+  lastLoggedOn: string | null;
 };
 type FixtureExercise = {
   id: string;
@@ -731,6 +743,19 @@ function initialState(empty = false): FixtureState {
           weightKg: 74.2 + index * 0.2,
           waistCm: 80.5,
         })),
+    templates: [
+      {
+        id: "template-strength",
+        name: "Simple strength",
+        programName: "Weekly training",
+        exercises: [],
+        isBuiltIn: true,
+        sessionOrder: 0,
+        sortOrder: 0,
+        isNext: true,
+        lastLoggedOn: null,
+      },
+    ],
     workouts: empty
       ? []
       : [0, 7, 14, 21].map((days, index) => ({
@@ -741,6 +766,8 @@ function initialState(empty = false): FixtureState {
           caloriesBurned: null,
           notes: null,
           createdAt: `${dateAgo(days)}T17:00:00Z`,
+          completedSets: 3,
+          volumeKg: 3 * 8 * (60 - index * 2.5),
           exercises: [
             {
               id: "exercise-bench",
@@ -748,6 +775,7 @@ function initialState(empty = false): FixtureState {
               exerciseName: "Bench press",
               category: "STRENGTH",
               muscleGroup: "Chest",
+              tracking: "WeightReps",
               sortOrder: 0,
               sets: [1, 2, 3].map((setNumber) => ({
                 setNumber,
@@ -2402,6 +2430,70 @@ const server = Bun.serve({
         return json(null, 204);
       }
     }
+    if (path === "/api/Workouts/stats" && method === "GET")
+      return json({
+        workoutsPerWeek: state.workouts.length / 4,
+        setsPerWeek: (state.workouts.length * 3) / 4,
+        averageSessionMinutes: 45,
+        totalVolumeKg: state.workouts.reduce(
+          (sum, workout) => sum + (workout.volumeKg ?? 0),
+          0,
+        ),
+        personalRecordCount: state.workouts.length ? 1 : 0,
+        maxSessionVolume: 1440,
+        perExercise: state.workouts.length
+          ? [
+              {
+                exerciseId: "exercise-bench",
+                name: "Bench press",
+                muscleGroup: "Chest",
+                points: state.workouts
+                  .map((workout, index) => {
+                    const top = workout.exercises[0]?.sets[0]?.weightKg ?? 0;
+                    return {
+                      date: workout.workoutDate,
+                      topWeightKg: top,
+                      estimatedOneRepMax: Math.round(top * (1 + 8 / 30)),
+                      isPersonalRecord: index === 0,
+                      measure: "Weight",
+                      best: top,
+                    };
+                  })
+                  .reverse(),
+              },
+            ]
+          : [],
+        perMuscleGroup: state.workouts.length
+          ? [{ muscleGroup: "Chest", sets: 12, setsPerWeek: 3 }]
+          : [],
+        from: dateAgo(28),
+        to: dateAgo(0),
+      });
+    const loggedWorkout = path.match(
+      /^\/api\/Workouts\/([0-9a-f-]+|workout-\d+)$/,
+    );
+    if (loggedWorkout && method === "PUT") {
+      const body = (await request.json()) as {
+        name: string;
+        exercises: { sets: WorkoutSummary["exercises"][number]["sets"] }[];
+      };
+      const found = state.workouts.find((item) => item.id === loggedWorkout[1]);
+      if (!found) return json({ error: "Not found" }, 404);
+      found.name = body.name;
+      found.exercises = found.exercises.map((exercise, index) => ({
+        ...exercise,
+        sets: (body.exercises[index]?.sets ?? exercise.sets).map(
+          (set, number) => ({ ...set, setNumber: number + 1 }),
+        ),
+      }));
+      found.completedSets = found.exercises.reduce(
+        (sum, exercise) =>
+          sum + exercise.sets.filter((set) => set.completed).length,
+        0,
+      );
+      state.writes.push({ path, body });
+      return json({ success: true });
+    }
     if (path === "/api/Workouts" && method === "GET")
       return json(
         page(
@@ -2428,12 +2520,29 @@ const server = Bun.serve({
         caloriesBurned: null,
         notes: null,
         createdAt: new Date().toISOString(),
+        completedSets: body.exercises.reduce(
+          (sum, exercise) =>
+            sum + exercise.sets.filter((set) => set.completed).length,
+          0,
+        ),
+        volumeKg: body.exercises.reduce(
+          (sum, exercise) =>
+            sum +
+            exercise.sets
+              .filter((set) => set.completed)
+              .reduce(
+                (total, set) => total + (set.weightKg ?? 0) * (set.reps ?? 0),
+                0,
+              ),
+          0,
+        ),
         exercises: body.exercises.map((exercise) => ({
           id: crypto.randomUUID(),
           exerciseId: exercise.exerciseId,
           exerciseName: "Bench press",
           category: "Strength",
           muscleGroup: "Chest",
+          tracking: "WeightReps",
           sortOrder: 0,
           sets: exercise.sets.map((set, index) => ({
             ...set,
@@ -2456,27 +2565,57 @@ const server = Bun.serve({
     }
     if (path === "/api/Exercises" && method === "GET") {
       const query = parameter(url, "searchTerm")?.toLowerCase() ?? "";
+      const muscle = parameter(url, "muscleGroup")?.toLowerCase();
       return json(
         page(
-          state.exercises.filter((item) =>
-            item.name.toLowerCase().includes(query),
-          ),
+          state.exercises
+            .filter(
+              (item) =>
+                item.name.toLowerCase().includes(query) &&
+                (!muscle || item.muscleGroup?.toLowerCase() === muscle),
+            )
+            // ExerciseTracking.For on the server: bodyweight moves count reps.
+            .map((item) => ({
+              ...item,
+              tracking:
+                item.equipment === "Bodyweight" || item.equipment === "None"
+                  ? "Reps"
+                  : "WeightReps",
+            })),
           url,
         ),
       );
     }
-    if (path === "/api/WorkoutTemplates")
-      return json([
-        {
-          id: "template-strength",
-          name: "Simple strength",
-          programName: "Weekly training",
-          exercises: [],
-          isBuiltIn: true,
-          sessionOrder: 0,
-          sortOrder: 0,
-        },
-      ]);
+    if (path === "/api/WorkoutTemplates" && method === "GET")
+      return json(state.templates);
+    if (path === "/api/WorkoutTemplates" && method === "POST") {
+      const body = (await request.json()) as {
+        name: string;
+        programName?: string | null;
+        exercises: Record<string, unknown>[];
+      };
+      const created: FixtureTemplate = {
+        id: crypto.randomUUID(),
+        name: body.name,
+        programName: body.programName ?? null,
+        exercises: body.exercises.map((exercise) => ({
+          ...exercise,
+          id: crypto.randomUUID(),
+          exerciseName:
+            state.exercises.find((item) => item.id === exercise.exerciseId)
+              ?.name ?? "Exercise",
+          tracking: "WeightReps",
+        })),
+        isBuiltIn: false,
+        sessionOrder: 0,
+        sortOrder: state.templates.length,
+        isNext: true,
+        lastLoggedOn: null,
+      };
+      state.templates.push(created);
+      state.writes.push({ path, body });
+      return json({ id: created.id }, 201);
+    }
     if (path === "/api/WorkoutTemplates/template-strength/next-session")
       return json({
         templateId: "template-strength",
@@ -2486,6 +2625,8 @@ const server = Bun.serve({
             exerciseId: "exercise-bench",
             name: "Bench press",
             category: "Strength",
+            muscleGroup: "Chest",
+            tracking: "WeightReps",
             supersetWithNext: false,
             restSecondsMin: 60,
             restSecondsMax: 120,
@@ -2509,6 +2650,8 @@ const server = Bun.serve({
         state.meals = state.meals.filter((item) => item.id !== id);
       else if (path.startsWith("/api/Workouts/"))
         state.workouts = state.workouts.filter((item) => item.id !== id);
+      else if (path.startsWith("/api/WorkoutTemplates/"))
+        state.templates = state.templates.filter((item) => item.id !== id);
       else if (path.startsWith("/api/BodyMeasurements/"))
         state.measurements = state.measurements.filter(
           (item) => item.id !== id,

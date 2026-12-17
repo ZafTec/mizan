@@ -204,5 +204,6 @@ public sealed class GetSyncChangesQueryHandler : IRequestHandler<GetSyncChangesQ
             x.Id, x.ExerciseId, x.Exercise.Name, x.Exercise.Category, x.Exercise.MuscleGroup, x.SortOrder, x.Notes, x.SupersetWithNext,
             x.Sets.OrderBy(s => s.SetNumber).Select(s => new WorkoutSetDto(
                 s.SetNumber, s.Reps, s.WeightKg, s.DurationSeconds, s.DistanceMeters, s.ResistanceLevel, s.InclinePercent, s.Steps, s.CompletedAt, s.Completed)).ToList()
-        )).ToList());
+        )
+        { Equipment = x.Exercise.Equipment }).ToList());
 }

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Mizan.Application.Common;
 using Mizan.Application.Interfaces;
 using Mizan.Domain;
 using Mizan.Domain.Achievements;
@@ -72,7 +73,7 @@ public class UserStatsProvider : IUserStatsProvider
                 : 0,
 
             PrCount = criteriaTypes.Contains(CriteriaTypes.PrCount)
-                ? PersonalRecords.Count(await BestWeightsAsync(userId, cancellationToken))
+                ? PersonalRecords.Count(await WorkoutBests.ForUserAsync(_context, userId, null, cancellationToken))
                 : 0,
 
             EarnedPoints = criteriaTypes.Contains(CriteriaTypes.PointsTotal)
@@ -111,22 +112,4 @@ public class UserStatsProvider : IUserStatsProvider
 
         return state.CurrentCount;
     }
-
-    private async Task<List<WorkoutBestWeight>> BestWeightsAsync(Guid userId, CancellationToken cancellationToken) =>
-        await _context.ExerciseSets
-            .Where(set => set.WorkoutExercise.Workout.UserId == userId && set.Completed && set.WeightKg > 0)
-            .GroupBy(set => new
-            {
-                set.WorkoutExercise.ExerciseId,
-                set.WorkoutExercise.WorkoutId,
-                set.WorkoutExercise.Workout.WorkoutDate,
-                set.WorkoutExercise.Workout.CreatedAt,
-            })
-            .Select(group => new WorkoutBestWeight(
-                group.Key.ExerciseId,
-                group.Key.WorkoutId,
-                group.Key.WorkoutDate,
-                group.Key.CreatedAt,
-                group.Max(set => set.WeightKg!.Value)))
-            .ToListAsync(cancellationToken);
 }

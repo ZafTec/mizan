@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
+using Mizan.Domain;
 using Mizan.Domain.Entities;
 using Mizan.Contracts.Workouts;
 
@@ -65,7 +66,7 @@ public sealed class UpdateWorkoutCommandHandler : IRequestHandler<UpdateWorkoutC
         workout.BodyweightKg = request.BodyweightKg;
         workout.StartedAt = request.StartedAt;
         workout.CompletedAt = request.CompletedAt;
-        workout.DurationMinutes = request.DurationMinutes;
+        workout.DurationMinutes = request.DurationMinutes ?? Mizan.Domain.WorkoutDuration.Minutes(request.StartedAt, request.CompletedAt);
         workout.CaloriesBurned = request.CaloriesBurned;
         workout.Notes = request.Notes;
         var replacement = request.Exercises.Select((exercise, index) => new WorkoutExercise
@@ -195,6 +196,25 @@ public sealed class SaveWorkoutTemplateCommandValidator : AbstractValidator<Save
                 .Must(value => new[] { "None", "IncreaseAllEvenly", "IncreaseLowestSet" }.Contains(value, StringComparer.OrdinalIgnoreCase));
             exercise.RuleFor(x => x.ProgressionStrategy)
                 .Must(value => new[] { "first", "middle", "last", "all" }.Contains(value, StringComparer.OrdinalIgnoreCase));
+            exercise.RuleFor(x => x.TargetType)
+                .Must(value => TemplateTargets.Normalize(value) is not null)
+                .WithMessage("targetType must be Reps, Time or Distance.");
+            exercise.RuleFor(x => x.RepsPerSet).InclusiveBetween(1, 1_000).When(x => x.RepsPerSet.HasValue);
+            exercise.RuleFor(x => x.TargetSeconds).NotNull().InclusiveBetween(1, 86_400)
+                .When(x => string.Equals(x.TargetType, "Time", StringComparison.OrdinalIgnoreCase))
+                .WithMessage("A Time target needs targetSeconds, 1 to 86,400.");
+            exercise.RuleFor(x => x.TargetDistanceMeters).NotNull().InclusiveBetween(1, 1_000_000)
+                .When(x => string.Equals(x.TargetType, "Distance", StringComparison.OrdinalIgnoreCase))
+                .WithMessage("A Distance target needs targetDistanceMeters, 1 to 1,000,000.");
+            exercise.RuleFor(x => x.TargetWeightKg).InclusiveBetween(0, 1_000).When(x => x.TargetWeightKg.HasValue);
+            exercise.RuleFor(x => x.ProgressionAmountKg).InclusiveBetween(0, 100).When(x => x.ProgressionAmountKg.HasValue);
+            exercise.RuleFor(x => x.RestSecondsMin).InclusiveBetween(0, 3_600).When(x => x.RestSecondsMin.HasValue);
+            exercise.RuleFor(x => x.RestSecondsMax).InclusiveBetween(0, 3_600).When(x => x.RestSecondsMax.HasValue);
+            exercise.RuleFor(x => x.RestSecondsFailure).InclusiveBetween(0, 3_600).When(x => x.RestSecondsFailure.HasValue);
+            exercise.RuleFor(x => x).Must(x => x.RestSecondsMin <= x.RestSecondsMax)
+                .When(x => x.RestSecondsMin.HasValue && x.RestSecondsMax.HasValue)
+                .WithMessage("restSecondsMin must not be more than restSecondsMax.");
+            exercise.RuleFor(x => x.Notes).MaximumLength(500);
         });
     }
 }
@@ -225,7 +245,7 @@ public sealed class SaveWorkoutTemplateCommandHandler : IRequestHandler<SaveWork
                 // reads to EF Core as an existing row, so replacing the collection sent an UPDATE
                 // for rows that did not exist (#179).
                 _context.WorkoutTemplateExercises.RemoveRange(template.Exercises);
-                _context.WorkoutTemplateExercises.AddRange(request.Exercises.Select(e => Map(template.Id, e)));
+                _context.WorkoutTemplateExercises.AddRange(Ordered(request.Exercises).Select((e, i) => Map(template.Id, e, i)));
             }
         }
         else
@@ -236,16 +256,23 @@ public sealed class SaveWorkoutTemplateCommandHandler : IRequestHandler<SaveWork
         template.Name = request.Name; template.ProgramName = request.ProgramName; template.SessionOrder = request.SessionOrder;
         template.Notes = request.Notes; template.SortOrder = request.SortOrder; template.IsBuiltIn = request.IsBuiltIn && _currentUser.IsInRole("admin"); template.UpdatedAt = DateTime.UtcNow;
         if (!request.Id.HasValue)
-            template.Exercises = request.Exercises.Select(e => Map(template.Id, e)).ToList();
+            template.Exercises = Ordered(request.Exercises).Select((e, i) => Map(template.Id, e, i)).ToList();
         await _context.SaveChangesAsync(ct);
         return template.Id;
     }
-    private static WorkoutTemplateExercise Map(Guid templateId, WorkoutTemplateExerciseInput e) => new()
+    /// <summary>
+    /// The exercises in the order they were sent, unless the caller numbered them: a list sent with
+    /// every sortOrder at 0 (left out) keeps its own order instead of an arbitrary one.
+    /// </summary>
+    private static IEnumerable<WorkoutTemplateExerciseInput> Ordered(List<WorkoutTemplateExerciseInput> exercises) =>
+        exercises.Select((e, i) => (e, i)).OrderBy(x => x.e.SortOrder).ThenBy(x => x.i).Select(x => x.e);
+
+    private static WorkoutTemplateExercise Map(Guid templateId, WorkoutTemplateExerciseInput e, int position) => new()
     {
         Id = Guid.NewGuid(),
         TemplateId = templateId,
         ExerciseId = e.ExerciseId,
-        SortOrder = e.SortOrder,
+        SortOrder = position,
         Sets = e.Sets,
         RepsPerSet = e.RepsPerSet,
         TargetWeightKg = e.TargetWeightKg,
@@ -254,10 +281,10 @@ public sealed class SaveWorkoutTemplateCommandHandler : IRequestHandler<SaveWork
         RestSecondsFailure = e.RestSecondsFailure,
         SupersetWithNext = e.SupersetWithNext,
         Notes = e.Notes,
-        ProgressionType = e.ProgressionType,
-        ProgressionStrategy = e.ProgressionStrategy,
+        ProgressionType = new[] { "None", "IncreaseAllEvenly", "IncreaseLowestSet" }.First(t => t.Equals(e.ProgressionType, StringComparison.OrdinalIgnoreCase)),
+        ProgressionStrategy = e.ProgressionStrategy.ToLowerInvariant(),
         ProgressionAmountKg = e.ProgressionAmountKg,
-        TargetType = e.TargetType,
+        TargetType = TemplateTargets.Normalize(e.TargetType) ?? "Reps",
         TargetSeconds = e.TargetSeconds,
         TargetDistanceMeters = e.TargetDistanceMeters
     };
