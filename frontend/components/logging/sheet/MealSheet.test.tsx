@@ -35,8 +35,10 @@ const yogurt = {
   carbsPer100g: 4,
   fatPer100g: 5,
 };
+// The sheet labels the day it logs to as "Today" only on today's date, so the story runs on today.
+const today = new Date().toISOString().slice(0, 10);
 const day = {
-  date: "2026-12-16",
+  date: today,
   eaten: { calories: 1240, proteinGrams: 96, carbsGrams: 110, fatGrams: 42 },
   targets: {
     calories: 2200,
@@ -149,7 +151,7 @@ function sheet(onLogged = vi.fn()) {
         <MealSheet
           userId="me"
           titleRef={createRef()}
-          initialDate="2026-12-16"
+          initialDate={today}
           initialMealType="LUNCH"
           timeZone="UTC"
           onLogged={onLogged}
@@ -221,7 +223,7 @@ describe("the logging sheet", () => {
 
   it("shrinks the meal to one line past three items", async () => {
     saveDraft("me", {
-      date: "2026-12-16",
+      date: today,
       mealType: "LUNCH",
       selected: [1, 2, 3, 4].map((n) => ({
         key: `k${n}`,
@@ -338,7 +340,7 @@ describe("the logging sheet", () => {
       expect.objectContaining({
         name: "Greek yogurt",
         amountGrams: 150,
-        date: "2026-12-16",
+        date: today,
         mealType: "LUNCH",
       }),
     ]);
@@ -348,7 +350,7 @@ describe("the logging sheet", () => {
       expect.objectContaining({
         foodId: "food-yogurt",
         amountGrams: 150,
-        entryDate: "2026-12-16",
+        entryDate: today,
         mealType: "LUNCH",
       }),
     );
