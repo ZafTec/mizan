@@ -1,0 +1,5 @@
+[test]
+environment = "jsdom"
+globals = "vitest"
+preload = ["./vitest.setup.ts"]
+pathIgnorePatterns = ["e2e/**", ".next/**", "node_modules/**"]

@@ -10,7 +10,7 @@ const webPort = new URL(baseURL).port;
 // the faster dev server.
 const webCommand = ci
   ? [
-      "NEXT_BUILD=1 bunx next build",
+      "NEXT_BUILD=1 bun --bun next build",
       "rm -rf .next/standalone/public .next/standalone/.next/static",
       "cp -r public .next/standalone/public",
       "cp -r .next/static .next/standalone/.next/static",

@@ -4,16 +4,16 @@
   "private": true,
   "scripts": {
     "dev": "bun --bun next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint .",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "build": "bun --bun next build",
+    "start": "bun --bun next start",
+    "lint": "bun --no-script lint --type-aware",
+    "format": "bun fmt",
+    "format:check": "bun fmt --check",
+    "test": "bun test --isolate=modules --parallel",
+    "test:watch": "bun test --watch",
     "test:e2e": "playwright test",
     "codegen": "openapi-typescript http://localhost:5000/swagger/v1/swagger.json -o ./types/api.generated.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check"
   },
   "dependencies": {
     "@grafana/faro-web-sdk": "^2.18.0",
@@ -54,18 +54,14 @@
     "@types/react-dom": "^19.3.0",
     "@typescript-eslint/eslint-plugin": "^8.76.0",
     "@typescript-eslint/parser": "^8.76.0",
-    "@vitejs/plugin-react": "^6.3.1",
     "eslint": "^10.17.0",
     "eslint-config-next": "^16.5.3",
     "estree-walker": "^3.0.3",
     "jsdom": "^31.3.0",
     "openapi-typescript": "^7.13.0",
     "postcss": "^8.5.35",
-    "prettier": "^3.10.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.76.0",
-    "vite-tsconfig-paths": "^6.1.1",
-    "vitest": "^5.1.2"
+    "typescript-eslint": "^8.76.0"
   }
 }
