@@ -221,7 +221,7 @@ describe("the logging sheet", () => {
     ).toBeTruthy();
   });
 
-  it("shrinks the meal to one line past three items", async () => {
+  it("keeps 4 items open on desktop and shrinks past 6 items", async () => {
     saveDraft("me", {
       date: today,
       mealType: "LUNCH",
@@ -242,8 +242,31 @@ describe("the logging sheet", () => {
       manual: [],
     });
     sheet();
+    expect(await screen.findByLabelText("Food 1 amount in grams")).toBeTruthy();
+    cleanup();
+
+    saveDraft("me", {
+      date: today,
+      mealType: "LUNCH",
+      selected: [1, 2, 3, 4, 5, 6, 7].map((n) => ({
+        key: `k${n}`,
+        item: {
+          id: `f${n}`,
+          kind: "food" as const,
+          name: `Food ${n}`,
+          detail: "Food",
+          servingSize: 100,
+          calories: 100,
+          protein: 5,
+        },
+        amount: "100",
+      })),
+      proposed: [],
+      manual: [],
+    });
+    sheet();
     const summary = await screen.findByRole("button", {
-      name: /4 items · 584 kcal · 60 g protein/,
+      name: /7 items · 1,022 kcal · 105 g protein/,
     });
     expect(screen.queryByLabelText("Food 1 amount in grams")).toBeNull();
     fireEvent.click(summary);

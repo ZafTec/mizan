@@ -188,7 +188,7 @@ describe("workout draft persistence", () => {
     await startWorkout();
     await elapse();
     setWeight(90);
-    fireEvent.click(screen.getByRole("button", { name: "Cycle set 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Complete set 1" }));
     await elapse();
 
     fireEvent.click(screen.getByRole("button", { name: "Finish workout" }));
@@ -230,7 +230,7 @@ describe("workout draft persistence", () => {
     const api = mockPersistence();
     await startWorkout();
     setWeight(95);
-    fireEvent.click(screen.getByRole("button", { name: "Cycle set 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Complete set 1" }));
     await elapse();
     fireEvent.click(screen.getByRole("button", { name: "Finish workout" }));
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { FieldError } from "@/components/FieldError";
 import Loading from "@/components/Loading";
 import { EMPTY_FORM_STATE } from "@/helper/FormErrorHandler";
@@ -112,17 +113,16 @@ export default function GoalForm() {
 
   return (
     <div
-      className="max-w-3xl mx-auto space-y-6 lg:space-y-8"
+      className="log-page max-w-3xl space-y-6 lg:space-y-8"
       data-testid="goal-page"
     >
-      <header className="space-y-2">
-        <p className="eyebrow">Targets</p>
-        <h1 className="text-3xl font-semibold tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50 sm:text-4xl">
-          Nutrition goals
-        </h1>
-        <p className="max-w-2xl text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
-          Set your daily macro targets.
-        </p>
+      <header className="log-page-header">
+        <div>
+          <h1>Goals</h1>
+          <p className="mt-1.5 text-muted-foreground">
+            Daily calories, macro targets and optional body milestones.
+          </p>
+        </div>
       </header>
 
       {/* TDEE Calculator */}
@@ -144,9 +144,17 @@ export default function GoalForm() {
               </p>
             </div>
           </div>
-          <i
-            className={`ri-arrow-${tdeeOpen ? "up" : "down"}-s-line text-xl text-charcoal-blue-400`}
-          />
+          {tdeeOpen ? (
+            <ChevronUp
+              className="size-5 text-muted-foreground"
+              aria-hidden="true"
+            />
+          ) : (
+            <ChevronDown
+              className="size-5 text-muted-foreground"
+              aria-hidden="true"
+            />
+          )}
         </button>
 
         {tdeeOpen && (

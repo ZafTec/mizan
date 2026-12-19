@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   ChevronDown,
+  ChevronRight,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
@@ -32,6 +33,7 @@ import { LOG_FEEDBACK_EVENT } from "@/lib/log-feedback";
 import type { GamificationFeedback } from "@/types/gamification";
 import logoTransparent from "@/public/logo_transparent.png";
 import HouseholdSwitcher from "./HouseholdSwitcher";
+import CommandPalette from "./CommandPalette";
 import LogSheet from "./LogSheet";
 import EditLogEntry from "@/components/log/EditLogEntry";
 import {
@@ -261,25 +263,32 @@ export default function AppShell({ user, children }: AppShellProps) {
               />
             ))}
           </nav>
-          <div className={cn("mt-auto", collapsed ? "p-4" : "p-5")}>
-            {!collapsed && (
-              <p className="text-xs text-muted-foreground">
-                Meals. Lifts. Measurements.
-              </p>
-            )}
+          <div className={cn("mt-auto", collapsed ? "p-3" : "p-3")}>
             <Link
               href="/profile"
               className={cn(
-                "mt-[18px] flex min-h-11 items-center gap-2.5 border-t border-border pt-[18px]",
-                collapsed && "justify-center",
+                "flex min-h-12 items-center gap-2.5 border-t border-border px-2 pt-3 transition-colors hover:bg-muted rounded-[3px]",
+                collapsed && "justify-center px-0",
               )}
               aria-label="Your profile"
             >
               <UserMark user={user} />
               {!collapsed && (
-                <span className="truncate text-sm">
-                  {user.name || user.email}
-                </span>
+                <>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-semibold">
+                      {user.name || user.email}
+                    </span>
+                    <span className="block truncate text-[11px] text-muted-foreground">
+                      Profile &amp; Settings
+                    </span>
+                  </span>
+                  <ChevronRight
+                    size={15}
+                    className="shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                </>
               )}
             </Link>
           </div>
@@ -299,9 +308,7 @@ export default function AppShell({ user, children }: AppShellProps) {
               <Image src={logoTransparent} alt="" width={28} height={28} />
               <span>Mizan</span>
             </Link>
-            <span className="text-[13px] text-muted-foreground max-lg:hidden">
-              Your daily log
-            </span>
+            <CommandPalette isAdmin={user.role === "admin"} date={logDate} />
             <div className="ml-auto flex items-center gap-2">
               <AssistantLauncher />
               <HouseholdSwitcher />

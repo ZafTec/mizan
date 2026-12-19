@@ -20,7 +20,9 @@ test("finishing with sets not ticked asks what to log", async ({
   await page.goto("/workout/active");
   await page.getByRole("button", { name: /Repeat last workout/ }).click();
   await expect(page.getByText("0 of 3 sets done")).toBeVisible();
-  await page.getByRole("button", { name: "Cycle set 1", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Complete set 1", exact: true })
+    .click();
   await page
     .getByRole("button", { name: "Finish workout", exact: true })
     .click();

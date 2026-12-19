@@ -19,8 +19,9 @@ import {
   parseAppearanceCookie,
 } from "@/lib/appearance-cookie";
 import { APPEARANCE_SCRIPT } from "@/lib/appearance-script";
+import { Globe } from "lucide-react";
+import { YouTubeIcon } from "@/components/ui/brand-icons";
 import logoTransparent from "@/public/logo_transparent.png";
-import "remixicon/fonts/remixicon.css";
 
 export const dynamic = "force-dynamic";
 
@@ -76,26 +77,26 @@ async function LayoutContent({
             </div>
           </main>
 
-          <footer className="px-4 pb-4 sm:px-6 lg:px-8 lg:pb-6">
-            <div className="card max-w-7xl mx-auto px-5 py-6 sm:px-6 sm:py-7">
+          <footer className="px-4 pb-6 pt-8 sm:px-6 lg:px-8">
+            <div className="max-w-7xl mx-auto border-t border-border pt-6 pb-2">
               <div className="grid grid-cols-1 gap-6 text-center sm:grid-cols-3 sm:text-left">
                 <div className="flex items-center justify-center gap-3 sm:justify-start">
-                  <div className="relative h-11 w-11 overflow-hidden rounded-2xl ring-1 ring-brand-500/20">
+                  <div className="relative h-8 w-8 overflow-hidden rounded-[3px] border border-border">
                     <Image
                       src={logoTransparent}
                       alt="Mizan"
                       fill
-                      sizes="44px"
+                      sizes="32px"
                       className="object-cover"
                       priority
                     />
                   </div>
                   <div>
-                    <p className="text-lg font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
+                    <p className="text-[15px] font-semibold text-foreground">
                       Mizan
                     </p>
-                    <p className="text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
-                      ሚዛን • Nutrition, training, coaching.
+                    <p className="text-xs text-muted-foreground">
+                      ሚዛን · Nutrition, training, coaching.
                     </p>
                   </div>
                 </div>
@@ -176,7 +177,7 @@ async function LayoutContent({
                     className="inline-flex items-center justify-center text-charcoal-blue-700 dark:text-charcoal-blue-300 h-11 w-11"
                     aria-label="Zaftech on YouTube"
                   >
-                    <i className="ri-youtube-fill text-lg" aria-hidden="true" />
+                    <YouTubeIcon className="size-[18px]" />
                   </a>
                   <a
                     href="https://x.com/ZaftechS"
@@ -194,7 +195,7 @@ async function LayoutContent({
                     className="inline-flex items-center justify-center text-charcoal-blue-700 dark:text-charcoal-blue-300 h-11 w-11"
                     aria-label="Zaftech website"
                   >
-                    <i className="ri-global-line text-lg" aria-hidden="true" />
+                    <Globe className="size-[18px]" aria-hidden="true" />
                   </a>
                 </div>
               </div>

@@ -214,7 +214,7 @@ export default async function BodyMeasurementsPage({
   return (
     <div className="log-page space-y-8" data-testid="body-measurements-page">
       <header className="log-page-header block!">
-        <h1>Body</h1>
+        <h1>Measurements</h1>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <p className="text-muted-foreground">
             Weight and measurements over time.

@@ -1,5 +1,6 @@
 "use client";
 
+import { Eye, EyeOff } from "lucide-react";
 import { useState, useMemo } from "react";
 
 interface PasswordInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -51,7 +52,11 @@ export function PasswordInput({
           className="absolute right-3 top-1/2 -translate-y-1/2 text-charcoal-blue-400 hover:text-charcoal-blue-600 dark:hover:text-charcoal-blue-300 transition-colors"
           tabIndex={-1}
         >
-          <i className={visible ? "ri-eye-off-line" : "ri-eye-line"} />
+          {visible ? (
+            <EyeOff className="size-4" aria-hidden="true" />
+          ) : (
+            <Eye className="size-4" aria-hidden="true" />
+          )}
         </button>
       </div>
       {strength && value && (
