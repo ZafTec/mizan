@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { clientApi } from "@/lib/api.client";
 import Link from "next/link";
@@ -110,7 +111,7 @@ export function ClientList() {
                   href={`/trainer/clients/${client.clientId}`}
                   className="p-2 hover:bg-gray-200 dark:hover:bg-charcoal-blue-700 rounded-full"
                 >
-                  <i className="ri-arrow-right-line text-gray-600 dark:text-gray-300"></i>
+                  <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
                 </Link>
               ) : null}
             </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Monitor, Smartphone, Tablet } from "lucide-react";
 import {
   listSessions,
   revokeSession,
@@ -68,20 +69,20 @@ export default function ProfileSessionsPage() {
     }
   }
 
-  function getDeviceIcon(userAgent?: string | null) {
-    if (!userAgent) return "ri-computer-line";
+  function renderDeviceIcon(userAgent?: string | null) {
+    if (!userAgent) return <Monitor className="size-5 text-foreground" aria-hidden="true" />;
     const ua = userAgent.toLowerCase();
     if (
       ua.includes("mobile") ||
       ua.includes("android") ||
       ua.includes("iphone")
     ) {
-      return "ri-smartphone-line";
+      return <Smartphone className="size-5 text-foreground" aria-hidden="true" />;
     }
     if (ua.includes("tablet") || ua.includes("ipad")) {
-      return "ri-tablet-line";
+      return <Tablet className="size-5 text-foreground" aria-hidden="true" />;
     }
-    return "ri-computer-line";
+    return <Monitor className="size-5 text-foreground" aria-hidden="true" />;
   }
 
   function getDeviceInfo(userAgent?: string | null) {
@@ -182,10 +183,8 @@ export default function ProfileSessionsPage() {
                 className={`card p-6 ${isCurrent ? "border-2 border-brand-500" : ""}`}
               >
                 <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-brand-600 flex items-center justify-center shrink-0 dark:bg-brand-500">
-                    <i
-                      className={`${getDeviceIcon(session.userAgent)} text-xl text-white`}
-                    />
+                  <div className="w-11 h-11 rounded-[3px] border border-border bg-muted flex items-center justify-center shrink-0">
+                    {renderDeviceIcon(session.userAgent)}
                   </div>
 
                   <div className="flex-1 min-w-0">

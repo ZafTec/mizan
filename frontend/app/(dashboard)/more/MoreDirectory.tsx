@@ -2,10 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, ArrowRight, X } from "lucide-react";
-import type { NavGroup } from "@/components/Layout/nav";
+import { Search, ChevronRight, X } from "lucide-react";
+import type { NavGroup, NavItem } from "@/components/Layout/nav";
 
-export default function MoreDirectory({ groups }: { groups: NavGroup[] }) {
+export default function MoreDirectory({
+  groups,
+  searchOnlyItems = [],
+}: {
+  groups: NavGroup[];
+  searchOnlyItems?: NavItem[];
+}) {
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -27,7 +33,7 @@ export default function MoreDirectory({ groups }: { groups: NavGroup[] }) {
   }, []);
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return groups
+    const base = groups
       .map((group) => ({
         ...group,
         items: group.items.filter(
@@ -40,7 +46,17 @@ export default function MoreDirectory({ groups }: { groups: NavGroup[] }) {
         ),
       }))
       .filter((group) => group.items.length);
-  }, [groups, query]);
+    if (needle && searchOnlyItems.length) {
+      const matched = searchOnlyItems.filter(
+        (item) =>
+          item.label.toLowerCase().includes(needle) ||
+          item.description?.toLowerCase().includes(needle) ||
+          item.href.toLowerCase().includes(needle),
+      );
+      if (matched.length) base.push({ label: "Account & Settings", items: matched });
+    }
+    return base;
+  }, [groups, searchOnlyItems, query]);
   const resultCount = filtered.reduce(
     (total, group) => total + group.items.length,
     0,
@@ -96,7 +112,7 @@ export default function MoreDirectory({ groups }: { groups: NavGroup[] }) {
                         </span>
                       )}
                     </span>
-                    <ArrowRight size={16} aria-hidden="true" />
+                    <ChevronRight size={16} aria-hidden="true" />
                   </Link>
                 ))}
               </div>

@@ -49,8 +49,7 @@ describe("reviewed workout UI", () => {
       />,
     );
 
-    fireEvent.click(screen.getByLabelText("Apply weight to"));
-    fireEvent.click(screen.getByRole("option", { name: "All sets" }));
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
     fireEvent.change(screen.getByLabelText("Weight (kg) for set 1"), {
       target: { value: "90" },
     });

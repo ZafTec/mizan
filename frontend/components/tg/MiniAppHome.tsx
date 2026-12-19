@@ -178,12 +178,28 @@ export default function MiniAppHome() {
         >
           <p className="flex items-baseline gap-2">
             <span className="tabular-nums text-[34px] leading-none font-semibold">
-              {Math.round(totals.calories).toLocaleString()}
+              {target && target > 0
+                ? Math.abs(Math.round(target - totals.calories)).toLocaleString()
+                : Math.round(totals.calories).toLocaleString()}
             </span>
             <span className="text-sm text-muted-foreground">
-              {target ? `kcal of ${target.toLocaleString()}` : "kcal"}
+              {target && target > 0
+                ? target - totals.calories >= 0
+                  ? `kcal left of ${target.toLocaleString()}`
+                  : `kcal over ${target.toLocaleString()}`
+                : "kcal"}
             </span>
           </p>
+          {target && target > 0 ? (
+            <div className="mt-2.5 h-1.5 overflow-hidden rounded-[1px] bg-muted">
+              <div
+                className="h-full bg-foreground"
+                style={{
+                  width: `${Math.min(100, (totals.calories / target) * 100)}%`,
+                }}
+              />
+            </div>
+          ) : null}
           <p className="tabular-nums mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
             <span>Protein {Math.round(totals.protein)} g</span>
             <span>Carbs {Math.round(totals.carbs)} g</span>

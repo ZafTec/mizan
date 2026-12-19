@@ -94,7 +94,7 @@ export default function HouseholdSwitcher() {
         disabled={switching}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex items-center gap-2 rounded-2xl border border-charcoal-blue-200 bg-white px-3 py-1.5 text-sm text-charcoal-blue-700 transition-colors hover:border-charcoal-blue-300 disabled:opacity-60 dark:border-white/10 dark:bg-charcoal-blue-900 dark:text-charcoal-blue-200"
+        className="flex min-h-9 items-center gap-2 rounded-[3px] border border-border bg-card px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-muted disabled:opacity-60"
       >
         <span className="max-w-32 truncate font-medium">{active.name}</span>
         <ChevronDown
@@ -108,7 +108,7 @@ export default function HouseholdSwitcher() {
       {open && (
         <div
           role="menu"
-          className="origin-top-right animate-menu-pop absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-xl border border-charcoal-blue-200 bg-white p-1.5 dark:border-white/10 dark:bg-charcoal-blue-950"
+          className="origin-top-right animate-menu-pop absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-[3px] border border-border bg-popover p-1.5"
         >
           {households.map((household) => (
             <button
@@ -116,7 +116,7 @@ export default function HouseholdSwitcher() {
               type="button"
               role="menuitem"
               onClick={() => select(household.id)}
-              className="flex w-full items-center gap-2 rounded-2xl px-3 py-2 text-left text-sm text-charcoal-blue-700 hover:bg-charcoal-blue-50 dark:text-charcoal-blue-200 dark:hover:bg-white/5"
+              className="flex w-full items-center gap-2 rounded-[3px] px-3 py-2 text-left text-sm text-foreground hover:bg-muted"
             >
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">

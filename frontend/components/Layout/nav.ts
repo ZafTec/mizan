@@ -158,19 +158,13 @@ export function activeAdminHref(pathname: string): string | undefined {
  */
 export const MORE_GROUPS: NavGroup[] = [
   {
-    label: "Food",
+    label: "Planning & Kitchen",
     items: [
       {
         href: "/recipes",
         label: "Recipes",
         icon: "cookingPot",
         description: "Saved meals you log in one tap",
-      },
-      {
-        href: "/recipes/add",
-        label: "New Recipe",
-        icon: "cookingPot",
-        description: "Write out a recipe from its ingredients",
       },
       {
         href: "/meal-plan",
@@ -193,7 +187,7 @@ export const MORE_GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: "Fitness",
+    label: "Training & Body",
     items: [
       {
         href: "/workouts",
@@ -209,50 +203,26 @@ export const MORE_GROUPS: NavGroup[] = [
       },
       {
         href: "/body-measurements",
-        label: "Body",
+        label: "Measurements",
         icon: "chartLine",
-        description: "Measurement history",
+        description: "Weight and circumference history",
       },
       {
         href: "/goal",
         label: "Goals",
         icon: "rocket",
-        description: "Targets and progress",
-      },
-      {
-        href: "/achievements",
-        label: "Achievements",
-        icon: "sparkles",
-        description: "Streak, points and badges",
+        description: "Targets, TDEE estimator and milestones",
       },
     ],
   },
   {
-    label: "People",
+    label: "People & Coaching",
     items: [
       {
-        href: "/social",
-        label: "Feed",
-        icon: "users",
-        description: "Training shared by people you approve",
-      },
-      {
         href: "/trainers",
-        label: "Find a Trainer",
+        label: "Coaching",
         icon: "heart",
-        description: "Browse available trainers",
-      },
-      {
-        href: "/trainers/my-trainer",
-        label: "My Trainer",
-        icon: "heart",
-        description: "Your current coaching relationship",
-      },
-      {
-        href: "/trainers/requests",
-        label: "Trainer Requests",
-        icon: "bell",
-        description: "Pending requests to and from you",
+        description: "My coach, browse trainers, and requests",
       },
       {
         href: "/messaging",
@@ -266,25 +236,17 @@ export const MORE_GROUPS: NavGroup[] = [
         icon: "home",
         description: "Share plans and lists",
       },
+      {
+        href: "/social",
+        label: "Feed",
+        icon: "users",
+        description: "Training shared by people you approve",
+      },
     ],
   },
   {
-    // Assistant and integration entries share the same log and backend.
-    // See docs/AI.md and docs/MCP.md.
-    label: "Assistant",
+    label: "Integrations & Account",
     items: [
-      {
-        href: "/ai",
-        label: "AI Coach",
-        icon: "brain",
-        description: "Ask about your log",
-      },
-      {
-        href: "/onboarding",
-        label: "Guided setup",
-        icon: "sparkles",
-        description: "Set your targets by conversation",
-      },
       {
         href: "/profile/settings/telegram",
         label: "Telegram",
@@ -297,52 +259,17 @@ export const MORE_GROUPS: NavGroup[] = [
         icon: "bot",
         description: "Choose what AI assistants can do",
       },
-    ],
-  },
-  {
-    label: "Account",
-    items: [
+      {
+        href: "/achievements",
+        label: "Achievements",
+        icon: "sparkles",
+        description: "Streak, points and badges",
+      },
       {
         href: "/profile",
-        label: "Profile",
-        icon: "user",
-        description: "Your account",
-      },
-      {
-        href: "/notifications",
-        label: "Notifications",
-        icon: "bell",
-        description: "What happened while you were away",
-      },
-      {
-        href: "/billing",
-        label: "Billing",
-        icon: "sparkles",
-        description: "Your plan and invoices",
-      },
-      {
-        href: "/profile/settings#assistant",
-        label: "Usage",
-        icon: "chartLine",
-        description: "Assistant permissions and usage",
-      },
-      {
-        href: "/profile/settings#export",
-        label: "Export",
-        icon: "upload",
-        description: "Download your log and account data",
-      },
-      {
-        href: "/profile/sessions",
-        label: "Sessions",
-        icon: "lock",
-        description: "Where you are signed in",
-      },
-      {
-        href: "/profile/settings",
-        label: "Settings",
+        label: "Profile & Settings",
         icon: "settings",
-        description: "Name, time zone, appearance, assistant",
+        description: "Account, billing, privacy, sessions and export",
       },
     ],
   },
@@ -358,6 +285,21 @@ export const MORE_GROUPS: NavGroup[] = [
       },
     ],
   },
+];
+
+/** Deep links hidden from the default 16-item grid, still immediately findable via /more search and Cmd+K. */
+export const MORE_SEARCH_ITEMS: NavItem[] = [
+  { href: "/recipes/add", label: "New Recipe", icon: "cookingPot", description: "Write out a recipe from its ingredients" },
+  { href: "/trainers/my-trainer", label: "My Trainer", icon: "heart", description: "Your current coaching relationship" },
+  { href: "/trainers/requests", label: "Trainer Requests", icon: "bell", description: "Pending requests to and from you" },
+  { href: "/ai", label: "AI Coach", icon: "brain", description: "Ask about your log" },
+  { href: "/onboarding", label: "Guided setup", icon: "sparkles", description: "Set your targets by conversation or form" },
+  { href: "/notifications", label: "Notifications", icon: "bell", description: "What happened while you were away" },
+  { href: "/billing", label: "Billing", icon: "sparkles", description: "Your plan and invoices" },
+  { href: "/profile/settings#assistant", label: "Usage", icon: "chartLine", description: "Assistant permissions and usage" },
+  { href: "/profile/settings#data", label: "Export", icon: "upload", description: "Download your log and account data" },
+  { href: "/profile/sessions", label: "Sessions", icon: "lock", description: "Where you are signed in" },
+  { href: "/profile/settings", label: "Settings", icon: "settings", description: "Name, time zone, appearance, assistant" },
 ];
 
 /** Avatar dropdown: the handful of account links worth one click from anywhere. */

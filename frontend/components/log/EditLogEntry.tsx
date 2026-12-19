@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Select } from "@/components/ui/select";
 import { updateMealEntry } from "@/lib/api/meals";
 import { MEAL_TYPES, formatMealType } from "@/lib/utils/mealType";
 import { appToast, getErrorMessage } from "@/lib/toast";
@@ -137,18 +138,15 @@ export default function EditLogEntry({
                 <label htmlFor={`${fieldId}-meal`} className="label">
                   Meal
                 </label>
-                <select
+                <Select
                   id={`${fieldId}-meal`}
-                  className="input w-full"
                   value={meal}
-                  onChange={(event) => setMeal(event.target.value)}
-                >
-                  {[...new Set([...MEAL_TYPES, meal])].map((type) => (
-                    <option key={type} value={type}>
-                      {formatMealType(type)}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setMeal}
+                  options={[...new Set([...MEAL_TYPES, meal])].map((type) => ({
+                    value: type,
+                    label: formatMealType(type),
+                  }))}
+                />
               </div>
               <div>
                 <label htmlFor={`${fieldId}-date`} className="label">

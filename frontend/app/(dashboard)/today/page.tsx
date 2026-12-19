@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense, ViewTransition } from "react";
 import { rowMotion } from "@/components/motion/list";
-import { Plus, ArrowRight } from "lucide-react";
+import { Plus, ChevronRight } from "lucide-react";
 import { getUserServer } from "@/helper/session";
 import {
   getDayDiary,
@@ -12,7 +12,11 @@ import {
   type DayDiary,
   type LogMeal,
 } from "@/data/log";
-import { dateInTimeZone, formatLogDate, isLogDate } from "@/lib/log-date";
+import {
+  dateInTimeZone,
+  formatLogDate,
+  isLogDate,
+} from "@/lib/log-date";
 import {
   defaultMealTypeForHour,
   formatMealType,
@@ -158,34 +162,39 @@ export default async function TodayPage({
     getLogMeasurements(date, date),
     date === today ? getQuickItems(slot, today) : Promise.resolve([]),
   ]);
+  const currentHour = Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: user.timeZoneId || "UTC",
+      hour: "numeric",
+      hourCycle: "h23",
+    }).format(new Date()),
+  );
+  const pacePercent = Math.min(95, Math.max(8, Math.round((currentHour / 22) * 100)));
+  const caloriesTarget = goal?.targetCalories ?? 0;
+  const caloriesDiff = caloriesTarget > 0 ? Math.round(caloriesTarget - diary.totals.calories) : null;
+  const isCompletelyEmpty =
+    diary.entries.length === 0 && workouts.length === 0 && measurements.length === 0 && !goal;
   const nutrients = [
-    {
-      name: "Calories",
-      value: diary.totals.calories,
-      target: goal?.targetCalories,
-      unit: "kcal",
-      color: "var(--foreground)",
-    },
     {
       name: "Protein",
       value: diary.totals.protein,
       target: goal?.targetProteinGrams,
       unit: "g",
-      color: "var(--chart-1)",
+      color: "var(--protein)",
     },
     {
       name: "Carbs",
       value: diary.totals.carbs,
       target: goal?.targetCarbsGrams,
       unit: "g",
-      color: "var(--chart-2)",
+      color: "var(--carbs)",
     },
     {
       name: "Fat",
       value: diary.totals.fat,
       target: goal?.targetFatGrams,
       unit: "g",
-      color: "var(--chart-3)",
+      color: "var(--fat)",
     },
   ];
   const types = [
@@ -203,7 +212,7 @@ export default async function TodayPage({
               ? "Today"
               : formatLogDate(date, { weekday: "long" })}
           </h1>
-          <p className="text-muted-foreground mt-2">
+          <p className="text-muted-foreground mt-1.5">
             {formatLogDate(date, {
               weekday: date === today ? "long" : undefined,
               month: "long",
@@ -214,9 +223,6 @@ export default async function TodayPage({
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <DateNavigator date={date} today={today} />
-          <LogEntryButton date={date} className="btn-primary">
-            <Plus size={18} /> Log entry
-          </LogEntryButton>
         </div>
       </header>
       {date === today && (
@@ -225,51 +231,199 @@ export default async function TodayPage({
           <TrainerStrip />
         </Suspense>
       )}
-      <section aria-label="Daily nutrition" className="nutrition-strip">
-        {nutrients.map((nutrient) => (
-          <div className="nutrition-readout" key={nutrient.name}>
-            <p className="text-sm text-muted-foreground">{nutrient.name}</p>
-            <p className="tabular-nums nutrition-value">
-              {Math.round(nutrient.value).toLocaleString()}
-              <span className="text-sm font-normal text-muted-foreground">
-                {" "}
-                {nutrient.target
-                  ? `/ ${nutrient.target.toLocaleString()} `
-                  : " "}
-                {nutrient.unit}
+      {isCompletelyEmpty ? (
+        <section
+          aria-label="Get started"
+          className="mb-8 border-t-[1.5px] border-b border-t-foreground border-b-border py-6 sm:py-8"
+        >
+          <p className="eyebrow">Ready when you are</p>
+          <h2 className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl">
+            Log your first entry in 10 seconds
+          </h2>
+          <p className="mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">
+            Start with one meal — search, type a sentence, or snap a photo. No
+            zero-filled dashboard until you have something to track.
+          </p>
+          <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
+            <LogEntryButton
+              kind="meal"
+              date={date}
+              className="btn-primary min-h-11 justify-center"
+            >
+              Log your first meal
+            </LogEntryButton>
+            <Link
+              href="/goal"
+              className="btn-secondary min-h-11 justify-center"
+            >
+              Set daily targets
+            </Link>
+          </div>
+          <div className="mt-6 border-t border-border">
+            <LogEntryButton
+              kind="measurement"
+              date={date}
+              className="flex min-h-13 w-full items-center justify-between gap-3 border-b border-border py-2 text-left text-sm hover:bg-muted px-1"
+            >
+              <span>
+                <span className="block font-medium">Log a weigh-in</span>
+                <span className="block text-xs text-muted-foreground">
+                  Starts your weight trend
+                </span>
+              </span>
+              <ChevronRight size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+            </LogEntryButton>
+            <LogEntryButton
+              kind="workout"
+              date={date}
+              className="flex min-h-13 w-full items-center justify-between gap-3 border-b border-border py-2 text-left text-sm hover:bg-muted px-1"
+            >
+              <span>
+                <span className="block font-medium">Start a workout</span>
+                <span className="block text-xs text-muted-foreground">
+                  Pick a template or add exercises as you lift
+                </span>
+              </span>
+              <ChevronRight size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+            </LogEntryButton>
+            <Link
+              href="/profile/settings/telegram"
+              className="flex min-h-13 w-full items-center justify-between gap-3 border-b border-border py-2 text-left text-sm hover:bg-muted px-1"
+            >
+              <span>
+                <span className="block font-medium">Connect Telegram</span>
+                <span className="block text-xs text-muted-foreground">
+                  Send a meal photo and confirm in one tap
+                </span>
+              </span>
+              <ChevronRight size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+      ) : (
+        <section
+          aria-label="Daily nutrition"
+          className="mb-8 grid grid-cols-1 items-center gap-6 border-t-[1.5px] border-b border-t-foreground border-b-border pt-5 pb-6 lg:grid-cols-[1.15fr_1.85fr] lg:gap-10"
+        >
+          <div>
+            <p className="eyebrow">
+              {caloriesTarget > 0
+                ? caloriesDiff !== null && caloriesDiff < 0
+                  ? "Calories over"
+                  : "Calories remaining"
+                : "Calories"}
+            </p>
+            <p className="tabular-nums mt-1.5 text-[38px] leading-none font-semibold tracking-[-0.03em] sm:text-[44px]">
+              {caloriesTarget > 0
+                ? Math.abs(caloriesDiff ?? 0).toLocaleString()
+                : Math.round(diary.totals.calories).toLocaleString()}
+              <span className="ml-1.5 text-sm font-normal tracking-normal text-muted-foreground">
+                {caloriesTarget > 0
+                  ? caloriesDiff !== null && caloriesDiff < 0
+                    ? "kcal over"
+                    : "kcal left"
+                  : "kcal"}
               </span>
             </p>
-            {nutrient.target && nutrient.target > 0 ? (
-              <div
-                className="target-track"
-                role="meter"
-                aria-label={nutrient.name}
-                aria-valuenow={Math.round(nutrient.value)}
-                aria-valuemin={0}
-                aria-valuemax={Math.max(
-                  nutrient.target,
-                  Math.round(nutrient.value),
-                )}
-                aria-valuetext={`${Math.round(nutrient.value)} of ${nutrient.target} ${nutrient.unit}`}
-              >
-                <span
-                  style={{
-                    width: `${Math.min(100, (nutrient.value / nutrient.target) * 100)}%`,
-                    background: nutrient.color,
-                  }}
-                />
-              </div>
-            ) : null}
+            {caloriesTarget > 0 ? (
+              <>
+                <div
+                  className="relative mt-3 h-1.5 overflow-visible rounded-[1px] bg-muted"
+                  role="meter"
+                  aria-label="Calories"
+                  aria-valuenow={Math.round(diary.totals.calories)}
+                  aria-valuemin={0}
+                  aria-valuemax={Math.max(
+                    caloriesTarget,
+                    Math.round(diary.totals.calories),
+                  )}
+                  aria-valuetext={`${Math.round(diary.totals.calories)} of ${caloriesTarget} kcal`}
+                >
+                  <span
+                    className="block h-full rounded-[1px]"
+                    style={{
+                      width: `${Math.min(100, (diary.totals.calories / caloriesTarget) * 100)}%`,
+                      background:
+                        diary.totals.calories > caloriesTarget
+                          ? "var(--destructive)"
+                          : "var(--foreground)",
+                    }}
+                  />
+                  {date === today && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -top-1 -bottom-1 w-[2px] bg-chart-1"
+                      style={{ left: `${pacePercent}%` }}
+                    />
+                  )}
+                </div>
+                <p className="tabular-nums mt-2 text-xs text-muted-foreground">
+                  {Math.round(diary.totals.calories).toLocaleString()} /{" "}
+                  {caloriesTarget.toLocaleString()} kcal eaten
+                </p>
+              </>
+            ) : (
+              <p className="mt-2 text-xs text-muted-foreground">
+                <Link href="/goal" className="text-link">
+                  Set your targets
+                </Link>{" "}
+                for remaining calories and pacing.
+              </p>
+            )}
           </div>
-        ))}
-      </section>
-      {!goal && (
-        <p className="text-sm text-muted-foreground -mt-3 mb-8">
-          A daily target gives your log some context.{" "}
-          <Link href="/goal" className="text-link">
-            Set your targets <ArrowRight size={13} />
-          </Link>
-        </p>
+          <div className="grid grid-cols-3 gap-4 sm:gap-6">
+            {nutrients.map((nutrient) => {
+              const left =
+                nutrient.target && nutrient.target > 0
+                  ? Math.round(nutrient.target - nutrient.value)
+                  : null;
+              return (
+                <div key={nutrient.name} className="min-w-0">
+                  <div className="flex items-baseline justify-between gap-2 text-xs">
+                    <span className="font-semibold text-foreground">
+                      {nutrient.name}
+                    </span>
+                    {left !== null && (
+                      <span className="tabular-nums text-muted-foreground max-sm:hidden">
+                        {left >= 0 ? `${left} g left` : `${Math.abs(left)} g over`}
+                      </span>
+                    )}
+                  </div>
+                  <p className="tabular-nums mt-1 mb-2 text-[20px] leading-tight font-semibold tracking-[-0.02em] sm:text-[22px]">
+                    {Math.round(nutrient.value).toLocaleString()}
+                    <span className="ml-1 text-xs font-normal text-muted-foreground">
+                      {nutrient.target
+                        ? `/ ${nutrient.target.toLocaleString()} ${nutrient.unit}`
+                        : nutrient.unit}
+                    </span>
+                  </p>
+                  {nutrient.target && nutrient.target > 0 ? (
+                    <div
+                      className="h-1 overflow-hidden rounded-[1px] bg-muted"
+                      role="meter"
+                      aria-label={nutrient.name}
+                      aria-valuenow={Math.round(nutrient.value)}
+                      aria-valuemin={0}
+                      aria-valuemax={Math.max(
+                        nutrient.target,
+                        Math.round(nutrient.value),
+                      )}
+                      aria-valuetext={`${Math.round(nutrient.value)} of ${nutrient.target} ${nutrient.unit}`}
+                    >
+                      <span
+                        className="block h-full"
+                        style={{
+                          width: `${Math.min(100, (nutrient.value / nutrient.target) * 100)}%`,
+                          background: nutrient.color,
+                        }}
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        </section>
       )}
       {date === today && (
         <QuickRow date={today} mealType={slot} items={quick} />
@@ -319,25 +473,49 @@ export default async function TodayPage({
                   >
                     <div className="meal-group-header">
                       <h3>{formatMealType(type)}</h3>
-                      <LogEntryButton
-                        kind="meal"
-                        date={date}
-                        mealType={type}
-                        className="text-link ml-auto mr-3 text-xs"
-                        aria-label={`Add to ${formatMealType(type)}`}
-                      >
-                        Add
-                      </LogEntryButton>
-                      <span
-                        className="tabular-nums text-xs text-muted-foreground"
-                        data-testid="meal-calories"
-                      >
-                        {Math.round(
-                          diary.meals.find((meal) => meal.mealType === type)
-                            ?.totals.calories ?? 0,
-                        ).toLocaleString()}{" "}
-                        kcal
-                      </span>
+                      {(() => {
+                        const mealTotals = diary.meals.find(
+                          (meal) => meal.mealType === type,
+                        )?.totals;
+                        return (
+                          <span className="tabular-nums flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <span
+                              className="font-semibold text-foreground"
+                              data-testid="meal-calories"
+                            >
+                              {Math.round(
+                                mealTotals?.calories ?? 0,
+                              ).toLocaleString()}{" "}
+                              kcal
+                            </span>
+                            {mealTotals && (
+                              <span className="max-sm:hidden">
+                                · {Math.round(mealTotals.protein)}g P ·{" "}
+                                {Math.round(mealTotals.carbs)}g C ·{" "}
+                                {Math.round(mealTotals.fat)}g F
+                              </span>
+                            )}
+                          </span>
+                        );
+                      })()}
+                      <div className="ml-auto flex items-center gap-3">
+                        {entries.length >= 2 && (
+                          <SaveMealAsRecipe
+                            date={date}
+                            mealType={type}
+                            itemCount={entries.length}
+                          />
+                        )}
+                        <LogEntryButton
+                          kind="meal"
+                          date={date}
+                          mealType={type}
+                          className="text-link text-xs"
+                          aria-label={`Add to ${formatMealType(type)}`}
+                        >
+                          Add
+                        </LogEntryButton>
+                      </div>
                     </div>
                     <MealEntries
                       entries={entries}
@@ -345,15 +523,6 @@ export default async function TodayPage({
                       date={date}
                       today={today}
                     />
-                    {entries.length >= 2 && (
-                      <div className="pt-2">
-                        <SaveMealAsRecipe
-                          date={date}
-                          mealType={type}
-                          itemCount={entries.length}
-                        />
-                      </div>
-                    )}
                   </div>
                 );
               })
@@ -419,7 +588,7 @@ export default async function TodayPage({
                   date={date}
                   className="text-link mt-3"
                 >
-                  Start a workout <ArrowRight size={14} />
+                  Start a workout
                 </LogEntryButton>
               </div>
             )}

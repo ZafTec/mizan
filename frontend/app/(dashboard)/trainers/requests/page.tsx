@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import Loading from "@/components/Loading";
+import { CoachingTabs } from "@/components/trainer/CoachingTabs";
 import { appToast } from "@/lib/toast";
 import type {
   MyTrainerRequestDto,
@@ -56,18 +57,18 @@ export default function TrainerRequestsPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="log-page space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <header className="log-page-header">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50 sm:text-4xl">
-            Trainer Requests
-          </h1>
+          <h1>Coaching</h1>
+          <p className="mt-1.5 text-muted-foreground">
+            Pending requests to and from you.
+          </p>
         </div>
-        <Link href="/profile" className="btn-secondary">
-          Back to Profile
-        </Link>
-      </div>
+      </header>
+
+      <CoachingTabs />
 
       {/* Requests List */}
       {requests.length === 0 ? (

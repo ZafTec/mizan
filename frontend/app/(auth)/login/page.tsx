@@ -1,5 +1,6 @@
 "use client";
 
+import { GoogleIcon, GitHubIcon } from "@/components/ui/brand-icons";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -130,7 +131,7 @@ export default function Page() {
               {socialLoading === "google" ? (
                 <Loading size="sm" />
               ) : (
-                <i className="ri-google-fill text-lg text-red-500" />
+                <GoogleIcon />
               )}
               Continue with Google
               {lastMethod === "google" && (
@@ -149,7 +150,7 @@ export default function Page() {
               {socialLoading === "github" ? (
                 <Loading size="sm" />
               ) : (
-                <i className="ri-github-fill text-lg" />
+                <GitHubIcon />
               )}
               Continue with GitHub
               {lastMethod === "github" && (

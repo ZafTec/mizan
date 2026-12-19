@@ -2,12 +2,14 @@
 
 import { useId, useState } from "react";
 import { ChevronDown, Trash2 } from "lucide-react";
+import { useNarrowScreen } from "@/lib/hooks/useMediaQuery";
 import type { MealPreviewResult, MealLogSuggestion } from "@/lib/api/meals";
 import type { MealSelection } from "../logging";
 import type { ManualItem, ProposedItem } from "../mealDraft";
 
-/** Over this many items the ledger shrinks to one line, so the tabs keep the room (#246). */
+/** Over this many items the ledger shrinks to one line on phones (6 on desktop), keeping tabs usable (#246). */
 export const LEDGER_COLLAPSE_AFTER = 3;
+export const LEDGER_COLLAPSE_AFTER_DESKTOP = 6;
 
 type Row = {
   key: string;
@@ -65,10 +67,12 @@ export default function MealLedger({
   onManualChange: (next: ManualItem[]) => void;
 }) {
   const id = useId();
+  const narrow = useNarrowScreen();
   const count = selected.length + proposed.length + manual.length;
   const [open, setOpen] = useState(false);
   if (count === 0) return null;
-  const collapsible = count > LEDGER_COLLAPSE_AFTER;
+  const collapsible =
+    count > (narrow ? LEDGER_COLLAPSE_AFTER : LEDGER_COLLAPSE_AFTER_DESKTOP);
   const showRows = !collapsible || open;
 
   const rows: Row[] = [
@@ -210,7 +214,7 @@ export default function MealLedger({
                         disabled={disabled}
                         value={row.amount}
                         onChange={(event) => row.onAmount?.(event.target.value)}
-                        className="min-h-11 w-[68px] rounded-sm border border-transparent bg-transparent px-1 text-right font-semibold tabular-nums text-brand-700 hover:border-border focus:border-input dark:text-brand-300"
+                        className="min-h-10 w-[72px] rounded-[2px] border border-transparent border-b-[1.5px] border-b-chart-1/60 bg-teal-soft px-1.5 text-right font-semibold tabular-nums text-brand-700 hover:border-border focus:border-input focus:bg-card dark:text-brand-300"
                       />
                       <span className="w-6 text-xs text-brand-700 dark:text-brand-300">
                         {row.unit}

@@ -49,9 +49,11 @@ components:
 
 ## Overview
 
-**Creative North Star: "The daily ledger"**
+**Creative North Star: "Warm Precision Ledger" (Direction A, evolving "The daily ledger")**
 
-A warm, restrained interface built from readable type, aligned data, and ruled surfaces. Hierarchy comes from weight, spacing, and contrast.
+A warm, restrained interface built from readable type, aligned data, and ruled surfaces. Hierarchy comes from weight, spacing, tonal surfaces (`--surface-inset`, `--teal-soft`), and contrast — never shadows or gradients.
+
+Semantic role tokens live in [globals.css](frontend/app/globals.css): `--protein`, `--carbs`, `--fat`, `--surface-inset`, `--teal-soft`, and `--rule-strong`. All icons use `lucide-react` (RemixIcon is removed); navigable rows use `ChevronRight`. All dropdowns use the shared `<Select>` component (enforced by ESLint `no-restricted-syntax`). Charts are strictly single-axis with dashed target lines and 7-day rolling bodyweight averages. Workouts support an optional **Gym Focus** dark surface, explicit `Done` toggling (no hidden rep-decrement trap), segmented weight-scope controls, and a bottom-pinned rest timer bar with depleting progress.
 
 Product context lives in [README.md](README.md). [The stylesheet](frontend/app/globals.css) is the implementation authority; keep these extracted tokens aligned with it.
 
