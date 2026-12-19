@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getUserServer } from "@/helper/session";
 import {
+  getLogGoal,
   getLogNutrition,
   getLogWorkouts,
   getLogMeasurements,
@@ -25,69 +26,170 @@ export default async function HistoryPage({
   const today = dateInTimeZone(user.timeZoneId || "UTC");
   const end = isLogDate(params.end) && params.end <= today ? params.end : today;
   const start = shiftDate(end, -13);
-  const [nutrition, workouts, measurements] = await Promise.all([
+  const [nutrition, workouts, measurements, goal] = await Promise.all([
     getLogNutrition(14, end),
     getLogWorkouts(start, end),
     getLogMeasurements(start, end),
+    getLogGoal(),
   ]);
   const days = Array.from({ length: 14 }, (_, index) => shiftDate(end, -index));
+  const adherenceDays = [...days].reverse();
+  const loggedDays = nutrition.filter((d) => d.calories > 0);
+  const avgCalories = loggedDays.length
+    ? Math.round(
+        loggedDays.reduce((s, d) => s + d.calories, 0) / loggedDays.length,
+      )
+    : null;
+  const avgProtein = loggedDays.length
+    ? Math.round(
+        loggedDays.reduce((s, d) => s + d.protein, 0) / loggedDays.length,
+      )
+    : null;
+  const calTarget = goal?.targetCalories ?? null;
+
   return (
     <div className="log-page">
       <header className="log-page-header">
         <div>
           <h1>History</h1>
-          <p className="text-muted-foreground mt-2">
-            Your meals, training, and measurements. Day by day.
+          <p className="text-muted-foreground mt-1.5">
+            {formatLogDate(start, { month: "short", day: "numeric" })} –{" "}
+            {formatLogDate(end, {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            })}{" "}
+            · Open any day to review or edit.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <DateNavigator date={end} today={today} />
+          <div className="flex gap-1">
+            <Link
+              href={`/history?end=${shiftDate(start, -1)}`}
+              className="icon-button border border-border"
+              aria-label="Previous two weeks"
+            >
+              <ChevronLeft size={18} />
+            </Link>
+            {end < today ? (
+              <Link
+                href={`/history?end=${shiftDate(end, 14) > today ? today : shiftDate(end, 14)}`}
+                className="icon-button border border-border"
+                aria-label="Next two weeks"
+              >
+                <ChevronRight size={18} />
+              </Link>
+            ) : (
+              <button
+                disabled
+                className="icon-button border border-border"
+                aria-label="Next two weeks"
+              >
+                <ChevronRight size={18} />
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <section
+        aria-label="14-day summary"
+        className="mb-6 grid grid-cols-2 gap-5 border-t-[1.5px] border-b border-t-foreground border-b-border py-4 sm:grid-cols-4 sm:gap-6"
+      >
+        <div>
+          <p className="eyebrow">Days logged</p>
+          <p className="tabular-nums mt-1.5 text-[24px] leading-none font-semibold">
+            {loggedDays.length}
+            <span className="ml-1 text-xs font-normal text-muted-foreground">
+              / 14
+            </span>
           </p>
         </div>
         <div>
-          <p className="text-xs text-muted-foreground mb-2">Jump to a day</p>
-          <DateNavigator date={end} today={today} />
+          <p className="eyebrow">Avg calories</p>
+          <p className="tabular-nums mt-1.5 text-[24px] leading-none font-semibold">
+            {avgCalories !== null ? avgCalories.toLocaleString() : "—"}
+            {avgCalories !== null && (
+              <span className="ml-1 text-xs font-normal text-muted-foreground">
+                kcal
+              </span>
+            )}
+          </p>
         </div>
-      </header>
-      <div className="flex items-center justify-between border-b border-foreground pb-3.5 [&_h2]:text-[18px] max-sm:[&_h2]:text-[15px]">
-        <h2>
-          {formatLogDate(start, { month: "short", day: "numeric" })} –{" "}
-          {formatLogDate(end, {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          })}
-        </h2>
-        <div className="flex gap-1">
-          <Link
-            href={`/history?end=${shiftDate(start, -1)}`}
-            className="icon-button"
-            aria-label="Previous two weeks"
-          >
-            <ChevronLeft size={18} />
-          </Link>
-          {end < today ? (
+        <div>
+          <p className="eyebrow">Avg protein</p>
+          <p className="tabular-nums mt-1.5 text-[24px] leading-none font-semibold">
+            {avgProtein !== null ? avgProtein : "—"}
+            {avgProtein !== null && (
+              <span className="ml-1 text-xs font-normal text-muted-foreground">
+                g
+              </span>
+            )}
+          </p>
+        </div>
+        <div>
+          <p className="eyebrow">Workouts</p>
+          <p className="tabular-nums mt-1.5 text-[24px] leading-none font-semibold">
+            {workouts.length}
+          </p>
+        </div>
+      </section>
+
+      <section
+        aria-label="14-day adherence strip"
+        className="mb-7 grid grid-cols-7 gap-1.5 sm:grid-cols-14"
+      >
+        {adherenceDays.map((date) => {
+          const food = nutrition.find((d) => d.date.slice(0, 10) === date);
+          const ratio =
+            food && calTarget && calTarget > 0
+              ? Math.min(100, Math.round((food.calories / calTarget) * 100))
+              : food
+                ? 100
+                : 0;
+          const over = Boolean(
+            food && calTarget && food.calories > calTarget * 1.05,
+          );
+          const weekday = formatLogDate(date, { weekday: "narrow" });
+          const dayNum = Number(date.slice(8, 10));
+          return (
             <Link
-              href={`/history?end=${shiftDate(end, 14) > today ? today : shiftDate(end, 14)}`}
-              className="icon-button"
-              aria-label="Next two weeks"
+              key={date}
+              href={`/today?date=${date}`}
+              aria-label={`Jump to ${formatLogDate(date)}`}
+              className={`rounded-[2px] border bg-card px-1 py-2 text-center transition-colors hover:bg-muted ${
+                date === today ? "border-foreground" : "border-border"
+              }`}
             >
-              <ChevronRight size={18} />
+              <span className="block text-[10px] font-semibold text-muted-foreground">
+                {weekday}
+              </span>
+              <span className="tabular-nums mt-0.5 block text-[13px] font-semibold">
+                {dayNum}
+              </span>
+              <span className="mx-1.5 mt-1.5 block h-1 overflow-hidden rounded-[1px] bg-muted">
+                {ratio > 0 && (
+                  <span
+                    className="block h-full"
+                    style={{
+                      width: `${ratio}%`,
+                      background:
+                        date === today
+                          ? "var(--foreground)"
+                          : over
+                            ? "var(--carbs)"
+                            : "var(--chart-1)",
+                    }}
+                  />
+                )}
+              </span>
             </Link>
-          ) : (
-            <button
-              disabled
-              className="icon-button"
-              aria-label="Next two weeks"
-            >
-              <ChevronRight size={18} />
-            </button>
-          )}
-        </div>
-      </div>
-      <div className="grid grid-cols-[1.1fr_1fr_1fr_20px] items-center gap-6 border-b border-border px-4 pt-4 pb-3 text-[12px] text-muted-foreground max-sm:hidden">
-        <span>Day</span>
-        <span>Nutrition</span>
-        <span>Activity</span>
-        <span />
-      </div>
-      <div>
+          );
+        })}
+      </section>
+
+      <div className="border-t-[1.5px] border-t-foreground">
         {days.map((date) => {
           const food = nutrition.find((day) => day.date.slice(0, 10) === date);
           const training = workouts.filter(
@@ -96,41 +198,77 @@ export default async function HistoryPage({
           const body = measurements.filter(
             (measurement) => measurement.date.slice(0, 10) === date,
           );
+          const isEmpty = !food && training.length === 0 && body.length === 0;
+          const ratio =
+            food && calTarget && calTarget > 0
+              ? Math.min(100, (food.calories / calTarget) * 100)
+              : null;
+          const status = !food
+            ? null
+            : date === today
+              ? "In progress"
+              : calTarget
+                ? food.calories <= calTarget * 1.08 &&
+                  food.calories >= calTarget * 0.8
+                  ? "On target"
+                  : food.calories > calTarget * 1.08
+                    ? "Over"
+                    : "Under"
+                : "Logged";
           return (
             <Link
-              className="grid grid-cols-[1.1fr_1fr_1fr_20px] items-center gap-6 border-b border-border px-4 py-[18px] transition-[background-color] duration-160 ease-[ease-out] hover:bg-muted hover:text-foreground max-sm:grid-cols-[1fr_1fr_16px] max-sm:gap-x-3 max-sm:gap-y-2 max-sm:px-1 max-sm:[&>svg]:col-[3] max-sm:[&>svg]:row-[1/3]"
+              className={`grid grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto_20px] items-center gap-4 border-b border-border transition-colors hover:bg-muted max-sm:grid-cols-[1fr_1fr_16px] max-sm:gap-x-3 max-sm:gap-y-1.5 max-sm:px-2 ${
+                isEmpty
+                  ? "bg-surface-inset/50 px-3 py-2.5 text-muted-foreground"
+                  : "px-3 py-4"
+              }`}
               href={`/today?date=${date}`}
               key={date}
               aria-label={`View log for ${formatLogDate(date)}`}
             >
               <div>
-                <p className="font-medium">
+                <p className={isEmpty ? "text-[13px]" : "font-semibold"}>
                   {date === today
                     ? "Today"
                     : formatLogDate(date, { weekday: "long" })}
                 </p>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   {formatLogDate(date, { month: "short", day: "numeric" })}
                 </p>
               </div>
               <div>
                 {food ? (
                   <>
-                    <p className="tabular-nums text-sm">
-                      {Math.round(food.calories).toLocaleString()}{" "}
-                      <span className="text-muted-foreground">kcal</span>
+                    <p className="tabular-nums text-[13.5px]">
+                      <span className="font-semibold">
+                        {Math.round(food.calories).toLocaleString()} kcal
+                      </span>{" "}
+                      <span className="text-muted-foreground text-xs">
+                        · {Math.round(food.protein)} g protein
+                      </span>
                     </p>
-                    <p className="text-xs text-muted-foreground mt-1 tabular-nums">
-                      {Math.round(food.protein)} g protein
-                    </p>
+                    {ratio !== null && (
+                      <div className="mt-1.5 h-1 max-w-[240px] overflow-hidden rounded-[1px] bg-muted">
+                        <span
+                          className="block h-full"
+                          style={{
+                            width: `${ratio}%`,
+                            background:
+                              date === today
+                                ? "var(--foreground)"
+                                : "var(--chart-1)",
+                          }}
+                        />
+                      </div>
+                    )}
                   </>
                 ) : (
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     No meals logged
                   </p>
                 )}
               </div>
-              <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm max-sm:col-[2] max-sm:text-[12px]">
+              <div className="flex flex-wrap gap-x-3 gap-y-1 text-[13px] max-sm:col-[2] max-sm:text-xs">
                 {training.length > 0 && (
                   <span>
                     {training.length}{" "}
@@ -138,22 +276,35 @@ export default async function HistoryPage({
                   </span>
                 )}
                 {body.length > 0 && (
-                  <span className="tabular-nums">
+                  <span className="tabular-nums font-medium">
                     {body[0].weightKg != null
                       ? `${body[0].weightKg.toLocaleString(undefined, { maximumFractionDigits: 1 })} kg`
-                      : "Measurements logged"}
+                      : "Measurements"}
                   </span>
                 )}
                 {!training.length && !body.length && (
                   <span className="text-muted-foreground">—</span>
                 )}
               </div>
-              <ArrowRight size={16} className="text-muted-foreground" />
+              <div className="max-sm:hidden">
+                {status ? (
+                  <span className="inline-flex items-center rounded-[2px] border border-chart-1/30 bg-teal-soft px-2 py-0.5 text-[11px] font-medium text-chart-1 whitespace-nowrap">
+                    {status}
+                  </span>
+                ) : (
+                  <span className="text-xs font-medium text-chart-1">Add</span>
+                )}
+              </div>
+              <ChevronRight
+                size={16}
+                aria-hidden="true"
+                className="text-muted-foreground max-sm:col-[3] max-sm:row-[1/3]"
+              />
             </Link>
           );
         })}
       </div>
-      <p className="text-xs text-muted-foreground mt-5">
+      <p className="text-xs text-muted-foreground mt-4">
         Open any day to review or add to its log.
       </p>
     </div>

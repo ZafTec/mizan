@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import Loading from "@/components/Loading";
 import { ApiError } from "@/lib/api";
+import { CoachingTabs } from "@/components/trainer/CoachingTabs";
 import { ConfirmButton } from "@/components/ConfirmDialog";
 
 interface MyTrainerDto {
@@ -113,26 +114,23 @@ export default function MyTrainerPage() {
 
   if (!trainer) {
     return (
-      <div className="max-w-3xl mx-auto space-y-6">
-        <div className="flex items-center justify-between">
+      <div className="log-page space-y-6">
+        <header className="log-page-header">
           <div>
-            <h1 className="text-3xl font-semibold tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50 sm:text-4xl">
-              My Trainer
-            </h1>
-            <p className="text-charcoal-blue-500 dark:text-charcoal-blue-400 mt-1">
-              No active trainer relationship
+            <h1>Coaching</h1>
+            <p className="mt-1.5 text-muted-foreground">
+              No active coach relationship yet.
             </p>
           </div>
-          <Link href="/profile" className="btn-secondary">
-            Back to Profile
-          </Link>
-        </div>
+        </header>
+
+        <CoachingTabs />
 
         <div className="card p-12 text-center">
-          <h3 className="text-lg font-semibold text-charcoal-blue-900 mb-2">
+          <h3 className="text-lg font-semibold text-foreground mb-2">
             No Active Trainer
           </h3>
-          <p className="text-charcoal-blue-500 mb-6">
+          <p className="text-muted-foreground mb-6">
             No active trainer relationship.
           </p>
           <Link href="/trainers" className="btn-primary">
@@ -144,18 +142,18 @@ export default function MyTrainerPage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
+    <div className="log-page space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <header className="log-page-header">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-charcoal-blue-900">
-            My Trainer
-          </h1>
+          <h1>Coaching</h1>
+          <p className="mt-1.5 text-muted-foreground">
+            Manage what your coach can see and do.
+          </p>
         </div>
-        <Link href="/profile" className="btn-secondary">
-          Back to Profile
-        </Link>
-      </div>
+      </header>
+
+      <CoachingTabs />
 
       {/* Trainer Card */}
       <div className="card p-6">
@@ -167,11 +165,11 @@ export default function MyTrainerPage() {
                 alt={trainer.trainerName || trainer.trainerEmail || "Trainer"}
                 width={96}
                 height={96}
-                className="w-24 h-24 rounded-2xl object-cover border-4 border-white "
+                className="w-24 h-24 rounded-full object-cover border border-border"
               />
             ) : (
-              <div className="w-24 h-24 rounded-2xl bg-emerald-600 flex items-center justify-center border-4 border-white ">
-                <span className="text-3xl font-bold text-white">
+              <div className="w-24 h-24 rounded-full bg-muted border border-border flex items-center justify-center">
+                <span className="text-3xl font-semibold text-foreground">
                   {trainer.trainerEmail?.charAt(0).toUpperCase()}
                 </span>
               </div>

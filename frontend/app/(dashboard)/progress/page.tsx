@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getUserServer } from "@/helper/session";
 import {
+  getLogGoal,
   getLogNutrition,
   getLogMeasurements,
   getLogWorkouts,
@@ -21,19 +22,20 @@ export default async function ProgressPage({
     : 30;
   const end = dateInTimeZone(user.timeZoneId || "UTC");
   const start = shiftDate(end, -(days - 1));
-  const [nutrition, measurements, workouts] = await Promise.all([
+  const [nutrition, measurements, workouts, goal] = await Promise.all([
     getLogNutrition(days, end),
     getLogMeasurements(start, end),
     getLogWorkouts(start, end),
+    getLogGoal(),
   ]);
   return (
     <div className="log-page">
       <header className="log-page-header">
         <div>
           <h1>Progress</h1>
-          <p className="text-muted-foreground mt-2">
-            {formatLogDate(start)} – {formatLogDate(end)}. A longer view of your
-            log.
+          <p className="text-muted-foreground mt-1.5">
+            {formatLogDate(start)} – {formatLogDate(end)}. Single-axis trends
+            with your target bands.
           </p>
         </div>
         <Link href="/goal" className="text-link">
@@ -57,6 +59,16 @@ export default async function ProgressPage({
         workouts={workouts}
         days={days}
         end={end}
+        targets={{
+          calories: goal?.targetCalories ?? null,
+          protein: goal?.targetProteinGrams ?? null,
+          weight:
+            goal?.targetWeight != null
+              ? goal.weightUnit === "lb"
+                ? Math.round(goal.targetWeight * 0.453592 * 10) / 10
+                : goal.targetWeight
+              : null,
+        }}
       />
     </div>
   );

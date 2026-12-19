@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import React from "react";
 
@@ -76,7 +77,7 @@ export default function Pagination({
           className={className}
           disabled={isFirstPage}
         >
-          <i className="ri-arrow-left-s-line" />
+          <ChevronLeft className="size-4" aria-hidden="true" />
         </button>
       );
     }
@@ -87,7 +88,7 @@ export default function Pagination({
         className={className}
         aria-disabled={isFirstPage}
       >
-        <i className="ri-arrow-left-s-line" />
+        <ChevronLeft className="size-4" aria-hidden="true" />
       </Link>
     );
   };
@@ -106,7 +107,7 @@ export default function Pagination({
           className={className}
           disabled={isLastPage}
         >
-          <i className="ri-arrow-right-s-line" />
+          <ChevronRight className="size-4" aria-hidden="true" />
         </button>
       );
     }
@@ -117,7 +118,7 @@ export default function Pagination({
         className={className}
         aria-disabled={isLastPage}
       >
-        <i className="ri-arrow-right-s-line" />
+        <ChevronRight className="size-4" aria-hidden="true" />
       </Link>
     );
   };

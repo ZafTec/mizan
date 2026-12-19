@@ -1,5 +1,6 @@
 "use client";
 
+import { Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useCallback, useEffect } from "react";
 import { useDebounce } from "@/lib/hooks/useDebounce";
@@ -13,14 +14,7 @@ const TAG_SUGGESTIONS = [
   "GLUTEN-FREE",
 ] as const;
 
-const TAG_ICONS: Record<string, string> = {
-  "HIGH-PROTEIN": "ri-heart-pulse-line",
-  "LOW-CARB": "ri-leaf-line",
-  QUICK: "ri-timer-flash-line",
-  VEGAN: "ri-plant-line",
-  VEGETARIAN: "ri-seedling-line",
-  "GLUTEN-FREE": "ri-forbid-line",
-};
+const TAG_ICONS: Record<string, string> = {};
 
 const SORT_OPTIONS = [
   { label: "Newest", sortBy: "createdAt", sortOrder: "desc" },
@@ -107,7 +101,10 @@ export default function RecipeFilters({
     <div className="space-y-4">
       {/* Search bar */}
       <div className="flex items-center gap-3 w-full px-4 py-3 rounded-xl border border-charcoal-blue-200 bg-white dark:bg-charcoal-blue-900 dark:border-charcoal-blue-800 transition-all duration-200 focus-within:ring-2 focus-within:ring-brand-500/20 focus-within:border-brand-500 dark:focus-within:border-brand-400">
-        <i className="ri-search-line text-charcoal-blue-400 text-lg shrink-0" />
+        <Search
+          className="size-[18px] text-muted-foreground shrink-0"
+          aria-hidden="true"
+        />
         <input
           type="text"
           placeholder="Search by name, description, or tag..."
@@ -121,7 +118,7 @@ export default function RecipeFilters({
             onClick={() => setSearch("")}
             className="text-charcoal-blue-400 hover:text-charcoal-blue-600 transition-colors shrink-0"
           >
-            <i className="ri-close-circle-fill text-lg" />
+            <X className="size-4" aria-hidden="true" />
           </button>
         )}
       </div>
@@ -130,25 +127,23 @@ export default function RecipeFilters({
       <div className="flex flex-wrap gap-2">
         {TAG_SUGGESTIONS.map((tag) => {
           const active = currentTags.includes(tag);
-          const icon = TAG_ICONS[tag];
           return (
             <button
               key={tag}
               type="button"
               onClick={() => toggleTag(tag)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all border ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] text-sm font-medium transition-colors border ${
                 active
-                  ? "bg-brand-500 text-white border-brand-500 "
-                  : "bg-white dark:bg-charcoal-blue-900 text-charcoal-blue-600 dark:text-charcoal-blue-400 border-charcoal-blue-200 dark:border-charcoal-blue-800 hover:border-brand-300 hover:text-brand-600"
+                  ? "bg-foreground text-background border-foreground"
+                  : "bg-card text-muted-foreground border-border hover:border-input hover:text-foreground"
               }`}
             >
-              {icon && <i className={`${icon} text-base`} />}
               {tag
                 .replace("-", " ")
                 .toLowerCase()
                 .replace(/\b\w/g, (c) => c.toUpperCase())}
               {active && (
-                <i className="ri-close-line text-sm ml-0.5 opacity-70" />
+                <X className="size-3.5 ml-0.5 opacity-80" aria-hidden="true" />
               )}
             </button>
           );

@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import { getIngredientById } from "@/data/ingredient";
 import { getUserOptionalServer } from "@/helper/session";
 import Link from "next/link";
@@ -55,31 +56,26 @@ export default async function Page({
     {
       label: "Calories",
       value: `${ingredient.caloriesPer100g}`,
-      icon: "ri-fire-line",
       color: "var(--foreground)",
     },
     {
       label: "Protein",
       value: `${ingredient.proteinPer100g}g`,
-      icon: "ri-heart-pulse-line",
       color: "var(--chart-1)",
     },
     {
       label: "Carbs",
       value: `${ingredient.carbsPer100g}g`,
-      icon: "ri-bread-line",
       color: "var(--chart-2)",
     },
     {
       label: "Fat",
       value: `${ingredient.fatPer100g}g`,
-      icon: "ri-drop-line",
       color: "var(--chart-3)",
     },
     {
       label: "Fiber",
       value: `${ingredient.fiberPer100g ?? 0}g`,
-      icon: "ri-leaf-line",
       color: "var(--muted-foreground)",
     },
   ];
@@ -101,7 +97,7 @@ export default async function Page({
           aria-label="Back to Ingredients"
           className="w-10 h-10 shrink-0 rounded-xl border border-border bg-card text-foreground hover:bg-muted flex items-center justify-center transition-colors"
         >
-          <i className="ri-arrow-left-line text-xl" aria-hidden="true" />
+          <ArrowLeft className="size-5" aria-hidden="true" />
         </Link>
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-3">
@@ -130,12 +126,10 @@ export default async function Page({
               key={nutrient.label}
               className="text-center p-4 rounded-xl border border-border bg-background"
             >
-              <i
-                className={`${nutrient.icon} text-xl`}
+              <p
+                className="text-3xl font-semibold tracking-tight tabular-nums"
                 style={{ color: nutrient.color }}
-                aria-hidden="true"
-              />
-              <p className="mt-1 text-3xl font-semibold tracking-tight text-foreground tabular-nums">
+              >
                 {nutrient.value}
               </p>
               <p className="text-xs text-muted-foreground">{nutrient.label}</p>

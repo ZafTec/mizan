@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getUserOptionalServer } from "@/helper/session";
-import { visibleGroups } from "@/components/Layout/nav";
+import { MORE_SEARCH_ITEMS, visibleGroups } from "@/components/Layout/nav";
 import MoreDirectory from "./MoreDirectory";
 
 export const metadata: Metadata = {
@@ -27,7 +27,7 @@ export default async function MorePage() {
         </p>
       </header>
 
-      <MoreDirectory groups={groups} />
+      <MoreDirectory groups={groups} searchOnlyItems={MORE_SEARCH_ITEMS} />
     </div>
   );
 }

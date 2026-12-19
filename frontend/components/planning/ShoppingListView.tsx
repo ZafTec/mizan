@@ -574,6 +574,27 @@ export default function ShoppingListView({
         )}
       </header>
 
+      {list.items.length > 0 && (
+        <div className="sticky top-0 z-10 -mx-1 border-y border-border bg-background/95 px-1 py-2.5 backdrop-blur-[2px] print:hidden">
+          <div className="mb-1.5 flex items-center justify-between text-xs">
+            <span className="font-semibold tabular-nums">
+              {checked} of {list.items.length} checked
+            </span>
+            <span className="tabular-nums text-muted-foreground">
+              {Math.round((checked / list.items.length) * 100)}%
+            </span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-[1px] bg-muted">
+            <div
+              className="h-full bg-chart-1 transition-[width] duration-200"
+              style={{
+                width: `${Math.round((checked / list.items.length) * 100)}%`,
+              }}
+            />
+          </div>
+        </div>
+      )}
+
       {list.items.length === 0 && !adding ? (
         <p className="log-empty">Nothing on this list yet.</p>
       ) : left === 0 && checked > 0 ? (

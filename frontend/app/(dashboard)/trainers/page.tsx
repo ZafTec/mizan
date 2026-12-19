@@ -1,5 +1,6 @@
 "use client";
 
+import { Search } from "lucide-react";
 import { useSession } from "@/lib/auth-client";
 import { clientApi } from "@/lib/api.client";
 import Image from "next/image";
@@ -12,6 +13,7 @@ import type {
   TrainerPublicPagedResultDto,
 } from "@/types/api-contracts";
 import { getPagedItems } from "@/types/api-contracts";
+import { CoachingTabs } from "@/components/trainer/CoachingTabs";
 import { useProWall } from "@/components/billing/ProWall";
 import { isUpgradeRequired } from "@/lib/billing";
 
@@ -101,20 +103,25 @@ export default function TrainersPage() {
         <div className="flex items-center gap-4">
           <div className="space-y-2">
             <p className="eyebrow">Coaching</p>
-            <h1 className="text-3xl font-semibold tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50 sm:text-4xl">
-              Find a trainer
+            <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+              Coaching
             </h1>
-            <p className="max-w-2xl text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
-              Connect with a coach.
+            <p className="max-w-2xl text-sm text-muted-foreground">
+              Connect with a coach or manage your current coaching relationship.
             </p>
           </div>
         </div>
       </div>
 
+      <CoachingTabs />
+
       {/* Search Bar */}
       <div>
         <div className="relative">
-          <i className="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-charcoal-blue-400" />
+          <Search
+            className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
           <input
             type="text"
             placeholder="Search trainers by name or specialty..."

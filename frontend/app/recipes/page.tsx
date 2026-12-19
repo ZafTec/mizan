@@ -4,7 +4,8 @@ import DirectionalTransition, {
   SharedTitle,
 } from "@/components/motion/DirectionalTransition";
 import IntentLink from "@/components/motion/IntentLink";
-import { ArrowRight, Search } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { getUserOptionalServer } from "@/helper/session";
 import { serverApi } from "@/lib/api.server";
 import type { RecipeDto } from "@/data/recipe";
@@ -159,9 +160,9 @@ export default async function RecipesPage({
             </p>
           </div>
           {user && (
-            <LogEntryButton kind="meal" className="btn-primary">
-              Log a meal
-            </LogEntryButton>
+            <Link href="/recipes/add" className="btn-primary">
+              New recipe
+            </Link>
           )}
         </header>
         <form action="/recipes" className="mb-8" data-testid="recipe-search">
@@ -188,20 +189,20 @@ export default async function RecipesPage({
               {active.length > 0 && ` · ${active.length} on`}
             </summary>
             <div className="mt-3 grid max-w-[520px] grid-cols-2 gap-3">
-              <label className="col-span-2 text-sm">
-                Sort by
-                <select
+              <div className="col-span-2 text-sm">
+                <label htmlFor="recipe-sort" className="block mb-1">
+                  Sort by
+                </label>
+                <Select
+                  id="recipe-sort"
                   name="sort"
                   defaultValue={sort}
-                  className="input mt-1 w-full"
-                >
-                  {SORTS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  options={SORTS.map((option) => ({
+                    value: option.value,
+                    label: option.label,
+                  }))}
+                />
+              </div>
               {FILTERS.map((filter) => (
                 <label key={filter.name} className="text-sm">
                   {filter.label} ({filter.unit})
@@ -300,7 +301,7 @@ export default async function RecipesPage({
                   className="icon-button"
                   aria-label={`View ${recipe.title}`}
                 >
-                  <ArrowRight size={17} />
+                  <ChevronRight size={17} aria-hidden="true" />
                 </IntentLink>
               </article>
             ))}
@@ -317,16 +318,16 @@ export default async function RecipesPage({
             <p className="text-muted-foreground mt-3 max-w-lg text-sm">
               {narrowed
                 ? "Try another name, loosen a filter, or clear them all."
-                : "Log two or more foods together, then choose Save as recipe in your daily log."}
+                : "Create one from ingredients, or save any multi-item meal from Today."}
             </p>
             <Link
-              href={narrowed ? "/recipes" : user ? "/today" : "/register"}
+              href={narrowed ? "/recipes" : user ? "/recipes/add" : "/register"}
               className="btn-secondary mt-5"
             >
               {narrowed
                 ? "Clear search"
                 : user
-                  ? "Go to your log"
+                  ? "New recipe"
                   : "Create an account"}
             </Link>
           </div>
@@ -338,9 +339,13 @@ export default async function RecipesPage({
         />
         {result.items.length > 0 && user && (
           <p className="text-sm text-muted-foreground mt-6">
-            To save a new recipe, log a meal with at least two items and choose{" "}
+            You can also save any multi-item meal from{" "}
             <Link href="/today" className="text-link">
-              Save as recipe
+              Today
+            </Link>{" "}
+            or{" "}
+            <Link href="/recipes/add" className="text-link">
+              write a new recipe
             </Link>
             .
           </p>

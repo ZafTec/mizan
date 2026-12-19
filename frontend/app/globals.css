@@ -191,6 +191,12 @@
   --color-ring: var(--ring);
   --color-hair: var(--hair);
   --color-danger-wash: var(--danger-wash);
+  --color-surface-inset: var(--surface-inset);
+  --color-teal-soft: var(--teal-soft);
+  --color-protein: var(--protein);
+  --color-carbs: var(--carbs);
+  --color-fat: var(--fat);
+  --color-rule-strong: var(--rule-strong);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -244,6 +250,13 @@
      tints a row that needs attention without adding a second coloured object.
      (Main.dc.html, rule 04.) */
   --danger-wash: oklch(97.77% 0.009 45);
+  /* Direction A semantic surface & macro tokens */
+  --surface-inset: oklch(96% 0.008 89);
+  --teal-soft: oklch(94.6% 0.017 187);
+  --protein: var(--color-verdigris-700);
+  --carbs: var(--color-tuscan-sun-700);
+  --fat: var(--color-sandy-brown-600);
+  --rule-strong: var(--foreground);
   /* The keyboard-active row in a list: one step off the raised surface. */
   --hair: var(--color-charcoal-blue-100);
   /* Scrollbars: a thin thumb on a transparent track, the same everywhere. */
@@ -290,6 +303,12 @@ html {
   --sidebar-ring: var(--color-verdigris-400);
 
   --danger-wash: oklch(22.71% 0.013 26);
+  --surface-inset: oklch(20.5% 0.007 82);
+  --teal-soft: oklch(24.5% 0.028 187);
+  --protein: var(--color-verdigris-400);
+  --carbs: var(--color-tuscan-sun-400);
+  --fat: var(--color-sandy-brown-400);
+  --rule-strong: var(--foreground);
   --hair: oklch(25.5% 0.009 82);
   --scrollbar-thumb: var(--color-charcoal-blue-800);
   --scrollbar-thumb-hover: var(--color-charcoal-blue-700);

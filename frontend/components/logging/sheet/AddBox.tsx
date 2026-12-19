@@ -242,9 +242,18 @@ export default function AddBox({
             if (notice?.tone !== "info" || !notice.retry) setNotice(null);
           }}
           onKeyDown={onKeyDown}
-          className="input min-h-12 w-full pr-[100px] pl-10"
+          className={`input min-h-12 w-full pl-10 ${offerAssistant && readsAsSentence(term) ? "pr-[210px] max-sm:pr-[100px]" : "pr-[100px]"}`}
         />
-        <div className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center">
+        <div className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
+          {offerAssistant && readsAsSentence(term) && !busy && (
+            <button
+              type="button"
+              onClick={() => void ask({ text: term })}
+              className="hidden sm:inline-flex items-center rounded-[2px] bg-teal-soft px-2 py-1 text-[11px] font-semibold text-chart-1 hover:bg-muted whitespace-nowrap"
+            >
+              ↵ Ask assistant
+            </button>
+          )}
           {speech.supported && (
             <button
               type="button"

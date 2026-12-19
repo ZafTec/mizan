@@ -8,25 +8,20 @@ export default async function Navbar() {
   const user = await getUserOptionalServer();
 
   return (
-    <nav className="sticky top-0 z-50 px-3 pt-3 sm:px-4 lg:px-6">
-      <div className="max-w-7xl mx-auto">
-        <div className="border-b border-charcoal-blue-200 bg-charcoal-blue-50 dark:border-charcoal-blue-700 dark:bg-charcoal-blue-950 relative flex h-16 items-center justify-between rounded-3xl px-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-3">
+    <nav className="sticky top-0 z-50 border-b border-border bg-background">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative flex h-16 items-center justify-between">
+          <Link href="/" className="flex items-center gap-2.5">
             <Image
               src={logoTransparent}
               alt="Mizan"
-              width={42}
-              height={42}
-              className="rounded-2xl"
+              width={30}
+              height={30}
+              className="rounded-[3px]"
             />
-            <div className="flex flex-col">
-              <span className="text-xl font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
-                Mizan
-              </span>
-              <span className="hidden items-center gap-1 text-[10px] uppercase tracking-[0.18em] text-charcoal-blue-500 dark:text-charcoal-blue-400 sm:inline-flex">
-                ሚዛን • Balance
-              </span>
-            </div>
+            <span className="text-[19px] font-semibold tracking-[-0.03em] text-foreground">
+              Mizan
+            </span>
           </Link>
           <NavbarContent user={user} />
         </div>

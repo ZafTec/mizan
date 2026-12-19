@@ -23,12 +23,12 @@ interface NavItem {
 function UserAvatar({ user }: { user: User }) {
   if (user.image) {
     return (
-      <div className="relative h-9 w-9 overflow-hidden rounded-2xl ring-1 ring-brand-500/15">
+      <div className="relative h-8 w-8 overflow-hidden rounded-full border border-border">
         <Image
           src={user.image}
           alt={user.name || user.email || "User"}
           fill
-          sizes="36px"
+          sizes="32px"
           className="object-cover"
         />
       </div>
@@ -36,7 +36,7 @@ function UserAvatar({ user }: { user: User }) {
   }
 
   return (
-    <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-brand-600 text-sm font-semibold text-white ring-1 ring-brand-500/15 dark:bg-brand-500">
+    <div className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-muted text-xs font-semibold text-foreground">
       {user.email?.charAt(0).toUpperCase() || "U"}
     </div>
   );
@@ -60,13 +60,11 @@ function NavLink({
       href={item.href}
       onClick={onClick}
       className={cn(
-        "group flex items-center gap-3 px-3 py-2 text-sm font-medium transition-colors duration-200",
+        "group flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-[3px] transition-colors duration-160",
         isActive
-          ? "text-charcoal-blue-900 dark:text-charcoal-blue-50"
-          : "text-charcoal-blue-600 hover:text-charcoal-blue-900 dark:text-charcoal-blue-300 dark:hover:text-white",
-        mobile
-          ? "w-full rounded-2xl hover:bg-charcoal-blue-900/5 dark:hover:bg-white/5"
-          : "rounded-full",
+          ? "bg-muted text-foreground font-semibold"
+          : "text-muted-foreground hover:bg-muted hover:text-foreground",
+        mobile && "w-full min-h-11",
       )}
     >
       <span
@@ -110,7 +108,7 @@ export default function NavbarContent({ user }: NavbarContentProps) {
     ? [
         { href: "/profile", label: "Overview", icon: "home" },
         { href: "/profile/settings", label: "Settings", icon: "user" },
-        { href: "/profile/mcp", label: "MCP", icon: "bot" },
+        { href: "/profile/mcp", label: "Connected apps", icon: "bot" },
         { href: "/profile/sessions", label: "Sessions", icon: "lock" },
       ]
     : [];
@@ -217,7 +215,7 @@ export default function NavbarContent({ user }: NavbarContentProps) {
                 onClick={toggleUserMenu}
                 aria-expanded={userMenuOpen}
                 aria-haspopup="menu"
-                className="group flex items-center gap-2 rounded-full border border-charcoal-blue-200 bg-white px-2 py-1.5 text-sm text-charcoal-blue-700 transition-colors hover:border-charcoal-blue-300 hover:bg-white dark:border-white/10 dark:bg-charcoal-blue-950 dark:text-charcoal-blue-200 dark:hover:border-white/15 dark:hover:bg-charcoal-blue-950"
+                className="group flex items-center gap-2 rounded-[3px] border border-border bg-card px-2 py-1 text-sm text-foreground transition-colors hover:bg-muted"
               >
                 <UserAvatar user={user} />
                 <div className="hidden text-left sm:block">
@@ -243,7 +241,7 @@ export default function NavbarContent({ user }: NavbarContentProps) {
                 <div
                   ref={userMenuRef}
                   data-testid="nav-user-menu"
-                  className="absolute right-0 top-[calc(100%+0.5rem)] z-70 mt-0 w-60 overflow-hidden rounded-2xl border border-charcoal-blue-200 bg-white p-1.5 animate-fade-up dark:border-white/10 dark:bg-charcoal-blue-950"
+                  className="absolute right-0 top-[calc(100%+0.5rem)] z-70 mt-0 w-60 overflow-hidden rounded-[3px] border border-border bg-popover p-1.5 animate-fade-up"
                 >
                   <div className="mb-1 rounded-2xl px-3 py-2.5">
                     <p className="truncate text-sm font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
@@ -294,7 +292,7 @@ export default function NavbarContent({ user }: NavbarContentProps) {
 
         <button
           type="button"
-          className="inline-flex items-center justify-center rounded-2xl border border-charcoal-blue-200 bg-white dark:border-white/10 dark:bg-charcoal-blue-900 h-11 w-11 text-charcoal-blue-600 hover:text-charcoal-blue-900 dark:text-charcoal-blue-300 dark:hover:text-white md:hidden relative z-100"
+          className="inline-flex items-center justify-center rounded-[3px] border border-border bg-card h-11 w-11 text-foreground hover:bg-muted md:hidden relative z-100"
           onClick={toggleMobileMenu}
           aria-label="Toggle navigation menu"
           aria-expanded={menuOpen}

@@ -459,7 +459,7 @@ test("a person opens the Mini App home and sees today, the next planned meal and
   const home = page.getByTestId("tg-home");
   await expect(home.getByRole("heading", { level: 1 })).toHaveText(/^Hi /);
   await expect(home.getByRole("region", { name: "Today" })).toContainText(
-    "kcal of 2,200",
+    /kcal (left |over )?of 2,200/,
   );
   const next = home.getByRole("region", { name: "Next on your plan" });
   await expect(next).toBeVisible();

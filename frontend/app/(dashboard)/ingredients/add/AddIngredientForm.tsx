@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeft } from "lucide-react";
 import { addIngredientData } from "@/data/ingredient";
 import Loading from "@/components/Loading";
 import Link from "next/link";
@@ -69,7 +70,7 @@ export default function AddIngredientForm() {
           href="/ingredients"
           className="flex h-10 w-10 items-center justify-center rounded-xl border border-charcoal-blue-200 bg-white text-charcoal-blue-600 transition-colors hover:bg-charcoal-blue-100 hover:text-charcoal-blue-900 dark:border-white/10 dark:bg-charcoal-blue-950/75 dark:text-charcoal-blue-300 dark:hover:bg-charcoal-blue-900 dark:hover:text-charcoal-blue-100"
         >
-          <i className="ri-arrow-left-line text-xl" />
+          <ArrowLeft className="size-5" aria-hidden="true" />
         </Link>
         <div>
           <h1 className="text-3xl font-semibold tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50 sm:text-4xl">

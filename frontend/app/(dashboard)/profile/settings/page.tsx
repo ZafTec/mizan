@@ -84,7 +84,7 @@ export default function ProfileSettingsPage() {
       <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:gap-10">
         <nav
           aria-label="Settings sections"
-          className="flex flex-wrap gap-1 text-sm lg:sticky lg:top-6 lg:w-[220px] lg:shrink-0 lg:flex-col lg:flex-nowrap"
+          className="flex gap-1 overflow-x-auto pb-1 text-sm whitespace-nowrap lg:sticky lg:top-6 lg:w-[220px] lg:shrink-0 lg:flex-col lg:overflow-visible lg:pb-0 lg:whitespace-normal"
         >
           {SECTIONS.map((section) => (
             <a

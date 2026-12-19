@@ -19,6 +19,7 @@ import {
   type DraftFormValues,
 } from "@/lib/planning/draft";
 import { MACRO_MODES, MACRO_MODE_LABELS } from "@/lib/planning/rules";
+import { Select } from "@/components/ui/select";
 import { getErrorMessage } from "@/lib/toast";
 import DraftPreview from "./DraftPreview";
 import PlanRefusal from "./PlanRefusal";
@@ -356,20 +357,18 @@ export default function AssistantDraft({ today }: { today: string }) {
               <label htmlFor={`${id}-mode`} className="sr-only">
                 Macro mode
               </label>
-              <select
+              <Select
                 id={`${id}-mode`}
-                className="input w-full"
                 value={values.macroMode}
-                onChange={(event) => set("macroMode")(event.target.value)}
-              >
-                {MACRO_MODES.map((mode) => (
-                  <option key={mode} value={mode}>
-                    {mode === "None"
+                onChange={set("macroMode")}
+                options={MACRO_MODES.map((mode) => ({
+                  value: mode,
+                  label:
+                    mode === "None"
                       ? "Follow my goal"
-                      : MACRO_MODE_LABELS[mode]}
-                  </option>
-                ))}
-              </select>
+                      : MACRO_MODE_LABELS[mode],
+                }))}
+              />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
