@@ -118,7 +118,10 @@ export default function TrainersPage() {
       {/* Search Bar */}
       <div>
         <div className="relative">
-          <Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Search
+            className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
           <input
             type="text"
             placeholder="Search trainers by name or specialty..."

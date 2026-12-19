@@ -12,11 +12,7 @@ import {
   type DayDiary,
   type LogMeal,
 } from "@/data/log";
-import {
-  dateInTimeZone,
-  formatLogDate,
-  isLogDate,
-} from "@/lib/log-date";
+import { dateInTimeZone, formatLogDate, isLogDate } from "@/lib/log-date";
 import {
   defaultMealTypeForHour,
   formatMealType,
@@ -169,11 +165,20 @@ export default async function TodayPage({
       hourCycle: "h23",
     }).format(new Date()),
   );
-  const pacePercent = Math.min(95, Math.max(8, Math.round((currentHour / 22) * 100)));
+  const pacePercent = Math.min(
+    95,
+    Math.max(8, Math.round((currentHour / 22) * 100)),
+  );
   const caloriesTarget = goal?.targetCalories ?? 0;
-  const caloriesDiff = caloriesTarget > 0 ? Math.round(caloriesTarget - diary.totals.calories) : null;
+  const caloriesDiff =
+    caloriesTarget > 0
+      ? Math.round(caloriesTarget - diary.totals.calories)
+      : null;
   const isCompletelyEmpty =
-    diary.entries.length === 0 && workouts.length === 0 && measurements.length === 0 && !goal;
+    diary.entries.length === 0 &&
+    workouts.length === 0 &&
+    measurements.length === 0 &&
+    !goal;
   const nutrients = [
     {
       name: "Protein",
@@ -271,7 +276,11 @@ export default async function TodayPage({
                   Starts your weight trend
                 </span>
               </span>
-              <ChevronRight size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+              <ChevronRight
+                size={16}
+                className="shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
             </LogEntryButton>
             <LogEntryButton
               kind="workout"
@@ -284,7 +293,11 @@ export default async function TodayPage({
                   Pick a template or add exercises as you lift
                 </span>
               </span>
-              <ChevronRight size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+              <ChevronRight
+                size={16}
+                className="shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
             </LogEntryButton>
             <Link
               href="/profile/settings/telegram"
@@ -296,7 +309,11 @@ export default async function TodayPage({
                   Send a meal photo and confirm in one tap
                 </span>
               </span>
-              <ChevronRight size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+              <ChevronRight
+                size={16}
+                className="shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
             </Link>
           </div>
         </section>
@@ -385,7 +402,9 @@ export default async function TodayPage({
                     </span>
                     {left !== null && (
                       <span className="tabular-nums text-muted-foreground max-sm:hidden">
-                        {left >= 0 ? `${left} g left` : `${Math.abs(left)} g over`}
+                        {left >= 0
+                          ? `${left} g left`
+                          : `${Math.abs(left)} g over`}
                       </span>
                     )}
                   </div>

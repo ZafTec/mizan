@@ -36,10 +36,14 @@ export default async function HistoryPage({
   const adherenceDays = [...days].reverse();
   const loggedDays = nutrition.filter((d) => d.calories > 0);
   const avgCalories = loggedDays.length
-    ? Math.round(loggedDays.reduce((s, d) => s + d.calories, 0) / loggedDays.length)
+    ? Math.round(
+        loggedDays.reduce((s, d) => s + d.calories, 0) / loggedDays.length,
+      )
     : null;
   const avgProtein = loggedDays.length
-    ? Math.round(loggedDays.reduce((s, d) => s + d.protein, 0) / loggedDays.length)
+    ? Math.round(
+        loggedDays.reduce((s, d) => s + d.protein, 0) / loggedDays.length,
+      )
     : null;
   const calTarget = goal?.targetCalories ?? null;
 
@@ -97,7 +101,9 @@ export default async function HistoryPage({
           <p className="eyebrow">Days logged</p>
           <p className="tabular-nums mt-1.5 text-[24px] leading-none font-semibold">
             {loggedDays.length}
-            <span className="ml-1 text-xs font-normal text-muted-foreground">/ 14</span>
+            <span className="ml-1 text-xs font-normal text-muted-foreground">
+              / 14
+            </span>
           </p>
         </div>
         <div>
@@ -105,7 +111,9 @@ export default async function HistoryPage({
           <p className="tabular-nums mt-1.5 text-[24px] leading-none font-semibold">
             {avgCalories !== null ? avgCalories.toLocaleString() : "—"}
             {avgCalories !== null && (
-              <span className="ml-1 text-xs font-normal text-muted-foreground">kcal</span>
+              <span className="ml-1 text-xs font-normal text-muted-foreground">
+                kcal
+              </span>
             )}
           </p>
         </div>
@@ -114,7 +122,9 @@ export default async function HistoryPage({
           <p className="tabular-nums mt-1.5 text-[24px] leading-none font-semibold">
             {avgProtein !== null ? avgProtein : "—"}
             {avgProtein !== null && (
-              <span className="ml-1 text-xs font-normal text-muted-foreground">g</span>
+              <span className="ml-1 text-xs font-normal text-muted-foreground">
+                g
+              </span>
             )}
           </p>
         </div>
@@ -138,7 +148,9 @@ export default async function HistoryPage({
               : food
                 ? 100
                 : 0;
-          const over = Boolean(food && calTarget && food.calories > calTarget * 1.05);
+          const over = Boolean(
+            food && calTarget && food.calories > calTarget * 1.05,
+          );
           const weekday = formatLogDate(date, { weekday: "narrow" });
           const dayNum = Number(date.slice(8, 10));
           return (
@@ -196,7 +208,8 @@ export default async function HistoryPage({
             : date === today
               ? "In progress"
               : calTarget
-                ? food.calories <= calTarget * 1.08 && food.calories >= calTarget * 0.8
+                ? food.calories <= calTarget * 1.08 &&
+                  food.calories >= calTarget * 0.8
                   ? "On target"
                   : food.calories > calTarget * 1.08
                     ? "Over"
@@ -250,7 +263,9 @@ export default async function HistoryPage({
                     )}
                   </>
                 ) : (
-                  <p className="text-xs text-muted-foreground">No meals logged</p>
+                  <p className="text-xs text-muted-foreground">
+                    No meals logged
+                  </p>
                 )}
               </div>
               <div className="flex flex-wrap gap-x-3 gap-y-1 text-[13px] max-sm:col-[2] max-sm:text-xs">

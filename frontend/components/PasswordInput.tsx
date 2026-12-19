@@ -52,7 +52,11 @@ export function PasswordInput({
           className="absolute right-3 top-1/2 -translate-y-1/2 text-charcoal-blue-400 hover:text-charcoal-blue-600 dark:hover:text-charcoal-blue-300 transition-colors"
           tabIndex={-1}
         >
-          {visible ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
+          {visible ? (
+            <EyeOff className="size-4" aria-hidden="true" />
+          ) : (
+            <Eye className="size-4" aria-hidden="true" />
+          )}
         </button>
       </div>
       {strength && value && (

@@ -70,14 +70,17 @@ export default function ProfileSessionsPage() {
   }
 
   function renderDeviceIcon(userAgent?: string | null) {
-    if (!userAgent) return <Monitor className="size-5 text-foreground" aria-hidden="true" />;
+    if (!userAgent)
+      return <Monitor className="size-5 text-foreground" aria-hidden="true" />;
     const ua = userAgent.toLowerCase();
     if (
       ua.includes("mobile") ||
       ua.includes("android") ||
       ua.includes("iphone")
     ) {
-      return <Smartphone className="size-5 text-foreground" aria-hidden="true" />;
+      return (
+        <Smartphone className="size-5 text-foreground" aria-hidden="true" />
+      );
     }
     if (ua.includes("tablet") || ua.includes("ipad")) {
       return <Tablet className="size-5 text-foreground" aria-hidden="true" />;

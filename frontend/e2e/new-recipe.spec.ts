@@ -9,6 +9,9 @@ test("a person writes out a recipe from More and sees its nutrition", async ({
 }) => {
   await page.request.post(`${apiURL}/__fixture/session`, { data: {} });
   await page.goto("/more");
+  await page
+    .getByRole("searchbox", { name: "Search features" })
+    .fill("New Recipe");
   await page.getByRole("link", { name: /New Recipe/ }).click();
   await expect(page).toHaveURL(/\/recipes\/add$/);
 

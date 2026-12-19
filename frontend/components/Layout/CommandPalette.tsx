@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronRight, Plus, Search } from "lucide-react";
 import { DialogContent } from "@/components/ui/dialog";
-import { openLogEntry, type LogKind } from "@/components/logging/LogEntryButton";
+import {
+  openLogEntry,
+  type LogKind,
+} from "@/components/logging/LogEntryButton";
 import { visibleGroups } from "./nav";
 
 type JumpItem = {
@@ -18,26 +21,110 @@ type JumpItem = {
 };
 
 const QUICK_LOG_ITEMS: JumpItem[] = [
-  { id: "log-meal", group: "Log", label: "Log a meal", description: "Search, say what you ate, or snap a photo", logKind: "meal" },
-  { id: "log-workout", group: "Log", label: "Start a workout", description: "Open active training session", logKind: "workout" },
-  { id: "log-measurement", group: "Log", label: "Log a measurement", description: "Record weight or waist", logKind: "measurement" },
+  {
+    id: "log-meal",
+    group: "Log",
+    label: "Log a meal",
+    description: "Search, say what you ate, or snap a photo",
+    logKind: "meal",
+  },
+  {
+    id: "log-workout",
+    group: "Log",
+    label: "Start a workout",
+    description: "Open active training session",
+    logKind: "workout",
+  },
+  {
+    id: "log-measurement",
+    group: "Log",
+    label: "Log a measurement",
+    description: "Record weight or waist",
+    logKind: "measurement",
+  },
 ];
 
 const CORE_ROUTES: JumpItem[] = [
-  { id: "route-today", group: "Pages", label: "Today", description: "Daily log, calories remaining and meals", href: "/today" },
-  { id: "route-history", group: "Pages", label: "History", description: "14-day adherence strip and past logs", href: "/history" },
-  { id: "route-progress", group: "Pages", label: "Progress", description: "Single-axis trends and target bands", href: "/progress" },
-  { id: "route-more", group: "Pages", label: "More", description: "All secondary workspaces", href: "/more" },
+  {
+    id: "route-today",
+    group: "Pages",
+    label: "Today",
+    description: "Daily log, calories remaining and meals",
+    href: "/today",
+  },
+  {
+    id: "route-history",
+    group: "Pages",
+    label: "History",
+    description: "14-day adherence strip and past logs",
+    href: "/history",
+  },
+  {
+    id: "route-progress",
+    group: "Pages",
+    label: "Progress",
+    description: "Single-axis trends and target bands",
+    href: "/progress",
+  },
+  {
+    id: "route-more",
+    group: "Pages",
+    label: "More",
+    description: "All secondary workspaces",
+    href: "/more",
+  },
 ];
 
 const SETTINGS_ANCHORS: JumpItem[] = [
-  { id: "set-account", group: "Settings", label: "Account & Profile", description: "Name and avatar", href: "/profile/settings#account" },
-  { id: "set-day", group: "Settings", label: "Time zone & prices", description: "Your day and grocery region", href: "/profile/settings#day" },
-  { id: "set-assistant", group: "Settings", label: "Assistant permissions & usage", description: "Choose what Mizan AI can read", href: "/profile/settings#assistant" },
-  { id: "set-appearance", group: "Settings", label: "Appearance", description: "Light, dark, density and motion", href: "/profile/settings#appearance" },
-  { id: "set-security", group: "Settings", label: "Sign-in & security", description: "Password and sessions", href: "/profile/settings#security" },
-  { id: "set-data", group: "Settings", label: "Export data", description: "Download your log as JSON", href: "/profile/settings#data" },
-  { id: "set-billing", group: "Settings", label: "Billing & subscription", description: "Plan, invoices and AI quota", href: "/billing" },
+  {
+    id: "set-account",
+    group: "Settings",
+    label: "Account & Profile",
+    description: "Name and avatar",
+    href: "/profile/settings#account",
+  },
+  {
+    id: "set-day",
+    group: "Settings",
+    label: "Time zone & prices",
+    description: "Your day and grocery region",
+    href: "/profile/settings#day",
+  },
+  {
+    id: "set-assistant",
+    group: "Settings",
+    label: "Assistant permissions & usage",
+    description: "Choose what Mizan AI can read",
+    href: "/profile/settings#assistant",
+  },
+  {
+    id: "set-appearance",
+    group: "Settings",
+    label: "Appearance",
+    description: "Light, dark, density and motion",
+    href: "/profile/settings#appearance",
+  },
+  {
+    id: "set-security",
+    group: "Settings",
+    label: "Sign-in & security",
+    description: "Password and sessions",
+    href: "/profile/settings#security",
+  },
+  {
+    id: "set-data",
+    group: "Settings",
+    label: "Export data",
+    description: "Download your log as JSON",
+    href: "/profile/settings#data",
+  },
+  {
+    id: "set-billing",
+    group: "Settings",
+    label: "Billing & subscription",
+    description: "Plan, invoices and AI quota",
+    href: "/billing",
+  },
 ];
 
 export default function CommandPalette({
@@ -63,7 +150,12 @@ export default function CommandPalette({
         href: item.href,
       })),
     );
-    return [...QUICK_LOG_ITEMS, ...CORE_ROUTES, ...moreItems, ...SETTINGS_ANCHORS];
+    return [
+      ...QUICK_LOG_ITEMS,
+      ...CORE_ROUTES,
+      ...moreItems,
+      ...SETTINGS_ANCHORS,
+    ];
   }, [isAdmin]);
 
   const filtered = useMemo(() => {
@@ -126,12 +218,17 @@ export default function CommandPalette({
         </button>
       </Dialog.Trigger>
       <DialogContent className="top-[18%] max-w-[540px] -translate-y-0 gap-0 overflow-hidden p-0">
-        <Dialog.Title className="sr-only">Jump to a page or log an entry</Dialog.Title>
+        <Dialog.Title className="sr-only">
+          Jump to a page or log an entry
+        </Dialog.Title>
         <Dialog.Description className="sr-only">
           Type to filter pages, settings, or quick log actions.
         </Dialog.Description>
         <div className="flex items-center gap-2.5 border-b border-border px-4">
-          <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <Search
+            className="size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
           <input
             ref={inputRef}
             autoFocus
@@ -146,7 +243,9 @@ export default function CommandPalette({
                 setActive((idx) => (idx + 1) % filtered.length);
               } else if (event.key === "ArrowUp" && filtered.length) {
                 event.preventDefault();
-                setActive((idx) => (idx - 1 + filtered.length) % filtered.length);
+                setActive(
+                  (idx) => (idx - 1 + filtered.length) % filtered.length,
+                );
               } else if (event.key === "Enter" && filtered.length) {
                 event.preventDefault();
                 run(filtered[Math.min(active, filtered.length - 1)]);
@@ -169,7 +268,11 @@ export default function CommandPalette({
             </button>
           )}
         </div>
-        <div className="max-h-[360px] overflow-y-auto p-1.5" role="listbox" aria-label="Jump results">
+        <div
+          className="max-h-[360px] overflow-y-auto p-1.5"
+          role="listbox"
+          aria-label="Jump results"
+        >
           {filtered.length === 0 ? (
             <p className="px-3 py-8 text-center text-sm text-muted-foreground">
               Nothing matches “{query.trim()}”.
@@ -184,13 +287,17 @@ export default function CommandPalette({
                 onMouseEnter={() => setActive(idx)}
                 onClick={() => run(item)}
                 className={`flex min-h-12 w-full items-center gap-3 rounded-[3px] px-3 py-2 text-left text-sm transition-colors ${
-                  idx === active ? "bg-muted text-foreground" : "text-foreground/90 hover:bg-muted"
+                  idx === active
+                    ? "bg-muted text-foreground"
+                    : "text-foreground/90 hover:bg-muted"
                 }`}
               >
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
                     <span className="font-medium">{item.label}</span>
-                    <span className="text-[11px] text-muted-foreground">{item.group}</span>
+                    <span className="text-[11px] text-muted-foreground">
+                      {item.group}
+                    </span>
                   </span>
                   {item.description && (
                     <span className="mt-0.5 block truncate text-xs text-muted-foreground">
@@ -199,9 +306,15 @@ export default function CommandPalette({
                   )}
                 </span>
                 {item.logKind ? (
-                  <Plus className="size-4 shrink-0 text-chart-1" aria-hidden="true" />
+                  <Plus
+                    className="size-4 shrink-0 text-chart-1"
+                    aria-hidden="true"
+                  />
                 ) : (
-                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <ChevronRight
+                    className="size-4 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                 )}
               </button>
             ))

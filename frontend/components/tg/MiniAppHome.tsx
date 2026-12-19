@@ -179,7 +179,9 @@ export default function MiniAppHome() {
           <p className="flex items-baseline gap-2">
             <span className="tabular-nums text-[34px] leading-none font-semibold">
               {target && target > 0
-                ? Math.abs(Math.round(target - totals.calories)).toLocaleString()
+                ? Math.abs(
+                    Math.round(target - totals.calories),
+                  ).toLocaleString()
                 : Math.round(totals.calories).toLocaleString()}
             </span>
             <span className="text-sm text-muted-foreground">

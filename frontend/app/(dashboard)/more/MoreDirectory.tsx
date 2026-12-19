@@ -53,7 +53,8 @@ export default function MoreDirectory({
           item.description?.toLowerCase().includes(needle) ||
           item.href.toLowerCase().includes(needle),
       );
-      if (matched.length) base.push({ label: "Account & Settings", items: matched });
+      if (matched.length)
+        base.push({ label: "Account & Settings", items: matched });
     }
     return base;
   }, [groups, searchOnlyItems, query]);

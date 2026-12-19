@@ -101,7 +101,10 @@ export default function RecipeFilters({
     <div className="space-y-4">
       {/* Search bar */}
       <div className="flex items-center gap-3 w-full px-4 py-3 rounded-xl border border-charcoal-blue-200 bg-white dark:bg-charcoal-blue-900 dark:border-charcoal-blue-800 transition-all duration-200 focus-within:ring-2 focus-within:ring-brand-500/20 focus-within:border-brand-500 dark:focus-within:border-brand-400">
-        <Search className="size-[18px] text-muted-foreground shrink-0" aria-hidden="true" />
+        <Search
+          className="size-[18px] text-muted-foreground shrink-0"
+          aria-hidden="true"
+        />
         <input
           type="text"
           placeholder="Search by name, description, or tag..."
@@ -139,7 +142,9 @@ export default function RecipeFilters({
                 .replace("-", " ")
                 .toLowerCase()
                 .replace(/\b\w/g, (c) => c.toUpperCase())}
-              {active && <X className="size-3.5 ml-0.5 opacity-80" aria-hidden="true" />}
+              {active && (
+                <X className="size-3.5 ml-0.5 opacity-80" aria-hidden="true" />
+              )}
             </button>
           );
         })}

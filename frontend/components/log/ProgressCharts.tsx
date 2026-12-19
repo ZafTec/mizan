@@ -96,7 +96,9 @@ export default function ProgressCharts({
 }) {
   const exercises = exerciseTrends(workouts);
   const [exerciseId, setExerciseId] = useState("");
-  const [strengthMetric, setStrengthMetric] = useState<"estimatedMax" | "volume">("estimatedMax");
+  const [strengthMetric, setStrengthMetric] = useState<
+    "estimatedMax" | "volume"
+  >("estimatedMax");
   const selected =
     exercises.find((exercise) => exercise.id === exerciseId) ?? exercises[0];
 
@@ -130,10 +132,14 @@ export default function ProgressCharts({
 
   const loggedDays = nutrition.filter((d) => d.calories > 0);
   const avgCalories = loggedDays.length
-    ? Math.round(loggedDays.reduce((s, d) => s + d.calories, 0) / loggedDays.length)
+    ? Math.round(
+        loggedDays.reduce((s, d) => s + d.calories, 0) / loggedDays.length,
+      )
     : null;
   const avgProtein = loggedDays.length
-    ? Math.round(loggedDays.reduce((s, d) => s + d.protein, 0) / loggedDays.length)
+    ? Math.round(
+        loggedDays.reduce((s, d) => s + d.protein, 0) / loggedDays.length,
+      )
     : null;
   const proteinHitDays = targets?.protein
     ? loggedDays.filter((d) => d.protein >= targets.protein!).length
@@ -169,8 +175,9 @@ export default function ProgressCharts({
           {avgCalories !== null && targets?.calories && (
             <p className="tabular-nums mt-1.5 text-xs text-chart-1">
               {avgCalories - targets.calories > 0 ? "+" : ""}
-              {Math.round(avgCalories - targets.calories).toLocaleString()} vs{" "}
-              {targets.calories.toLocaleString()} target
+              {Math.round(
+                avgCalories - targets.calories,
+              ).toLocaleString()} vs {targets.calories.toLocaleString()} target
             </p>
           )}
         </div>
@@ -206,8 +213,8 @@ export default function ProgressCharts({
           </p>
           {weightPoints.length > 1 && (
             <p className="tabular-nums mt-1.5 text-xs text-muted-foreground">
-              {weightPoints[0].rollingAvg} → {weightPoints.at(-1)!.rollingAvg} kg
-              (7d avg)
+              {weightPoints[0].rollingAvg} → {weightPoints.at(-1)!.rollingAvg}{" "}
+              kg (7d avg)
             </p>
           )}
         </div>
@@ -224,7 +231,9 @@ export default function ProgressCharts({
 
       {sparseNutrition && (
         <p className="border-l-2 border-l-chart-1 bg-surface-inset px-3.5 py-2.5 text-xs text-muted-foreground">
-          Showing {loggedDays.length} logged {loggedDays.length === 1 ? "day" : "days"} in this {days}-day window. Keep logging to see clear patterns emerge.
+          Showing {loggedDays.length} logged{" "}
+          {loggedDays.length === 1 ? "day" : "days"} in this {days}-day window.
+          Keep logging to see clear patterns emerge.
         </p>
       )}
 
@@ -280,7 +289,12 @@ export default function ProgressCharts({
                         strokeWidth={1.5}
                       />
                     ) : null}
-                    <Bar dataKey="calories" name="Calories (kcal)" radius={[2, 2, 0, 0]} isAnimationActive={false}>
+                    <Bar
+                      dataKey="calories"
+                      name="Calories (kcal)"
+                      radius={[2, 2, 0, 0]}
+                      isAnimationActive={false}
+                    >
                       {nutritionPoints.map((entry) => (
                         <Cell
                           key={entry.date}
@@ -366,7 +380,12 @@ export default function ProgressCharts({
                         strokeWidth={1.5}
                       />
                     ) : null}
-                    <Bar dataKey="protein" name="Protein (g)" radius={[2, 2, 0, 0]} isAnimationActive={false}>
+                    <Bar
+                      dataKey="protein"
+                      name="Protein (g)"
+                      radius={[2, 2, 0, 0]}
+                      isAnimationActive={false}
+                    >
                       {nutritionPoints.map((entry) => (
                         <Cell
                           key={entry.date}
@@ -605,7 +624,9 @@ export default function ProgressCharts({
                             cx={props.cx}
                             cy={props.cy}
                             r={isBest ? 4.5 : 2.5}
-                            fill={isBest ? "var(--chart-1)" : "var(--foreground)"}
+                            fill={
+                              isBest ? "var(--chart-1)" : "var(--foreground)"
+                            }
                           />
                         );
                       }}
@@ -616,7 +637,8 @@ export default function ProgressCharts({
                 </ResponsiveContainer>
               </div>
               <p className="mt-1 text-[11px] text-muted-foreground">
-                Volume = weight × reps across completed sets. Est. 1RM uses Epley (≤12 reps).
+                Volume = weight × reps across completed sets. Est. 1RM uses
+                Epley (≤12 reps).
               </p>
               <DataRows
                 rows={selected.points}

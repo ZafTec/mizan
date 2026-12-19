@@ -308,10 +308,7 @@ export default function AppShell({ user, children }: AppShellProps) {
               <Image src={logoTransparent} alt="" width={28} height={28} />
               <span>Mizan</span>
             </Link>
-            <CommandPalette
-              isAdmin={user.role === "admin"}
-              date={logDate}
-            />
+            <CommandPalette isAdmin={user.role === "admin"} date={logDate} />
             <div className="ml-auto flex items-center gap-2">
               <AssistantLauncher />
               <HouseholdSwitcher />

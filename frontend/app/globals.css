@@ -251,7 +251,7 @@
      (Main.dc.html, rule 04.) */
   --danger-wash: oklch(97.77% 0.009 45);
   /* Direction A semantic surface & macro tokens */
-  --surface-inset: oklch(96.0% 0.008 89);
+  --surface-inset: oklch(96% 0.008 89);
   --teal-soft: oklch(94.6% 0.017 187);
   --protein: var(--color-verdigris-700);
   --carbs: var(--color-tuscan-sun-700);

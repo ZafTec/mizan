@@ -289,17 +289,72 @@ export const MORE_GROUPS: NavGroup[] = [
 
 /** Deep links hidden from the default 16-item grid, still immediately findable via /more search and Cmd+K. */
 export const MORE_SEARCH_ITEMS: NavItem[] = [
-  { href: "/recipes/add", label: "New Recipe", icon: "cookingPot", description: "Write out a recipe from its ingredients" },
-  { href: "/trainers/my-trainer", label: "My Trainer", icon: "heart", description: "Your current coaching relationship" },
-  { href: "/trainers/requests", label: "Trainer Requests", icon: "bell", description: "Pending requests to and from you" },
-  { href: "/ai", label: "AI Coach", icon: "brain", description: "Ask about your log" },
-  { href: "/onboarding", label: "Guided setup", icon: "sparkles", description: "Set your targets by conversation or form" },
-  { href: "/notifications", label: "Notifications", icon: "bell", description: "What happened while you were away" },
-  { href: "/billing", label: "Billing", icon: "sparkles", description: "Your plan and invoices" },
-  { href: "/profile/settings#assistant", label: "Usage", icon: "chartLine", description: "Assistant permissions and usage" },
-  { href: "/profile/settings#data", label: "Export", icon: "upload", description: "Download your log and account data" },
-  { href: "/profile/sessions", label: "Sessions", icon: "lock", description: "Where you are signed in" },
-  { href: "/profile/settings", label: "Settings", icon: "settings", description: "Name, time zone, appearance, assistant" },
+  {
+    href: "/recipes/add",
+    label: "New Recipe",
+    icon: "cookingPot",
+    description: "Write out a recipe from its ingredients",
+  },
+  {
+    href: "/trainers/my-trainer",
+    label: "My Trainer",
+    icon: "heart",
+    description: "Your current coaching relationship",
+  },
+  {
+    href: "/trainers/requests",
+    label: "Trainer Requests",
+    icon: "bell",
+    description: "Pending requests to and from you",
+  },
+  {
+    href: "/ai",
+    label: "AI Coach",
+    icon: "brain",
+    description: "Ask about your log",
+  },
+  {
+    href: "/onboarding",
+    label: "Guided setup",
+    icon: "sparkles",
+    description: "Set your targets by conversation or form",
+  },
+  {
+    href: "/notifications",
+    label: "Notifications",
+    icon: "bell",
+    description: "What happened while you were away",
+  },
+  {
+    href: "/billing",
+    label: "Billing",
+    icon: "sparkles",
+    description: "Your plan and invoices",
+  },
+  {
+    href: "/profile/settings#assistant",
+    label: "Usage",
+    icon: "chartLine",
+    description: "Assistant permissions and usage",
+  },
+  {
+    href: "/profile/settings#data",
+    label: "Export",
+    icon: "upload",
+    description: "Download your log and account data",
+  },
+  {
+    href: "/profile/sessions",
+    label: "Sessions",
+    icon: "lock",
+    description: "Where you are signed in",
+  },
+  {
+    href: "/profile/settings",
+    label: "Settings",
+    icon: "settings",
+    description: "Name, time zone, appearance, assistant",
+  },
 ];
 
 /** Avatar dropdown: the handful of account links worth one click from anywhere. */

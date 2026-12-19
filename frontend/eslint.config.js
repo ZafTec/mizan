@@ -11,7 +11,8 @@ module.exports = [
         "error",
         {
           selector: "JSXOpeningElement[name.name='select']",
-          message: "Use shared <Select> from @/components/ui/select instead of native <select>.",
+          message:
+            "Use shared <Select> from @/components/ui/select instead of native <select>.",
         },
       ],
     },

@@ -53,7 +53,7 @@ test("More keeps secondary features accessible", async ({ context, page }) => {
     page.getByRole("link", { name: /Recipes/ }).first(),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: /Billing/ }).first(),
+    page.getByRole("link", { name: /Profile & Settings/ }).first(),
   ).toBeVisible();
   await page
     .getByRole("searchbox", { name: "Search features" })
@@ -354,7 +354,13 @@ test("Progress offers nutrition, bodyweight and exercise trends with readable da
 }, testInfo) => {
   await signIn(context);
   await page.goto("/progress");
-  for (const name of ["Progress", "Nutrition", "Bodyweight", "Strength"])
+  for (const name of [
+    "Progress",
+    "Calories (kcal)",
+    "Protein (g)",
+    "Bodyweight (kg)",
+    "Strength",
+  ])
     await expect(
       page.getByRole("heading", { name, exact: true }),
     ).toBeVisible();
@@ -432,7 +438,9 @@ test("a workout draft survives a reload", async ({ context, page }) => {
   ).toBeVisible();
   expect((await fixtureState(context)).draft).not.toBeNull();
   await page.getByLabel("Weight (kg) for set 1", { exact: true }).fill("60");
-  await page.getByRole("button", { name: "Cycle set 1", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Complete set 1", exact: true })
+    .click();
   await page
     .getByRole("button", { name: "Finish workout", exact: true })
     .click();
@@ -553,9 +561,7 @@ test("recipes are searched, sorted and filtered by macros, protein share and tim
   await page.goto("/recipes");
   await page.getByText("Sort and filter").click();
   await page.getByLabel("Search recipes").fill("oats");
-  await page
-    .getByLabel("Sort by")
-    .selectOption({ label: "Most protein per calorie" });
+  await choose(page.getByLabel("Sort by"), "Most protein per calorie");
   await page.getByLabel("Protein at least (g)").fill("20");
   await page.getByLabel("Calories at most (kcal)").fill("600");
   await page.getByLabel("Time at most (min)").fill("30");
@@ -606,7 +612,7 @@ test("a recipe says when it was added and when it was last edited", async ({
   );
   await page.goto("/recipes");
   await page.getByText("Sort and filter").click();
-  await page.getByLabel("Sort by").selectOption({ label: "Recently edited" });
+  await choose(page.getByLabel("Sort by"), "Recently edited");
   await page.getByRole("button", { name: "Apply" }).click();
   await page.waitForURL(/sort=updatedAt/);
   await expect

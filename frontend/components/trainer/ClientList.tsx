@@ -111,7 +111,10 @@ export function ClientList() {
                   href={`/trainer/clients/${client.clientId}`}
                   className="p-2 hover:bg-gray-200 dark:hover:bg-charcoal-blue-700 rounded-full"
                 >
-                  <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
+                  <ChevronRight
+                    className="size-4 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                 </Link>
               ) : null}
             </div>

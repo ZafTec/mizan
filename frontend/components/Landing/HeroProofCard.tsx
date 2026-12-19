@@ -89,13 +89,17 @@ export function HeroProofCard() {
       {door === "telegram" && (
         <div className="space-y-3 px-5 py-5">
           <div className="ml-auto max-w-[82%] rounded-[3px] border border-border bg-surface-inset px-3.5 py-2.5 text-xs">
-            <p className="font-semibold text-foreground">Photo sent to @MizanBot</p>
+            <p className="font-semibold text-foreground">
+              Photo sent to @MizanBot
+            </p>
             <p className="mt-1 text-muted-foreground">
               “Lunch — chicken bowl with rice and avocado”
             </p>
           </div>
           <div className="max-w-[90%] rounded-[3px] border border-chart-1/30 bg-teal-soft px-3.5 py-3 text-xs">
-            <p className="font-semibold text-foreground">Estimate ready — confirm to log</p>
+            <p className="font-semibold text-foreground">
+              Estimate ready — confirm to log
+            </p>
             <div className="mt-2 space-y-1 tabular-nums text-muted-foreground">
               <div className="flex justify-between">
                 <span>Grilled chicken (180 g)</span>
@@ -130,7 +134,8 @@ export function HeroProofCard() {
           <div className="rounded-[3px] border border-border bg-surface-inset px-3.5 py-2.5 text-xs">
             <p className="eyebrow mb-1">Claude · Connected via OAuth MCP</p>
             <p className="text-foreground">
-              “How much protein do I have left today, and log a 200 g Greek yogurt snack?”
+              “How much protein do I have left today, and log a 200 g Greek
+              yogurt snack?”
             </p>
           </div>
           <div className="rounded-[3px] border border-border bg-card px-3.5 py-3 text-xs space-y-1.5">
@@ -142,11 +147,13 @@ export function HeroProofCard() {
             </p>
             <p className="pt-1 text-foreground">
               Logged 200 g Greek yogurt (194 kcal, 18 g protein). You are now at{" "}
-              <strong className="tabular-nums">160 / 160 g protein</strong> for the day.
+              <strong className="tabular-nums">160 / 160 g protein</strong> for
+              the day.
             </p>
           </div>
           <p className="text-[11px] text-muted-foreground">
-            Authorised as you — revoke individual permissions anytime in Connected apps.
+            Authorised as you — revoke individual permissions anytime in
+            Connected apps.
           </p>
         </div>
       )}

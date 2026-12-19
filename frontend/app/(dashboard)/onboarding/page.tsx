@@ -6,8 +6,7 @@ import OnboardingAgent from "@/components/ai/OnboardingAgent";
 
 export const metadata = {
   title: "Get set up · Mizan",
-  description:
-    "Set your targets directly or through a short conversation",
+  description: "Set your targets directly or through a short conversation",
 };
 
 export default async function OnboardingPage() {
@@ -39,9 +38,7 @@ export default async function OnboardingPage() {
         >
           <div>
             <p className="eyebrow">Recommended · 60 sec</p>
-            <h2 className="mt-1.5 text-lg font-semibold">
-              Quick target form
-            </h2>
+            <h2 className="mt-1.5 text-lg font-semibold">Quick target form</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Estimate your TDEE and set calories, protein, carbs and fat
               directly.

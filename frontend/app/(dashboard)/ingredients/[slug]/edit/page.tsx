@@ -49,7 +49,10 @@ export default async function EditIngredientPage({
           href={`/ingredients/${slugOf(ingredient)}`}
           className="w-10 h-10 rounded-xl bg-muted hover:bg-accent flex items-center justify-center transition-colors"
         >
-          <ArrowLeft className="size-5 text-muted-foreground" aria-hidden="true" />
+          <ArrowLeft
+            className="size-5 text-muted-foreground"
+            aria-hidden="true"
+          />
         </Link>
         <div>
           <h1 className="text-3xl font-semibold tracking-tight text-foreground">

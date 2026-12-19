@@ -145,9 +145,15 @@ export default function GoalForm() {
             </div>
           </div>
           {tdeeOpen ? (
-            <ChevronUp className="size-5 text-muted-foreground" aria-hidden="true" />
+            <ChevronUp
+              className="size-5 text-muted-foreground"
+              aria-hidden="true"
+            />
           ) : (
-            <ChevronDown className="size-5 text-muted-foreground" aria-hidden="true" />
+            <ChevronDown
+              className="size-5 text-muted-foreground"
+              aria-hidden="true"
+            />
           )}
         </button>
 
