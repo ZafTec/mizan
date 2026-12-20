@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.0](https://github.com/ZafTec/mizan/compare/v3.5.0...v4.0.0) (2026-12-19)
+
+
+### Features
+
+* Mizan v4 UI redesign (Direction A), package updates, and Bun 1.5.0 ([#313](https://github.com/ZafTec/mizan/issues/313)) ([deff14e](https://github.com/ZafTec/mizan/commit/deff14ee5f70d14525875cf22fe464a098bc91d7)), refs [#291](https://github.com/ZafTec/mizan/issues/291) [#292](https://github.com/ZafTec/mizan/issues/292) [#294](https://github.com/ZafTec/mizan/issues/294) [#296](https://github.com/ZafTec/mizan/issues/296) [#297](https://github.com/ZafTec/mizan/issues/297) [#298](https://github.com/ZafTec/mizan/issues/298) [#299](https://github.com/ZafTec/mizan/issues/299) [#300](https://github.com/ZafTec/mizan/issues/300) [#301](https://github.com/ZafTec/mizan/issues/301) [#302](https://github.com/ZafTec/mizan/issues/302) [#305](https://github.com/ZafTec/mizan/issues/305) [#312](https://github.com/ZafTec/mizan/issues/312) [#290](https://github.com/ZafTec/mizan/issues/290) [#293](https://github.com/ZafTec/mizan/issues/293) [#295](https://github.com/ZafTec/mizan/issues/295) [#303](https://github.com/ZafTec/mizan/issues/303) [#304](https://github.com/ZafTec/mizan/issues/304) [#306](https://github.com/ZafTec/mizan/issues/306) [#307](https://github.com/ZafTec/mizan/issues/307) [#308](https://github.com/ZafTec/mizan/issues/308) [#309](https://github.com/ZafTec/mizan/issues/309) [#310](https://github.com/ZafTec/mizan/issues/310) [#311](https://github.com/ZafTec/mizan/issues/311)
+
 ## [3.5.0](https://github.com/ZafTec/mizan/compare/v3.4.1...v3.5.0) (2026-12-17)
 
 
