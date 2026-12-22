@@ -60,7 +60,7 @@ function NavLink({
       href={item.href}
       onClick={onClick}
       className={cn(
-        "group flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-[3px] transition-colors duration-160",
+        "group flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-[3px] transition-colors duration-fast",
         isActive
           ? "bg-muted text-foreground font-semibold"
           : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -230,7 +230,7 @@ export default function NavbarContent({ user }: NavbarContentProps) {
                 </div>
                 <ChevronDown
                   className={cn(
-                    "h-4 w-4 text-charcoal-blue-400 transition-transform duration-200 dark:text-charcoal-blue-500",
+                    "h-4 w-4 text-charcoal-blue-400 transition-transform duration-medium dark:text-charcoal-blue-500",
                     userMenuOpen && "rotate-180",
                   )}
                   aria-hidden="true"
@@ -243,7 +243,7 @@ export default function NavbarContent({ user }: NavbarContentProps) {
                   data-testid="nav-user-menu"
                   className="absolute right-0 top-[calc(100%+0.5rem)] z-70 mt-0 w-60 overflow-hidden rounded-[3px] border border-border bg-popover p-1.5 animate-fade-up"
                 >
-                  <div className="mb-1 rounded-2xl px-3 py-2.5">
+                  <div className="mb-1 rounded-md px-3 py-2.5">
                     <p className="truncate text-sm font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
                       {user.name || user.email}
                     </p>
@@ -312,7 +312,7 @@ export default function NavbarContent({ user }: NavbarContentProps) {
               ref={menuRef}
               id="mobile-nav-menu"
               data-testid="nav-mobile-menu"
-              className="fixed inset-x-3 top-24 z-90 overflow-hidden rounded-2xl border border-charcoal-blue-200 bg-white p-4 animate-fade-up md:hidden dark:border-white/10 dark:bg-charcoal-blue-950"
+              className="fixed inset-x-3 top-24 z-90 overflow-hidden rounded-md border border-charcoal-blue-200 bg-white p-4 animate-fade-up md:hidden dark:border-white/10 dark:bg-charcoal-blue-950"
             >
               <nav className="space-y-1">
                 {primaryItems.map((item) => (
@@ -335,7 +335,7 @@ export default function NavbarContent({ user }: NavbarContentProps) {
 
               <div className="mt-4 border-t border-charcoal-blue-200/70 pt-4 dark:border-white/10">
                 {user ? (
-                  <div className="flex items-center justify-between gap-3 rounded-2xl border border-charcoal-blue-200 bg-charcoal-blue-50 p-3 dark:border-white/10 dark:bg-charcoal-blue-900">
+                  <div className="flex items-center justify-between gap-3 rounded-md border border-charcoal-blue-200 bg-charcoal-blue-50 p-3 dark:border-white/10 dark:bg-charcoal-blue-900">
                     <div className="flex items-center gap-3">
                       <UserAvatar user={user} />
                       <div>

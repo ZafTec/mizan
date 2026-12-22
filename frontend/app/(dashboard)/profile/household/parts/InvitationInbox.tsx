@@ -39,7 +39,7 @@ export function InvitationInbox({
         {invitations.map((inv) => (
           <li
             key={inv.id}
-            className="flex flex-col gap-3 rounded-2xl border border-charcoal-blue-100 bg-charcoal-blue-50/40 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:bg-charcoal-blue-900/40"
+            className="flex flex-col gap-3 rounded-md border border-charcoal-blue-100 bg-charcoal-blue-50/40 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:bg-charcoal-blue-900/40"
           >
             <div>
               <p className="font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">

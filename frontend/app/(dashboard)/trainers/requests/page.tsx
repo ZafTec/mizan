@@ -105,10 +105,10 @@ export default function TrainerRequestsPage() {
                       }
                       width={80}
                       height={80}
-                      className="w-20 h-20 rounded-2xl object-cover border-4 border-white dark:border-white/10 "
+                      className="w-20 h-20 rounded-md object-cover border-4 border-white dark:border-white/10 "
                     />
                   ) : (
-                    <div className="w-20 h-20 rounded-2xl bg-emerald-600 flex items-center justify-center border-4 border-white dark:border-white/10 ">
+                    <div className="w-20 h-20 rounded-md bg-emerald-600 flex items-center justify-center border-4 border-white dark:border-white/10 ">
                       <span className="text-2xl font-bold text-white">
                         {(request.trainerEmail || "?").charAt(0).toUpperCase()}
                       </span>
@@ -124,7 +124,7 @@ export default function TrainerRequestsPage() {
                     {request.trainerEmail}
                   </p>
                   <div className="flex items-center gap-2 mt-2 justify-center sm:justify-start">
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-2xl bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 text-sm font-medium">
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-md bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 text-sm font-medium">
                       Pending
                     </span>
                     <span className="text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
@@ -155,7 +155,7 @@ export default function TrainerRequestsPage() {
       {/* Info Card */}
       <div className="card p-6">
         <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-xl bg-blue-600 flex items-center justify-center shrink-0"></div>
+          <div className="w-12 h-12 rounded-md bg-blue-600 flex items-center justify-center shrink-0"></div>
           <div>
             <h3 className="font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100 mb-2">
               What happens next?

@@ -40,7 +40,7 @@ export default function AiMarkdown({
         "[&_blockquote]:border-l-2 [&_blockquote]:border-current/25 [&_blockquote]:pl-3 [&_blockquote]:italic",
         // Wide tables and long code samples scroll inside the bubble
         // rather than stretching it past the conversation.
-        "[&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:p-3 [&_pre]:text-xs",
+        "[&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:p-3 [&_pre]:text-xs",
         "[&_code]:rounded [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-[0.85em]",
         "[&_pre_code]:bg-transparent [&_pre_code]:p-0",
         "[&_table]:block [&_table]:w-full [&_table]:overflow-x-auto [&_table]:text-xs",

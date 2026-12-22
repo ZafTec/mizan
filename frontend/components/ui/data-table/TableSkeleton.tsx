@@ -22,8 +22,8 @@ export default function TableSkeleton({
 
       {toolbar && (
         <div className="flex flex-wrap gap-2">
-          <Skeleton className="h-10 w-full max-w-xs rounded-2xl" />
-          <Skeleton className="h-10 w-32 rounded-2xl" />
+          <Skeleton className="h-10 w-full max-w-xs rounded-md" />
+          <Skeleton className="h-10 w-32 rounded-md" />
         </div>
       )}
 

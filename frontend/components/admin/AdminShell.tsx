@@ -191,7 +191,7 @@ function SectionLink({
       aria-current={current ? "page" : undefined}
       onClick={onNavigate}
       className={cn(
-        "flex items-center justify-between gap-3 px-2 text-[14px] text-charcoal-blue-700 transition-colors duration-150 hover:bg-muted hover:text-foreground dark:text-charcoal-blue-200",
+        "flex items-center justify-between gap-3 px-2 text-[14px] text-charcoal-blue-700 transition-colors duration-fast hover:bg-muted hover:text-foreground dark:text-charcoal-blue-200",
         current &&
           "bg-muted font-semibold text-foreground dark:text-foreground",
         className,

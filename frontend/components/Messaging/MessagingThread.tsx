@@ -156,7 +156,7 @@ export default function MessagingThread({
   return (
     <section className="card overflow-visible flex min-h-[600px] flex-col overflow-hidden p-0">
       <header className="flex items-center gap-3 border-b border-charcoal-blue-200/70 p-4 dark:border-white/10">
-        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-verdigris-600 text-sm font-semibold text-white">
+        <span className="flex h-11 w-11 items-center justify-center rounded-md bg-verdigris-600 text-sm font-semibold text-white">
           {otherPartyName.charAt(0).toUpperCase()}
         </span>
         <div className="flex-1">
@@ -226,7 +226,7 @@ export default function MessagingThread({
                   >
                     <div
                       className={cn(
-                        "max-w-[72%] rounded-3xl px-4 py-2.5 text-sm",
+                        "max-w-[72%] rounded-md px-4 py-2.5 text-sm",
                         isMine
                           ? "bg-verdigris-600 text-white "
                           : "bg-white text-charcoal-blue-900 ring-1 ring-charcoal-blue-200 dark:bg-charcoal-blue-950/80 dark:text-charcoal-blue-100 dark:ring-white/10",
@@ -249,7 +249,7 @@ export default function MessagingThread({
           </>
         )}
         {error && (
-          <div className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+          <div className="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
             {error}
           </div>
         )}
@@ -268,13 +268,13 @@ export default function MessagingThread({
               ? "Type a message…"
               : "Messaging disabled for this relationship."
           }
-          className="input flex-1 !rounded-2xl !py-3"
+          className="input flex-1 !rounded-md !py-3"
           autoComplete="off"
         />
         <button
           type="submit"
           disabled={!canMessage || pending || !conversation || !input.trim()}
-          className="btn-primary !rounded-2xl !py-3"
+          className="btn-primary !rounded-md !py-3"
           aria-label="Send"
         ></button>
       </form>

@@ -97,7 +97,7 @@ export default async function HabitsPage() {
         </div>
         <div className="flex items-center gap-2">
           {streak && streak.currentStreak > 0 && (
-            <div className="bg-transparent text-burnt-peach-700 dark:text-burnt-peach-400 inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-sm font-semibold">
+            <div className="bg-transparent text-burnt-peach-700 dark:text-burnt-peach-400 inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-semibold">
               <span>{streak.currentStreak}-day streak</span>
             </div>
           )}
@@ -153,14 +153,14 @@ export default async function HabitsPage() {
             {habits.map((habit) => {
               const body = (
                 <div
-                  className={`flex items-center gap-3 rounded-3xl border p-4 transition-all ${
+                  className={`flex items-center gap-3 rounded-md border p-4 transition-[background-color,border-color,color] duration-fast ${
                     habit.done
                       ? "border-verdigris-300 bg-verdigris-500/10 dark:border-verdigris-500/30 dark:bg-verdigris-500/5"
                       : "border-charcoal-blue-200 bg-charcoal-blue-50 dark:border-white/10 dark:bg-charcoal-blue-950"
                   }`}
                 >
                   <span
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-md ${
                       habit.done
                         ? "bg-verdigris-600 text-white"
                         : "border border-charcoal-blue-200 text-charcoal-blue-500 dark:border-white/10 dark:text-charcoal-blue-300"

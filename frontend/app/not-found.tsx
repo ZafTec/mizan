@@ -6,7 +6,7 @@ export default function NotFound() {
       <div className="w-full max-w-md">
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-charcoal-blue-900 dark:bg-charcoal-blue-700 mb-6"></div>
+          <div className="inline-flex items-center justify-center w-20 h-20 rounded-md bg-charcoal-blue-900 dark:bg-charcoal-blue-700 mb-6"></div>
           <h1 className="text-6xl font-bold text-charcoal-blue-900 dark:text-charcoal-blue-100 mb-2">
             404
           </h1>

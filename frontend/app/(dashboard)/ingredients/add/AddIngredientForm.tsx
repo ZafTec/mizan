@@ -68,7 +68,7 @@ export default function AddIngredientForm() {
       <div className="flex items-center gap-4">
         <Link
           href="/ingredients"
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-charcoal-blue-200 bg-white text-charcoal-blue-600 transition-colors hover:bg-charcoal-blue-100 hover:text-charcoal-blue-900 dark:border-white/10 dark:bg-charcoal-blue-950/75 dark:text-charcoal-blue-300 dark:hover:bg-charcoal-blue-900 dark:hover:text-charcoal-blue-100"
+          className="flex h-10 w-10 items-center justify-center rounded-md border border-charcoal-blue-200 bg-white text-charcoal-blue-600 transition-colors hover:bg-charcoal-blue-100 hover:text-charcoal-blue-900 dark:border-white/10 dark:bg-charcoal-blue-950/75 dark:text-charcoal-blue-300 dark:hover:bg-charcoal-blue-900 dark:hover:text-charcoal-blue-100"
         >
           <ArrowLeft className="size-5" aria-hidden="true" />
         </Link>
@@ -238,13 +238,13 @@ export default function AddIngredientForm() {
         </div>
 
         {success ? (
-          <div className="flex items-center gap-2 rounded-xl bg-green-50 p-4 text-green-700 dark:bg-green-500/10 dark:text-green-300">
+          <div className="flex items-center gap-2 rounded-md bg-green-50 p-4 text-green-700 dark:bg-green-500/10 dark:text-green-300">
             <span>Ingredient added successfully! Redirecting...</span>
           </div>
         ) : null}
 
         {error ? (
-          <div className="flex items-center gap-2 rounded-xl bg-red-50 p-4 text-red-700 dark:bg-red-500/10 dark:text-red-300">
+          <div className="flex items-center gap-2 rounded-md bg-red-50 p-4 text-red-700 dark:bg-red-500/10 dark:text-red-300">
             <span>{error}</span>
           </div>
         ) : null}

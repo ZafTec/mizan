@@ -37,9 +37,9 @@ export function CardGridSkeleton({
         {Array.from({ length: count }).map((_, i) => (
           <div
             key={i}
-            className="space-y-3 rounded-3xl border border-charcoal-blue-200 p-4 dark:border-white/10"
+            className="space-y-3 rounded-md border border-charcoal-blue-200 p-4 dark:border-white/10"
           >
-            <Skeleton className="h-32 w-full rounded-2xl" />
+            <Skeleton className="h-32 w-full rounded-md" />
             <Skeleton className="h-4 w-3/4 rounded" />
             <Skeleton className="h-3 w-1/2 rounded" />
           </div>
@@ -65,9 +65,9 @@ export function ListSkeleton({
         {Array.from({ length: count }).map((_, i) => (
           <div
             key={i}
-            className="flex items-center gap-4 rounded-2xl border border-charcoal-blue-200 p-4 dark:border-white/10"
+            className="flex items-center gap-4 rounded-md border border-charcoal-blue-200 p-4 dark:border-white/10"
           >
-            <Skeleton className="h-10 w-10 shrink-0 rounded-2xl" />
+            <Skeleton className="h-10 w-10 shrink-0 rounded-md" />
             <div className="min-w-0 flex-1 space-y-2">
               <Skeleton className="h-4 w-1/3 rounded" />
               <Skeleton className="h-3 w-1/2 rounded" />
@@ -87,10 +87,10 @@ export function DetailSkeleton() {
       <span className="sr-only">Loading…</span>
       <Header />
       <div className="grid gap-6 lg:grid-cols-3">
-        <Skeleton className="h-64 rounded-3xl lg:col-span-2" />
-        <Skeleton className="h-64 rounded-3xl" />
+        <Skeleton className="h-64 rounded-md lg:col-span-2" />
+        <Skeleton className="h-64 rounded-md" />
       </div>
-      <Skeleton className="h-40 rounded-3xl" />
+      <Skeleton className="h-40 rounded-md" />
     </div>
   );
 }
@@ -101,14 +101,14 @@ export function FormSkeleton({ fields = 5 }: { fields?: number }) {
     <div className="space-y-6 lg:space-y-8" aria-busy>
       <span className="sr-only">Loading…</span>
       <Header />
-      <div className="space-y-4 rounded-3xl border border-charcoal-blue-200 p-6 dark:border-white/10">
+      <div className="space-y-4 rounded-md border border-charcoal-blue-200 p-6 dark:border-white/10">
         {Array.from({ length: fields }).map((_, i) => (
           <div key={i} className="space-y-2">
             <Skeleton className="h-3 w-28 rounded" />
-            <Skeleton className="h-11 w-full rounded-2xl" />
+            <Skeleton className="h-11 w-full rounded-md" />
           </div>
         ))}
-        <Skeleton className="h-11 w-32 rounded-2xl" />
+        <Skeleton className="h-11 w-32 rounded-md" />
       </div>
     </div>
   );
@@ -122,12 +122,12 @@ export function DashboardSkeleton() {
       <Header />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-28 rounded-3xl" />
+          <Skeleton key={i} className="h-28 rounded-md" />
         ))}
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
-        <Skeleton className="h-72 rounded-3xl lg:col-span-2" />
-        <Skeleton className="h-72 rounded-3xl" />
+        <Skeleton className="h-72 rounded-md lg:col-span-2" />
+        <Skeleton className="h-72 rounded-md" />
       </div>
     </div>
   );

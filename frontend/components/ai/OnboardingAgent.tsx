@@ -211,7 +211,7 @@ export default function OnboardingAgent() {
         )}
 
         {error && (
-          <div className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+          <div className="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
             {error}
           </div>
         )}
@@ -233,19 +233,19 @@ export default function OnboardingAgent() {
               ? "Picking up where you left off…"
               : "Tell it what you're after…"
           }
-          className="input flex-1 !rounded-2xl !py-3"
+          className="input flex-1 !rounded-md !py-3"
           autoComplete="off"
         />
         <button
           type="submit"
           disabled={pending || resuming || !input.trim()}
-          className="btn-primary !rounded-2xl !py-3"
+          className="btn-primary !rounded-md !py-3"
           aria-label="Send"
         ></button>
       </form>
 
       {tools.length > 0 && (
-        <details className="rounded-2xl border border-charcoal-blue-200 p-4 text-xs dark:border-white/10">
+        <details className="rounded-md border border-charcoal-blue-200 p-4 text-xs dark:border-white/10">
           <summary className="cursor-pointer text-charcoal-blue-600 dark:text-charcoal-blue-300">
             What this can do
           </summary>
@@ -294,7 +294,7 @@ function Bubble({
     >
       <span
         className={cn(
-          "flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl",
+          "flex h-9 w-9 shrink-0 items-center justify-center rounded-md",
           fromUser
             ? "bg-verdigris-600 text-white"
             : "bg-white text-verdigris-700 ring-1 ring-charcoal-blue-200 dark:bg-charcoal-blue-950 dark:text-verdigris-300 dark:ring-white/10",
@@ -304,7 +304,7 @@ function Bubble({
       </span>
       <div
         className={cn(
-          "max-w-[78%] rounded-3xl px-4 py-3 text-sm leading-relaxed",
+          "max-w-[78%] rounded-md px-4 py-3 text-sm leading-relaxed",
           fromUser
             ? "whitespace-pre-wrap bg-verdigris-600 text-white "
             : "bg-white text-charcoal-blue-900 ring-1 ring-charcoal-blue-200 dark:bg-charcoal-blue-950/80 dark:text-charcoal-blue-100 dark:ring-white/10",

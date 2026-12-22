@@ -124,7 +124,7 @@ export default async function AdminOverviewPage() {
                 <li key={row.href}>
                   <Link
                     href={row.href}
-                    className="ledger-row transition-colors duration-150 hover:bg-muted/60"
+                    className="ledger-row transition-colors duration-fast hover:bg-muted/60"
                   >
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="text-[14px] font-medium">
@@ -211,7 +211,7 @@ function Fact({
   return (
     <Link
       href={href}
-      className="flex flex-col gap-0.5 border-r border-border py-3.5 pr-4 pl-4 transition-colors duration-150 first:pl-0 last:border-r-0 hover:bg-muted/60"
+      className="flex flex-col gap-0.5 border-r border-border py-3.5 pr-4 pl-4 transition-colors duration-fast first:pl-0 last:border-r-0 hover:bg-muted/60"
     >
       <span className="text-[12px] text-muted-foreground">{label}</span>
       <span className="text-[26px] leading-tight font-semibold tabular-nums max-sm:text-[22px]">

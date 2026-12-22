@@ -126,7 +126,7 @@ export default function Page() {
               type="button"
               onClick={() => handleSocialSignIn("google")}
               disabled={!!socialLoading}
-              className="relative w-full flex items-center justify-center gap-3 py-2.5 px-4 rounded-xl border border-charcoal-blue-200 dark:border-charcoal-blue-800 bg-white dark:bg-charcoal-blue-900 hover:bg-charcoal-blue-50 dark:hover:bg-charcoal-blue-700 text-charcoal-blue-700 dark:text-charcoal-blue-200 text-sm font-medium transition-colors disabled:opacity-60"
+              className="relative w-full flex items-center justify-center gap-3 py-2.5 px-4 rounded-md border border-charcoal-blue-200 dark:border-charcoal-blue-800 bg-white dark:bg-charcoal-blue-900 hover:bg-charcoal-blue-50 dark:hover:bg-charcoal-blue-700 text-charcoal-blue-700 dark:text-charcoal-blue-200 text-sm font-medium transition-colors disabled:opacity-60"
             >
               {socialLoading === "google" ? (
                 <Loading size="sm" />
@@ -145,7 +145,7 @@ export default function Page() {
               type="button"
               onClick={() => handleSocialSignIn("github")}
               disabled={!!socialLoading}
-              className="relative w-full flex items-center justify-center gap-3 py-2.5 px-4 rounded-xl border border-charcoal-blue-200 dark:border-charcoal-blue-800 bg-white dark:bg-charcoal-blue-900 hover:bg-charcoal-blue-50 dark:hover:bg-charcoal-blue-700 text-charcoal-blue-700 dark:text-charcoal-blue-200 text-sm font-medium transition-colors disabled:opacity-60"
+              className="relative w-full flex items-center justify-center gap-3 py-2.5 px-4 rounded-md border border-charcoal-blue-200 dark:border-charcoal-blue-800 bg-white dark:bg-charcoal-blue-900 hover:bg-charcoal-blue-50 dark:hover:bg-charcoal-blue-700 text-charcoal-blue-700 dark:text-charcoal-blue-200 text-sm font-medium transition-colors disabled:opacity-60"
             >
               {socialLoading === "github" ? (
                 <Loading size="sm" />
@@ -228,7 +228,7 @@ export default function Page() {
             {error && (
               <div
                 data-testid="error-message"
-                className="flex items-center gap-2 p-3 rounded-xl bg-red-50 dark:bg-red-950 text-red-600 dark:text-red-400 text-sm"
+                className="flex items-center gap-2 p-3 rounded-md bg-red-50 dark:bg-red-950 text-red-600 dark:text-red-400 text-sm"
               >
                 <span>{error}</span>
                 {unverified && user.email && !resent && (

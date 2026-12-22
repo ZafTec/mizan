@@ -104,7 +104,7 @@ export function ProWall({
       <button
         type="button"
         onClick={openWall}
-        className="btn-secondary !rounded-2xl"
+        className="btn-secondary !rounded-md"
       >
         <Icon name="lock" size={14} />
         {lockedLabel}

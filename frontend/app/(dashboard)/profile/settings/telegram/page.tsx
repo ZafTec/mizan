@@ -179,7 +179,7 @@ export default function TelegramSettingsPage() {
     return (
       <div className="mx-auto max-w-2xl space-y-6 py-8">
         <Skeleton className="h-9 w-56" />
-        <Skeleton className="h-48 w-full rounded-3xl" />
+        <Skeleton className="h-48 w-full rounded-md" />
       </div>
     );
   }
@@ -500,7 +500,7 @@ function CopyRow({ value }: { value: string }) {
 
   return (
     <div className="flex items-center gap-2">
-      <code className="min-w-0 flex-1 truncate rounded-xl bg-charcoal-blue-100 px-3 py-2 text-xs text-charcoal-blue-700 dark:bg-white/5 dark:text-charcoal-blue-200">
+      <code className="min-w-0 flex-1 truncate rounded-md bg-charcoal-blue-100 px-3 py-2 text-xs text-charcoal-blue-700 dark:bg-white/5 dark:text-charcoal-blue-200">
         {value}
       </code>
       <button

@@ -152,7 +152,7 @@ export default function BillingView({ plans }: { plans: BillingPlan[] }) {
       {awaitingActivation && (
         <div
           role="status"
-          className="flex items-center gap-3 rounded-2xl border border-brand-500/30 bg-brand-50 p-4 text-sm text-brand-800 dark:bg-brand-950 dark:text-brand-200"
+          className="flex items-center gap-3 rounded-md border border-brand-500/30 bg-brand-50 p-4 text-sm text-brand-800 dark:bg-brand-950 dark:text-brand-200"
         >
           <Loading size="sm" />
           Switching on Pro. This usually takes a few seconds.
@@ -186,7 +186,7 @@ export default function BillingView({ plans }: { plans: BillingPlan[] }) {
           href="https://zaftech.co/refunds"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-sm text-charcoal-blue-600 transition-[color] duration-160 ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100 underline"
+          className="text-sm text-charcoal-blue-600 transition-[color] duration-fast ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100 underline"
         >
           Refund policy
         </a>
@@ -195,7 +195,7 @@ export default function BillingView({ plans }: { plans: BillingPlan[] }) {
           href="https://zaftech.co/terms"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-sm text-charcoal-blue-600 transition-[color] duration-160 ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100 underline"
+          className="text-sm text-charcoal-blue-600 transition-[color] duration-fast ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100 underline"
         >
           Terms
         </a>
@@ -312,7 +312,7 @@ function ChoosePlan({
         Rather run it yourself?{" "}
         <a
           href="https://github.com/ZafTec/mizan#self-hosting"
-          className="text-sm text-charcoal-blue-600 transition-[color] duration-160 ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100 underline"
+          className="text-sm text-charcoal-blue-600 transition-[color] duration-fast ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100 underline"
         >
           Read the setup guide
         </a>

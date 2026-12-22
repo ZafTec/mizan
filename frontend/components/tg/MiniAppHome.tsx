@@ -237,7 +237,7 @@ export default function MiniAppHome() {
       {logged && (
         <p
           role="status"
-          className="-mt-3 text-sm transition-opacity duration-200 ease-out starting:opacity-0"
+          className="-mt-3 text-sm transition-opacity duration-medium ease-out starting:opacity-0"
         >
           {logged}
         </p>

@@ -152,10 +152,10 @@ export default function TrainersPage() {
                     alt={trainer.name || "Trainer"}
                     width={80}
                     height={80}
-                    className="w-20 h-20 rounded-2xl object-cover border-4 border-white dark:border-charcoal-blue-900 mb-3"
+                    className="w-20 h-20 rounded-md object-cover border-4 border-white dark:border-charcoal-blue-900 mb-3"
                   />
                 ) : (
-                  <div className="w-20 h-20 rounded-2xl bg-emerald-600 flex items-center justify-center border-4 border-white dark:border-charcoal-blue-900 mb-3">
+                  <div className="w-20 h-20 rounded-md bg-emerald-600 flex items-center justify-center border-4 border-white dark:border-charcoal-blue-900 mb-3">
                     <span className="text-2xl font-bold text-white">
                       {(trainer.name || "?").charAt(0).toUpperCase()}
                     </span>

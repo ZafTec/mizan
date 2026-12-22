@@ -321,7 +321,7 @@ export default function AddMealFromRecipe({
         {formState.status === "success" && formState.warnings?.length ? (
           <div
             ref={warningsRef}
-            className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800"
+            className="p-4 rounded-md bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800"
           >
             <div className="flex items-start gap-3">
               <div>
@@ -346,7 +346,7 @@ export default function AddMealFromRecipe({
             </div>
           </div>
         ) : formState.status === "error" && formState.message ? (
-          <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950 text-red-600 dark:text-red-400 flex items-center gap-2">
+          <div className="p-4 rounded-md bg-red-50 dark:bg-red-950 text-red-600 dark:text-red-400 flex items-center gap-2">
             <span>{formState.message}</span>
           </div>
         ) : null}

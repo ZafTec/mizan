@@ -12,7 +12,7 @@ export default async function Page({
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center">
         <div className="card p-8 max-w-md w-full text-center">
-          <div className="w-16 h-16 rounded-2xl bg-red-100 dark:bg-red-900/30 flex items-center justify-center mx-auto mb-4"></div>
+          <div className="w-16 h-16 rounded-md bg-red-100 dark:bg-red-900/30 flex items-center justify-center mx-auto mb-4"></div>
           <h1 className="text-xl font-bold text-charcoal-blue-900 dark:text-charcoal-blue-100 mb-2">
             Error
           </h1>
@@ -28,7 +28,7 @@ export default async function Page({
   return (
     <div className="min-h-[60vh] flex flex-col items-center justify-center">
       <div className="card p-8 max-w-md w-full text-center">
-        <div className="w-16 h-16 rounded-2xl bg-brand-100 dark:bg-brand-900/30 flex items-center justify-center mx-auto mb-4"></div>
+        <div className="w-16 h-16 rounded-md bg-brand-100 dark:bg-brand-900/30 flex items-center justify-center mx-auto mb-4"></div>
         <h1 className="text-xl font-bold text-charcoal-blue-900 dark:text-charcoal-blue-100 mb-2">
           Verify Your Email Address
         </h1>

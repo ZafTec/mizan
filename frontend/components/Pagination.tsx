@@ -38,7 +38,7 @@ export default function Pagination({
 
   const renderPageButton = (page: number) => {
     const isActive = currentPage === page;
-    const className = `w-10 h-10 flex items-center justify-center rounded-xl transition-colors font-medium ${
+    const className = `w-10 h-10 flex items-center justify-center rounded-md transition-colors font-medium ${
       isActive
         ? "bg-brand-500 text-white "
         : "bg-white dark:bg-charcoal-blue-900 text-charcoal-blue-600 dark:text-charcoal-blue-400 hover:bg-charcoal-blue-50 dark:hover:bg-charcoal-blue-800"
@@ -64,7 +64,7 @@ export default function Pagination({
   };
 
   const renderPrevButton = () => {
-    const className = `w-10 h-10 flex items-center justify-center rounded-xl bg-charcoal-blue-100 dark:bg-charcoal-blue-900 text-charcoal-blue-600 dark:text-charcoal-blue-400 transition-colors ${
+    const className = `w-10 h-10 flex items-center justify-center rounded-md bg-charcoal-blue-100 dark:bg-charcoal-blue-900 text-charcoal-blue-600 dark:text-charcoal-blue-400 transition-colors ${
       isFirstPage
         ? "opacity-50 pointer-events-none"
         : "hover:bg-charcoal-blue-200 dark:hover:bg-charcoal-blue-700"
@@ -94,7 +94,7 @@ export default function Pagination({
   };
 
   const renderNextButton = () => {
-    const className = `w-10 h-10 flex items-center justify-center rounded-xl bg-charcoal-blue-100 dark:bg-charcoal-blue-900 text-charcoal-blue-600 dark:text-charcoal-blue-400 transition-colors ${
+    const className = `w-10 h-10 flex items-center justify-center rounded-md bg-charcoal-blue-100 dark:bg-charcoal-blue-900 text-charcoal-blue-600 dark:text-charcoal-blue-400 transition-colors ${
       isLastPage
         ? "opacity-50 pointer-events-none"
         : "hover:bg-charcoal-blue-200 dark:hover:bg-charcoal-blue-700"

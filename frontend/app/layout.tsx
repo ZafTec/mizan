@@ -108,7 +108,7 @@ async function LayoutContent({
                       href="https://zaftech.co"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-sm text-charcoal-blue-600 transition-[color] duration-160 ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100 font-medium"
+                      className="text-sm text-charcoal-blue-600 transition-[color] duration-fast ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100 font-medium"
                     >
                       Zaftech
                     </a>{" "}
@@ -121,7 +121,7 @@ async function LayoutContent({
                     href="https://zaftech.co/privacy"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm text-charcoal-blue-600 transition-[color] duration-160 ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100"
+                    className="text-sm text-charcoal-blue-600 transition-[color] duration-fast ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100"
                   >
                     Privacy
                   </a>
@@ -132,7 +132,7 @@ async function LayoutContent({
                     href="https://zaftech.co/terms"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm text-charcoal-blue-600 transition-[color] duration-160 ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100"
+                    className="text-sm text-charcoal-blue-600 transition-[color] duration-fast ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100"
                   >
                     Terms
                   </a>
@@ -143,7 +143,7 @@ async function LayoutContent({
                     href="https://zaftech.co/refunds"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm text-charcoal-blue-600 transition-[color] duration-160 ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100"
+                    className="text-sm text-charcoal-blue-600 transition-[color] duration-fast ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100"
                   >
                     Refunds
                   </a>
@@ -152,7 +152,7 @@ async function LayoutContent({
                   </span>
                   <Link
                     href="/contact"
-                    className="text-sm text-charcoal-blue-600 transition-[color] duration-160 ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100"
+                    className="text-sm text-charcoal-blue-600 transition-[color] duration-fast ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100"
                   >
                     Contact
                   </Link>
@@ -163,7 +163,7 @@ async function LayoutContent({
                     href="https://github.com/ZafTec/mizan"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm text-charcoal-blue-600 transition-[color] duration-160 ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100"
+                    className="text-sm text-charcoal-blue-600 transition-[color] duration-fast ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100"
                   >
                     Source
                   </a>

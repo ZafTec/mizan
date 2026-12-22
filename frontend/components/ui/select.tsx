@@ -381,7 +381,7 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
         data-placeholder={selected ? undefined : ""}
         className={cn(
           "flex min-h-11 w-full items-center gap-2 rounded-[3px] border border-charcoal-blue-300 bg-card pl-3 pr-2.5 text-left text-[15px] text-foreground",
-          "transition-colors duration-150 ease-out hover:border-charcoal-blue-400 focus:border-charcoal-blue-900 aria-expanded:border-foreground",
+          "transition-colors duration-fast ease-out hover:border-charcoal-blue-400 focus:border-charcoal-blue-900 aria-expanded:border-foreground",
           "dark:border-charcoal-blue-700 dark:hover:border-charcoal-blue-600 dark:focus:border-charcoal-blue-400 dark:aria-expanded:border-foreground",
           "disabled:cursor-not-allowed disabled:opacity-50",
           invalid &&
@@ -411,7 +411,7 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
           aria-hidden="true"
           strokeWidth={1.8}
           className={cn(
-            "size-[18px] shrink-0 text-muted-foreground transition-transform duration-150",
+            "size-[18px] shrink-0 text-muted-foreground transition-transform duration-fast",
             open && "rotate-180 text-foreground",
           )}
         />

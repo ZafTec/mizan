@@ -95,7 +95,7 @@ export default function TableToolbar({
             onChange={(e) => setTerm(e.target.value)}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
-            className="input w-full !rounded-2xl !py-2 !pl-9 text-sm"
+            className="input w-full !rounded-md !py-2 !pl-9 text-sm"
           />
         </div>
       )}

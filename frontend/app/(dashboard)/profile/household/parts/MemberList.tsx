@@ -82,7 +82,7 @@ export function MemberList({
             {pendingInvites.map((inv) => (
               <li
                 key={inv.id}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-dashed border-charcoal-blue-200 bg-charcoal-blue-50/40 px-3 py-2 text-sm dark:border-white/10 dark:bg-charcoal-blue-900/40"
+                className="flex items-center justify-between gap-3 rounded-md border border-dashed border-charcoal-blue-200 bg-charcoal-blue-50/40 px-3 py-2 text-sm dark:border-white/10 dark:bg-charcoal-blue-900/40"
               >
                 <div>
                   <p className="font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">

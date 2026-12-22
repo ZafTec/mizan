@@ -59,7 +59,7 @@ export default function Page() {
         <div className="card p-6 sm:p-8">
           {loading ? (
             <div className="text-center space-y-4">
-              <div className="w-16 h-16 rounded-2xl bg-brand-100 dark:bg-brand-900/30 flex items-center justify-center mx-auto">
+              <div className="w-16 h-16 rounded-md bg-brand-100 dark:bg-brand-900/30 flex items-center justify-center mx-auto">
                 <Loading size="md" />
               </div>
               <div>
@@ -73,7 +73,7 @@ export default function Page() {
             </div>
           ) : verified ? (
             <div className="text-center space-y-4">
-              <div className="w-16 h-16 rounded-2xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center mx-auto"></div>
+              <div className="w-16 h-16 rounded-md bg-green-100 dark:bg-green-900/30 flex items-center justify-center mx-auto"></div>
               <div>
                 <h3 className="text-lg font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100 mb-2">
                   Email verified successfully!
@@ -94,7 +94,7 @@ export default function Page() {
             </div>
           ) : (
             <div className="text-center space-y-4">
-              <div className="w-16 h-16 rounded-2xl bg-red-100 dark:bg-red-900/30 flex items-center justify-center mx-auto"></div>
+              <div className="w-16 h-16 rounded-md bg-red-100 dark:bg-red-900/30 flex items-center justify-center mx-auto"></div>
               <div>
                 <h3 className="text-lg font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100 mb-2">
                   Verification failed

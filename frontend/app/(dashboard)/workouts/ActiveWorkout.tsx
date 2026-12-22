@@ -199,7 +199,7 @@ export default function ActiveWorkout({
           >
             <div className="h-[3px] w-full bg-muted">
               <div
-                className="h-full bg-chart-1 transition-[width] duration-300"
+                className="h-full bg-chart-1 transition-[width] duration-slow"
                 style={{ width: `${restPct}%` }}
               />
             </div>
@@ -717,7 +717,7 @@ function SetRow({
         type="button"
         aria-label={`${set.completedAt ? "Undo" : "Complete"} set ${number}`}
         aria-pressed={Boolean(set.completedAt)}
-        className={`transition-colors duration-120 ease-out active:scale-[0.985] flex h-11 w-11 items-center justify-center rounded-[3px] border ${
+        className={`transition-colors duration-instant ease-out active:scale-[0.985] flex h-11 w-11 items-center justify-center rounded-[3px] border ${
           set.completedAt
             ? "border-chart-1 bg-chart-1 text-white dark:text-charcoal-blue-950"
             : "border-input bg-card text-muted-foreground hover:border-foreground hover:text-foreground"

@@ -48,7 +48,7 @@ export default async function AdminNotificationsPage() {
             <li key={c.id}>
               <Link
                 href={`/admin/notifications/${slugOf(c)}`}
-                className="flex min-h-14 flex-col gap-1 border-b border-border py-3 transition-colors duration-150 hover:bg-muted/60 sm:flex-row sm:items-center sm:justify-between"
+                className="flex min-h-14 flex-col gap-1 border-b border-border py-3 transition-colors duration-fast hover:bg-muted/60 sm:flex-row sm:items-center sm:justify-between"
               >
                 <span className="min-w-0">
                   <span className="block font-medium break-words">

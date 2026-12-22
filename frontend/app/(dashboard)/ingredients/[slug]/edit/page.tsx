@@ -26,7 +26,7 @@ export default async function EditIngredientPage({
   if (!ingredient) {
     return (
       <div className="min-h-[50vh] flex flex-col items-center justify-center">
-        <div className="w-20 h-20 rounded-2xl bg-muted flex items-center justify-center mb-4"></div>
+        <div className="w-20 h-20 rounded-md bg-muted flex items-center justify-center mb-4"></div>
         <h2 className="text-xl font-semibold text-foreground mb-2">
           Ingredient not found
         </h2>
@@ -47,7 +47,7 @@ export default async function EditIngredientPage({
       <div className="flex items-center gap-4">
         <Link
           href={`/ingredients/${slugOf(ingredient)}`}
-          className="w-10 h-10 rounded-xl bg-muted hover:bg-accent flex items-center justify-center transition-colors"
+          className="w-10 h-10 rounded-md bg-muted hover:bg-accent flex items-center justify-center transition-colors"
         >
           <ArrowLeft
             className="size-5 text-muted-foreground"

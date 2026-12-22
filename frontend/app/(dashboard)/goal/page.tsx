@@ -168,7 +168,7 @@ export default function GoalForm() {
                     key={s}
                     type="button"
                     onClick={() => setSex(s)}
-                    className={`flex-1 py-2 rounded-xl font-medium capitalize transition-colors ${
+                    className={`flex-1 py-2 rounded-md font-medium capitalize transition-colors ${
                       sex === s
                         ? "bg-brand-500 text-white"
                         : "bg-charcoal-blue-100 dark:bg-charcoal-blue-900/60 text-charcoal-blue-600 dark:text-charcoal-blue-400 hover:bg-charcoal-blue-200 dark:hover:bg-charcoal-blue-700"
@@ -300,7 +300,7 @@ export default function GoalForm() {
 
             {/* Result */}
             {tdeeResult ? (
-              <div className="flex items-center justify-between gap-4 p-4 rounded-xl bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800">
+              <div className="flex items-center justify-between gap-4 p-4 rounded-md bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800">
                 <div>
                   <p className="text-sm font-medium text-brand-600 dark:text-brand-400">
                     Estimated TDEE
@@ -586,13 +586,13 @@ export default function GoalForm() {
 
         {/* Status Messages */}
         {formState.status === "success" && !formState.warnings?.length && (
-          <div className="flex items-center gap-2 p-4 rounded-xl bg-green-50 dark:bg-green-950 text-green-600 dark:text-green-300">
+          <div className="flex items-center gap-2 p-4 rounded-md bg-green-50 dark:bg-green-950 text-green-600 dark:text-green-300">
             <span>Goal saved successfully!</span>
           </div>
         )}
 
         {formState.status === "success" && formState.warnings?.length ? (
-          <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800">
+          <div className="p-4 rounded-md bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800">
             <div className="flex items-start gap-3">
               <div>
                 <p className="font-semibold text-amber-800 dark:text-amber-300">
@@ -617,7 +617,7 @@ export default function GoalForm() {
         ) : null}
 
         {formState.status === "error" && formState.message && (
-          <div className="flex items-center gap-2 p-4 rounded-xl bg-red-50 dark:bg-red-950 text-red-600 dark:text-red-300">
+          <div className="flex items-center gap-2 p-4 rounded-md bg-red-50 dark:bg-red-950 text-red-600 dark:text-red-300">
             <span>{formState.message}</span>
           </div>
         )}

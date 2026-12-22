@@ -100,7 +100,7 @@ export default function RecipeFilters({
   return (
     <div className="space-y-4">
       {/* Search bar */}
-      <div className="flex items-center gap-3 w-full px-4 py-3 rounded-xl border border-charcoal-blue-200 bg-white dark:bg-charcoal-blue-900 dark:border-charcoal-blue-800 transition-all duration-200 focus-within:ring-2 focus-within:ring-brand-500/20 focus-within:border-brand-500 dark:focus-within:border-brand-400">
+      <div className="flex items-center gap-3 w-full px-4 py-3 rounded-md border border-charcoal-blue-200 bg-white dark:bg-charcoal-blue-900 dark:border-charcoal-blue-800 transition-[border-color,box-shadow] duration-fast focus-within:ring-2 focus-within:ring-brand-500/20 focus-within:border-brand-500 dark:focus-within:border-brand-400">
         <Search
           className="size-[18px] text-muted-foreground shrink-0"
           aria-hidden="true"

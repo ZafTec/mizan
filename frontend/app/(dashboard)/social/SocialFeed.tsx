@@ -145,7 +145,7 @@ export default function SocialFeed({
       {items.map((item) => (
         <article key={item.id} className="card">
           <header className="flex items-center gap-3 p-5">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-brand-600 font-bold text-white">
+            <span className="grid h-11 w-11 place-items-center rounded-md bg-brand-600 font-bold text-white">
               {item.displayName[0]?.toUpperCase()}
             </span>
             <span>
@@ -169,7 +169,7 @@ export default function SocialFeed({
                 {item.workout.exercises.map((exercise) => (
                   <span
                     key={exercise.name}
-                    className="rounded-xl bg-charcoal-blue-100 px-3 py-2 text-xs dark:bg-charcoal-blue-900"
+                    className="rounded-md bg-charcoal-blue-100 px-3 py-2 text-xs dark:bg-charcoal-blue-900"
                   >
                     {exercise.name} · {exercise.topWeightKg} kg ×{" "}
                     {exercise.topReps}
@@ -191,7 +191,7 @@ export default function SocialFeed({
                   <button
                     key={emoji}
                     aria-pressed={selected}
-                    className={`transition-transform duration-120 ease-out active:scale-[0.985] rounded-xl border px-2 py-1 ${selected ? "border-brand-500 bg-brand-50 text-brand-800 dark:bg-brand-950/40 dark:text-brand-200" : "border-charcoal-blue-200 dark:border-white/10"}`}
+                    className={`transition-transform duration-instant ease-out active:scale-[0.985] rounded-md border px-2 py-1 ${selected ? "border-brand-500 bg-brand-50 text-brand-800 dark:bg-brand-950/40 dark:text-brand-200" : "border-charcoal-blue-200 dark:border-white/10"}`}
                     onClick={() => toggleReaction(item.id, emoji)}
                   >
                     {emoji}{" "}
@@ -205,7 +205,7 @@ export default function SocialFeed({
             {item.comments.map((entry) => (
               <p
                 key={entry.id}
-                className="rounded-2xl bg-charcoal-blue-50 p-3 text-sm dark:bg-charcoal-blue-900"
+                className="rounded-md bg-charcoal-blue-50 p-3 text-sm dark:bg-charcoal-blue-900"
               >
                 <strong>{entry.displayName}</strong> {entry.body}
               </p>

@@ -172,7 +172,7 @@ function SavedNote({ text }: { text: string }) {
     >
       <span
         key={text}
-        className="inline-block transition-opacity duration-160 ease-out starting:opacity-0"
+        className="inline-block transition-opacity duration-fast ease-out starting:opacity-0"
       >
         {text}
       </span>

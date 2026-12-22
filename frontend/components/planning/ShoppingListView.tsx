@@ -378,7 +378,7 @@ export default function ShoppingListView({
         />
         <label
           htmlFor={`${id}-${item.id}`}
-          className={`min-w-0 flex-1 cursor-pointer break-words transition-colors duration-160 ease-out ${item.isChecked ? "text-muted-foreground line-through" : ""}`}
+          className={`min-w-0 flex-1 cursor-pointer break-words transition-colors duration-fast ease-out ${item.isChecked ? "text-muted-foreground line-through" : ""}`}
         >
           {item.itemName}
           {!item.isChecked && item.reviewReason && (
@@ -391,7 +391,7 @@ export default function ShoppingListView({
           )}
         </label>
         <span
-          className={`tabular-nums whitespace-nowrap text-right text-sm transition-colors duration-160 ease-out ${item.isChecked ? "text-muted-foreground" : ""}`}
+          className={`tabular-nums whitespace-nowrap text-right text-sm transition-colors duration-fast ease-out ${item.isChecked ? "text-muted-foreground" : ""}`}
         >
           {formatAmount(item)}
           {item.cost != null ? (
@@ -586,7 +586,7 @@ export default function ShoppingListView({
           </div>
           <div className="h-1.5 overflow-hidden rounded-[1px] bg-muted">
             <div
-              className="h-full bg-chart-1 transition-[width] duration-200"
+              className="h-full bg-chart-1 transition-[width] duration-medium"
               style={{
                 width: `${Math.round((checked / list.items.length) * 100)}%`,
               }}

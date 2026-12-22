@@ -74,7 +74,7 @@ function NavigationLink({
         mobile
           ? "flex min-h-[52px] flex-1 flex-col items-center justify-center gap-[5px] text-[11px] text-muted-foreground aria-[current=page]:font-semibold aria-[current=page]:text-chart-1"
           : cn(
-              "flex min-h-[46px] items-center gap-[13px] rounded-[3px] px-3.5 text-[14px] text-muted-foreground transition-[background-color,color] duration-160 ease-[ease-out] hover:bg-muted hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:font-semibold aria-[current=page]:text-foreground",
+              "flex min-h-[46px] items-center gap-[13px] rounded-[3px] px-3.5 text-[14px] text-muted-foreground transition-[background-color,color] duration-fast ease-out hover:bg-muted hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:font-semibold aria-[current=page]:text-foreground",
               collapsed && "justify-center px-0",
             )
       }

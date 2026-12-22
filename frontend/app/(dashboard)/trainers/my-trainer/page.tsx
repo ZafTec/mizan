@@ -198,9 +198,9 @@ export default function MyTrainerPage() {
         <div className="border-t border-charcoal-blue-100 pt-6">
           <h3 className="font-semibold text-charcoal-blue-900 mb-4">Access</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-charcoal-blue-50">
+            <div className="flex items-center gap-3 p-3 rounded-md bg-charcoal-blue-50">
               <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                className={`w-10 h-10 rounded-md flex items-center justify-center ${
                   trainer.canViewNutrition
                     ? "bg-emerald-100 text-emerald-600"
                     : "bg-charcoal-blue-200 text-charcoal-blue-400"
@@ -216,9 +216,9 @@ export default function MyTrainerPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-charcoal-blue-50">
+            <div className="flex items-center gap-3 p-3 rounded-md bg-charcoal-blue-50">
               <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                className={`w-10 h-10 rounded-md flex items-center justify-center ${
                   trainer.canViewWorkouts
                     ? "bg-emerald-100 text-emerald-600"
                     : "bg-charcoal-blue-200 text-charcoal-blue-400"
@@ -234,9 +234,9 @@ export default function MyTrainerPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-charcoal-blue-50">
+            <div className="flex items-center gap-3 p-3 rounded-md bg-charcoal-blue-50">
               <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                className={`w-10 h-10 rounded-md flex items-center justify-center ${
                   trainer.canViewMeasurements
                     ? "bg-emerald-100 text-emerald-600"
                     : "bg-charcoal-blue-200 text-charcoal-blue-400"
@@ -252,9 +252,9 @@ export default function MyTrainerPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-charcoal-blue-50">
+            <div className="flex items-center gap-3 p-3 rounded-md bg-charcoal-blue-50">
               <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                className={`w-10 h-10 rounded-md flex items-center justify-center ${
                   trainer.canMessage
                     ? "bg-emerald-100 text-emerald-600"
                     : "bg-charcoal-blue-200 text-charcoal-blue-400"

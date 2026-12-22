@@ -78,7 +78,7 @@ export default function ResetPasswordPage() {
         <div className="card p-6 sm:p-8">
           {tokenError ? (
             <div className="text-center space-y-4">
-              <div className="w-16 h-16 rounded-2xl bg-red-100 dark:bg-red-900/30 flex items-center justify-center mx-auto"></div>
+              <div className="w-16 h-16 rounded-md bg-red-100 dark:bg-red-900/30 flex items-center justify-center mx-auto"></div>
               <div>
                 <h3 className="text-lg font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100 mb-2">
                   Invalid or expired link
@@ -98,7 +98,7 @@ export default function ResetPasswordPage() {
             </div>
           ) : success ? (
             <div className="text-center space-y-4">
-              <div className="w-16 h-16 rounded-2xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center mx-auto"></div>
+              <div className="w-16 h-16 rounded-md bg-green-100 dark:bg-green-900/30 flex items-center justify-center mx-auto"></div>
               <div>
                 <h3 className="text-lg font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100 mb-2">
                   Password reset successful!
@@ -158,7 +158,7 @@ export default function ResetPasswordPage() {
               {error && (
                 <div
                   data-testid="error-message"
-                  className="flex items-center gap-2 p-3 rounded-xl bg-red-50 dark:bg-red-950 text-red-600 dark:text-red-400 text-sm"
+                  className="flex items-center gap-2 p-3 rounded-md bg-red-50 dark:bg-red-950 text-red-600 dark:text-red-400 text-sm"
                 >
                   <span>{error}</span>
                 </div>
