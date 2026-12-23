@@ -58,6 +58,8 @@ export type StoredAlias = {
   suggestedFoodId?: string | null;
   suggestedQuantity?: number | null;
   suggestedUnit?: string | null;
+  /** Its match was undone, so only a person matches it again. */
+  needsHand?: boolean;
 };
 export type StoredReport = {
   id: string;
@@ -905,7 +907,10 @@ export async function handlePrices(
     record({});
     let pricesSaved = 0;
     const clear = prices.aliases.filter(
-      (alias) => statusOf(alias) === "waiting" && alias.suggestedFoodId,
+      (alias) =>
+        statusOf(alias) === "waiting" &&
+        alias.suggestedFoodId &&
+        !alias.needsHand,
     );
     for (const alias of clear) {
       Object.assign(alias, {
@@ -943,6 +948,7 @@ export async function handlePrices(
       unit: null,
       ignored: false,
       autoMatchedAt: null,
+      needsHand: true,
       updatedAt: now,
     });
     return json(null, 204);

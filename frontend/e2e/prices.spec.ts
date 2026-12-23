@@ -334,16 +334,14 @@ test("an administrator matches products by hand, ignores one, and takes a match 
     .click();
   await expect(bag).toHaveCount(0);
 
-  // Everything whose name leaves no doubt goes at once.
+  // Everything whose name leaves no doubt goes at once, except a match that a person took back.
   await products
     .getByRole("button", { name: "Accept the clear matches" })
     .click();
   await expect(
-    page.getByText("2 matched, 2 prices saved, 0 still waiting"),
+    page.getByText("1 matched, 1 price saved, 1 still waiting"),
   ).toBeVisible();
-  await expect(
-    products.getByText("No product waits for a food."),
-  ).toBeVisible();
+  await expect(oats).toBeVisible();
 
   await products.getByRole("link", { name: "Matched by Mizan" }).click();
   const auto = products.getByRole("listitem", { name: "Greek yogurt 1kg" });
