@@ -49,6 +49,6 @@ Tests: `dotnet test prices/Mizan.Prices.Tests`. They run against recorded pages 
 | `aradamart` | `ET-AA` | The aradamart.net product sitemap and the JSON-LD on each product page. |
 | `bls` | `US-SGF` | The BLS public API v1, monthly average prices for Midwest cities. The source URL can set another area with `?area=` (default `0200`). The scraper posts the series in groups of 25 through `ScrapeContext.PostJsonAsync` and sends the newest month of each series. The API allows 25 requests a day without a key, so the monthly schedule uses two of them. |
 
-A new source sends product names that have no alias yet, so its first run fills the review queue. Accept the suggested food and package size for each name once under `/admin/prices`. Later runs store prices.
+A new source sends product names that have no match yet. The API matches the ones that are plainly one catalogue food and stores their price ([matching](../docs/PLANNING.md#matching)); the rest wait under `/admin/prices?view=match`. Accepting one stores its last seen price at once, and later runs keep it current. The answer to each batch counts what was stored, queued and ignored, and the worker sends those counts with the run's result, so the **Sources** view says what a run did.
 
 `ScrapeContext` already handles `robots.txt`, request spacing, the User-Agent, the 30-second timeout and the per-run cap. A scraper that needs a browser (asbeza.net) or is refused by the site (numbeo.com) is not a scraper for this worker; its prices are entered by hand.

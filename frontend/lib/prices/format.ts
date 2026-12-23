@@ -15,6 +15,7 @@ export function formatMoney(amount: number, currency: string): string {
 }
 
 export const CONFIDENCE_LABELS: Record<string, string> = {
+  Paid: "What you paid",
   Observed: "Observed",
   Reported: "Reported",
   Estimated: "Estimated, a rough guess",

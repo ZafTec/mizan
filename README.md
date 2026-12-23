@@ -7,8 +7,8 @@ Recipes, meal plans, shopping lists, trainers, households, messaging, billing, a
 ## Stack
 
 - Next.js 16, React 19, TypeScript, Tailwind CSS, and Bun.
-- ASP.NET Core 10, MediatR, FluentValidation, and EF Core.
-- PostgreSQL 18 owns all application and identity data. Next.js has no database connection.
+- ASP.NET Core 11, MediatR, FluentValidation, and EF Core.
+- PostgreSQL 19 owns all application and identity data. Next.js has no database connection.
 - Redis provides distributed caching and the SignalR backplane.
 - S3-compatible storage supports MinIO and Cloudflare R2.
 - Backend session cookies authenticate browsers. OAuth grants authenticate connected MCP clients and the native app.
@@ -146,13 +146,13 @@ Never edit a migration file by hand.
 
 Release Please opens the first release pull request for **v3.0.0**, then proposes later versions from Conventional Commits: `fix:` increments patch, `feat:` increments minor, and `!` or a `BREAKING CHANGE:` footer increments major. Keep these prefixes in commit messages or squash-merge titles. Release PRs maintain the changelog, `version.txt`, the release manifest, and the frontend package version together.
 
-Merge a release PR to publish it. After all four images build, the workflow creates a draft release, promotes their exact digests to Docker tags `vX.Y.Z` and `X.Y.Z`, and publishes the release with deployment instructions. Existing commit and `latest` image tags continue on each eligible `main` push. If publication fails, choose **Re-run failed jobs** on that workflow run to retain the successful builds' original digests. Pending drafts resume and completed releases stay unchanged.
+Merge a release PR to publish it. After all five images build, the workflow creates a draft release, promotes their exact digests to Docker tags `vX.Y.Z` and `X.Y.Z`, and publishes the release with deployment instructions. Existing commit and `latest` image tags continue on each eligible `main` push. If publication fails, choose **Re-run failed jobs** on that workflow run to retain the successful builds' original digests. Pending drafts resume and completed releases stay unchanged.
 
-A manual run of the deployment workflow builds only the Telegram image from the current default branch, tags it with that commit and `latest`, and skips Release Please.
+A manual run of the deployment workflow publishes nothing: every image waits for the tests job, which runs only on a push.
 
 The workflow uses the existing organization secrets `RELEASE_APP_ID` and `RELEASE_APP_PRIVATE_KEY` to create a token scoped only to this repository. The GitHub App needs Contents and Pull requests write permissions, allowing release PRs to run CI. The same App can serve other repositories without sharing their versions, tags, or release PRs.
 
-Production Compose currently follows `latest`. To pin a release, use its version tag for all four application images before running the existing deployment helper. GitHub release notes include the image digests and deployment commands.
+Production Compose currently follows `latest`. To pin a release, use its version tag for all five application images before running the existing deployment helper. GitHub release notes include the image digests and deployment commands.
 
 ## Documentation
 
