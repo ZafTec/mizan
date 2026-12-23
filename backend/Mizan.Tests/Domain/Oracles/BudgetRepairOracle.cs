@@ -67,6 +67,32 @@ public class BudgetRepairOracle
         }, iter: 20_000);
     }
 
+    /// <summary>
+    /// PlanRuleCheck holds a day to its fat target too, a tenth either way, so a repair keeps that target as well.
+    /// Fails until <see cref="Targets"/> carries the fat target.
+    /// </summary>
+    [Fact]
+    public void ARepair_KeepsTheFatTargetTheDayMet()
+    {
+        Draft.Sample(d =>
+        {
+            var (options, lines, targets, budget) = d;
+            var changes = Repair(lines, Days(lines), options, targets, lines.Sum(l => l.Cost), budget);
+            var after = lines.ToArray();
+            foreach (var change in changes)
+            {
+                var option = options.First(o => o.ItemId == change.ItemId);
+                after[change.Index] = after[change.Index] with { Nutrition = Times(option.PerUnit, change.Amount) };
+            }
+
+            var (before, now) = (Days(lines), Days(after));
+            // The day's own fat is its target, so every day meets it before the repair.
+            foreach (var (day, eaten) in before)
+                if (eaten.FatGrams > 0)
+                    now[day].FatGrams.Should().BeInRange(eaten.FatGrams * 0.9m, eaten.FatGrams * 1.1m);
+        }, iter: 5_000);
+    }
+
     private static Dictionary<int, EntryNutrition> Days(IEnumerable<Line> lines) =>
         lines.GroupBy(l => l.DayIndex).ToDictionary(g => g.Key, g => g.Aggregate(EntryNutrition.Zero, (sum, l) => sum.Add(l.Nutrition)));
 
