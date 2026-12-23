@@ -1,11 +1,10 @@
-﻿import Image from "next/image";
+import Image from "next/image";
 import Link from "next/link";
 import DirectionalTransition, {
   NAV_BACK,
   SharedTitle,
 } from "@/components/motion/DirectionalTransition";
 import { notFound } from "next/navigation";
-import { Plus } from "lucide-react";
 import { getRecipeById } from "@/data/recipe";
 import { getUserOptionalServer } from "@/helper/session";
 import { LogEntryButton } from "@/components/logging/LogEntryButton";
@@ -94,16 +93,35 @@ export default async function RecipePage({
               </p>
             )}
           </div>
-          {user && (
-            <LogEntryButton
-              kind="meal"
-              recipe={recipe}
-              className="btn-primary shrink-0"
-            >
-              <Plus size={16} />
-              Log this recipe
-            </LogEntryButton>
-          )}
+          {/* The page's actions sit with its title; the rest wait at the end. */}
+          <div className="flex shrink-0 flex-wrap gap-3 max-sm:w-full">
+            {user ? (
+              <>
+                <LogEntryButton
+                  kind="meal"
+                  recipe={recipe}
+                  className="btn-primary max-sm:flex! max-sm:flex-1"
+                >
+                  Log this recipe
+                </LogEntryButton>
+                {recipe.isOwner && (
+                  <a
+                    href="#ingredients"
+                    className="btn-secondary max-sm:flex-1"
+                  >
+                    Edit
+                  </a>
+                )}
+              </>
+            ) : (
+              <Link
+                href="/login"
+                className="btn-primary max-sm:flex! max-sm:flex-1"
+              >
+                Sign in to log this recipe
+              </Link>
+            )}
+          </div>
         </header>
         {recipe.description && (
           <p className="text-muted-foreground leading-relaxed mb-6 max-w-prose">
@@ -117,7 +135,7 @@ export default async function RecipePage({
               alt={recipe.title}
               fill
               sizes="(max-width: 768px) 100vw, 896px"
-              className="object-cover rounded-sm"
+              className="object-cover rounded-md"
             />
           </div>
         )}
@@ -137,18 +155,16 @@ export default async function RecipePage({
             </div>
           ))}
         </div>
-        <NutritionNotes recipe={recipe} />
-        {user && (
-          <div className="sm:hidden mb-6">
-            <LogEntryButton
-              kind="meal"
-              recipe={recipe}
-              className="btn-primary w-full"
-            >
-              Log this recipe
-            </LogEntryButton>
-          </div>
+        {recipe.nutrition?.proteinCalorieRatio != null && (
+          <p
+            className="-mt-5 mb-6 text-sm text-muted-foreground tabular-nums"
+            data-testid="recipe-protein-share"
+          >
+            {Math.round(recipe.nutrition.proteinCalorieRatio)}% of calories from
+            protein
+          </p>
         )}
+        <NutritionNotes recipe={recipe} />
         <RecipeIngredients recipe={recipe} />
         {recipe.instructions && (
           <section className="mt-8">
@@ -158,16 +174,12 @@ export default async function RecipePage({
             </p>
           </section>
         )}
-        {user ? (
+        {user && (
           <RecipeActions
             recipeId={recipe.id}
             isOwner={recipe.isOwner}
             isFavorited={recipe.isFavorited}
           />
-        ) : (
-          <Link href="/login" className="btn-primary mt-8">
-            Sign in to log this recipe
-          </Link>
         )}
       </div>
     </DirectionalTransition>

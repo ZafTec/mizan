@@ -87,6 +87,14 @@ describe("ticking an item", () => {
     // A ticked item moves to the basket at the end of the list.
     expect(screen.getByTestId("basket").textContent).toContain("Tomatoes");
     expect(screen.getByTestId("items-left").textContent).toBe("1 left of 2");
+    // The sticky count changes in place and the bar grows by scale, not width.
+    const progress = screen.getByRole("progressbar", {
+      name: "1 of 2 checked",
+    });
+    expect(progress.getAttribute("aria-valuenow")).toBe("1");
+    expect((progress.firstElementChild as HTMLElement).style.transform).toBe(
+      "scaleX(0.5)",
+    );
     const [path, options] = vi.mocked(clientApi).mock.calls[0];
     expect(path).toBe("/api/ShoppingLists/items/tomatoes/toggle");
     expect(options).toMatchObject({
@@ -110,6 +118,9 @@ describe("ticking an item", () => {
     expect(salt().checked).toBe(true);
     await waitFor(() => expect(salt().checked).toBe(false));
     expect(screen.getByTestId("items-left").textContent).toBe("2 left of 2");
+    expect(
+      screen.getByRole("progressbar", { name: "0 of 2 checked" }),
+    ).toBeTruthy();
   });
 
   it("shows the amounts and says why a line needs a check", () => {

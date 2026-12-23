@@ -217,6 +217,10 @@ test("a person makes a shopping list from the plan and ticks an item", async ({
   await box.click();
   await expect(page.getByTestId("basket")).toContainText("Greek yogurt");
   await expect(left).not.toHaveText(before ?? "");
+  // The sticky progress counts the tick in place.
+  await expect(page.getByRole("progressbar")).toHaveAccessibleName(
+    /^1 of \d+ checked$/,
+  );
 
   const s = await state(context);
   const generated = writesTo(s, /\/shopping-list$/);
@@ -342,6 +346,30 @@ test("a coach's draft offers Accept, and accepting makes it the active plan", as
       key: expect.any(String),
     },
   ]);
+  expect(s.unhandled).toEqual([]);
+});
+
+test("the plans page shows the active plan's week and opens a day", async ({
+  page,
+  context,
+}) => {
+  await signIn(context);
+  await page.goto("/meal-plan");
+  const week = page.getByRole("region", { name: "This week" });
+  // One column per day of the seven-day plan, against its 1,800 kcal target.
+  await expect(week.getByRole("link")).toHaveCount(7);
+  await expect(week).toContainText("target 1,800");
+  await expect(week.locator('[aria-current="date"]')).toHaveAccessibleName(
+    /, today: /,
+  );
+  // A column opens the plan on that day: the plan started two days ago.
+  await week.getByRole("link").first().click();
+  await page.waitForURL(/\/meal-plan\/[^/?]+\?day=\d{4}-\d{2}-\d{2}$/);
+  await expect(page.getByRole("tab").first()).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  const s = await state(context);
   expect(s.unhandled).toEqual([]);
 });
 
