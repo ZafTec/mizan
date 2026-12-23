@@ -1,6 +1,6 @@
 import type { DayPlanCardData } from "@/lib/api/ai";
 import PlanDayEntries from "@/components/planning/PlanDayEntries";
-import { dayLabel } from "@/components/planning/PlanDetail";
+import { dayLabel } from "@/lib/planning/rules";
 import CardFrame from "./CardFrame";
 
 /** `day_plan`: one day of a plan, in the shape the plan page shows it. */

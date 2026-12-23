@@ -40,7 +40,7 @@ import type { PickerItem } from "@/components/logging/logging";
 import PlanBasics from "./PlanBasics";
 import { BudgetBar, CheaperSwaps } from "./PlanMoney";
 import RulesFields from "./RulesFields";
-import { dayLabel } from "./PlanDetail";
+import { dayLabel } from "@/lib/planning/rules";
 import { Select } from "@/components/ui/select";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { slugOf } from "@/lib/slug";

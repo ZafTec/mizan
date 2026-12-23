@@ -103,6 +103,19 @@ export default function PlanBasics({
   };
   const check = useBudgetCheck(query, unchecked === undefined);
   const unit = (typed && currency) || check?.currency;
+  const least =
+    check?.level === "short" && check.leastWeekly != null
+      ? Math.ceil(check.leastWeekly)
+      : null;
+  const focusBudget = () =>
+    document.getElementById(`${id}-weeklyBudget`)?.focus();
+  const planWithoutBudget = () => {
+    onChange("weeklyBudget", "");
+    onChange("dailyBudget", "");
+    setDaily(false);
+    template?.onDecline(true);
+    focusBudget();
+  };
   const templateBudget =
     template && !template.declined && !typed ? check?.weeklyBudget : null;
 
@@ -172,7 +185,10 @@ export default function PlanBasics({
         {fixedDays !== undefined ? (
           <div>
             <p className="label">Days</p>
-            <p className="py-3 text-sm tabular-nums">{fixedDays} days</p>
+            {/* The same box as the fields beside it, without the border: it is not for typing. */}
+            <p className="input border-transparent! bg-transparent! tabular-nums">
+              {fixedDays}
+            </p>
           </div>
         ) : (
           field("durationDays", "Days", {
@@ -224,6 +240,7 @@ export default function PlanBasics({
           )}
           {template &&
             !typed &&
+            least === null &&
             (template.declined || templateBudget != null) && (
               <button
                 type="button"
@@ -251,15 +268,51 @@ export default function PlanBasics({
             data-level={check?.level}
             className={cn(
               "text-sm tabular-nums",
-              check?.level === "short"
-                ? "text-destructive"
-                : check?.level === "tight"
-                  ? "text-tuscan-sun-700 dark:text-tuscan-sun-400"
-                  : "text-muted-foreground",
+              check?.level === "short" || check?.level === "tight"
+                ? "text-tuscan-sun-700 dark:text-tuscan-sun-400"
+                : "text-muted-foreground",
             )}
           >
-            {check?.message}
+            {least !== null && check?.weeklyBudget != null ? (
+              <>
+                <span className="block font-semibold">
+                  {formatMoney(check.weeklyBudget, check.currency)} a week is
+                  not enough.
+                </span>
+                <span className="block">
+                  These targets cost at least{" "}
+                  {formatMoney(check.leastWeekly!, check.currency)}
+                  {check.people > 1 ? ` for ${check.people} people` : ""}.
+                </span>
+              </>
+            ) : (
+              check?.message
+            )}
           </p>
+        )}
+        {least !== null && check && !unchecked && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="btn-secondary btn-sm min-h-11"
+              onClick={() => {
+                onChange("weeklyBudget", String(least));
+                // A daily limit under the least would keep the budget short.
+                if ((amount(values.dailyBudget) ?? Infinity) * 7 < least)
+                  onChange("dailyBudget", "");
+                focusBudget();
+              }}
+            >
+              Use {formatMoney(least, check.currency)}
+            </button>
+            <button
+              type="button"
+              className="btn-ghost btn-sm min-h-11"
+              onClick={planWithoutBudget}
+            >
+              Plan without a budget
+            </button>
+          </div>
         )}
       </div>
     </div>

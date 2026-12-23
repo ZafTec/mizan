@@ -98,22 +98,24 @@ test("a person sees a food's price and reports a wrong one", async ({
   expect(s.unhandled).toEqual([]);
 });
 
-test("a plan shows its weekly cost over budget and its unpriced items", async ({
+test("a plan says once what it costs against its budget, and names its unpriced items", async ({
   page,
   context,
 }) => {
   await signIn(context);
   await page.goto(`/meal-plan/${ACTIVE_PLAN_ID}`);
-  const cost = page.getByRole("region", { name: "Plan cost" });
-  await expect(cost.getByTestId("plan-weekly-cost")).toContainText(
-    "ETB 665.50",
+  const bar = page.getByTestId("budget-bar");
+  await expect(bar).toContainText("ETB 665.50 of ETB 600.00");
+  await expect(bar).toContainText(
+    "80% priced · Estimated, a rough guess · 1 item without a price is not counted",
   );
-  await expect(cost.getByTestId("plan-cost-coverage")).toContainText("80%");
-  await expect(cost).toContainText("Estimated, a rough guess");
+  await expect(bar.getByTestId("budget-tick")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Plan cost" })).toHaveCount(0);
+  await expect(page.getByText("ETB 65.50 over")).toHaveCount(1);
   // Today is day 3 of the plan: breakfast, the yogurt lunch and a meal out,
   // over the 120 daily budget, which the API marks on the day.
   await expect(page.getByRole("tabpanel").getByTestId("day-cost")).toHaveText(
-    "Cost of the day ETB 138.50 of ETB 120.00 · Over the daily budget",
+    "Cost of the day ETB 138.50",
   );
   await expect(page.getByRole("tabpanel")).toContainText(
     "ETB 138.50 this day is over the ETB 120.00 daily budget.",
@@ -330,7 +332,7 @@ test("an administrator matches products by hand, ignores one, and takes a match 
   );
   // The food Mizan suggests is one press.
   await oats
-    .getByRole("button", { name: "Quaker oats 500g is Rolled oats" })
+    .getByRole("button", { name: "Use Rolled oats for Quaker oats 500g" })
     .click();
   await expect(oats).toHaveCount(0);
   // And one press back, from the message.

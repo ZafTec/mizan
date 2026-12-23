@@ -301,7 +301,7 @@ function GoTo({
             aria-controls={listId}
             aria-activedescendant={activeId}
             aria-autocomplete="list"
-            placeholder="Section, user, household"
+            placeholder="Page or person"
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);

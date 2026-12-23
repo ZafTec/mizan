@@ -13,6 +13,7 @@ import { PRICE_UNITS } from "@/lib/prices/schema";
 import { getErrorMessage } from "@/lib/toast";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import BudgetMeter from "./BudgetMeter";
 
 /**
  * What the list costs: still to buy, paid, and in all, against its budget when
@@ -98,27 +99,11 @@ export function ListMoney({
             )}
           </p>
           {compared && (
-            <div
-              role="meter"
-              aria-labelledby={`${id}-budget`}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.min(
-                100,
-                Math.round((list.budgetShare ?? 0) * 100),
-              )}
-              className="h-1.5 overflow-hidden rounded-[1px] bg-muted"
-            >
-              <div
-                className={cn(
-                  "h-full origin-left transition-transform duration-slow ease-out",
-                  list.overBudget ? "bg-destructive" : "bg-chart-1",
-                )}
-                style={{
-                  transform: `scaleX(${Math.min(1, list.budgetShare ?? 0)})`,
-                }}
-              />
-            </div>
+            <BudgetMeter
+              share={list.budgetShare ?? 0}
+              over={list.overBudget}
+              labelledBy={`${id}-budget`}
+            />
           )}
         </div>
       )}

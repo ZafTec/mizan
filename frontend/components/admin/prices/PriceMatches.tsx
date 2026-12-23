@@ -216,7 +216,7 @@ export default function PriceMatches({
                             key={food.foodId}
                             type="button"
                             className="btn-secondary btn-sm min-h-11 max-w-full text-left whitespace-normal"
-                            aria-label={`${alias.productName} is ${food.foodName}`}
+                            aria-label={`Use ${food.foodName} for ${alias.productName}`}
                             disabled={busy !== null}
                             onClick={() =>
                               match(alias, {
@@ -225,7 +225,7 @@ export default function PriceMatches({
                               })
                             }
                           >
-                            {food.foodName}
+                            Use {food.foodName}
                           </button>
                         ))}
                         <button

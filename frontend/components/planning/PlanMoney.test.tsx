@@ -51,6 +51,7 @@ const plan = (budget?: Partial<PlanBudget>): MealPlanDetail =>
     slug: "week",
     canEdit: true,
     currency: "ETB",
+    costCoverage: 0.8,
     totalCost: 900,
     entryCount: 1,
     days: [{ slots: [{ slot: "DINNER", entries: [entry] }] }],
@@ -72,11 +73,15 @@ afterEach(cleanup);
 
 describe("the budget bar", () => {
   it.each([
-    ["what is left", plan({}), "ETB 900.00 of ETB 1,000.00ETB 100.00 left"],
+    [
+      "what is left",
+      plan({}),
+      "ETB 900.00 of ETB 1,000.00ETB 100.00 left80% priced",
+    ],
     [
       "how much it is over",
       plan({ spent: 1100, left: -100, share: 1.1, over: true }),
-      "ETB 1,100.00 of ETB 1,000.00ETB 100.00 over",
+      "ETB 1,100.00 of ETB 1,000.00ETB 100.00 over80% priced",
     ],
     [
       "that another currency is not compared",
@@ -86,11 +91,26 @@ describe("the budget bar", () => {
     [
       "what is not counted",
       plan({ unpricedItems: 2 }),
-      "ETB 900.00 of ETB 1,000.00ETB 100.00 left2 items without a price are not counted.",
+      "ETB 900.00 of ETB 1,000.00ETB 100.00 left80% priced · 2 items without a price are not counted",
     ],
   ])("says %s", (_, value, text) => {
     render(<BudgetBar plan={value} />);
     expect(screen.getByTestId("budget-bar").textContent).toBe(text);
+  });
+
+  it("marks the budget with a tick once it is passed, and names the size of the overrun", () => {
+    const { rerender } = render(<BudgetBar plan={plan({})} />);
+    expect(screen.queryByTestId("budget-tick")).toBeNull();
+    rerender(
+      <BudgetBar
+        plan={plan({ spent: 1250, left: -250, share: 1.25, over: true })}
+      />,
+    );
+    // The track is what is spent, so the budget sits at 1 / 1.25 of it.
+    expect(screen.getByTestId("budget-tick").style.left).toBe("80%");
+    expect(screen.getByRole("meter").getAttribute("aria-valuetext")).toBe(
+      "125% of the budget",
+    );
   });
 
   it("shows the cost alone while editing a plan with no budget", () => {

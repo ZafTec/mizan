@@ -34,7 +34,7 @@ export default async function AdminOverviewPage() {
       <NeedsList needs={needs} />
 
       {overview ? (
-        <div className="grid grid-cols-3 border-t border-b border-t-foreground border-b-border">
+        <div className="grid grid-cols-2 border-t sm:grid-cols-3 border-b border-t-foreground border-b-border">
           <Fact
             label="People"
             value={count.format(overview.totalUsers)}
@@ -123,7 +123,7 @@ function Fact({
   return (
     <Link
       href={href}
-      className="flex flex-col gap-0.5 border-r border-border py-3.5 pr-4 pl-4 transition-colors duration-fast first:pl-0 last:border-r-0 hover:bg-muted/60"
+      className="flex flex-col gap-0.5 border-r border-border py-3.5 pr-4 pl-4 transition-colors duration-fast first:pl-0 last:border-r-0 hover:bg-muted/60 max-sm:nth-2:border-r-0 max-sm:nth-3:border-t max-sm:nth-3:pl-0"
     >
       <span className="text-[12px] text-muted-foreground">{label}</span>
       <span className="text-[26px] leading-tight font-semibold tabular-nums max-sm:text-[22px]">

@@ -379,3 +379,13 @@ export function dayIndexFor(
   const index = Math.round((now - start) / 86_400_000);
   return index >= 0 && index < plan.durationDays ? index : 0;
 }
+
+/** "23 Wed", or "Day 3" on a template, which has no dates. */
+export function dayLabel(day: {
+  date?: string | null;
+  dayIndex: number;
+}): string {
+  return day.date
+    ? formatPlanDate(day.date, { weekday: "short", day: "numeric" })
+    : `Day ${day.dayIndex + 1}`;
+}

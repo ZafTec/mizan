@@ -215,6 +215,11 @@ export default function NewPlanForm({
       className="scroll-mt-6 space-y-8"
       noValidate
     >
+      {!forClient && (
+        <header className="log-section-header">
+          <h2>Or set it up yourself</h2>
+        </header>
+      )}
       {templates.length > 0 && (
         <div
           role="radiogroup"
@@ -247,9 +252,9 @@ export default function NewPlanForm({
 
       {mode === "template" && (
         <section aria-labelledby={`${id}-templates`}>
-          <h2 id={`${id}-templates`} className="mb-3 text-base font-semibold">
+          <h3 id={`${id}-templates`} className="mb-3 text-base font-semibold">
             Template
-          </h2>
+          </h3>
           <ul role="radiogroup" aria-label="Templates">
             {templates.map((item) => (
               <li key={item.id}>

@@ -10,12 +10,19 @@ import {
   type PlanSwap,
   type PlanSwaps as Swaps,
 } from "@/lib/api/mealPlans";
-import { slotLabel } from "@/lib/planning/rules";
-import { formatMoney, itemCount } from "@/lib/prices/format";
+import { dayLabel, slotLabel } from "@/lib/planning/rules";
+import {
+  confidenceLabel,
+  formatCoverage,
+  formatMoney,
+  itemCount,
+} from "@/lib/prices/format";
 import { appToast, getErrorMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import BudgetMeter from "./BudgetMeter";
 
-const SWAPS_ID = "cheaper-swaps";
+/** The swaps that save most come first; the rest wait behind a press. */
+const SHOWN = 3;
 
 /**
  * Spent and left, for as long as the plan is worked on. Without a budget it
@@ -25,12 +32,9 @@ const SWAPS_ID = "cheaper-swaps";
 export function BudgetBar({
   plan,
   sticky = false,
-  swapsBelow = false,
 }: {
   plan: MealPlanDetail;
   sticky?: boolean;
-  /** `CheaperSwaps` is further down the page, so an overrun links to it. */
-  swapsBelow?: boolean;
 }) {
   const id = useId();
   const budget = plan.budget;
@@ -59,7 +63,13 @@ export function BudgetBar({
         </span>
       </p>
     );
-  const share = budget.share ?? 0;
+  const notes = [
+    `${formatCoverage(plan.costCoverage)} priced`,
+    plan.costConfidence ? confidenceLabel(plan.costConfidence) : null,
+    budget.unpricedItems > 0
+      ? `${itemCount(budget.unpricedItems)} without a price ${budget.unpricedItems === 1 ? "is" : "are"} not counted`
+      : null,
+  ].filter(Boolean);
   return (
     <div className={frame} data-testid="budget-bar">
       <p
@@ -83,36 +93,14 @@ export function BudgetBar({
             `${formatMoney(Math.abs(budget.left), budget.currency)} ${budget.over ? "over" : "left"}`}
         </span>
       </p>
-      <div
-        role="meter"
-        aria-labelledby={`${id}-label`}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.min(100, Math.round(share * 100))}
-        className="h-1.5 overflow-hidden rounded-[1px] bg-muted"
-      >
-        <div
-          className={cn(
-            "h-full origin-left transition-transform duration-slow ease-out",
-            budget.over ? "bg-destructive" : "bg-chart-1",
-          )}
-          style={{ transform: `scaleX(${Math.min(1, share)})` }}
-        />
-      </div>
-      {budget.unpricedItems > 0 && (
-        <p className="mt-1.5 text-xs text-muted-foreground">
-          {itemCount(budget.unpricedItems)} without a price{" "}
-          {budget.unpricedItems === 1 ? "is" : "are"} not counted.
-        </p>
-      )}
-      {swapsBelow && budget.over && plan.canEdit && (
-        <a
-          href={`#${SWAPS_ID}`}
-          className="text-link inline-flex min-h-11 items-center text-sm"
-        >
-          See cheaper swaps
-        </a>
-      )}
+      <BudgetMeter
+        share={budget.share ?? 0}
+        over={budget.over}
+        labelledBy={`${id}-label`}
+      />
+      <p className="mt-1.5 text-xs text-muted-foreground">
+        {notes.join(" · ")}
+      </p>
     </div>
   );
 }
@@ -141,13 +129,17 @@ function asRequest(entry: PlanEntry): PlanEntryRequest {
 export function CheaperSwaps({
   plan,
   onChanged,
+  folded = false,
 }: {
   plan: MealPlanDetail;
+  /** Wait for a press even over budget: the page has something more pressing, like today's meals. */
+  folded?: boolean;
   onChanged: () => Promise<void> | void;
 }) {
   const id = useId();
-  const over = plan.budget?.over === true;
+  const over = plan.budget?.over === true && !folded;
   const [asked, setAsked] = useState(false);
+  const [all, setAll] = useState(false);
   const [found, setFound] = useState<Swaps | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -185,6 +177,11 @@ export function CheaperSwaps({
       </button>
     );
 
+  const dayName = (index: number) => {
+    const day = plan.days.find((candidate) => candidate.dayIndex === index);
+    return day ? dayLabel(day) : `Day ${index + 1}`;
+  };
+
   const put = async (key: string, entryId: string, body: PlanEntryRequest) => {
     setBusy(key);
     try {
@@ -216,19 +213,9 @@ export function CheaperSwaps({
   };
 
   return (
-    <section
-      id={SWAPS_ID}
-      aria-labelledby={`${id}-title`}
-      className="scroll-mt-4"
-      data-testid="cheaper-swaps"
-    >
+    <section aria-labelledby={`${id}-title`} data-testid="cheaper-swaps">
       <header className="log-section-header">
         <h2 id={`${id}-title`}>Cheaper swaps</h2>
-        {found?.overBy != null && found.overBy > 0 && (
-          <span className="text-sm tabular-nums text-destructive">
-            {formatMoney(found.overBy, found.currency)} over
-          </span>
-        )}
       </header>
       {failure ? (
         <p role="alert" className="py-3 text-sm text-destructive">
@@ -244,7 +231,7 @@ export function CheaperSwaps({
         </p>
       ) : (
         <ul>
-          {found.swaps.map((item) => (
+          {found.swaps.slice(0, all ? undefined : SHOWN).map((item) => (
             <li
               key={item.entryId}
               className="ledger-row"
@@ -255,7 +242,7 @@ export function CheaperSwaps({
                   {item.toName}
                 </span>
                 <span className="mt-0.5 block text-xs text-muted-foreground">
-                  for {item.fromName} · day {item.dayIndex + 1},{" "}
+                  for {item.fromName} · {dayName(item.dayIndex)},{" "}
                   {slotLabel(item.slot).toLowerCase()}
                 </span>
               </span>
@@ -274,6 +261,15 @@ export function CheaperSwaps({
             </li>
           ))}
         </ul>
+      )}
+      {found && !all && found.swaps.length > SHOWN && (
+        <button
+          type="button"
+          className="text-link min-h-11"
+          onClick={() => setAll(true)}
+        >
+          Show {found.swaps.length - SHOWN} more
+        </button>
       )}
     </section>
   );

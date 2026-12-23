@@ -331,6 +331,22 @@ test("a template's budget follows the people, can be replaced or left out, and i
   await page.getByRole("button", { name: "Use the template's budget" }).click();
   await page.getByLabel("Weekly budget (optional)").fill("1000");
   await expect(check).toContainText("ETB 1,000.00 a week is not enough");
+  await expect(check).toContainText(
+    "These targets cost at least ETB 1,280.00 for 2 people.",
+  );
+  await page.screenshot({
+    path: "test-results/plan-new-short-budget.png",
+    fullPage: true,
+  });
+  // A budget that is too small never blocks: both ways on are one press.
+  await page.getByRole("button", { name: "Use ETB 1,280.00" }).click();
+  await expect(page.getByLabel("Weekly budget (optional)")).toHaveValue("1280");
+  await expect(check).toContainText("ETB 1,280.00 a week is tight");
+  await page.getByLabel("Weekly budget (optional)").fill("900");
+  await expect(check).toContainText("ETB 900.00 a week is not enough");
+  await page.getByRole("button", { name: "Plan without a budget" }).click();
+  await expect(page.getByLabel("Weekly budget (optional)")).toHaveValue("");
+  await expect(check).toContainText("with the cheapest foods priced here.");
   await page.getByLabel("Weekly budget (optional)").fill("1800");
   await expect(check).toContainText("ETB 1,800.00 a week covers it");
   await page.screenshot({
@@ -365,12 +381,11 @@ test("a plan over its budget offers cheaper swaps, and a swap can be undone", as
   const bar = page.getByTestId("budget-bar");
   await expect(bar).toContainText("ETB 665.50 of ETB 600.00");
   await expect(bar).toContainText("ETB 65.50 over");
-  await bar.getByRole("link", { name: "See cheaper swaps" }).click();
   const swaps = page.getByRole("region", { name: "Cheaper swaps" });
   const row = swaps.getByRole("listitem", {
     name: "Greek yogurt to Rolled oats",
   });
-  await expect(row).toBeInViewport();
+  await expect(row).toContainText(/for Greek yogurt · \d+ \w+, lunch/);
   await expect(row).toContainText("saves ETB 16.50");
   await page.screenshot({
     path: "test-results/plan-over-budget.png",
@@ -421,8 +436,16 @@ test("a shopping list keeps to a budget: what is at home costs nothing and what 
 
   // One pass through the kitchen, then the list holds only what to buy.
   await page.getByRole("button", { name: "Tick what is at home" }).click();
-  await page.getByRole("checkbox", { name: /Greek yogurt/ }).click();
+  const mode = page.getByTestId("home-mode");
+  await expect(mode).toContainText("Ticking what is at home");
+  await expect(mode.getByRole("button", { name: "Done" })).toBeFocused();
+  await page.getByRole("checkbox", { name: "Greek yogurt is at home" }).click();
+  await expect(page.getByTestId("item-home")).toHaveText("At home");
   await expect(budget).toContainText("ETB 492.50 left");
+  await page.screenshot({
+    path: "test-results/shopping-list-at-home.png",
+    fullPage: true,
+  });
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByTestId("items-left")).toHaveText("1 left of 2");
   const home = page.getByTestId("at-home");

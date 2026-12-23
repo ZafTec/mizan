@@ -3,10 +3,12 @@
 import {
   useEffect,
   useId,
+  useRef,
   useState,
   useSyncExternalStore,
   ViewTransition,
 } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Pencil } from "lucide-react";
@@ -220,6 +222,13 @@ export default function ShoppingListView({
   const [payingId, setPayingId] = useState<string | null>(null);
   // While on, a tick says "have it at home" and not "in the basket".
   const [checkingHome, setCheckingHome] = useState(false);
+  const homeDone = useRef<HTMLButtonElement>(null);
+  const homeStart = useRef<HTMLButtonElement>(null);
+  const checkHome = (on: boolean) => {
+    flushSync(() => setCheckingHome(on));
+    // The pressed button is gone, so focus goes to the one that takes it back.
+    (on ? homeDone : homeStart).current?.focus({ preventScroll: true });
+  };
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -455,7 +464,12 @@ export default function ShoppingListView({
                 ? toggleAtHome(item)
                 : toggle(item))
             }
-            className="h-5 w-5 accent-brand-700"
+            aria-label={
+              checkingHome && !item.isChecked
+                ? `${item.itemName} is at home`
+                : undefined
+            }
+            className={`h-5 w-5 ${checkingHome && !item.isChecked ? "accent-foreground" : "accent-brand-700"}`}
           />
         </label>
         <label
@@ -465,7 +479,7 @@ export default function ShoppingListView({
           {item.itemName}
           {!item.isChecked && item.reviewReason && (
             <span
-              className="mt-0.5 block text-xs text-destructive no-underline"
+              className="mt-0.5 block text-xs text-muted-foreground no-underline"
               data-testid="item-note"
             >
               {item.reviewReason}
@@ -481,7 +495,14 @@ export default function ShoppingListView({
               paid{" "}
               {formatMoney(item.paidPrice, item.paidCurrency ?? list.currency)}
             </span>
-          ) : item.haveAtHome ? null : item.cost != null ? (
+          ) : item.haveAtHome ? (
+            <span
+              className="block text-xs font-semibold"
+              data-testid="item-home"
+            >
+              At home
+            </span>
+          ) : item.cost != null ? (
             <span
               className="block text-xs text-muted-foreground"
               data-testid="item-cost"
@@ -635,14 +656,14 @@ export default function ShoppingListView({
         )}
         {list.canEdit && (toBuy.length > 0 || !embedded) && (
           <div className="mt-4 flex flex-wrap items-center gap-2 print:hidden">
-            {toBuy.length > 0 && (
+            {toBuy.length > 0 && !checkingHome && (
               <button
+                ref={homeStart}
                 type="button"
                 className="btn-secondary btn-sm min-h-11"
-                aria-pressed={checkingHome}
-                onClick={() => setCheckingHome(!checkingHome)}
+                onClick={() => checkHome(true)}
               >
-                {checkingHome ? "Done" : "Tick what is at home"}
+                Tick what is at home
               </button>
             )}
             {!embedded && (
@@ -676,7 +697,7 @@ export default function ShoppingListView({
 
       <ListMoney list={list} onChanged={reload} />
 
-      {total > 0 && (
+      {total > 0 && !checkingHome && (
         <div
           className="sticky top-0 z-10 -mx-1 border-y border-border bg-background px-1 py-2.5 print:hidden"
           data-testid="check-progress"
@@ -706,12 +727,25 @@ export default function ShoppingListView({
       )}
 
       {checkingHome && (
-        <p
-          role="status"
-          className="border-l-2 border-foreground pl-3 text-sm print:hidden"
+        <div
+          className="sticky top-0 z-10 -mx-1 flex items-center justify-between gap-4 border-y-2 border-foreground bg-muted px-3 py-2.5 print:hidden"
+          data-testid="home-mode"
         >
-          Tick what you already have. It stays on the list and costs nothing.
-        </p>
+          <p role="status" className="text-sm">
+            <span className="block font-semibold">Ticking what is at home</span>
+            <span className="text-muted-foreground">
+              It stays on the list and costs nothing.
+            </span>
+          </p>
+          <button
+            ref={homeDone}
+            type="button"
+            className="btn-primary btn-sm min-h-11 shrink-0"
+            onClick={() => checkHome(false)}
+          >
+            Done
+          </button>
+        </div>
       )}
 
       {list.items.length === 0 && !adding ? (
@@ -733,7 +767,9 @@ export default function ShoppingListView({
               <header className="log-section-header">
                 <h2>{group.title}</h2>
                 <span className="tabular-nums text-sm text-muted-foreground">
-                  {group.items.length} left
+                  {checkingHome
+                    ? `${group.items.filter((item) => item.haveAtHome).length} of ${group.items.length} at home`
+                    : `${group.items.length} left`}
                 </span>
               </header>
             )}

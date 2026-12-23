@@ -15,6 +15,7 @@ import {
 } from "@/lib/api/mealPlans";
 import {
   dayIndexFor,
+  dayLabel,
   entryQuantity,
   entryTitle,
   formatPlanDate,
@@ -49,12 +50,6 @@ function sortedSlots(day: PlanDay) {
     const indexB = SLOT_ORDER.indexOf(b.slot.toUpperCase());
     return (indexA < 0 ? 99 : indexA) - (indexB < 0 ? 99 : indexB);
   });
-}
-
-export function dayLabel(day: PlanDay): string {
-  return day.date
-    ? formatPlanDate(day.date, { weekday: "short", day: "numeric" })
-    : `Day ${day.dayIndex + 1}`;
 }
 
 type Targets = MealPlanDetail["effectiveTargets"];
@@ -125,7 +120,8 @@ export function DayTotals({
     .join(", ");
   return (
     <section aria-label="Day totals" className="space-y-2">
-      <div className="nutrition-strip">
+      {/* The day tabs above already end in a rule. */}
+      <div className="nutrition-strip border-t-0! pt-0!">
         {rows.map((row) => (
           <div className="nutrition-readout" key={row.name}>
             <p className="text-sm text-muted-foreground">{row.name}</p>
@@ -291,7 +287,11 @@ export default function PlanDetail({
     plan.householdId ? "Household plan" : null,
     generated ? DRAFTED_BY_ASSISTANT : null,
   ].filter(Boolean);
-  const planViolations = plan.violations.filter((v) => v.dayIndex == null);
+  // The budget bar says the plan is over its budget, so the list does not repeat it.
+  const planViolations = plan.violations.filter(
+    (v) =>
+      v.dayIndex == null && !(v.rule === "budget_over" && plan.budget?.over),
+  );
 
   const changeStatus = async (status: "Active" | "Archived") => {
     setBusy("status");
@@ -409,12 +409,8 @@ export default function PlanDetail({
         </div>
       </header>
 
-      {/* The day comes first on a phone: a budget is one bar here, its details follow the days. */}
-      {plan.budget ? (
-        <BudgetBar plan={plan} swapsBelow />
-      ) : (
-        <PlanCost plan={plan} />
-      )}
+      {plan.budget ? <BudgetBar plan={plan} /> : <PlanCost plan={plan} />}
+      <CheaperSwaps plan={plan} onChanged={router.refresh} folded={embedded} />
 
       <TabsPrimitive.Root value={dayIndex} onValueChange={setDayIndex}>
         <TabsPrimitive.List
@@ -448,7 +444,8 @@ export default function PlanDetail({
               <p className="tabular-nums -mt-4 text-sm" data-testid="day-cost">
                 <span className="text-muted-foreground">Cost of the day </span>
                 {formatMoney(day.cost, plan.currency)}
-                {plan.rules.dailyBudget != null && (
+                {/* Over it, "Not on target" below names the limit. */}
+                {plan.rules.dailyBudget != null && !day.overBudget && (
                   <span className="text-muted-foreground">
                     {" "}
                     of{" "}
@@ -456,12 +453,6 @@ export default function PlanDetail({
                       plan.rules.dailyBudget,
                       plan.rules.currency ?? plan.currency,
                     )}
-                  </span>
-                )}
-                {day.overBudget === true && (
-                  <span className="font-medium text-destructive">
-                    {" "}
-                    · Over the daily budget
                   </span>
                 )}
               </p>
@@ -527,9 +518,6 @@ export default function PlanDetail({
         ))}
       </TabsPrimitive.Root>
 
-      <CheaperSwaps plan={plan} onChanged={router.refresh} />
-      {plan.budget && <PlanCost plan={plan} />}
-
       {plan.prepSessions.length > 0 && (
         <section aria-labelledby="prep-title">
           <header className="log-section-header">
@@ -563,7 +551,8 @@ export default function PlanDetail({
                       mealPlanId: plan.id,
                       prepSessionId: session.id,
                     }}
-                    className="shrink-0"
+                    variant="outline"
+                    className="h-11 shrink-0"
                   />
                 )}
               </li>

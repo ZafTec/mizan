@@ -6,7 +6,7 @@ import { acceptPlan, type GeneratedPlan } from "@/lib/api/mealPlans";
 import { appToast } from "@/lib/toast";
 import { DRAFTED_BY_ASSISTANT } from "@/lib/planning/draft";
 import { planDates, slotLabel } from "@/lib/planning/rules";
-import { dayLabel } from "./PlanDetail";
+import { dayLabel } from "@/lib/planning/rules";
 import PlanCostTable from "./PlanCostTable";
 import PlanDayEntries from "./PlanDayEntries";
 import { ConfirmDialog } from "@/components/ConfirmDialog";

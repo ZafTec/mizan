@@ -61,7 +61,7 @@ export function AdminDetailSkeleton() {
       <Status />
       <HeaderSkeleton back />
       <div
-        className="mb-10 grid grid-cols-3 border-y border-border"
+        className="mb-10 grid grid-cols-2 border-y sm:grid-cols-3 border-border"
         aria-hidden
       >
         {Array.from({ length: 3 }).map((_, i) => (
