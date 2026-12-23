@@ -173,7 +173,7 @@ export const MORE_GROUPS: NavGroup[] = [
         description: "Plan the week with your household",
       },
       {
-        href: "/meal-plan/shopping-list",
+        href: "/shopping-lists",
         label: "Shopping List",
         icon: "cart",
         description: "What the plan needs you to buy",

@@ -13,7 +13,7 @@ export default function NewListButton() {
   return (
     <button
       type="button"
-      className="btn-primary min-h-11 w-full sm:w-auto"
+      className="btn-secondary min-h-11 w-full sm:w-auto"
       disabled={busy}
       onClick={async () => {
         setBusy(true);
@@ -30,7 +30,7 @@ export default function NewListButton() {
         }
       }}
     >
-      New list
+      Start an empty list
     </button>
   );
 }

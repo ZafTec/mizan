@@ -265,7 +265,7 @@ test("a shopping list reloads with the tick kept and clears what is checked", as
     page.getByRole("checkbox", { name: /Greek yogurt/ }),
   ).toHaveCount(0);
 
-  await page.goto("/meal-plan/shopping-list");
+  await page.goto("/shopping-lists");
   await expect(page.getByTestId("shopping-lists-page")).toBeVisible();
   await expect(
     page.getByRole("link", { name: /Steady week shopping/ }),

@@ -14,6 +14,10 @@ type Capture = {
   dialog?: "meal" | "measurement";
   workout?: boolean;
   admin?: boolean;
+  /** A 1900 by 930 window, like a laptop browser with its bookmarks bar. */
+  wide?: boolean;
+  /** Opens the search panel (Ctrl K) before the picture. */
+  palette?: boolean;
 };
 const captures: Capture[] = matrix
   ? [
@@ -90,6 +94,31 @@ const captures: Capture[] = matrix
         mobile: true,
         workout: true,
       },
+      // Wide desktop in dark, as on a laptop (#326, #327).
+      {
+        route: "/profile",
+        name: "palette-wide-dark",
+        wide: true,
+        dark: true,
+        palette: true,
+      },
+      { route: "/today", name: "palette-mobile", mobile: true, palette: true },
+      { route: "/profile", name: "profile-wide-dark", wide: true, dark: true },
+      { route: "/more", name: "more-wide-dark", wide: true, dark: true },
+      { route: "/today", name: "today-wide-dark", wide: true, dark: true },
+      {
+        route: "/meal-plan",
+        name: "meal-plans-wide-dark",
+        wide: true,
+        dark: true,
+      },
+      {
+        route: "/shopping-lists",
+        name: "shopping-lists-wide-dark",
+        wide: true,
+        dark: true,
+      },
+      { route: "/recipes", name: "recipes-wide-dark", wide: true, dark: true },
     ]
   : [
       {
@@ -98,8 +127,15 @@ const captures: Capture[] = matrix
         dark: process.argv.includes("--dark"),
         empty: process.argv.includes("--empty"),
         admin: process.argv.includes("--admin"),
+        wide: process.argv.includes("--wide"),
+        palette: process.argv.includes("--palette"),
       },
     ];
+// CAPTURE_ONLY=wide takes only the captures whose name holds that text.
+const only = process.env.CAPTURE_ONLY;
+const selected = only
+  ? captures.filter((capture) => capture.name?.includes(only))
+  : captures;
 const browser = await chromium.launch();
 const output = resolve(
   process.env.CAPTURE_OUTPUT ??
@@ -109,10 +145,12 @@ if (!(await stat(output).catch(() => null))?.isDirectory()) {
   await mkdir(output, { recursive: true });
 }
 const failures: string[] = [];
-for (const capture of captures) {
+for (const capture of selected) {
   const viewport = capture.mobile
     ? { width: 390, height: 844 }
-    : { width: 1440, height: 1000 };
+    : capture.wide
+      ? { width: 1900, height: 930 }
+      : { width: 1440, height: 1000 };
   const context = await browser.newContext({
     baseURL,
     viewport,
@@ -158,6 +196,23 @@ for (const capture of captures) {
       ).toBeInViewport({ ratio: 1 });
     } else await page.getByLabel("Weight (kg)").fill("74.2");
   }
+  let offScreen: string | undefined;
+  if (capture.palette) {
+    await page.keyboard.press("Control+k");
+    const panel = page.getByRole("dialog");
+    await expect(panel).toBeVisible();
+    await page.waitForTimeout(300);
+    // The whole panel stays on screen, its search box included (#326).
+    const box = await panel.boundingBox();
+    if (
+      !box ||
+      box.y < 0 ||
+      box.y + box.height > viewport.height ||
+      box.x < 0 ||
+      box.x + box.width > viewport.width
+    )
+      offScreen = `the search panel leaves the screen: ${JSON.stringify(box)}`;
+  }
   if (capture.workout) {
     await page.getByRole("button", { name: /Repeat last/ }).click();
     await expect(page.getByLabel("Workout name")).toBeVisible();
@@ -184,11 +239,19 @@ for (const capture of captures) {
     capture.name ??
     `${capture.route.replace(/[^a-z0-9]/gi, "-").replace(/^-/, "")}-${capture.mobile ? "mobile" : "desktop"}${capture.dark ? "-dark" : ""}${capture.empty ? "-empty" : ""}`;
   const file = `${output}/${name}.png`;
-  await page.screenshot({ path: file, fullPage: true, animations: "disabled" });
+  await page.screenshot({
+    path: file,
+    fullPage: !capture.palette,
+    animations: "disabled",
+  });
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > innerWidth,
   );
-  if (!capture.dialog && (await page.locator("#app-content").count()) > 0) {
+  if (
+    !capture.dialog &&
+    !capture.palette &&
+    (await page.locator("#app-content").count()) > 0
+  ) {
     const extra = await page
       .locator("#app-content")
       .evaluate((element) =>
@@ -220,9 +283,9 @@ for (const capture of captures) {
   );
   // The matrix is a gate: a screen that scrolls sideways, throws, or calls the
   // API for something the fixture does not know fails the run.
-  if (overflow || errors.length || unhandled?.length)
+  if (overflow || errors.length || unhandled?.length || offScreen)
     failures.push(
-      `${name}: ${JSON.stringify({ overflow, errors, unhandled })}`,
+      `${name}: ${JSON.stringify({ overflow, errors, unhandled, offScreen })}`,
     );
   await context.close();
 }

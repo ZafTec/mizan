@@ -25,8 +25,11 @@ export default function WeekStrip({
   );
   if (week.length === 0) return null;
   const target = plan.effectiveTargets.calories.value ?? null;
-  // One axis for the whole week: the largest day, or the target if higher.
-  const top = Math.max(target ?? 0, ...week.map((day) => day.totals.calories));
+  // One axis for the whole week: the largest day, or the target if higher,
+  // with a little headroom so the target line never sits on the top edge and
+  // reads as a rule under the day names (#327).
+  const top =
+    Math.max(target ?? 0, ...week.map((day) => day.totals.calories)) * 1.15;
   const share = (value: number) => (top > 0 ? (value / top) * 100 : 0);
   return (
     <section
@@ -77,18 +80,18 @@ export default function WeekStrip({
                 >
                   {label.day}
                 </span>
-                <span className="relative mt-2 flex h-16 w-full items-end justify-center">
+                <span className="relative mt-3 flex h-24 w-full items-end justify-center border-b border-border md:h-28">
                   {target != null && top > 0 && (
                     <span
                       aria-hidden="true"
-                      className="absolute inset-x-0 border-t border-dashed border-muted-foreground"
+                      className="absolute inset-x-[20%] border-t border-dashed border-muted-foreground"
                       style={{ bottom: `${share(target)}%` }}
                     />
                   )}
                   {planned && (
                     <span
                       aria-hidden="true"
-                      className={`w-2.5 rounded-t-[2px] ${isToday ? "bg-chart-1" : "bg-foreground/70"}`}
+                      className={`w-3 max-w-[40%] rounded-t-[3px] md:w-6 ${isToday ? "bg-chart-1" : "bg-foreground/60"}`}
                       style={{ height: `${share(day.totals.calories)}%` }}
                     />
                   )}

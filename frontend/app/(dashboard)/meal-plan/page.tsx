@@ -163,7 +163,7 @@ export default async function MealPlanPage() {
                 <div>
                   <p className="text-sm text-muted-foreground">Lists</p>
                   <p className="tabular-nums nutrition-value">
-                    <Link href="/meal-plan/shopping-list" className="text-link">
+                    <Link href="/shopping-lists" className="text-link">
                       {listCount}
                     </Link>
                   </p>

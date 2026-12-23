@@ -81,10 +81,7 @@ export default function MiniAppShoppingList({ listId }: { listId?: string }) {
       <section className="log-page space-y-4">
         <p className="text-base">{loaded.message}</p>
         {loaded.lists && (
-          <Link
-            href="/meal-plan/shopping-list"
-            className="btn-secondary min-h-11"
-          >
+          <Link href="/shopping-lists" className="btn-secondary min-h-11">
             Shopping lists
           </Link>
         )}

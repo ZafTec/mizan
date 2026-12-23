@@ -29,7 +29,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "animate-overlay-in data-[state=closed]:animate-overlay-out fixed inset-0 z-[100] bg-charcoal-blue-950/45",
+      "animate-overlay-in data-[state=closed]:animate-overlay-out fixed inset-0 z-[100] bg-charcoal-blue-950/45 dark:bg-black/60",
       className,
     )}
     {...props}
@@ -63,6 +63,12 @@ const DialogContent = React.forwardRef<
     /** The corner close button. A confirmation has Cancel instead. */
     showClose?: boolean;
     closeLabel?: string;
+    /**
+     * `center` (the default) pops in at the middle of the window. `top` sits
+     * at a fixed height near the top and fades, for a panel whose height
+     * changes as it is used, like the search panel (#326).
+     */
+    placement?: "center" | "top";
   }
 >(
   (
@@ -71,6 +77,7 @@ const DialogContent = React.forwardRef<
       children,
       showClose = true,
       closeLabel = "Close",
+      placement = "center",
       onCloseAutoFocus,
       ...props
     },
@@ -94,7 +101,10 @@ const DialogContent = React.forwardRef<
           className={cn(
             // A bounded column: the header and footer keep their place and only a
             // DialogBody scrolls, so the actions never leave the screen.
-            "animate-dialog-in data-[state=closed]:animate-dialog-out fixed top-[50%] left-[50%] z-[100] flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg flex-col gap-4 overflow-hidden rounded-md border border-border bg-background p-6 text-foreground outline-none",
+            "fixed left-[50%] z-[100] flex w-[calc(100%-2rem)] max-w-lg flex-col gap-4 overflow-hidden rounded-md border border-border bg-background p-6 text-foreground outline-none",
+            placement === "top"
+              ? "animate-palette-in data-[state=closed]:animate-palette-out top-[max(1rem,10dvh)] max-h-[min(80dvh,560px)]"
+              : "animate-dialog-in data-[state=closed]:animate-dialog-out top-[50%] max-h-[calc(100dvh-2rem)]",
             className,
           )}
           {...props}

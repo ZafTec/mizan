@@ -155,6 +155,8 @@
   --animate-overlay-out: fade-out 150ms var(--ease-out) both;
   --animate-dialog-in: dialog-pop-in 200ms var(--ease-out) both;
   --animate-dialog-out: dialog-pop-out 150ms var(--ease-out) both;
+  --animate-palette-in: palette-in 120ms var(--ease-out) both;
+  --animate-palette-out: palette-out 100ms var(--ease-out) both;
   --animate-enter: fade-up 200ms var(--ease-out) both;
 }
 
@@ -608,6 +610,27 @@ html {
   to {
     opacity: 1;
     transform: scale(1);
+  }
+}
+/* The search panel sits at a fixed top, so only its x is centred by translate. */
+@keyframes palette-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+@keyframes palette-out {
+  from {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, 0);
   }
 }
 /* Radix dialogs are centered with a translate, so their scale keeps it. */

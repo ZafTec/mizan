@@ -200,33 +200,42 @@ export default async function RecipesPage({
           className="mb-8"
           data-testid="recipe-search"
         >
-          <div className="directory-search mb-4!">
-            <Search size={18} aria-hidden="true" />
-            <label htmlFor="recipe-search" className="sr-only">
-              Search recipes
-            </label>
-            <input
-              id="recipe-search"
-              name="search"
-              defaultValue={params.search}
-              placeholder="Search by name or ingredient…"
-              type="search"
+          {/* One row on a desktop: search, sort and the filters toggle (#327). */}
+          <div className="flex flex-col gap-3 md:flex-row md:items-center">
+            <div className="directory-search mb-0! md:max-w-none md:flex-1">
+              <Search size={18} aria-hidden="true" />
+              <label htmlFor="recipe-search" className="sr-only">
+                Search recipes
+              </label>
+              <input
+                id="recipe-search"
+                name="search"
+                defaultValue={params.search}
+                placeholder="Search by name or ingredient…"
+                type="search"
+              />
+              <button type="submit" className="text-link min-w-11">
+                Search
+              </button>
+            </div>
+            <RecipeSort
+              defaultValue={sort ?? ""}
+              options={SORTS.map((option) => ({
+                value: option.value,
+                label: option.label,
+              }))}
             />
-            <button type="submit" className="text-link min-w-11">
-              Search
-            </button>
           </div>
           {pinned && <input type="hidden" name="pinned" value="true" />}
-          <RecipeSort
-            defaultValue={sort ?? ""}
-            options={SORTS.map((option) => ({
-              value: option.value,
-              label: option.label,
-            }))}
-          />
           {/* Hick: the many narrowing fields wait behind one disclosure. */}
-          <details className="mt-3" open={active.length > 0}>
-            <summary className="min-h-11 py-3 text-sm text-muted-foreground">
+          <details className="group mt-3" open={active.length > 0}>
+            <summary className="inline-flex min-h-11 list-none items-center gap-1.5 py-3 text-sm text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+              <ChevronRight
+                size={15}
+                strokeWidth={1.7}
+                aria-hidden="true"
+                className="transition-transform duration-fast group-open:rotate-90"
+              />
               {active.length > 0
                 ? `Filters · ${active.length} active`
                 : "Filters"}

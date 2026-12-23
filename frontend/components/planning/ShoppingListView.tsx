@@ -206,7 +206,11 @@ export default function ShoppingListView({
   const [list, setList] = useState(initialList);
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(initialList.name ?? "");
-  const [adding, setAdding] = useState(false);
+  // A new empty list opens with the add form ready, so the first thing the
+  // page offers is the thing to do (#327).
+  const [adding, setAdding] = useState(
+    initialList.items.length === 0 && !!initialList.canEdit,
+  );
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -340,7 +344,7 @@ export default function ShoppingListView({
   const removeList = async () => {
     await deleteShoppingList(list.id);
     appToast.success(`${title} deleted`);
-    router.push("/meal-plan/shopping-list");
+    router.push("/shopping-lists");
     router.refresh();
   };
 
@@ -452,7 +456,7 @@ export default function ShoppingListView({
       <header className="log-page-header block!">
         {!embedded && (
           <p className="text-sm print:hidden">
-            <Link href="/meal-plan/shopping-list" className="text-link">
+            <Link href="/shopping-lists" className="text-link">
               Shopping lists
             </Link>
           </p>
@@ -642,7 +646,11 @@ export default function ShoppingListView({
       )}
 
       {list.items.length === 0 && !adding ? (
-        <p className="log-empty">Nothing on this list yet.</p>
+        <p className="log-empty">
+          Nothing on this list yet.
+          {list.canEdit &&
+            " Add what to buy, like 2 kg chicken. A weight gets a price."}
+        </p>
       ) : left === 0 && checked > 0 ? (
         <p className="log-empty" data-testid="all-in-basket">
           Everything is in the basket.

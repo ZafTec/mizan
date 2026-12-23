@@ -26,11 +26,15 @@ export default function RecipeSort({
   }, [value]);
 
   return (
-    <div ref={field} className="w-full text-sm sm:w-64">
-      <label htmlFor="recipe-sort" className="mb-1 block">
+    <div
+      ref={field}
+      className="flex w-full items-center gap-2 text-sm sm:w-72 md:shrink-0"
+    >
+      <label htmlFor="recipe-sort" className="shrink-0 text-muted-foreground">
         Sort by
       </label>
       <Select
+        className="min-w-0 flex-1"
         id="recipe-sort"
         name="sort"
         value={value}
