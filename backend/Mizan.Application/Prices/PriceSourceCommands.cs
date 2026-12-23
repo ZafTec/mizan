@@ -55,6 +55,10 @@ public class GetPriceSourcesQueryHandler : IRequestHandler<GetPriceSourcesQuery,
             LastStatus = r.Source.LastStatus,
             LastError = r.Source.LastError,
             LastObservations = r.Source.LastObservations,
+            LastStored = r.Source.LastStored,
+            LastQueued = r.Source.LastQueued,
+            LastIgnored = r.Source.LastIgnored,
+            LastRunSummary = PriceRunSummary.Of(r.Source),
             AliasCount = r.AliasCount,
             UnresolvedCount = r.Unresolved,
             PriceCount = r.PriceCount,
@@ -62,6 +66,25 @@ public class GetPriceSourcesQueryHandler : IRequestHandler<GetPriceSourcesQuery,
             UpdatedAt = r.Source.UpdatedAt,
         }).ToList();
     }
+}
+
+/// <summary>How a source's last run went, in one sentence, the same on every surface.</summary>
+public static class PriceRunSummary
+{
+    public static string? Of(PriceSource source)
+    {
+        if (source.LastRunAt is null) return null;
+        if (source.LastStatus == PriceRunStatus.Failed) return $"Failed: {source.LastError ?? "the worker gave no reason"}";
+        if (source.LastStatus == PriceRunStatus.Skipped) return "Skipped: another run was still going.";
+        var read = $"Read {Count(source.LastObservations, "product")}";
+        if (source.LastStored is not { } stored) return read + ".";
+        var parts = new List<string> { $"{Count(stored, "price")} saved" };
+        if (source.LastQueued is > 0 and var queued) parts.Add($"{queued} to match");
+        if (source.LastIgnored is > 0 and var ignored) parts.Add($"{ignored} ignored");
+        return $"{read}: {string.Join(", ", parts)}.";
+    }
+
+    private static string Count(int n, string noun) => n == 1 ? $"1 {noun}" : $"{n} {noun}s";
 }
 
 /// <summary>Creates a source, or with <c>Id</c> updates one. A scraper source names the worker's scraper and a five-field cron schedule.</summary>
@@ -204,7 +227,7 @@ public class RunPriceSourceCommandHandler : IRequestHandler<RunPriceSourceComman
         if (!source.Enabled)
             throw new DomainValidationException("Enable the source before running it.");
         if (!_worker.IsConfigured)
-            throw new ConflictException("The prices worker is not configured. Set Prices:WorkerUrl on the API to use Run now.");
+            throw new ConflictException("The prices worker is not configured. Start it and set Prices:WorkerUrl on the API to use Run now.");
 
         var status = await _worker.RunAsync(source.Id, cancellationToken);
         return new PriceSourceRunStartedDto(source.Id, status);

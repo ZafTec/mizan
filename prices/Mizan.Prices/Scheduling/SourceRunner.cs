@@ -130,7 +130,8 @@ public sealed class SourceRunner
     private async Task<RunOutcome> ReportAsync(
         PriceSourceDto source, string status, int observations, PriceObservationReceipt receipt, string? error, CancellationToken ct)
     {
-        var result = new PriceSourceRunResult(status, error, observations, _clock.UtcNow.UtcDateTime);
+        var result = new PriceSourceRunResult(
+            status, error, observations, _clock.UtcNow.UtcDateTime, receipt.Stored, receipt.Queued, receipt.Ignored);
 
         try
         {

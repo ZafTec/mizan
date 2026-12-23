@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Mizan.Application.Interfaces;
 using Mizan.Application.Prices;
 using Mizan.Infrastructure.Data;
 using Serilog;
@@ -76,6 +77,21 @@ public static class DatabaseMigrations
         catch (Exception ex)
         {
             Log.Error(ex, "Could not import the starter foods into an empty catalogue");
+        }
+
+        // Matches accepted before 4.2 stored no price until the source ran again (#329). Not a schema step.
+        try
+        {
+            var settings = scope.ServiceProvider.GetRequiredService<IServiceSettings>();
+            var matches = await scope.ServiceProvider.GetRequiredService<PriceMatchBackfill>()
+                .RunAsync(await settings.GetPriceAutoMatchAsync(), CancellationToken.None);
+            if (matches.Matched + matches.PricesSaved > 0)
+                Log.Information("Matched {Matched} product(s) and saved {Saved} price(s); {Waiting} wait for an administrator",
+                    matches.Matched, matches.PricesSaved, matches.StillWaiting);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not save the prices of the product matches");
         }
 
         return 0;

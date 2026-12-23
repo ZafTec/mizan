@@ -39,8 +39,12 @@ public record PriceObservationBatch(Guid SourceId, IReadOnlyList<PriceObservatio
 /// <summary>What the API did with a batch: stored prices for known aliases, queued unknown products for review, skipped ignored ones.</summary>
 public record PriceObservationReceipt(int Stored, int Queued, int Ignored);
 
-/// <summary>Body of POST /api/internal/prices/sources/{id}/runs, sent when a run ends.</summary>
-public record PriceSourceRunResult(string Status, string? Error, int Observations, DateTime FinishedAt);
+/// <summary>
+/// Body of POST /api/internal/prices/sources/{id}/runs, sent when a run ends. <c>Stored</c>, <c>Queued</c> and
+/// <c>Ignored</c> add up what the API answered to the run's batches; a worker from before 4.2 leaves them out.
+/// </summary>
+public record PriceSourceRunResult(
+    string Status, string? Error, int Observations, DateTime FinishedAt, int? Stored = null, int? Queued = null, int? Ignored = null);
 
 /// <summary>Statuses a run can end with.</summary>
 public static class PriceRunStatus

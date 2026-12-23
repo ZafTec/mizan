@@ -52,6 +52,9 @@ public static class DependencyInjection
         services.AddScoped<Planning.ShoppingListAccess>();
         services.AddScoped<Prices.PriceBookReader>();
         services.AddScoped<Prices.PriceAliasSuggester>();
+        services.AddScoped<Prices.PriceMatcher>();
+        services.AddScoped<Prices.FoodsInUseReader>();
+        services.AddScoped<Prices.PriceMatchBackfill>();
         services.AddScoped<Prices.StarterFoodImport>();
         services.AddScoped<Interfaces.IEmailQueue, Mail.EmailQueue>();
         services.AddScoped<Mail.AnnouncementRecipients>();

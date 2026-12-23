@@ -35,7 +35,7 @@ public class GetFoodPriceQueryHandler : IRequestHandler<GetFoodPriceQuery, FoodP
         var userId = _currentUser.UserId ?? throw new UnauthorizedAccessException("User must be authenticated");
         var food = await PriceReports.ReadableFoodAsync(_context, request.FoodId, userId, cancellationToken);
         var region = await _prices.RegionForAsync(userId, cancellationToken);
-        var quotes = await _prices.QuotesAsync([food], region, cancellationToken);
+        var quotes = await _prices.SharedQuotesAsync([food], region, cancellationToken);
         if (!quotes.TryGetValue(food.Id, out var quote))
             return new FoodPriceQuoteDto { FoodId = food.Id, RegionCode = region.Code, Currency = region.Currency, Priced = false };
 
@@ -114,7 +114,7 @@ public class CreatePriceReportCommandHandler : IRequestHandler<CreatePriceReport
         var userId = _currentUser.UserId ?? throw new UnauthorizedAccessException("User must be authenticated");
         var food = await PriceReports.ReadableFoodAsync(_context, request.FoodId, userId, cancellationToken);
         var region = await _prices.RegionForAsync(userId, cancellationToken);
-        var quotes = await _prices.QuotesAsync([food], region, cancellationToken);
+        var quotes = await _prices.SharedQuotesAsync([food], region, cancellationToken);
         var unit = PriceUnits.Normalize(request.Unit);
 
         var report = new PriceReport

@@ -26,6 +26,11 @@ public class PriceSource
     public string? LastError { get; set; }
     public int LastObservations { get; set; }
 
+    /// <summary>Of the last run's products, how many stored a price, wait for a match, or were ignored. Null when the worker did not say.</summary>
+    public int? LastStored { get; set; }
+    public int? LastQueued { get; set; }
+    public int? LastIgnored { get; set; }
+
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 

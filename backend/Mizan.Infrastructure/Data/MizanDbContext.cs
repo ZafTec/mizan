@@ -110,6 +110,7 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
     public DbSet<PriceSource> PriceSources => Set<PriceSource>();
     public DbSet<PriceSourceAlias> PriceSourceAliases => Set<PriceSourceAlias>();
     public DbSet<FoodPrice> FoodPrices => Set<FoodPrice>();
+    public DbSet<FoodPurchase> FoodPurchases => Set<FoodPurchase>();
     public DbSet<PriceReport> PriceReports => Set<PriceReport>();
 
     // Billing
@@ -720,6 +721,7 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.Property(e => e.Description).HasColumnName("description").HasMaxLength(2000);
             entity.Property(e => e.StartDate).HasColumnName("start_date");
             entity.Property(e => e.DurationDays).HasColumnName("duration_days").HasDefaultValue(7);
+            entity.Property(e => e.People).HasColumnName("people").HasDefaultValue(1);
             entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("NOW()");
             entity.Property(e => e.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("NOW()");
             entity.Property(e => e.EntriesChangedAt).HasColumnName("entries_changed_at");
@@ -808,6 +810,9 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.Property(e => e.LastStatus).HasColumnName("last_status").HasMaxLength(50);
             entity.Property(e => e.LastError).HasColumnName("last_error").HasMaxLength(2000);
             entity.Property(e => e.LastObservations).HasColumnName("last_observations").HasDefaultValue(0);
+            entity.Property(e => e.LastStored).HasColumnName("last_stored");
+            entity.Property(e => e.LastQueued).HasColumnName("last_queued");
+            entity.Property(e => e.LastIgnored).HasColumnName("last_ignored");
             entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("NOW()");
             entity.Property(e => e.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("NOW()");
             entity.HasIndex(e => new { e.RegionCode, e.Name }).IsUnique().HasDatabaseName("ux_price_sources_region_name");
@@ -843,6 +848,12 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.Property(e => e.LastSeenPrice).HasColumnName("last_seen_price").HasPrecision(12, 2);
             entity.Property(e => e.LastSeenAt).HasColumnName("last_seen_at");
             entity.Property(e => e.LastSeenUrl).HasColumnName("last_seen_url").HasMaxLength(1024);
+            entity.Property(e => e.LastSeenQuantity).HasColumnName("last_seen_quantity").HasPrecision(10, 3);
+            entity.Property(e => e.LastSeenUnit).HasColumnName("last_seen_unit").HasMaxLength(10);
+            entity.Property(e => e.LastSeenPack).HasColumnName("last_seen_pack").HasDefaultValue(false);
+            entity.Property(e => e.LastSeenCurrency).HasColumnName("last_seen_currency").HasMaxLength(3);
+            entity.Property(e => e.AutoMatchedAt).HasColumnName("auto_matched_at");
+            entity.Property(e => e.NeedsHand).HasColumnName("needs_hand").HasDefaultValue(false);
             entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("NOW()");
             entity.Property(e => e.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("NOW()");
             entity.HasIndex(e => new { e.SourceId, e.ProductName }).IsUnique().HasDatabaseName("ux_price_source_aliases_source_product");
@@ -859,6 +870,7 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.Property(e => e.FoodId).HasColumnName("food_id");
             entity.Property(e => e.RegionCode).HasColumnName("region_code").HasMaxLength(16).IsRequired();
             entity.Property(e => e.SourceId).HasColumnName("source_id");
+            entity.Property(e => e.AliasId).HasColumnName("alias_id");
             entity.Property(e => e.Price).HasColumnName("price").HasPrecision(12, 2);
             entity.Property(e => e.Quantity).HasColumnName("quantity").HasPrecision(10, 3).HasDefaultValue(1m);
             entity.Property(e => e.Unit).HasColumnName("unit").HasMaxLength(10).IsRequired();
@@ -871,7 +883,33 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.HasIndex(e => new { e.FoodId, e.RegionCode, e.ObservedAt }).HasDatabaseName("ix_food_prices_food_region_observed");
             entity.HasOne(e => e.Food).WithMany().HasForeignKey(e => e.FoodId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(e => e.Region).WithMany().HasForeignKey(e => e.RegionCode).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => e.AliasId).HasDatabaseName("ix_food_prices_alias");
             entity.HasOne(e => e.Source).WithMany(s => s.Prices).HasForeignKey(e => e.SourceId).OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne(e => e.Alias).WithMany().HasForeignKey(e => e.AliasId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<FoodPurchase>(entity =>
+        {
+            entity.ToTable("food_purchases");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.FoodId).HasColumnName("food_id");
+            entity.Property(e => e.RegionCode).HasColumnName("region_code").HasMaxLength(16).IsRequired();
+            entity.Property(e => e.Price).HasColumnName("price").HasPrecision(12, 2);
+            entity.Property(e => e.Quantity).HasColumnName("quantity").HasPrecision(10, 3);
+            entity.Property(e => e.Unit).HasColumnName("unit").HasMaxLength(10).IsRequired();
+            entity.Property(e => e.PricePerKg).HasColumnName("price_per_kg").HasPrecision(14, 2);
+            entity.Property(e => e.ShoppingListItemId).HasColumnName("shopping_list_item_id");
+            entity.Property(e => e.PaidAt).HasColumnName("paid_at");
+            entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("NOW()");
+            entity.HasIndex(e => new { e.UserId, e.RegionCode, e.FoodId, e.PaidAt }).HasDatabaseName("ix_food_purchases_user_region_food_paid");
+            entity.HasIndex(e => new { e.RegionCode, e.FoodId }).HasDatabaseName("ix_food_purchases_region_food");
+            entity.HasIndex(e => e.ShoppingListItemId).IsUnique().HasDatabaseName("ux_food_purchases_list_item");
+            entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(e => e.Food).WithMany().HasForeignKey(e => e.FoodId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(e => e.Region).WithMany().HasForeignKey(e => e.RegionCode).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(e => e.ShoppingListItem).WithMany().HasForeignKey(e => e.ShoppingListItemId).OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<PriceReport>(entity =>
@@ -914,6 +952,9 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.HasOne(e => e.Household).WithMany(h => h.ShoppingLists).HasForeignKey(e => e.HouseholdId).OnDelete(DeleteBehavior.SetNull);
             entity.Property(e => e.MealPlanId).HasColumnName("meal_plan_id");
             entity.Property(e => e.GeneratedAt).HasColumnName("generated_at");
+            entity.Property(e => e.Budget).HasColumnName("budget").HasPrecision(12, 2);
+            entity.Property(e => e.BudgetCurrency).HasColumnName("budget_currency").HasMaxLength(3);
+            entity.Property(e => e.BudgetFromPlan).HasColumnName("budget_from_plan").HasDefaultValue(false);
             entity.HasIndex(e => new { e.UserId, e.UpdatedAt }).HasDatabaseName("ix_shopping_lists_user_updated");
             entity.HasOne(e => e.MealPlan).WithMany().HasForeignKey(e => e.MealPlanId).OnDelete(DeleteBehavior.SetNull);
         });
@@ -932,6 +973,10 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.Property(e => e.Category).HasColumnName("category").HasMaxLength(100);
             entity.Property(e => e.IsChecked).HasColumnName("is_checked").HasDefaultValue(false);
             entity.Property(e => e.AddedByHand).HasColumnName("added_by_hand").HasDefaultValue(false);
+            entity.Property(e => e.HaveAtHome).HasColumnName("have_at_home").HasDefaultValue(false);
+            entity.Property(e => e.PaidPrice).HasColumnName("paid_price").HasPrecision(12, 2);
+            entity.Property(e => e.PaidCurrency).HasColumnName("paid_currency").HasMaxLength(3);
+            entity.Property(e => e.PaidAt).HasColumnName("paid_at");
             entity.Property(e => e.Grams).HasColumnName("grams").HasPrecision(10, 2);
             entity.Property(e => e.NeedsReview).HasColumnName("needs_review").HasDefaultValue(false);
             entity.Property(e => e.PrepSessionId).HasColumnName("prep_session_id");

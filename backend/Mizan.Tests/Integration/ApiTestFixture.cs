@@ -60,6 +60,7 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>, IAsyncLifet
         "price_reports",
         "food_prices",
         "price_source_aliases",
+        "food_purchases",
         "price_sources",
         // Put back below: the migration seeds the default region.
         "price_regions",

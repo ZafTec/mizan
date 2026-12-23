@@ -34,6 +34,9 @@ public class MealPlan : ISlugged
 
     public int DurationDays { get; set; } = 7;
 
+    /// <summary>How many people eat the plan. Nutrition is for one person; the shopping amounts and the cost are for all of them.</summary>
+    public int People { get; set; } = 1;
+
     public PlanRules Rules { get; set; } = new();
 
     /// <summary>Set on a draft the assistant generated: the prompt, the model and the budget it was asked for.</summary>

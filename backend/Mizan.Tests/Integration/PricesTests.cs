@@ -25,7 +25,7 @@ public class PricesTests
     }
 
     [Fact]
-    public async Task TheWorkerPostsObservations_AnAdminMapsTheQueuedProduct_AndTheNextObservationStoresAPrice()
+    public async Task TheWorkerPostsObservations_AnAdminMapsTheQueuedProduct_AndItsPriceIsStoredAtOnce()
     {
         await _fixture.ResetDatabaseAsync();
         var (_, admin) = await _world.PersonAsync("admin", role: "admin");
@@ -55,10 +55,9 @@ public class PricesTests
         teffAlias.LastSeenPrice.Should().Be(185);
         var bagAlias = queue.Items.Single(a => a.ProductKey == "sku-bag");
 
-        (await admin.PutAsJsonAsync($"/api/admin/prices/aliases/{teffAlias.Id}", new UpdatePriceAliasRequest(teff.Id, null, null)))
-            .StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await admin.PutAsJsonAsync($"/api/admin/prices/aliases/{bagAlias.Id}", new UpdatePriceAliasRequest(null, null, null, Ignored: true)))
-            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await MatchAsync(admin, teffAlias.Id, new UpdatePriceAliasRequest(teff.Id, null, null))).Should().Be("saved", "nobody waits for the next run (#329)");
+        (await MatchAsync(admin, bagAlias.Id, new UpdatePriceAliasRequest(null, null, null, Ignored: true))).Should().Be("not_matched");
+        (await person.GetFromJsonAsync<FoodPriceQuoteDto>($"/api/Foods/{teff.Id}/price"))!.Price.Should().Be(185);
         (await admin.GetFromJsonAsync<Paged<PriceSourceAliasDto>>("/api/admin/prices/aliases?queue=true"))!.Items.Should().BeEmpty();
 
         // The shop renamed the product but kept its SKU: the key still finds the alias.
@@ -70,12 +69,13 @@ public class PricesTests
         (await Receipt(worker, next)).Should().Be(new PriceObservationReceipt(1, 0, 1));
 
         (await worker.PostAsJsonAsync($"/api/internal/prices/sources/{sourceId}/runs",
-                new PriceSourceRunResult(PriceRunStatus.Succeeded, null, 2, Seen.AddDays(1).AddMinutes(5))))
+                new PriceSourceRunResult(PriceRunStatus.Succeeded, null, 2, Seen.AddDays(1).AddMinutes(5), Stored: 1, Queued: 0, Ignored: 1)))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         var listed = (await admin.GetFromJsonAsync<List<PriceSourceAdminDto>>("/api/admin/prices/sources"))!.Single(s => s.Id == sourceId);
         listed.Should().Match<PriceSourceAdminDto>(s =>
-            s.LastStatus == "succeeded" && s.LastObservations == 2 && s.AliasCount == 2 && s.UnresolvedCount == 0 && s.PriceCount == 1);
+            s.LastStatus == "succeeded" && s.LastObservations == 2 && s.AliasCount == 2 && s.UnresolvedCount == 0 && s.PriceCount == 2
+            && s.LastRunSummary == "Read 2 products: 1 price saved, 1 ignored.");
 
         var price = await person.GetFromJsonAsync<FoodPriceQuoteDto>($"/api/Foods/{teff.Id}/price");
         price.Should().Match<FoodPriceQuoteDto>(p =>
@@ -396,6 +396,7 @@ public class PricesTests
         await _fixture.ResetDatabaseAsync();
         var (_, admin) = await _world.PersonAsync("admin", role: "admin");
         var teff = await _world.FoodAsync("Teff", 367, 13, 73, 2.4m);
+        await _world.FoodAsync("Milk", 61, 3.2m, 4.8m, 3.3m);
         var milk = await _world.FoodAsync("Whole milk", 61, 3.2m, 4.8m, 3.3m);
         var eggs = await _world.FoodAsync("Eggs", 143, 12.6m, 0.7m, 9.5m);
         var created = await admin.PostAsJsonAsync("/api/admin/prices/sources",
@@ -435,6 +436,13 @@ public class PricesTests
         var again = (await (await admin.PostAsJsonAsync("/api/admin/prices/aliases/accept-suggestions",
             new AcceptPriceAliasSuggestionsRequest([teffAlias.Id]))).Content.ReadFromJsonAsync<AcceptPriceAliasSuggestionsResult>())!;
         again.Skipped.Should().ContainSingle().Which.Reason.Should().Be("already_reviewed");
+    }
+
+    private static async Task<string> MatchAsync(HttpClient admin, Guid aliasId, UpdatePriceAliasRequest request)
+    {
+        var response = await admin.PutAsJsonAsync($"/api/admin/prices/aliases/{aliasId}", request);
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<PriceMatchResultDto>())!.Price;
     }
 
     private HttpClient Worker()

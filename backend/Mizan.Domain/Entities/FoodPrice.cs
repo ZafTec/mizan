@@ -10,6 +10,9 @@ public class FoodPrice
     public string RegionCode { get; set; } = string.Empty;
     public Guid? SourceId { get; set; }
 
+    /// <summary>The source's product this price was read from, so correcting its match corrects the price.</summary>
+    public Guid? AliasId { get; set; }
+
     /// <summary>What <see cref="Quantity"/> <see cref="Unit"/> of the food costs, in the region's currency.</summary>
     public decimal Price { get; set; }
     public decimal Quantity { get; set; } = 1;
@@ -37,4 +40,5 @@ public class FoodPrice
     public virtual Food Food { get; set; } = null!;
     public virtual PriceRegion Region { get; set; } = null!;
     public virtual PriceSource? Source { get; set; }
+    public virtual PriceSourceAlias? Alias { get; set; }
 }

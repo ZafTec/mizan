@@ -39,10 +39,15 @@ public class SystemHealthRulesTests
         { "push configured", SystemHealthRules.Configured(true, "Push"), SystemHealthStatus.Ok },
         { "push not configured", SystemHealthRules.Configured(false, "Push"), SystemHealthStatus.NotConfigured },
 
-        { "no prices worker", SystemHealthRules.Prices(false, Now, Now), SystemHealthStatus.NotConfigured },
-        { "a worker that never succeeded", SystemHealthRules.Prices(true, null, Now), SystemHealthStatus.Degraded },
-        { "a run yesterday", SystemHealthRules.Prices(true, Now.AddHours(-20), Now), SystemHealthStatus.Ok },
-        { "a run three days ago", SystemHealthRules.Prices(true, Now.AddDays(-3), Now), SystemHealthStatus.Degraded },
+        { "no prices worker", SystemHealthRules.Prices(false, [], Now), SystemHealthStatus.NotConfigured },
+        { "no price source", SystemHealthRules.Prices(true, [], Now), SystemHealthStatus.Degraded },
+        { "a price source that never ran", Feed("0 3 * * *", null), SystemHealthStatus.Degraded },
+        { "a price source that failed", Feed("0 3 * * *", 1, failed: true), SystemHealthStatus.Degraded },
+        { "a daily source that ran yesterday", Feed("0 3 * * *", 1), SystemHealthStatus.Ok },
+        { "a daily source three days late", Feed("0 3 * * *", 3), SystemHealthStatus.Degraded },
+        { "a weekly source after a week", Feed("0 3 * * 1", 7), SystemHealthStatus.Ok },
+        { "a monthly source after four weeks", Feed("0 15 20 * *", 28), SystemHealthStatus.Ok },
+        { "a monthly source after six weeks", Feed("0 15 20 * *", 42), SystemHealthStatus.Degraded },
     };
 
     [Theory]
@@ -57,7 +62,7 @@ public class SystemHealthRulesTests
         {
             SystemHealthRules.Email(false, 7),
             SystemHealthRules.Ai(false, 900, 1000, 900, 1000),
-            SystemHealthRules.Prices(false, Now, Now),
+            SystemHealthRules.Prices(false, [], Now),
             SystemHealthRules.RoundTrip(false, null, null),
         };
 
@@ -71,4 +76,7 @@ public class SystemHealthRulesTests
         SystemHealthRules.Ai(true, 1200, 4000, 250_000, 1_000_000).Detail.Should().Be("1,200 of 4,000 tokens, $0.25 of $1.00 today");
         SystemHealthRules.Email(true, 1).Detail.Should().Be("1 failed in the last 24 hours");
     }
+
+    private static HealthVerdict Feed(string schedule, int? daysAgo, bool failed = false) =>
+        SystemHealthRules.Prices(true, [new PriceFeed("Arada Mart", schedule, daysAgo is { } d ? Now.AddDays(-d) : null, failed)], Now);
 }

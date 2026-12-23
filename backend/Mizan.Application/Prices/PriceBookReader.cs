@@ -8,8 +8,8 @@ using Mizan.Domain.Pricing;
 
 namespace Mizan.Application.Prices;
 
-/// <summary>The region whose prices a person sees, with its currency.</summary>
-public sealed record PriceRegionInfo(string Code, string Currency);
+/// <summary>The region whose prices a person sees, with its currency. With a viewer, what they paid prices their own plans first.</summary>
+public sealed record PriceRegionInfo(string Code, string Currency, Guid? ViewerId = null);
 
 /// <summary>
 /// Loads what <see cref="PriceBook"/> needs: the viewer's region, and the
@@ -43,8 +43,8 @@ public sealed class PriceBookReader
         var region = regions.FirstOrDefault(r => r.Code == chosen && r.Enabled)
             ?? regions.FirstOrDefault(r => r.Code == PriceRegionDefaults.Code);
         return region is null
-            ? new PriceRegionInfo(PriceRegionDefaults.Code, string.Empty)
-            : new PriceRegionInfo(region.Code, region.Currency);
+            ? new PriceRegionInfo(PriceRegionDefaults.Code, string.Empty, userId)
+            : new PriceRegionInfo(region.Code, region.Currency, userId);
     }
 
     /// <summary>Quotes for the foods in the region, keyed by food id. Foods without a usable price are absent.</summary>
@@ -74,8 +74,43 @@ public sealed class PriceBookReader
                 .Where(s => sourceIds.Contains(s.Id))
                 .ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
 
-        return PriceBook.QuoteAll(foods, region.Code, region.Currency, rows, sourceNames);
+        if (region.ViewerId is { } viewerId)
+        {
+            var paid = _context.FoodPurchases.AsNoTracking().Where(p => p.UserId == viewerId && p.RegionCode == region.Code);
+            rows.AddRange((await paid
+                    .Where(p => foodIds.Contains(p.FoodId))
+                    .Select(p => p.FoodId).Distinct()
+                    .SelectMany(foodId => paid.Where(p => p.FoodId == foodId).OrderByDescending(p => p.PaidAt).ThenByDescending(p => p.CreatedAt).Take(1))
+                    .ToListAsync(cancellationToken))
+                .Select(AsPrice));
+            sourceNames[OwnPurchases] = "What you paid";
+        }
+
+        return PriceBook.QuoteAll(foods, region.Code, region.Currency, rows, sourceNames, DateTime.UtcNow);
     }
+
+    /// <summary>Stands in for a source on a person's own purchases, which no source holds.</summary>
+    private static readonly Guid OwnPurchases = Guid.Parse("b9f0c1de-2f7e-4a55-8a53-6f1f6d0f7a01");
+
+    /// <summary>A purchase as a candidate price. It is never saved: what a person paid stays theirs.</summary>
+    private static FoodPrice AsPrice(FoodPurchase purchase) => new()
+    {
+        Id = purchase.Id,
+        FoodId = purchase.FoodId,
+        RegionCode = purchase.RegionCode,
+        SourceId = OwnPurchases,
+        Price = purchase.Price,
+        Quantity = purchase.Quantity,
+        Unit = purchase.Unit,
+        Confidence = PriceConfidence.Paid,
+        ObservedAt = purchase.PaidAt,
+        CreatedAt = purchase.CreatedAt,
+    };
+
+    /// <summary>Quotes from the shared price book alone, as a report or an administrator compares with.</summary>
+    public Task<IReadOnlyDictionary<Guid, FoodPriceQuote>> SharedQuotesAsync(
+        IReadOnlyCollection<Food> foods, PriceRegionInfo region, CancellationToken cancellationToken) =>
+        QuotesAsync(foods, region with { ViewerId = null }, cancellationToken);
 
     /// <summary>The source an administrator's typed-in prices, or accepted reports, are filed under; created the first time a region needs it.</summary>
     public async Task<PriceSource> HouseSourceAsync(string regionCode, PriceSourceKind kind, CancellationToken cancellationToken)

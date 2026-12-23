@@ -29,30 +29,37 @@ public sealed record FoodPriceQuote(
 }
 
 /// <summary>
-/// Picks the price for a food and region: the newest Observed price, else the
-/// newest Reported, else the newest Estimated. Pure: callers load the
-/// candidate rows.
+/// Picks the price for a food and region. While prices are fresh the order is what the person
+/// paid, then Observed, then Reported, and the newest of a kind wins. A price older than
+/// <see cref="FreshFor"/> gives way to any fresh one, so a shop that left the price book does not
+/// hold its last price forever; among old prices the newest wins. An Estimated price only fills a
+/// gap. Pure: callers load the candidate rows.
 /// </summary>
 public static class PriceBook
 {
+    /// <summary>How long a seen, reported or paid price outranks a newer one of a lower kind.</summary>
+    public static readonly TimeSpan FreshFor = TimeSpan.FromDays(120);
+
     public static FoodPriceQuote? Quote(
         Food food,
         string regionCode,
         string currency,
         IEnumerable<FoodPrice> candidates,
-        IReadOnlyDictionary<Guid, string>? sourceNames = null)
+        IReadOnlyDictionary<Guid, string>? sourceNames = null,
+        DateTime? asOf = null)
     {
         FoodPrice? best = null;
+        var bestRank = -1;
         foreach (var price in candidates)
         {
             if (price.FoodId != food.Id) continue;
             if (!string.Equals(price.RegionCode, regionCode, StringComparison.OrdinalIgnoreCase)) continue;
             if (PerGram(price, food) is null) continue;
-            if (best is null
-                || price.Confidence > best.Confidence
-                || (price.Confidence == best.Confidence && price.ObservedAt > best.ObservedAt))
+            var rank = Rank(price, asOf);
+            if (best is null || rank > bestRank || (rank == bestRank && price.ObservedAt > best.ObservedAt))
             {
                 best = price;
+                bestRank = rank;
             }
         }
 
@@ -65,20 +72,27 @@ public static class PriceBook
             best.Price, best.Quantity, PriceUnits.Normalize(best.Unit), best.IsPack ? Grams(best, food) : null);
     }
 
+    /// <summary>0 for an estimate, 1 for a real price that is no longer fresh, then higher with the confidence. Without a date every price is fresh.</summary>
+    private static int Rank(FoodPrice price, DateTime? asOf) =>
+        price.Confidence == PriceConfidence.Estimated ? 0
+        : asOf is { } now && now - price.ObservedAt > FreshFor ? 1
+        : 1 + (int)price.Confidence;
+
     /// <summary>Quotes for many foods at once, keyed by food id. Foods without a usable price are absent.</summary>
     public static IReadOnlyDictionary<Guid, FoodPriceQuote> QuoteAll(
         IEnumerable<Food> foods,
         string regionCode,
         string currency,
         IEnumerable<FoodPrice> candidates,
-        IReadOnlyDictionary<Guid, string>? sourceNames = null)
+        IReadOnlyDictionary<Guid, string>? sourceNames = null,
+        DateTime? asOf = null)
     {
         var byFood = candidates.GroupBy(p => p.FoodId).ToDictionary(g => g.Key, g => g.ToList());
         var quotes = new Dictionary<Guid, FoodPriceQuote>();
         foreach (var food in foods)
         {
             if (!byFood.TryGetValue(food.Id, out var rows)) continue;
-            var quote = Quote(food, regionCode, currency, rows, sourceNames);
+            var quote = Quote(food, regionCode, currency, rows, sourceNames, asOf);
             if (quote is not null) quotes[food.Id] = quote;
         }
         return quotes;

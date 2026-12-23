@@ -34,6 +34,9 @@ public class PriceBookTests
         { "the newest of one confidence", [(100, PriceConfidence.Observed, 0), (110, PriceConfidence.Observed, 3), (105, PriceConfidence.Observed, 1)], 1 },
         { "the newest estimate when nothing better exists", [(80, PriceConfidence.Estimated, 0), (85, PriceConfidence.Estimated, 2)], 1 },
         { "nothing", [], null },
+        { "what the person paid beats a newer shop price", [(95, PriceConfidence.Paid, 0), (100, PriceConfidence.Observed, 9)], 0 },
+        { "a fresh report beats a shop price from half a year ago", [(100, PriceConfidence.Observed, 0), (120, PriceConfidence.Reported, 150)], 1 },
+        { "the newest of old prices", [(100, PriceConfidence.Reported, 0), (90, PriceConfidence.Observed, -200), (70, PriceConfidence.Estimated, 160)], 0 },
     };
 
     [Theory]
@@ -43,7 +46,7 @@ public class PriceBookTests
         var food = Food("Teff");
         var prices = rows.Select(r => Row(food, r.PerKg, 1, "kg", r.Confidence, r.Days)).ToList();
 
-        var quote = PriceBook.Quote(food, Region, "ETB", prices);
+        var quote = PriceBook.Quote(food, Region, "ETB", prices, asOf: Day.AddDays(rows.Select(r => r.Days).DefaultIfEmpty(0).Max()));
 
         if (winner is null)
         {

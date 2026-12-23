@@ -9,8 +9,8 @@ using Mizan.Contracts.Prices;
 namespace Mizan.Api.Controllers;
 
 /// <summary>
-/// /admin/prices: regions, sources and Run now, the alias review queue, manual
-/// prices, and the price reports people send (docs/PLANNING.md#prices).
+/// /admin/prices: the foods without a price, the product matches, the stored prices,
+/// regions, sources and Run now, and the price reports people send (docs/PLANNING.md#prices).
 /// </summary>
 [ApiController]
 [Route("api/admin/prices")]
@@ -20,6 +20,16 @@ public sealed class AdminPricesController : ControllerBase
     private readonly IMediator _mediator;
 
     public AdminPricesController(IMediator mediator) => _mediator = mediator;
+
+    /// <summary>Whether prices are set up and what waits: the worker, each region's cover, products to match, and known sources to add.</summary>
+    [HttpGet("overview")]
+    public async Task<ActionResult<PriceOverviewDto>> Overview() => Ok(await _mediator.Send(new GetPriceOverviewQuery()));
+
+    /// <summary>Foods in use without a price in the region, or with only an estimate, and what would fix each.</summary>
+    [HttpGet("unpriced")]
+    public async Task<ActionResult<PagedResult<UnpricedFoodDto>>> Unpriced(
+        [FromQuery] string? regionCode = null, [FromQuery] bool includeEstimates = true, [FromQuery] int page = 1, [FromQuery] int pageSize = 25) =>
+        Ok(await _mediator.Send(new GetUnpricedFoodsQuery(regionCode, includeEstimates, page, pageSize)));
 
     // ---- Regions ----------------------------------------------------------
 
@@ -72,26 +82,51 @@ public sealed class AdminPricesController : ControllerBase
 
     // ---- Aliases and the review queue -------------------------------------
 
-    /// <summary><c>queue=true</c> lists the products waiting for review: no food, not ignored.</summary>
+    /// <summary><c>status</c> is waiting, matched, auto or ignored; leave it out for all. <c>queue=true</c> is the same as waiting.</summary>
     [HttpGet("aliases")]
     public async Task<ActionResult<PagedResult<PriceSourceAliasDto>>> Aliases(
-        [FromQuery] Guid? sourceId = null, [FromQuery] bool queue = false, [FromQuery] string? search = null,
+        [FromQuery] Guid? sourceId = null, [FromQuery] bool queue = false, [FromQuery] string? status = null, [FromQuery] string? search = null,
         [FromQuery] int page = 1, [FromQuery] int pageSize = 50) =>
-        Ok(await _mediator.Send(new GetPriceAliasesQuery(sourceId, queue, search, page, pageSize)));
+        Ok(await _mediator.Send(new GetPriceAliasesQuery(sourceId, queue ? PriceAliasReads.Waiting : status, search, page, pageSize)));
 
+    /// <summary>Matches a product to a food, or ignores it. The price last seen is stored at once; the answer says whether it was.</summary>
     [HttpPut("aliases/{id:guid}")]
-    public async Task<IActionResult> UpdateAlias(Guid id, [FromBody] UpdatePriceAliasRequest request)
+    public async Task<ActionResult<PriceMatchResultDto>> UpdateAlias(Guid id, [FromBody] UpdatePriceAliasRequest request) =>
+        Ok(await _mediator.Send(new UpdatePriceAliasCommand(id, request.FoodId, request.Quantity, request.Unit, request.Ignored)));
+
+    /// <summary>Takes a match back with the prices it stored. Only a person matches the product again.</summary>
+    [HttpPost("aliases/{id:guid}/undo")]
+    public async Task<IActionResult> UndoAlias(Guid id)
     {
-        await _mediator.Send(new UpdatePriceAliasCommand(id, request.FoodId, request.Quantity, request.Unit, request.Ignored));
+        await _mediator.Send(new UndoPriceMatchCommand(id));
         return NoContent();
     }
 
-    /// <summary>Maps each product to its suggested food and package size. Skipped products come back with a reason.</summary>
+    /// <summary>Matches every waiting product that is plainly one food and stores its price. Safe to repeat.</summary>
+    [HttpPost("aliases/accept-clear")]
+    public async Task<ActionResult<AcceptClearPriceMatchesResult>> AcceptClear() =>
+        Ok(await _mediator.Send(new AcceptClearPriceMatchesCommand()));
+
+    /// <summary>Maps each product to its suggested food and package size, and stores its price. Skipped products come back with a reason.</summary>
     [HttpPost("aliases/accept-suggestions")]
     public async Task<ActionResult<AcceptPriceAliasSuggestionsResult>> AcceptSuggestions([FromBody] AcceptPriceAliasSuggestionsRequest request) =>
         Ok(await _mediator.Send(new AcceptPriceAliasSuggestionsCommand(request.AliasIds ?? [])));
 
-    // ---- Manual prices ----------------------------------------------------
+    // ---- The price book ---------------------------------------------------
+
+    /// <summary>The stored prices, newest first, by region, food, source or part of a food's name.</summary>
+    [HttpGet("prices")]
+    public async Task<ActionResult<PagedResult<FoodPriceDto>>> Prices(
+        [FromQuery] string? regionCode = null, [FromQuery] Guid? foodId = null, [FromQuery] Guid? sourceId = null,
+        [FromQuery] string? search = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 50) =>
+        Ok(await _mediator.Send(new GetFoodPricesQuery(regionCode, foodId, sourceId, search, page, pageSize)));
+
+    [HttpDelete("prices/{id:guid}")]
+    public async Task<IActionResult> DeletePrice(Guid id)
+    {
+        await _mediator.Send(new DeleteFoodPriceCommand(id));
+        return NoContent();
+    }
 
     [HttpPost("prices")]
     public async Task<ActionResult<FoodPriceCreatedResult>> CreatePrice([FromBody] CreateManualPriceRequest request)

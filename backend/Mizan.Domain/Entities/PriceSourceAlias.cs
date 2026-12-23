@@ -29,6 +29,20 @@ public class PriceSourceAlias
     public DateTime? LastSeenAt { get; set; }
     public string? LastSeenUrl { get; set; }
 
+    /// <summary>The amount the last listing stated, when it stated one, so a match can store a price without waiting for the next run (#329).</summary>
+    public decimal? LastSeenQuantity { get; set; }
+    public string? LastSeenUnit { get; set; }
+    public bool LastSeenPack { get; set; }
+
+    /// <summary>The currency of <see cref="LastSeenPrice"/>. Null on a product last seen before it was kept.</summary>
+    public string? LastSeenCurrency { get; set; }
+
+    /// <summary>When Mizan matched the product by itself. Null when a person did, or nobody has.</summary>
+    public DateTime? AutoMatchedAt { get; set; }
+
+    /// <summary>An administrator undid the match: only a person matches this product again.</summary>
+    public bool NeedsHand { get; set; }
+
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 

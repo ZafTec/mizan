@@ -88,9 +88,9 @@ public class TaskToolCatalogueTests
         AdminActionRegistry.All.Select(a => a.Id).Should().OnlyHaveUniqueItems().And.BeEquivalentTo(legacy);
         AdminActionRegistry.All.GroupBy(a => a.Kind).ToDictionary(g => g.Key, g => g.Count()).Should().BeEquivalentTo(new Dictionary<AdminActionKind, int>
         {
-            [AdminActionKind.ReadOnly] = 40,
-            [AdminActionKind.RunsAtOnce] = 26,
-            [AdminActionKind.Destructive] = 27,
+            [AdminActionKind.ReadOnly] = 44,
+            [AdminActionKind.RunsAtOnce] = 27,
+            [AdminActionKind.Destructive] = 29,
             [AdminActionKind.SafetyStop] = 3,
         });
     }
