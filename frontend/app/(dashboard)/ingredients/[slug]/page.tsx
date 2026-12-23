@@ -83,10 +83,10 @@ export default async function Page({
     {
       label: "Protein",
       percentage: proteinPercentage,
-      color: "var(--chart-1)",
+      color: "var(--protein)",
     },
-    { label: "Carbs", percentage: carbsPercentage, color: "var(--chart-2)" },
-    { label: "Fat", percentage: fatPercentage, color: "var(--chart-3)" },
+    { label: "Carbs", percentage: carbsPercentage, color: "var(--carbs)" },
+    { label: "Fat", percentage: fatPercentage, color: "var(--fat)" },
   ];
 
   return (
@@ -126,10 +126,7 @@ export default async function Page({
               key={nutrient.label}
               className="text-center p-4 rounded-md border border-border bg-background"
             >
-              <p
-                className="text-3xl font-semibold tracking-tight tabular-nums"
-                style={{ color: nutrient.color }}
-              >
+              <p className="text-3xl font-semibold tracking-tight tabular-nums text-foreground">
                 {nutrient.value}
               </p>
               <p className="text-xs text-muted-foreground">{nutrient.label}</p>
@@ -159,13 +156,12 @@ export default async function Page({
           aria-label={macros
             .map((macro) => `${macro.label} ${macro.percentage.toFixed(0)}%`)
             .join(", ")}
-          className="h-4 flex rounded-full overflow-hidden mb-4 bg-muted"
+          className="mb-4 flex h-3 gap-0.5 overflow-hidden rounded-md"
         >
           {macros.map((macro) => (
             <div
               key={macro.label}
               style={{ width: `${macro.percentage}%`, background: macro.color }}
-              className="transition-[width] duration-slow"
               title={`${macro.label}: ${macro.percentage.toFixed(1)}%`}
             />
           ))}

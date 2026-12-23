@@ -90,7 +90,7 @@ export function DeleteHouseholdButton({
       }}
     >
       <DialogTrigger asChild>
-        <button type="button" className="btn-ghost-destructive h-9">
+        <button type="button" className="btn-ghost-destructive min-h-11">
           Delete
         </button>
       </DialogTrigger>

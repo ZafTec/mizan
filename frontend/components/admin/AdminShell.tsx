@@ -60,7 +60,7 @@ export default function AdminShell({
           active={active}
           attention={attention}
           className="mt-5"
-          itemClassName="h-9 rounded-[3px] px-2"
+          itemClassName="min-h-11 rounded-[3px] px-2"
         />
       </aside>
 
@@ -191,7 +191,7 @@ function SectionLink({
       aria-current={current ? "page" : undefined}
       onClick={onNavigate}
       className={cn(
-        "flex items-center justify-between gap-3 px-2 text-[14px] text-charcoal-blue-700 transition-colors duration-fast hover:bg-muted hover:text-foreground dark:text-charcoal-blue-200",
+        "flex items-center justify-between gap-3 px-2 text-[14px] text-muted-foreground transition-colors duration-fast hover:bg-muted hover:text-foreground",
         current &&
           "bg-muted font-semibold text-foreground dark:text-foreground",
         className,
@@ -345,7 +345,7 @@ function GoTo({
               }}
               onMouseEnter={() => setIndex(i)}
               className={cn(
-                "flex min-h-10 cursor-pointer items-center border-l-2 border-transparent px-3 text-[14px]",
+                "flex min-h-11 cursor-pointer items-center border-l-2 border-transparent px-3 text-[14px]",
                 i === index && "border-foreground bg-muted",
               )}
             >

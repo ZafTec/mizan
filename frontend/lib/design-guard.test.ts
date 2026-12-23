@@ -49,7 +49,7 @@ describe("design tokens", () => {
   });
 
   it("takes durations from the motion tokens", () => {
-    expect(offenders(/\bduration-(\d+|\[[^\]]+\])/, stylesheet)).toEqual([]);
+    expect(offenders(/\bduration-(\d+|\[[^\]]+\])/)).toEqual([]);
   });
 
   it("takes easing from the motion tokens", () => {

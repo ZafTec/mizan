@@ -199,8 +199,8 @@ export default function ActiveWorkout({
           >
             <div className="h-[3px] w-full bg-muted">
               <div
-                className="h-full bg-chart-1 transition-[width] duration-slow"
-                style={{ width: `${restPct}%` }}
+                className="h-full w-full origin-left bg-chart-1 transition-transform duration-slow ease-linear"
+                style={{ transform: `scaleX(${restPct / 100})` }}
               />
             </div>
             <div className="flex items-center gap-2 px-3.5 py-2.5">
