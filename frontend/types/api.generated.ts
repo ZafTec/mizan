@@ -5996,6 +5996,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Goals/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    calories?: number;
+                    protein?: number;
+                    carbs?: number;
+                    fat?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MacroSplit"];
+                        "application/json": components["schemas"]["MacroSplit"];
+                        "text/json": components["schemas"]["MacroSplit"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Goals/history": {
         parameters: {
             query?: never;
@@ -15510,6 +15552,15 @@ export interface components {
             /** Format: double */
             fatGrams?: number | null;
         };
+        MacroSplit: {
+            /** Format: double */
+            proteinPercent?: number | null;
+            /** Format: double */
+            carbsPercent?: number | null;
+            /** Format: double */
+            fatPercent?: number | null;
+            over: boolean;
+        };
         MailStatsDto: {
             /** Format: int32 */
             queued: number;
@@ -16717,6 +16768,12 @@ export interface components {
             amount?: number | null;
             unit: string;
             ingredientText: string;
+            /** Format: double */
+            grams?: number | null;
+            /** Format: double */
+            calories?: number | null;
+            /** Format: double */
+            proteinGrams?: number | null;
         };
         RecipeNutritionDto: {
             /** Format: double */

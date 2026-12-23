@@ -181,6 +181,14 @@ export function PlanCost({ plan }: { plan: MealPlanDetail }) {
             budget
           </p>
         )}
+        {plan.totalCostToBuy != null &&
+          plan.totalCost != null &&
+          plan.totalCostToBuy !== plan.totalCost && (
+            <p className="tabular-nums mt-1 text-sm text-muted-foreground">
+              {formatMoney(plan.totalCostToBuy, plan.currency)} for the whole
+              plan in whole packs
+            </p>
+          )}
         {plan.overBudget === true && (
           <p className="mt-1 text-sm font-medium text-destructive">
             Over budget

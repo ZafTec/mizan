@@ -17,7 +17,7 @@ import {
   type GoalValues,
 } from "./fields";
 import { MacroSplitBar } from "./MacroSplitBar";
-import { macroSplit, proteinForRatio } from "./macroSplit";
+import { proteinForRatio, useMacroSplit } from "./macroSplit";
 import { NumberField } from "./NumberField";
 import { parseLooseNumber } from "./numbers";
 import { Segmented } from "./Segmented";
@@ -126,7 +126,7 @@ export default function GoalPage() {
   };
 
   const calories = parseLooseNumber(values.calories);
-  const split = macroSplit(calories, {
+  const split = useMacroSplit(calories, {
     protein: parseLooseNumber(values.protein),
     carbs: parseLooseNumber(values.carbs),
     fat: parseLooseNumber(values.fat),

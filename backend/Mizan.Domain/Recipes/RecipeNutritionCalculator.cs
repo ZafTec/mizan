@@ -90,18 +90,17 @@ public static class RecipeNutritionCalculator
                 continue;
             }
 
-            var grams = Grams(ingredient, food);
-            if (!grams.HasValue)
+            var line = Line(ingredient, food);
+            if (line is not { } counted)
             {
                 missing.Add(ingredient.IngredientText);
                 continue;
             }
-            var scale = grams.Value / 100m;
-            calories += food.CaloriesPer100g * scale;
-            protein += food.ProteinPer100g * scale;
-            carbs += food.CarbsPer100g * scale;
-            fat += food.FatPer100g * scale;
-            fiber += (food.FiberPer100g ?? 0m) * scale;
+            calories += counted.Calories;
+            protein += counted.ProteinGrams;
+            carbs += counted.CarbsGrams;
+            fat += counted.FatGrams;
+            fiber += counted.FiberGrams;
         }
 
         unresolved = missing;
@@ -112,6 +111,23 @@ public static class RecipeNutritionCalculator
             Math.Round(carbs, 2),
             Math.Round(fat, 2),
             Math.Round(fiber, 2));
+    }
+
+    /// <summary>
+    /// What one measured line adds to the recipe, unrounded, or null when its weight is unknown. The recipe
+    /// page shows it beside the line, so a person sees which ingredient carries the energy and the protein.
+    /// </summary>
+    public static RecipeNutritionTotals? Line(RecipeIngredient ingredient, Food food)
+    {
+        var grams = Grams(ingredient, food);
+        if (!grams.HasValue) return null;
+        var scale = grams.Value / 100m;
+        return new RecipeNutritionTotals(
+            food.CaloriesPer100g * scale,
+            food.ProteinPer100g * scale,
+            food.CarbsPer100g * scale,
+            food.FatPer100g * scale,
+            (food.FiberPer100g ?? 0m) * scale);
     }
 
     /// <summary>Volume and informal measures need a known weight; never guess it.</summary>

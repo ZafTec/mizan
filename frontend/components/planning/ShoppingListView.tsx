@@ -404,7 +404,19 @@ export default function ShoppingListView({
               className="block text-xs text-muted-foreground"
               data-testid="item-cost"
             >
-              {formatMoney(item.cost, list.currency)}
+              {item.costBasis === "pack" &&
+              item.packs != null &&
+              item.costToBuy != null ? (
+                <>
+                  {item.packs} {item.packs === 1 ? "pack" : "packs"},{" "}
+                  {formatMoney(item.costToBuy, list.currency)}
+                  <span className="sr-only">
+                    , {formatMoney(item.cost, list.currency)} of it used
+                  </span>
+                </>
+              ) : (
+                formatMoney(item.cost, list.currency)
+              )}
             </span>
           ) : (
             list.totalCost != null &&
@@ -510,15 +522,36 @@ export default function ShoppingListView({
             {list.remainingCost != null && checked > 0 && (
               <>
                 <span className="tabular-nums font-medium">
-                  {formatMoney(list.remainingCost, list.currency)}
+                  {formatMoney(
+                    list.remainingCostToBuy ?? list.remainingCost,
+                    list.currency,
+                  )}
                 </span>
                 <span className="text-muted-foreground"> left to spend · </span>
               </>
             )}
-            <span className="text-muted-foreground">Total </span>
-            <span className="tabular-nums font-medium">
-              {formatMoney(list.totalCost, list.currency)}
+            <span className="text-muted-foreground">
+              {list.totalCostToBuy != null &&
+              list.totalCostToBuy !== list.totalCost
+                ? "To buy "
+                : "Total "}
             </span>
+            <span className="tabular-nums font-medium">
+              {formatMoney(
+                list.totalCostToBuy ?? list.totalCost,
+                list.currency,
+              )}
+            </span>
+            {list.totalCostToBuy != null &&
+              list.totalCostToBuy !== list.totalCost && (
+                <span className="text-muted-foreground">
+                  {" · "}
+                  <span className="tabular-nums">
+                    {formatMoney(list.totalCost, list.currency)}
+                  </span>{" "}
+                  used
+                </span>
+              )}
             {list.costConfidence && (
               <span className="text-muted-foreground">
                 {" · "}

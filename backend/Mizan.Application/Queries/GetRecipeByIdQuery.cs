@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
 using Mizan.Application.Common;
 using Mizan.Application.Interfaces;
+using Mizan.Domain.Recipes;
 
 namespace Mizan.Application.Queries;
 
@@ -57,6 +58,15 @@ public record RecipeIngredientDto
     public decimal? Amount { get; init; }
     public string Unit { get; init; } = string.Empty;
     public string IngredientText { get; init; } = string.Empty;
+
+    /// <summary>The line's weight in grams; null when it has no linked food or no weight Mizan can convert.</summary>
+    public decimal? Grams { get; init; }
+
+    /// <summary>The energy of the whole line (not per serving), rounded to whole kcal; null with no weight.</summary>
+    public decimal? Calories { get; init; }
+
+    /// <summary>The protein of the whole line in grams, to one decimal; null with no weight.</summary>
+    public decimal? ProteinGrams { get; init; }
 }
 
 public class GetRecipeByIdQueryHandler : IRequestHandler<GetRecipeByIdQuery, RecipeDetailDto?>
@@ -145,13 +155,20 @@ public class GetRecipeByIdQueryHandler : IRequestHandler<GetRecipeByIdQuery, Rec
             NutritionSource = status.Source,
             UnmeasuredIngredients = status.Unmeasured.ToList(),
             UnresolvedIngredients = status.Unresolved.ToList(),
-            Ingredients = recipe.Ingredients.OrderBy(i => i.SortOrder).Select(i => new RecipeIngredientDto
+            Ingredients = recipe.Ingredients.OrderBy(i => i.SortOrder).Select(i =>
             {
-                FoodId = i.FoodId,
-                FoodName = i.Food?.Name ?? "",
-                Amount = i.Amount,
-                Unit = i.Unit ?? "",
-                IngredientText = i.IngredientText
+                var line = i.Food is null ? null : RecipeNutritionCalculator.Line(i, i.Food);
+                return new RecipeIngredientDto
+                {
+                    FoodId = i.FoodId,
+                    FoodName = i.Food?.Name ?? "",
+                    Amount = i.Amount,
+                    Unit = i.Unit ?? "",
+                    IngredientText = i.IngredientText,
+                    Grams = i.Food is null ? null : RecipeNutritionCalculator.Grams(i, i.Food) is { } g ? Math.Round(g, 1) : null,
+                    Calories = line is { } c ? Math.Round(c.Calories, 0) : null,
+                    ProteinGrams = line is { } p ? Math.Round(p.ProteinGrams, 1) : null,
+                };
             }).ToList(),
             Instructions = recipe.Instructions,
             CreatedAt = recipe.CreatedAt,

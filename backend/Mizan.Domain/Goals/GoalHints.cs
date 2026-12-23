@@ -19,6 +19,22 @@ public static class GoalHints
     public const decimal MinFatPercent = 0.15m;
     public const decimal MaxFatPercent = 0.45m;
 
+    /// <summary>
+    /// The share of <paramref name="calories"/> each macro target takes (protein, carbs, fat at 4, 4 and 9 kcal
+    /// per gram), as percent rounded to one decimal; a share is null without calories or that target. The goal
+    /// page draws it as the split bar while the person types, so the factors stay here and nowhere else.
+    /// </summary>
+    public static MacroSplit Split(int? calories, decimal? proteinGrams, decimal? carbsGrams, decimal? fatGrams)
+    {
+        decimal? Share(decimal? grams, decimal factor) =>
+            calories is > 0 && grams is >= 0 ? Math.Round(grams.Value * factor / calories.Value * 100m, 1) : null;
+
+        var protein = Share(proteinGrams, ProteinKcalPerGram);
+        var carbs = Share(carbsGrams, CarbsKcalPerGram);
+        var fat = Share(fatGrams, FatKcalPerGram);
+        return new MacroSplit(protein, carbs, fat, (protein ?? 0) + (carbs ?? 0) + (fat ?? 0) > 100.5m);
+    }
+
     public static IReadOnlyList<string> CheckGoalSanity(
         string? goalType,
         int? targetCalories,
@@ -181,3 +197,6 @@ public static class GoalHints
         return hints.AsReadOnly();
     }
 }
+
+/// <summary>Percent of the calorie target that each macro target takes; <see cref="Over"/> when they add up past it.</summary>
+public sealed record MacroSplit(decimal? ProteinPercent, decimal? CarbsPercent, decimal? FatPercent, bool Over);

@@ -272,4 +272,23 @@ public class GoalHintsTests
         if (warned is null) shares.Should().BeEmpty();
         else shares.Should().ContainSingle().Which.Should().StartWith(warned);
     }
+
+    [Theory]
+    [InlineData(2000, "150", "200", "66.7", "30", "40", "30", false)]
+    [InlineData(2000, "200", "300", "100", "40", "60", "45", true)]
+    [InlineData(2200, "140", null, "80.5", "25.5", null, "32.9", false)]
+    [InlineData(null, "140", "200", "60", null, null, null, false)]
+    [InlineData(0, "140", "200", "60", null, null, null, false)]
+    public void Split_GivesEachMacrosShareOfTheCalories(
+        int? calories, string? protein, string? carbs, string? fat,
+        string? proteinPercent, string? carbsPercent, string? fatPercent, bool over)
+    {
+        static decimal? D(string? text) => text is null ? null : decimal.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+        var split = GoalHints.Split(calories, D(protein), D(carbs), D(fat));
+
+        split.ProteinPercent.Should().Be(D(proteinPercent));
+        split.CarbsPercent.Should().Be(D(carbsPercent));
+        split.FatPercent.Should().Be(D(fatPercent));
+        split.Over.Should().Be(over);
+    }
 }

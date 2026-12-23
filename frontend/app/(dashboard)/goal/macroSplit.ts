@@ -1,21 +1,18 @@
-/**
- * The share of the typed calories each macro target takes, for the split bar.
- *
- * The API has no endpoint for this yet: the same energy factors live in the
- * backend's GoalHints (Mizan.Domain/Goals/GoalHints.cs: protein 4, carbs 4,
- * fat 9 kcal per gram), which warns on save when targets and calories
- * disagree. The page already turned protein grams into kcal at 4 kcal/g for
- * its P/Cal hint; this keeps that one conversion in one place for all three.
- */
-export const KCAL_PER_GRAM = { protein: 4, carbs: 4, fat: 9 } as const;
+"use client";
 
-export type MacroKey = keyof typeof KCAL_PER_GRAM;
+import { useEffect, useState } from "react";
+import { clientApi } from "@/lib/api.client";
+import type { components } from "@/types/api.generated";
+
+type ApiSplit = components["schemas"]["MacroSplit"];
+
+export type MacroKey = "protein" | "carbs" | "fat";
 export const MACRO_ORDER: readonly MacroKey[] = ["protein", "carbs", "fat"];
 
 export interface MacroSegment {
   key: MacroKey;
   grams: number | null;
-  /** Share of the typed calories, 0-100+, or null without calories or grams. */
+  /** Share of the typed calories, as the API gave it, or null. */
   percent: number | null;
 }
 
@@ -26,33 +23,76 @@ export interface MacroSplit {
   over: boolean;
 }
 
-export function macroSplit(
+type Grams = Record<MacroKey, number | null>;
+
+/** The split as the bar draws it: the typed grams beside the API's shares. */
+export function toSplit(
   calories: number | null,
-  grams: Record<MacroKey, number | null>,
+  grams: Grams,
+  shares: ApiSplit | null,
 ): MacroSplit {
-  const usable = calories !== null && calories > 0 ? calories : null;
-  const segments = MACRO_ORDER.map((key) => {
-    const g = grams[key];
-    return {
+  const percent: Record<MacroKey, number | null> = {
+    protein: shares?.proteinPercent ?? null,
+    carbs: shares?.carbsPercent ?? null,
+    fat: shares?.fatPercent ?? null,
+  };
+  return {
+    calories: calories !== null && calories > 0 ? calories : null,
+    segments: MACRO_ORDER.map((key) => ({
       key,
-      grams: g,
-      percent:
-        usable !== null && g !== null && g >= 0
-          ? ((g * KCAL_PER_GRAM[key]) / usable) * 100
-          : null,
-    };
-  });
-  const total = segments.reduce((sum, s) => sum + (s.percent ?? 0), 0);
-  return { calories: usable, segments, over: total > 100.5 };
+      grams: grams[key],
+      percent: percent[key],
+    })),
+    over: shares?.over ?? false,
+  };
 }
 
-/** The P/Cal hint: grams of protein that make `ratio` percent of the calories. */
+/**
+ * The split of the calories typed, from GET /api/Goals/split. The energy
+ * factors live in the backend (GoalHints), so the page does no nutrition
+ * arithmetic. A short wait after the last key keeps it to one call per pause;
+ * the previous shares stay on the bar until the new ones arrive.
+ */
+export function useMacroSplit(calories: number | null, grams: Grams) {
+  const [shares, setShares] = useState<ApiSplit | null>(null);
+  const { protein, carbs, fat } = grams;
+
+  useEffect(() => {
+    if (calories === null || calories <= 0) {
+      setShares(null);
+      return;
+    }
+    const query = new URLSearchParams({
+      calories: String(Math.round(calories)),
+    });
+    if (protein !== null) query.set("protein", String(protein));
+    if (carbs !== null) query.set("carbs", String(carbs));
+    if (fat !== null) query.set("fat", String(fat));
+    let current = true;
+    const timer = setTimeout(() => {
+      clientApi<ApiSplit>(`/api/Goals/split?${query}`)
+        .then((result) => current && setShares(result))
+        .catch(() => current && setShares(null));
+    }, 150);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [calories, protein, carbs, fat]);
+
+  return toSplit(calories, grams, shares);
+}
+
+/**
+ * The P/Cal hint the page has always given: grams of protein that make
+ * `ratio` percent of the calories, at 4 kcal per gram.
+ */
 export function proteinForRatio(
   ratio: number | null,
   calories: number | null,
 ): number | null {
   if (ratio !== null && ratio > 0 && calories !== null && calories > 0) {
-    return Math.round(((ratio / 100) * calories) / KCAL_PER_GRAM.protein);
+    return Math.round(((ratio / 100) * calories) / 4);
   }
   return null;
 }

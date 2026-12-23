@@ -1,25 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { macroSplit, proteinForRatio } from "./macroSplit";
+import { proteinForRatio, toSplit } from "./macroSplit";
 
-describe("the macro split reads the typed calories", () => {
-  it("gives each macro its share of the calories, in order", () => {
-    const split = macroSplit(2000, { protein: 150, carbs: 200, fat: 60 });
-    expect(split.segments.map((s) => [s.key, s.percent])).toEqual([
-      ["protein", 30],
-      ["carbs", 40],
-      ["fat", 27],
+describe("the macro split shows the API's shares beside the typed grams", () => {
+  it("keeps protein, carbs and fat in that order", () => {
+    const split = toSplit(
+      2000,
+      { protein: 150, carbs: 200, fat: 60 },
+      { proteinPercent: 30, carbsPercent: 40, fatPercent: 27, over: false },
+    );
+    expect(split.segments.map((s) => [s.key, s.grams, s.percent])).toEqual([
+      ["protein", 150, 30],
+      ["carbs", 200, 40],
+      ["fat", 60, 27],
     ]);
     expect(split.over).toBe(false);
   });
 
-  it("says when the targets add up to more than the calories", () => {
-    expect(macroSplit(1000, { protein: 150, carbs: 200, fat: 60 }).over).toBe(
-      true,
-    );
-  });
-
-  it("has no shares without calories", () => {
-    const split = macroSplit(null, { protein: 150, carbs: null, fat: 60 });
+  it("has no shares before the API answers or without calories", () => {
+    const split = toSplit(null, { protein: 150, carbs: null, fat: 60 }, null);
+    expect(split.calories).toBeNull();
     expect(split.segments.map((s) => s.percent)).toEqual([null, null, null]);
   });
 

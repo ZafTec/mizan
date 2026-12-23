@@ -1837,6 +1837,30 @@ const server = Bun.serve({
       return json({ error: "No active trainer relationship found" }, 404);
     if (path === "/api/Goals" && method === "GET")
       return state.goal ? json(state.goal) : json(null, 204);
+    if (path === "/api/Goals/split" && method === "GET") {
+      // The backend's GoalHints.Split, for the goal form's bar: 4/4/9 kcal per gram.
+      const number = (name: string) => {
+        const raw = url.searchParams.get(name);
+        return raw === null ? null : Number(raw);
+      };
+      const calories = number("calories");
+      const share = (grams: number | null, factor: number) =>
+        calories && calories > 0 && grams !== null && grams >= 0
+          ? Math.round(((grams * factor) / calories) * 1000) / 10
+          : null;
+      const proteinPercent = share(number("protein"), 4);
+      const carbsPercent = share(number("carbs"), 4);
+      const fatPercent = share(number("fat"), 9);
+      const split: components["schemas"]["MacroSplit"] = {
+        proteinPercent,
+        carbsPercent,
+        fatPercent,
+        over:
+          (proteinPercent ?? 0) + (carbsPercent ?? 0) + (fatPercent ?? 0) >
+          100.5,
+      };
+      return json(split);
+    }
     if (path === "/api/Goals/history")
       return json(state.goal ? [state.goal] : []);
     if (path === "/api/Goals/progress" && method === "GET")

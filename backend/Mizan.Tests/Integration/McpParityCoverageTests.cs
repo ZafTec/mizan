@@ -24,6 +24,7 @@ public class McpParityCoverageTests
     private static readonly Dictionary<string, string> Excluded = new(StringComparer.Ordinal)
     {
         // Signing in, the account itself and its credentials belong to the person's browser.
+        ["GET api/goals/split"] = "The goal form's split bar while the person types; set_goal returns the same check as hints.",
         ["POST api/auth/register"] = SignIn,
         ["POST api/auth/login"] = SignIn,
         ["POST api/auth/logout"] = SignIn,
