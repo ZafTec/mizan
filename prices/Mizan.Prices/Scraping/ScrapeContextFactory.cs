@@ -26,7 +26,7 @@ public sealed class ScrapeContextFactory
     }
 
     /// <summary>A context for one run, with the crawl settings the API gave for it.</summary>
-    public ScrapeContext Create(PriceCrawlSettings options)
+    public ScrapeContext Create(PriceCrawlSettings options, bool ignoreRobots = false)
     {
         return new ScrapeContext(
             _httpClientFactory.CreateClient(HttpClientName),
@@ -34,6 +34,7 @@ public sealed class ScrapeContextFactory
             TimeSpan.FromMilliseconds(Math.Max(0, options.RequestDelayMs)),
             Math.Max(1, options.MaxProductsPerRun),
             _clock,
-            _loggerFactory.CreateLogger<ScrapeContext>());
+            _loggerFactory.CreateLogger<ScrapeContext>(),
+            ignoreRobots);
     }
 }

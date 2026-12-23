@@ -33,7 +33,7 @@ public static partial class PackageSize
         {
             "kg" or "kgs" or "kilo" or "kilos" => PriceUnits.Kilogram,
             "g" or "gm" or "gms" or "gr" or "gram" or "grams" => PriceUnits.Gram,
-            "l" or "lt" or "ltr" or "ltrs" or "litre" or "litres" or "liter" or "liters" => PriceUnits.Litre,
+            "l" or "lt" or "ltr" or "ltrs" or "litre" or "litres" or "liter" or "liters" or "litr" => PriceUnits.Litre,
             "ml" or "mls" => PriceUnits.Millilitre,
             "pc" or "pcs" or "piece" or "pieces" or "pack" or "pk" => PriceUnits.Piece,
             _ => null,
@@ -49,7 +49,7 @@ public static partial class PackageSize
         decimal.TryParse(value.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out number);
 
     [GeneratedRegex(
-        @"(?<![\w.,])(?:(?<count>\d+)\s*[x×]\s*)?(?<qty>\d+(?:[.,]\d+)?)\s*(?<unit>kgs?|kilos?|gms?|grams?|gr|g|ltrs?|litres?|liters?|lt|l|mls?|pcs?|pieces?|pack|pk)\.?(?![\w])",
+        @"(?<![\d.,])(?:(?<count>\d+)\s*[x×]\s*)?(?<qty>\d+(?:[.,]\d+)?)\s*(?<unit>kgs?|kilos?|gms?|grams?|gr|g|ltrs?|litres?|liters?|litr|lt|l|mls?|pcs?|pieces?|pack|pk)\.?(?![\w])",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Size();
 

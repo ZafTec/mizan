@@ -21,6 +21,9 @@ public class PriceSource
     /// <summary>Five-field cron expression, UTC. Null means the source never runs on its own.</summary>
     public string? Schedule { get; set; }
 
+    /// <summary>The worker fetches without reading robots.txt. An administrator's choice, or set for an API published for programs.</summary>
+    public bool IgnoreRobots { get; set; }
+
     public DateTime? LastRunAt { get; set; }
     public string? LastStatus { get; set; }
     public string? LastError { get; set; }

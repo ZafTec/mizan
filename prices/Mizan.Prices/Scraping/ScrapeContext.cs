@@ -5,7 +5,8 @@ namespace Mizan.Prices.Scraping;
 
 /// <summary>
 /// Every request a scraper makes goes through here, and here is where the
-/// manners live: robots.txt is fetched once per host and honoured, requests to
+/// manners live: robots.txt is fetched once per host and honoured unless an
+/// administrator switched that off for the source, requests to
 /// one host are spaced by <see cref="PricesOptions.RequestDelayMs"/> or the
 /// site's Crawl-delay, whichever is longer, each carries our User-Agent and
 /// gives up after <see cref="RequestTimeout"/>, and a run fetches at most
@@ -20,6 +21,7 @@ public sealed class ScrapeContext
     private readonly ILogger _logger;
     private readonly string _userAgent;
     private readonly TimeSpan _requestDelay;
+    private readonly bool _ignoreRobots;
     private readonly Dictionary<string, HostState> _hosts = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _gate = new();
     private int _productsReserved;
@@ -30,8 +32,10 @@ public sealed class ScrapeContext
         TimeSpan requestDelay,
         int maxProducts,
         IClock clock,
-        ILogger logger)
+        ILogger logger,
+        bool ignoreRobots = false)
     {
+        _ignoreRobots = ignoreRobots;
         _http = http;
         _userAgent = userAgent;
         _requestDelay = requestDelay;
@@ -69,7 +73,7 @@ public sealed class ScrapeContext
         await host.Gate.WaitAsync(ct);
         try
         {
-            host.Rules ??= await FetchRobotsAsync(host, url, ct);
+            host.Rules ??= await RulesAsync(host, url, ct);
 
             if (!host.Rules.IsAllowed(url.PathAndQuery))
             {
@@ -99,7 +103,7 @@ public sealed class ScrapeContext
         await host.Gate.WaitAsync(ct);
         try
         {
-            host.Rules ??= await FetchRobotsAsync(host, url, ct);
+            host.Rules ??= await RulesAsync(host, url, ct);
 
             if (!host.Rules.IsAllowed(url.PathAndQuery))
             {
@@ -116,6 +120,9 @@ public sealed class ScrapeContext
             host.Gate.Release();
         }
     }
+
+    private async Task<RobotsRules> RulesAsync(HostState host, Uri url, CancellationToken ct) =>
+        _ignoreRobots ? RobotsRules.AllowAll : await FetchRobotsAsync(host, url, ct);
 
     private async Task<RobotsRules> FetchRobotsAsync(HostState host, Uri url, CancellationToken ct)
     {

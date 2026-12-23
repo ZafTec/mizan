@@ -18,8 +18,8 @@ public sealed record PriceRegionInfo(string Code, string Currency, Guid? ViewerI
 /// </summary>
 public sealed class PriceBookReader
 {
-    /// <summary>Newest rows kept per food and confidence. PriceBook needs the newest usable one; the second covers a row whose unit does not convert.</summary>
-    private const int RowsPerConfidence = 2;
+    /// <summary>Newest rows kept per food and confidence: room for one day of every brand a shop sells a food under.</summary>
+    private const int RowsPerConfidence = 40;
 
     private readonly IMizanDbContext _context;
 

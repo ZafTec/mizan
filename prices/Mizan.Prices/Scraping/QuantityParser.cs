@@ -27,7 +27,7 @@ public static partial class QuantityParser
         {
             "kg" or "kgs" or "kilo" or "kilos" => "kg",
             "g" or "gm" or "gms" or "gr" or "gram" or "grams" => "g",
-            "l" or "lt" or "ltr" or "ltrs" or "litre" or "litres" or "liter" or "liters" => "l",
+            "l" or "lt" or "ltr" or "ltrs" or "litre" or "litres" or "liter" or "liters" or "litr" => "l",
             "ml" or "mls" => "ml",
             "pc" or "pcs" or "piece" or "pieces" or "pack" or "pk" => "piece",
             _ => null,
@@ -37,7 +37,7 @@ public static partial class QuantityParser
     }
 
     [GeneratedRegex(
-        @"(?:^|[\s\-(,/])(?<qty>\d+(?:[.,]\d+)?)\s*(?<unit>kgs?|kilos?|g|gms?|gr|grams?|l|lt|ltrs?|litres?|liters?|mls?|pcs?|pieces?|pack|pk)\.?\)?\s*$",
+        @"(?<![\d.,])(?<qty>\d+(?:[.,]\d+)?)\s*(?<unit>kgs?|kilos?|g|gms?|gr|grams?|l|lt|ltrs?|litres?|liters?|litr|mls?|pcs?|pieces?|pack|pk)\.?\)?\s*$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Trailing();
 }

@@ -22,6 +22,9 @@ public record FoodPriceQuoteDto
     /// <summary>Observed, Reported or Estimated.</summary>
     public string? Confidence { get; init; }
     public DateTime? ObservedAt { get; init; }
+
+    /// <summary>Seen so long ago that any newer price replaces it.</summary>
+    public bool OutOfDate { get; init; }
     public Guid? SourceId { get; init; }
     public string? SourceName { get; init; }
 }

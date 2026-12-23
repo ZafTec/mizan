@@ -24,10 +24,10 @@ public class GetWorkerPriceSourcesQueryHandler : IRequestHandler<GetWorkerPriceS
         var rows = await _context.PriceSources.AsNoTracking()
             .Where(s => s.Enabled && s.Region.Enabled)
             .OrderBy(s => s.Name)
-            .Select(s => new { s.Id, s.Name, s.Kind, s.Url, s.ScraperKey, s.RegionCode, s.Region.Currency, s.Schedule, s.LastRunAt })
+            .Select(s => new { s.Id, s.Name, s.Kind, s.Url, s.ScraperKey, s.RegionCode, s.Region.Currency, s.Schedule, s.LastRunAt, s.IgnoreRobots })
             .ToListAsync(cancellationToken);
         return rows
-            .Select(s => new PriceSourceDto(s.Id, s.Name, s.Kind.ToString(), s.Url, s.ScraperKey, s.RegionCode, s.Currency, s.Schedule, s.LastRunAt))
+            .Select(s => new PriceSourceDto(s.Id, s.Name, s.Kind.ToString(), s.Url, s.ScraperKey, s.RegionCode, s.Currency, s.Schedule, s.LastRunAt, s.IgnoreRobots))
             .ToList();
     }
 }

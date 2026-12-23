@@ -14,7 +14,8 @@ public record PriceSourceDto(
     string RegionCode,
     string Currency,
     string? Schedule,
-    DateTime? LastRunAt);
+    DateTime? LastRunAt,
+    bool IgnoreRobots = false);
 
 /// <summary>One price the worker read: the product as the source names it, and what it cost.</summary>
 public record PriceObservation(

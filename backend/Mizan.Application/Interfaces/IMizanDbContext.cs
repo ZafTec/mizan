@@ -35,6 +35,7 @@ public interface IMizanDbContext
     DbSet<FoodPrice> FoodPrices { get; }
     DbSet<FoodPurchase> FoodPurchases { get; }
     DbSet<PriceReport> PriceReports { get; }
+    DbSet<AdminNeedDismissal> AdminNeedDismissals { get; }
     DbSet<UserGoal> UserGoals { get; }
     DbSet<GoalProgress> GoalProgress { get; }
     DbSet<Exercise> Exercises { get; }

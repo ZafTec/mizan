@@ -352,6 +352,11 @@ public sealed class AdminTools
         + "what it means, how many, the page that fixes it and the admin action (id and arguments) to run. Start here.")]
     public Task<string> Needs(CancellationToken ct = default) => _api.GetAsync("/api/admin/needs", ct);
 
+    [McpServerTool(Name = "admin_dismiss_need", Idempotent = true)]
+    [Description("Admin only. Sets a failure from admin_list_needs aside until it happens again. Only one with failedAt can be.")]
+    public Task<string> DismissNeed([Description("The need's key")] string needKey, CancellationToken ct = default) =>
+        _api.PostAsync("/api/admin/needs/dismiss", new DismissAdminNeedRequest(needKey), ct);
+
     [McpServerTool(Name = "admin_get_overview", ReadOnly = true, Idempotent = true)]
     [Description("Admin only. The figures on the admin console's front page.")]
     public Task<string> Overview(CancellationToken ct = default) => _api.GetAsync("/api/admin/overview", ct);

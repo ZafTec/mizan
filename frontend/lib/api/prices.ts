@@ -114,6 +114,9 @@ export const updatePriceRegion = (
     { method: "PUT", body, headers: idempotent() },
   );
 
+export const listPriceSources = () =>
+  clientApi<PriceSourceAdmin[]>("/api/admin/prices/sources");
+
 export const createPriceSource = (body: SavePriceSourceRequest) =>
   clientApi<Schemas["PriceSourceCreatedResult"]>("/api/admin/prices/sources", {
     method: "POST",

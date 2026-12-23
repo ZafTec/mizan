@@ -27,6 +27,7 @@ type SourceForm = {
   scraperKey: string;
   schedule: string;
   enabled: boolean;
+  ignoreRobots: boolean;
 };
 type RunOutcome = { ok: boolean; message: string };
 
@@ -77,6 +78,7 @@ function SourceFields({
         scraperKey: text(form.scraperKey),
         schedule: text(form.schedule),
         enabled: form.enabled,
+        ignoreRobots: form.ignoreRobots,
       });
     } catch (caught) {
       setError(getErrorMessage(caught, "Could not save the source"));
@@ -182,6 +184,22 @@ function SourceFields({
               />
             </div>
           </div>
+          <div className="sm:col-span-2">
+            <label className="flex min-h-11 items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="h-5 w-5 accent-brand-700"
+                checked={form.ignoreRobots}
+                aria-describedby={`${id}-robots`}
+                onChange={(event) => set("ignoreRobots", event.target.checked)}
+              />
+              Ignore robots.txt
+            </label>
+            <p id={`${id}-robots`} className="text-xs text-muted-foreground">
+              For an API published for programs. A shop may block the server or
+              object if its rules are ignored.
+            </p>
+          </div>
         </>
       )}
       <label className="flex min-h-11 items-center gap-2 text-sm">
@@ -277,6 +295,7 @@ export default function PriceSources({
     scraperKey: "",
     schedule: "",
     enabled: true,
+    ignoreRobots: false,
   };
   const toForm = (source: PriceSourceAdmin): SourceForm => ({
     name: source.name,
@@ -286,6 +305,7 @@ export default function PriceSources({
     scraperKey: source.scraperKey ?? "",
     schedule: source.schedule ?? "",
     enabled: source.enabled,
+    ignoreRobots: source.ignoreRobots,
   });
 
   const run = async (source: PriceSourceAdmin) => {
@@ -424,6 +444,7 @@ export default function PriceSources({
                         source.regionCode,
                         source.schedule,
                         source.enabled ? null : "Disabled",
+                        source.ignoreRobots ? "Ignores robots.txt" : null,
                       ]
                         .filter(Boolean)
                         .join(" · ")}

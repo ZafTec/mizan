@@ -40,6 +40,24 @@ public class PriceBookTests
     };
 
     [Theory]
+    [InlineData(new[] { 369, 475 }, 369)]          // of two, the cheaper
+    [InlineData(new[] { 990, 240, 454 }, 454)]     // of three, the middle one, whichever was read last
+    [InlineData(new[] { 500 }, 500)]
+    public void OfTheBrandsSeenTheSameDay_TheMiddlePriceStands(int[] perKg, int expected)
+    {
+        var food = Food("Rice", 365, 7, 80, 1);
+        var rows = perKg.Select((price, i) =>
+        {
+            var row = Row(food, price, 1, "kg", PriceConfidence.Observed);
+            row.AliasId = Guid.NewGuid();
+            row.ObservedAt = Day.AddSeconds(i);
+            return row;
+        }).ToList();
+
+        PriceBook.Quote(food, Region, "ETB", rows, asOf: Day.AddDays(1))!.PricePerKg.Should().Be(expected);
+    }
+
+    [Theory]
     [MemberData(nameof(Precedence))]
     public void PicksTheNewestPriceOfTheHighestConfidence(string because, (decimal PerKg, PriceConfidence Confidence, int Days)[] rows, int? winner)
     {

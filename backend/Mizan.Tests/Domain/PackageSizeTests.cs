@@ -19,6 +19,9 @@ public class PackageSizeTests
         { "Water 6 x 500ml", 3000, "ml", "Water" },
         { "Lentils 2,5 kg", 2.5m, "kg", "Lentils" },
         { "1kg Sugar", 1, "kg", "Sugar" },
+        { "Alema Whole Chicken1kg", 1, "kg", "Alema Whole Chicken" },
+        { "Red wine750ml", 750, "ml", "Red wine" },
+        { "Gold water 1litr", 1, "l", "Gold water" },
     };
 
     [Theory]

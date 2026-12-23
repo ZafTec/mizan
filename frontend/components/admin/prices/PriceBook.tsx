@@ -105,6 +105,7 @@ export default function PriceBook({
                     price.sourceName,
                     confidenceLabel(price.confidence),
                     formatPriceDate(price.observedAt),
+                    price.outOfDate ? "Out of date" : null,
                     price.inForce ? "shown to people" : null,
                   ]
                     .filter(Boolean)

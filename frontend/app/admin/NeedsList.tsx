@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { AdminNeed, AdminNeeds } from "@/lib/api/admin-ops";
+import NeedActions from "./NeedActions";
 import { Pill, type PillTone } from "@/components/ui/data-table";
 import { Icon } from "@/components/ui/icon";
 
@@ -43,8 +44,9 @@ export default function NeedsList({ needs }: { needs: AdminNeeds | null }) {
   return (
     <ul aria-label="Needs you" className="border-t border-foreground">
       {needs.items.map((need) => (
-        <li key={need.key}>
+        <li key={need.key} className="border-b border-border">
           <Row need={need} now={needs.measuredAt} />
+          {(need.sourceId || need.failedAt) && <NeedActions need={need} />}
         </li>
       ))}
     </ul>
@@ -56,7 +58,7 @@ function Row({ need, now }: { need: AdminNeed; now: string }) {
   return (
     <Link
       href={need.link}
-      className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-border py-3 transition-colors duration-instant hover:bg-muted/60 sm:grid-cols-[104px_minmax(0,1fr)_auto]"
+      className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-3 transition-colors duration-instant hover:bg-muted/60 sm:grid-cols-[104px_minmax(0,1fr)_auto]"
     >
       <Pill
         tone={level.tone}

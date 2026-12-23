@@ -50,6 +50,7 @@ public class GetPriceSourcesQueryHandler : IRequestHandler<GetPriceSourcesQuery,
             RegionCode = r.Source.RegionCode,
             Currency = r.Currency,
             Enabled = r.Source.Enabled,
+            IgnoreRobots = r.Source.IgnoreRobots,
             Schedule = r.Source.Schedule,
             LastRunAt = r.Source.LastRunAt,
             LastStatus = r.Source.LastStatus,
@@ -96,10 +97,11 @@ public record SavePriceSourceCommand(
     string? Url,
     string? ScraperKey,
     string? Schedule,
-    bool Enabled) : IRequest<Guid>, IRedactedAudit
+    bool Enabled,
+    bool? IgnoreRobots = null) : IRequest<Guid>, IRedactedAudit
 {
     /// <summary>The scraper key names a parser in the worker and the region code a place; neither is a credential.</summary>
-    object IRedactedAudit.AuditDetails => new { Id, Name, Kind, RegionCode, Url, ScraperKey, Schedule, Enabled };
+    object IRedactedAudit.AuditDetails => new { Id, Name, Kind, RegionCode, Url, ScraperKey, Schedule, Enabled, IgnoreRobots };
 }
 
 public class SavePriceSourceCommandValidator : AbstractValidator<SavePriceSourceCommand>
@@ -168,6 +170,7 @@ public class SavePriceSourceCommandHandler : IRequestHandler<SavePriceSourceComm
         source.ScraperKey = string.IsNullOrWhiteSpace(request.ScraperKey) ? null : request.ScraperKey.Trim();
         source.Schedule = string.IsNullOrWhiteSpace(request.Schedule) ? null : request.Schedule.Trim();
         source.Enabled = request.Enabled;
+        source.IgnoreRobots = request.IgnoreRobots ?? source.IgnoreRobots;
         source.UpdatedAt = now;
         await _context.SaveChangesAsync(cancellationToken);
         return source.Id;
