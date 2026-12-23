@@ -12,6 +12,7 @@ import {
 } from "@/lib/api/mealPlans";
 import {
   emptyRulesForm,
+  parseBudget,
   parsePlanForm,
   parseRules,
   type PlanFormErrors,
@@ -19,8 +20,27 @@ import {
   type RulesFormValues,
 } from "@/lib/planning/rules";
 import { appToast, getErrorMessage } from "@/lib/toast";
+import PlanBasics, { type PlanBasicsValues } from "./PlanBasics";
 import RulesFields from "./RulesFields";
 import { slugOf } from "@/lib/slug";
+
+const budgetErrors = (errors: RulesFormErrors) => ({
+  weeklyBudget: errors.weeklyBudget,
+  dailyBudget: errors.dailyBudget,
+});
+
+/** The template's own targets, so its budget is checked against what its days are held to. */
+function targetsOf(template: Template) {
+  const text = (value: number | null | undefined) =>
+    value == null ? "" : String(value);
+  return {
+    macroMode: template.rules.macroMode,
+    targetCalories: text(template.rules.targetCalories),
+    targetProtein: text(template.rules.targetProtein),
+    maxCarbs: text(template.rules.maxCarbs),
+    targetFat: text(template.rules.targetFat),
+  };
+}
 
 /**
  * A new plan: from a template with a start date, or empty with its own rules.
@@ -54,6 +74,10 @@ export default function NewPlanForm({
   const [name, setName] = useState("");
   const [startDate, setStartDate] = useState(today);
   const [durationDays, setDurationDays] = useState("7");
+  // Null until typed: a template says how many it was written for.
+  const [people, setPeople] = useState<string | null>(null);
+  // A template's budget is used unless the person plans without one or types their own.
+  const [declined, setDeclined] = useState(false);
   const [shared, setShared] = useState(false);
   const [rules, setRules] = useState<RulesFormValues>(emptyRulesForm);
   const [planErrors, setPlanErrors] = useState<PlanFormErrors>({});
@@ -62,6 +86,17 @@ export default function NewPlanForm({
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const template = templates.find((item) => item.id === templateId);
+  const peopleValue =
+    people ?? String((mode === "template" && template?.people) || 1);
+  const templateHasBudget =
+    template?.rules.weeklyBudget != null || template?.rules.dailyBudget != null;
+
+  const setBasic = (key: keyof PlanBasicsValues, value: string) => {
+    if (key === "startDate") setStartDate(value);
+    else if (key === "durationDays") setDurationDays(value);
+    else if (key === "people") setPeople(value);
+    else setRules((current) => ({ ...current, [key]: value }));
+  };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -71,11 +106,22 @@ export default function NewPlanForm({
         setError("Choose a template.");
         return;
       }
-      const parsed = parsePlanForm({ name, startDate, durationDays: 1 });
-      if (parsed.errors) {
-        setPlanErrors(parsed.errors);
-        return;
-      }
+      const parsed = parsePlanForm({
+        name,
+        startDate,
+        durationDays: 1,
+        people: peopleValue,
+      });
+      const parsedBudget = parseBudget(rules);
+      setPlanErrors(parsed.errors ?? {});
+      setRulesErrors(parsedBudget.errors ?? {});
+      if (parsed.errors || !parsedBudget.budget) return;
+      const { weekly, daily } = parsedBudget.budget;
+      // Left out, the API takes the template's budget for these people; an empty one means none.
+      const budget =
+        weekly !== null || daily !== null || declined
+          ? { weekly, daily }
+          : undefined;
       setBusy(true);
       try {
         if (clientId) {
@@ -83,6 +129,8 @@ export default function NewPlanForm({
             templateId: template.id,
             startDate: parsed.plan.startDate,
             name: parsed.plan.name || null,
+            people: parsed.plan.people,
+            budget,
           });
           appToast.success(`Draft sent to ${clientName ?? "your client"}`);
           setSent(true);
@@ -92,8 +140,15 @@ export default function NewPlanForm({
           startDate: parsed.plan.startDate,
           householdId: shared && household ? household.id : null,
           name: parsed.plan.name || null,
+          people: parsed.plan.people,
+          budget,
+          makeShoppingList: true,
         });
-        appToast.success(`${created.name ?? "Plan"} created`);
+        appToast.success(
+          created.shoppingListId
+            ? `${created.name ?? "Plan"} and its shopping list are ready`
+            : `${created.name ?? "Plan"} created`,
+        );
         router.push(`/meal-plan/${slugOf(created)}`);
       } catch (caught) {
         setError(getErrorMessage(caught, "Could not create the plan"));
@@ -101,7 +156,12 @@ export default function NewPlanForm({
       }
       return;
     }
-    const parsedPlan = parsePlanForm({ name, startDate, durationDays });
+    const parsedPlan = parsePlanForm({
+      name,
+      startDate,
+      durationDays,
+      people: peopleValue,
+    });
     const parsedRules = parseRules(rules);
     setPlanErrors(parsedPlan.errors ?? {});
     setRulesErrors(parsedRules.errors ?? {});
@@ -112,6 +172,8 @@ export default function NewPlanForm({
         name: parsedPlan.plan.name || null,
         startDate: parsedPlan.plan.startDate,
         durationDays: parsedPlan.plan.durationDays,
+        people: parsedPlan.plan.people,
+        makeShoppingList: true,
         householdId: shared && household ? household.id : null,
         rules: parsedRules.rules,
         entries: [],
@@ -153,6 +215,11 @@ export default function NewPlanForm({
       className="scroll-mt-6 space-y-8"
       noValidate
     >
+      {!forClient && (
+        <header className="log-section-header">
+          <h2>Or set it up yourself</h2>
+        </header>
+      )}
       {templates.length > 0 && (
         <div
           role="radiogroup"
@@ -185,9 +252,9 @@ export default function NewPlanForm({
 
       {mode === "template" && (
         <section aria-labelledby={`${id}-templates`}>
-          <h2 id={`${id}-templates`} className="mb-3 text-base font-semibold">
+          <h3 id={`${id}-templates`} className="mb-3 text-base font-semibold">
             Template
-          </h2>
+          </h3>
           <ul role="radiogroup" aria-label="Templates">
             {templates.map((item) => (
               <li key={item.id}>
@@ -239,56 +306,35 @@ export default function NewPlanForm({
             <p className="input-error mt-1 text-sm">{planErrors.name}</p>
           )}
         </div>
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label htmlFor={`${id}-start`} className="label">
-              Start date
-            </label>
-            <input
-              id={`${id}-start`}
-              type="date"
-              className="input w-full"
-              value={startDate}
-              onChange={(event) => setStartDate(event.target.value)}
-              aria-invalid={planErrors.startDate ? true : undefined}
-            />
-            {planErrors.startDate && (
-              <p className="input-error mt-1 text-sm">{planErrors.startDate}</p>
-            )}
-          </div>
-          {mode === "empty" ? (
-            <div>
-              <label htmlFor={`${id}-days`} className="label">
-                Length (days)
-              </label>
-              <input
-                id={`${id}-days`}
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={31}
-                className="input tabular-nums w-full"
-                value={durationDays}
-                onChange={(event) => setDurationDays(event.target.value)}
-                aria-invalid={planErrors.durationDays ? true : undefined}
-              />
-              {planErrors.durationDays && (
-                <p className="input-error mt-1 text-sm">
-                  {planErrors.durationDays}
-                </p>
-              )}
-            </div>
-          ) : (
-            <div>
-              <p className="label">Length</p>
-              <p className="tabular-nums py-3 text-sm">
-                {template
-                  ? `${template.durationDays} days`
-                  : "Choose a template"}
-              </p>
-            </div>
-          )}
-        </div>
+        <PlanBasics
+          values={{
+            startDate,
+            durationDays,
+            people: peopleValue,
+            weeklyBudget: rules.weeklyBudget,
+            dailyBudget: rules.dailyBudget,
+          }}
+          errors={{ ...planErrors, ...budgetErrors(rulesErrors) }}
+          onChange={setBasic}
+          fixedDays={mode === "template" ? template?.durationDays : undefined}
+          template={
+            mode === "template" && template && templateHasBudget
+              ? {
+                  templateId: template.id,
+                  declined,
+                  onDecline: setDeclined,
+                }
+              : undefined
+          }
+          targets={
+            mode === "template" ? template && targetsOf(template) : rules
+          }
+          unchecked={
+            forClient
+              ? `In ${clientName ?? "your client"}'s currency. The draft shows them what it costs.`
+              : undefined
+          }
+        />
         {household && !forClient && (
           <label className="flex min-h-11 items-center gap-3 text-sm">
             <input

@@ -10,6 +10,10 @@ public sealed class FakePricesWorker : IPricesWorkerClient
 
     public ConcurrentQueue<Guid> Runs { get; } = new();
 
+    public Task<PricesWorkerStatus> StatusAsync(CancellationToken cancellationToken) => Task.FromResult(IsConfigured
+        ? new PricesWorkerStatus(PricesWorkerStatus.Ready, "The prices worker is running.", ["aradamart", "bls"])
+        : new PricesWorkerStatus(PricesWorkerStatus.NotConfigured, "The prices worker is off.", []));
+
     public Task<string> RunAsync(Guid sourceId, CancellationToken cancellationToken)
     {
         Runs.Enqueue(sourceId);

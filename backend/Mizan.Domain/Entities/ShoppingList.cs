@@ -18,6 +18,15 @@ public class ShoppingList : ISlugged
     public Guid? MealPlanId { get; set; }
     public DateTime? GeneratedAt { get; set; }
 
+    /// <summary>What the person means to spend on the list, when they said. Never required.</summary>
+    public decimal? Budget { get; set; }
+
+    /// <summary>The ISO 4217 currency of <see cref="Budget"/>.</summary>
+    public string? BudgetCurrency { get; set; }
+
+    /// <summary>The budget came from the plan, so updating the list from its plan updates it too.</summary>
+    public bool BudgetFromPlan { get; set; }
+
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 

@@ -14,7 +14,7 @@ namespace Mizan.Application.Planning;
 /// coach, and the client is told, exactly as a draft written by hand. The
 /// template is not changed and stays the coach's.
 /// </summary>
-public record ApplyTemplateForClientCommand(Guid ClientId, Guid TemplateId, DateOnly StartDate, string? Name) : IRequest<MealPlanCreatedResult>;
+public record ApplyTemplateForClientCommand(Guid ClientId, Guid TemplateId, DateOnly StartDate, string? Name, int? People = null, PlanBudgetRequest? Budget = null) : IRequest<MealPlanCreatedResult>;
 
 public class ApplyTemplateForClientCommandValidator : AbstractValidator<ApplyTemplateForClientCommand>
 {
@@ -24,6 +24,8 @@ public class ApplyTemplateForClientCommandValidator : AbstractValidator<ApplyTem
         RuleFor(x => x.TemplateId).NotEmpty();
         RuleFor(x => x.StartDate).NotEmpty().WithMessage("A plan needs a start date.");
         RuleFor(x => x.Name).MaximumLength(255);
+        RuleFor(x => x.People).ForAPlan().When(x => x.People.HasValue);
+        RuleFor(x => x.Budget!).SetValidator(new PlanBudgetRequestValidator()).When(x => x.Budget is not null);
     }
 }
 
@@ -32,15 +34,17 @@ public class ApplyTemplateForClientCommandHandler : IRequestHandler<ApplyTemplat
     private readonly IMizanDbContext _context;
     private readonly ITrainerAuthorizationService _trainers;
     private readonly PlanAccess _access;
+    private readonly PlanBudgets _budgets;
     private readonly INotificationWriter _notifications;
     private readonly HybridCache _cache;
 
     public ApplyTemplateForClientCommandHandler(
-        IMizanDbContext context, ITrainerAuthorizationService trainers, PlanAccess access, INotificationWriter notifications, HybridCache cache)
+        IMizanDbContext context, ITrainerAuthorizationService trainers, PlanAccess access, PlanBudgets budgets, INotificationWriter notifications, HybridCache cache)
     {
         _context = context;
         _trainers = trainers;
         _access = access;
+        _budgets = budgets;
         _notifications = notifications;
         _cache = cache;
     }
@@ -52,8 +56,10 @@ public class ApplyTemplateForClientCommandHandler : IRequestHandler<ApplyTemplat
         if (template.Kind != PlanKind.Template)
             throw new EntityNotFoundException("Template", request.TemplateId);
 
+        var people = request.People ?? template.People;
+        var rules = await _budgets.FromTemplateAsync(template, people, request.Budget, request.ClientId, cancellationToken);
         var plan = ApplyTemplateCommandHandler.Copy(
-            template, request.ClientId, request.StartDate, request.Name, householdId: null, PlanStatus.Draft, authoredBy: trainerId);
+            template, request.ClientId, request.StartDate, request.Name, householdId: null, PlanStatus.Draft, authoredBy: trainerId, people, rules);
         return await CoachDrafts.SaveAsync(_context, _notifications, _cache, trainerId, plan, cancellationToken);
     }
 }

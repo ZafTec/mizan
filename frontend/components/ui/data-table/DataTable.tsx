@@ -205,7 +205,8 @@ function SortLink<T>({
   );
 }
 
-function Pager({
+/** "1–25 of 80" with Previous and Next links; under a list that is not a table too. */
+export function Pager({
   page,
   pathname,
   searchParams,
@@ -268,7 +269,7 @@ function PageLink({
   label: string;
 }) {
   const className =
-    "border border-charcoal-blue-200 px-3 py-1.5 text-xs transition-colors dark:border-charcoal-blue-700";
+    "inline-flex min-h-11 items-center border border-charcoal-blue-200 px-3 text-xs transition-colors dark:border-charcoal-blue-700";
 
   if (disabled) {
     return (

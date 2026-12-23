@@ -78,7 +78,7 @@ export default function PriceRegions({ regions }: { regions: PriceRegion[] }) {
         {!adding && (
           <button
             type="button"
-            className="btn-secondary btn-sm min-h-9"
+            className="btn-secondary btn-sm min-h-11"
             onClick={() => setAdding(true)}
           >
             New region
@@ -177,7 +177,7 @@ export default function PriceRegions({ regions }: { regions: PriceRegion[] }) {
               </span>
               <button
                 type="button"
-                className="btn-ghost btn-sm min-h-9"
+                className="btn-ghost btn-sm min-h-11"
                 aria-label={`${region.enabled ? "Disable" : "Enable"} ${region.name}`}
                 disabled={busy !== null}
                 onClick={() => toggle(region)}

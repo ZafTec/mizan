@@ -17,6 +17,9 @@ public class PriceCrawlOptions
     public int RequestDelayMs { get; set; } = 1000;
 
     public int MaxProductsPerRun { get; set; } = 500;
+
+    /// <summary>Whether the API matches a scraped product that is plainly one food by itself (#329). The worker does not read it.</summary>
+    public bool AutoMatch { get; set; } = true;
 }
 
 /// <summary>The assistant gateway's settings, which the MCP server reads (docs/MCP.md#served-to-a-hosted-assistant-through-the-gateway).</summary>
@@ -90,6 +93,9 @@ internal sealed class ServiceSettings : IServiceSettings
         var options = await _prices.GetAsync(cancellationToken);
         return new PriceCrawlSettings(options.UserAgent, options.RequestDelayMs, options.MaxProductsPerRun);
     }
+
+    public async Task<bool> GetPriceAutoMatchAsync(CancellationToken cancellationToken = default) =>
+        (await _prices.GetAsync(cancellationToken)).AutoMatch;
 
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

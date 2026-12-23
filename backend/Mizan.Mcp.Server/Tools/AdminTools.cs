@@ -347,6 +347,11 @@ public sealed class AdminTools
 
     // ---- Overview, one session, one message ---------------------------------
 
+    [McpServerTool(Name = "admin_list_needs", ReadOnly = true, Idempotent = true)]
+    [Description("Admin only. Everything that waits for an administrator: what broke, what waits and what is not set up, each with a title, "
+        + "what it means, how many, the page that fixes it and the admin action (id and arguments) to run. Start here.")]
+    public Task<string> Needs(CancellationToken ct = default) => _api.GetAsync("/api/admin/needs", ct);
+
     [McpServerTool(Name = "admin_get_overview", ReadOnly = true, Idempotent = true)]
     [Description("Admin only. The figures on the admin console's front page.")]
     public Task<string> Overview(CancellationToken ct = default) => _api.GetAsync("/api/admin/overview", ct);

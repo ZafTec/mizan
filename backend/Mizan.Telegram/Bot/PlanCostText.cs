@@ -30,13 +30,23 @@ public static class PlanCostText
     /// </summary>
     public static string? List(ShoppingListDetailDto list)
     {
-        if (list.TotalCost is not { } total) return null;
+        if (list.TotalCost is not { } total) return Budget(list);
         var line = list.TotalCostToBuy is { } toBuy && toBuy != total
             ? $"Total: {Money(toBuy, list.Currency)} to buy, {Money(total, list.Currency)} used"
             : $"Total: {Money(total, list.Currency)}";
         if (string.Equals(list.CostConfidence, "Estimated", StringComparison.OrdinalIgnoreCase)) line += " (estimated)";
         if (list.UnpricedCount > 0) line += list.UnpricedCount == 1 ? ", 1 item without a price" : $", {list.UnpricedCount} items without a price";
-        return line;
+        return Budget(list) is { } budget ? line + "\n" + budget : line;
+    }
+
+    /// <summary>"Paid: ETB 400.00. Budget: ETB 1,500.00, ETB 266.00 left", as far as the list has either.</summary>
+    private static string? Budget(ShoppingListDetailDto list)
+    {
+        var paid = list.PaidTotal > 0 ? $"Paid: {Money(list.PaidTotal, list.Currency)}" : null;
+        var budget = list is { Budget: { } amount, BudgetLeft: { } left }
+            ? $"Budget: {Money(amount, list.Currency)}, {Money(Math.Abs(left), list.Currency)} {(left < 0 ? "over" : "left")}"
+            : null;
+        return paid is null ? budget : budget is null ? paid : $"{paid}. {budget}";
     }
 
     /// <summary>

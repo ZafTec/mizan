@@ -66,7 +66,7 @@ public sealed record AdminUserChange(
     bool? EmailVerified = null);
 
 /// <summary>
-/// Every administrative action a connected app can reach: one entry for each of the 95 legacy admin
+/// Every administrative action a connected app can reach: one entry for each of the 103 legacy admin
 /// tools. The admin task tools read from here, and a test holds the list to the legacy tools.
 /// </summary>
 public static class AdminActionRegistry
@@ -101,6 +101,7 @@ public static class AdminActionRegistry
         List<AdminAction> actions =
         [
             // ---- Overview and usage -----------------------------------------------------------
+            ReadNone<GetAdminNeedsQuery>("admin_list_needs", "Everything that waits for an administrator: what broke, what waits and what is not set up, each with the page and the action that fixes it."),
             ReadNone<GetAdminOverviewQuery>("admin_get_overview", "Users, trainers, bans, active sessions and the newest sign-ups."),
             ReadNone<GetSystemHealthQuery>("admin_get_system_health", "The database, cache, storage, mail, AI provider and background jobs, each healthy or not."),
             Read<GetPlatformUsageQuery>("admin_get_platform_usage",
@@ -125,8 +126,11 @@ public static class AdminActionRegistry
             // ---- Queues ---------------------------------------------------------------------
             Read<GetContentReportsQuery>("admin_list_content_reports", "Reported social content, Open by default."),
             Read<GetPriceReportsQuery>("admin_list_price_reports", "Prices people reported as wrong, Open by default."),
-            new("admin_list_price_review_queue", AdminActionKind.ReadOnly, "Scraped products waiting to be matched to a food, by sourceId or search.",
-                typeof(GetPriceAliasesQuery), [typeof(GetPriceAliasesQuery)], args => args.Body<GetPriceAliasesQuery>() with { Queue = true }),
+            Read<GetUnpricedFoodsQuery>("admin_list_unpriced_foods", "Foods in use in a region without a price or with only an estimate, and what would fix each."),
+            Read<GetFoodPricesQuery>("admin_list_food_prices", "Stored prices by regionCode, foodId, sourceId or search; inForce marks the one people see."),
+            ReadNone<GetPriceOverviewQuery>("admin_get_price_overview", "Whether prices are set up: the worker, each region's cover, products to match and known sources to add."),
+            new("admin_list_price_review_queue", AdminActionKind.ReadOnly, "Scraped products waiting to be matched to a food, by sourceId or search; status matched, auto or ignored reads the others.",
+                typeof(GetPriceAliasesQuery), [typeof(GetPriceAliasesQuery)], args => args.Body<GetPriceAliasesQuery>() is { Status: not null } all ? all : args.Body<GetPriceAliasesQuery>() with { Status = PriceAliasReads.Waiting }),
             Read<ListContactSubmissionsQuery>("admin_list_contact", "Contact form messages by status or search."),
             Read<GetContactSubmissionQuery>("admin_get_contact", "One contact message with its reply, if any."),
             Read<ListAdminJobsQuery>("admin_list_jobs", "Background jobs by type or status."),
@@ -179,7 +183,8 @@ public static class AdminActionRegistry
                 typeof(UpdateTemplateCommand), [typeof(AdminIdArgument), typeof(UpdateTemplateRequest)],
                 args => new UpdateTemplateCommand(args.RequiredGuid("id"), args.Body<UpdateTemplateRequest>())),
             Change<RunPriceSourceCommand>("admin_run_price_source", Now, "Run a price source now."),
-            Change<AcceptPriceAliasSuggestionsCommand>("admin_accept_price_alias_suggestions", Now, "Accept the suggested food for each alias in aliasIds."),
+            Change<AcceptPriceAliasSuggestionsCommand>("admin_accept_price_alias_suggestions", Now, "Accept the suggested food for each alias in aliasIds and store its price."),
+            ChangeNone<AcceptClearPriceMatchesCommand>("admin_accept_clear_price_matches", Now, "Match every waiting product that is plainly one food, and store its price."),
             ChangeNone<ImportStarterFoodsCommand>("admin_import_starter_foods", Now, "Import the starter food catalogue; foods already there are kept."),
             Change<CreateManualPriceCommand>("admin_add_manual_price", Now, "Record a price seen in a shop for a food in a region."),
             new("admin_create_price_region", Now, "Add a price region: regionCode, name, currency, enabled.",
@@ -229,7 +234,9 @@ public static class AdminActionRegistry
             Change<ClearRuntimeSettingCommand>("admin_clear_setting", Confirm, "Clear a runtime setting so its default applies."),
             ChangeNone<RotateEndUserSigningKeyCommand>("admin_rotate_end_user_key", Confirm, "Make a new end-user signing key. The current one stays published until its tokens expire."),
             Change<DeleteTemplateCommand>("admin_delete_template", Confirm, "Delete a global meal plan template. Plans made from it are kept."),
-            Change<UpdatePriceAliasCommand>("admin_update_price_alias", Confirm, "Match a scraped product to a food with its quantity and unit, or ignore it."),
+            Change<UpdatePriceAliasCommand>("admin_update_price_alias", Confirm, "Match a scraped product to a food with its quantity and unit, or ignore it. Its price is stored at once."),
+            Change<UndoPriceMatchCommand>("admin_undo_price_match", Confirm, "Take a product's match back and remove the prices it stored."),
+            Change<DeleteFoodPriceCommand>("admin_delete_food_price", Confirm, "Delete one stored price; the next best takes its place."),
             Change<ResolvePriceReportCommand>("admin_resolve_price_report", Confirm, "Accept a price report (its price is recorded) or reject it, with a note."),
             Change<DeletePriceSourceCommand>("admin_delete_price_source", Confirm, "Delete a price source with its aliases."),
             Change<SetFeatureFlagDefaultCommand>("admin_set_feature_flag", Confirm, "Set a flag's default for every household without an override."),

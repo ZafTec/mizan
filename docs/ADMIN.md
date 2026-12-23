@@ -2,9 +2,23 @@
 
 The admin area at `/admin` is for administrators only: every page and every `/api/admin` route requires the `admin` role, and an administrator viewing the site as a user cannot reach it. Its MCP tools are named `admin_*` and need the `admin` scope. Each section below names its page, its API, and its MCP tools; admin features have no Telegram commands, because the bot serves end users.
 
+The other pages are grouped as **People**, **Food**, **Money** and **System** (`ADMIN_GROUPS` in `frontend/components/Layout/nav.ts`).
+
+## Needs you
+
+`/admin` opens on one list of what needs a person, from `GET /api/admin/needs`: what broke, then what waits, then what is not set up. Each row says what it means, how many, how long the oldest has waited, and links to the place that fixes it.
+
+| Level | Rows |
+| --- | --- |
+| Broken | Jobs that gave up, emails that failed in the last day, a price source whose last run failed or saved no price, a worker that does not answer, a part of the system that is down |
+| Waiting | Contact messages, reported content, price reports, products to match, foods in use without a price in a region people use |
+| Not set up | Email, AI provider, Telegram, push, storage or the prices worker without its settings |
+
+Each row also carries `action`: the admin action and arguments a connected app would run. MCP reads the same list with `admin_list_needs`, or `admin_inbox` queue `needs`.
+
 ## Overview and health
 
-`/admin` opens on **Needs attention**: dead-lettered jobs, email that failed in the last day, unhandled contact messages, open price reports and open content reports, each linking to its page and, where it helps, saying how long the oldest has waited (`GET /api/admin/overview`, `attention`). Below it are the account counts, people who joined this week and who were seen in the last day, the newest accounts, and a system health grid from `GET /api/admin/overview/health` (MCP `admin_get_system_health`). Each check is `ok`, `degraded`, `down` or `notConfigured`, with a detail line, and the result is cached for 30 seconds.
+Below the list are the account counts, people who joined this week and who were seen in the last day, the newest accounts, and a system health grid from `GET /api/admin/overview/health` (MCP `admin_get_system_health`). Each check is `ok`, `degraded`, `down` or `notConfigured`, with a detail line, and the result is cached for 30 seconds.
 
 | Check | What is measured | Degraded or down when |
 | --- | --- | --- |
@@ -74,7 +88,7 @@ Scheduled notifications live in `notification_schedules` ([architecture](ARCHITE
 | Telegram | `Telegram.BotToken`, `BotUsername`, `UseWebhook`, `WebhookSecret`, `MiniAppUrl`, `MiniAppMaxAgeSeconds`, `MiniAppSessionHours`, `BotServiceUrl` |
 | Push | `Push.FcmProjectId`, `Push.FcmServiceAccountJson` |
 | Billing | `Paddle.Environment`, `ApiKey`, `WebhookSecret`, `ClientToken`, `GraceDays`, `LifetimePriceId` |
-| Price crawler | `Prices.UserAgent`, `RequestDelayMs`, `MaxProductsPerRun` |
+| Price crawler | `Prices.UserAgent`, `RequestDelayMs`, `MaxProductsPerRun`, `AutoMatch` (match a product that is plainly one food by itself; on by default, [matching](PLANNING.md#matching)) |
 | Sign-in | `Authentication.Google.ClientId`, `Authentication.Google.ClientSecret`, `Authentication.GitHub.ClientId`, `Authentication.GitHub.ClientSecret` |
 | Connected apps | `OAuth.AccessTokenMinutes`, `RefreshTokenDays`, `RequestMinutes`, `CodeSeconds`, `AllowMetadataClients` |
 | Background jobs | `Outbox.PollSeconds`, `MaxAttempts`, `BackoffSeconds`, `StaleAfterMinutes`, `KeepSucceededDays`, `KeepDeadLetteredDays` |

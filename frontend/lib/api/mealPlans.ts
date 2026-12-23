@@ -45,6 +45,13 @@ export type PlanNeedsFoodsError = Schemas["PlanNeedsFoodsError"];
 export type PlanCost = Schemas["PlanCostDto"];
 export type PlanCostItem = Schemas["PlanCostItemDto"];
 export type PlanGeneration = Schemas["PlanGenerationDto"];
+export type PlanBudget = NonNullable<MealPlanDetail["budget"]>;
+export type BudgetCheck = Schemas["BudgetCheckDto"];
+export type PlanSwaps = Schemas["PlanSwapsDto"];
+export type PlanSwap = Schemas["PlanSwapDto"];
+export type BudgetCheckQuery = NonNullable<
+  paths["/api/MealPlans/budget-check"]["get"]["parameters"]["query"]
+>;
 export type MealPlanListQuery = NonNullable<
   paths["/api/MealPlans"]["get"]["parameters"]["query"]
 >;
@@ -69,6 +76,14 @@ export const listMealPlans = (query: MealPlanListQuery = {}) =>
 
 export const getMealPlan = (id: string) =>
   clientApi<MealPlanDetail>(`/api/MealPlans/${encodeURIComponent(id)}`);
+
+/** Whether a budget can cover the daily targets, before anything is planned. No model is asked. */
+export const getBudgetCheck = (query: string) =>
+  clientApi<BudgetCheck>(`/api/MealPlans/budget-check?${query}`);
+
+/** What the plan could trade for something cheaper that keeps its days on target. */
+export const getPlanSwaps = (id: string) =>
+  clientApi<PlanSwaps>(`/api/MealPlans/${encodeURIComponent(id)}/swaps`);
 
 /** Throws an ApiError with status 404 (`no_active_plan`) when no plan covers the date. */
 export const getPlanDay = (date?: string) =>

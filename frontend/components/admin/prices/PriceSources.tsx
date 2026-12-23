@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState } from "react";
+import { startTransition, useId, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import {
@@ -9,6 +10,7 @@ import {
   runPriceSource,
   SOURCE_KINDS,
   updatePriceSource,
+  type PriceOverview,
   type PriceRegion,
   type PriceSourceAdmin,
   type SavePriceSourceRequest,
@@ -33,12 +35,14 @@ const text = (value: string) => value.trim() || null;
 function SourceFields({
   initial,
   regions,
+  scrapers,
   title,
   onSubmit,
   onCancel,
 }: {
   initial: SourceForm;
   regions: PriceRegion[];
+  scrapers: string[];
   title: string;
   onSubmit: (body: SavePriceSourceRequest) => Promise<void>;
   onCancel: () => void;
@@ -59,7 +63,7 @@ function SourceFields({
       return;
     }
     if (form.kind === "Scraper" && !form.scraperKey.trim()) {
-      setError("A scraper source needs its scraper key.");
+      setError("Choose the reader that knows this shop's website.");
       return;
     }
     setBusy(true);
@@ -125,45 +129,61 @@ function SourceFields({
           />
         </div>
       </div>
-      <div>
-        <label htmlFor={`${id}-url`} className="label">
-          Website
-        </label>
-        <input
-          id={`${id}-url`}
-          type="url"
-          className="input w-full"
-          value={form.url}
-          onChange={(event) => set("url", event.target.value)}
-          placeholder="https://aradamart.net"
-        />
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label htmlFor={`${id}-key`} className="label">
-            Scraper key
-          </label>
-          <input
-            id={`${id}-key`}
-            className="input w-full"
-            value={form.scraperKey}
-            onChange={(event) => set("scraperKey", event.target.value)}
-            placeholder="aradamart"
-          />
-        </div>
-        <div>
-          <label htmlFor={`${id}-schedule`} className="label">
-            Schedule (cron, UTC)
-          </label>
-          <input
-            id={`${id}-schedule`}
-            className="input tabular-nums w-full"
-            value={form.schedule}
-            onChange={(event) => set("schedule", event.target.value)}
-            placeholder="0 5 * * *"
-          />
-        </div>
-      </div>
+      {form.kind === "Scraper" && (
+        <>
+          <div>
+            <label htmlFor={`${id}-url`} className="label">
+              Website
+            </label>
+            <input
+              id={`${id}-url`}
+              type="url"
+              className="input w-full"
+              value={form.url}
+              onChange={(event) => set("url", event.target.value)}
+              placeholder="https://aradamart.net"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor={`${id}-key`} className="label">
+                Reader
+              </label>
+              {scrapers.length > 0 ? (
+                <Select
+                  id={`${id}-key`}
+                  value={form.scraperKey}
+                  onChange={(next) => set("scraperKey", next)}
+                  placeholder="Choose"
+                  options={[...new Set([...scrapers, form.scraperKey])]
+                    .filter(Boolean)
+                    .map((value) => ({ value, label: value }))}
+                />
+              ) : (
+                <input
+                  id={`${id}-key`}
+                  className="input w-full"
+                  value={form.scraperKey}
+                  onChange={(event) => set("scraperKey", event.target.value)}
+                  placeholder="aradamart"
+                />
+              )}
+            </div>
+            <div>
+              <label htmlFor={`${id}-schedule`} className="label">
+                Runs at (cron, UTC)
+              </label>
+              <input
+                id={`${id}-schedule`}
+                className="input tabular-nums w-full"
+                value={form.schedule}
+                onChange={(event) => set("schedule", event.target.value)}
+                placeholder="0 5 * * *"
+              />
+            </div>
+          </div>
+        </>
+      )}
       <label className="flex min-h-11 items-center gap-2 text-sm">
         <input
           type="checkbox"
@@ -201,23 +221,30 @@ function SourceFields({
 function lastRun(source: PriceSourceAdmin): string {
   if (!source.lastRunAt) return "Never run";
   const parts = [`Last run ${formatPriceDate(source.lastRunAt)}`];
-  if (source.lastStatus) parts.push(source.lastStatus);
-  parts.push(
-    `${source.lastObservations} ${source.lastObservations === 1 ? "price" : "prices"}`,
-  );
+  if (source.lastRunSummary) parts.push(source.lastRunSummary);
+  else if (source.lastStatus)
+    parts.push(
+      `${source.lastStatus}, ${source.lastObservations} ${source.lastObservations === 1 ? "price" : "prices"}`,
+    );
   return parts.join(" · ");
 }
 
 /**
- * Where prices come from. A scraper source runs on its schedule in the
- * prices worker; Run now asks the worker to start one at once.
+ * Where prices come from. A shop's source runs on its schedule in the prices
+ * worker; Run now asks the worker to start one at once, and says why it can't
+ * when the worker is not there. Shops Mizan can read already wait to be added.
  */
 export default function PriceSources({
   sources,
   regions,
+  overview,
 }: {
   sources: PriceSourceAdmin[];
   regions: PriceRegion[];
+  overview: Pick<
+    PriceOverview,
+    "worker" | "workerDetail" | "scrapers" | "missingSources"
+  >;
 }) {
   const router = useRouter();
   const [adding, setAdding] = useState(false);
@@ -225,6 +252,22 @@ export default function PriceSources({
   const [deleting, setDeleting] = useState<PriceSourceAdmin | null>(null);
   const [running, setRunning] = useState<string | null>(null);
   const [outcomes, setOutcomes] = useState<Record<string, RunOutcome>>({});
+
+  const workerReady = overview.worker === "ready";
+  const refresh = () => startTransition(() => router.refresh());
+
+  const addKnown = async (source: SavePriceSourceRequest) => {
+    setRunning(source.name);
+    try {
+      await createPriceSource(source);
+      appToast.success(`${source.name} added`);
+      refresh();
+    } catch (error) {
+      appToast.error(error, "Could not add the source");
+    } finally {
+      setRunning(null);
+    }
+  };
 
   const blank: SourceForm = {
     name: "",
@@ -273,7 +316,7 @@ export default function PriceSources({
     if (!deleting) return;
     await deletePriceSource(deleting.id);
     appToast.success(`${deleting.name} deleted`);
-    router.refresh();
+    refresh();
   };
 
   return (
@@ -287,7 +330,7 @@ export default function PriceSources({
         {!adding && (
           <button
             type="button"
-            className="btn-secondary btn-sm min-h-9"
+            className="btn-secondary btn-sm min-h-11"
             onClick={() => setAdding(true)}
           >
             New source
@@ -299,14 +342,49 @@ export default function PriceSources({
           title="New source"
           initial={blank}
           regions={regions}
+          scrapers={overview.scrapers}
           onCancel={() => setAdding(false)}
           onSubmit={async (body) => {
             await createPriceSource(body);
             appToast.success(`${body.name} added`);
             setAdding(false);
-            router.refresh();
+            refresh();
           }}
         />
+      )}
+      {!workerReady && (
+        <p
+          id="worker-state"
+          className="border-b border-border py-3 text-sm text-destructive"
+        >
+          {overview.workerDetail}
+        </p>
+      )}
+      {overview.missingSources.length > 0 && (
+        <ul aria-label="Shops ready to add">
+          {overview.missingSources.map((source) => (
+            <li
+              key={`${source.regionCode}-${source.scraperKey}`}
+              className="ledger-row"
+            >
+              <span className="min-w-0 flex-1 text-sm">
+                <span className="block font-medium">{source.name}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {source.regionCode} · Mizan can read this shop
+                </span>
+              </span>
+              <button
+                type="button"
+                className="btn-secondary btn-sm min-h-11"
+                aria-label={`Add ${source.name}, ${source.regionCode}`}
+                disabled={running !== null}
+                onClick={() => addKnown(source)}
+              >
+                Add
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
       {sources.length === 0 ? (
         <p className="log-empty">No sources yet.</p>
@@ -319,12 +397,13 @@ export default function PriceSources({
                   title={`Edit ${source.name}`}
                   initial={toForm(source)}
                   regions={regions}
+                  scrapers={overview.scrapers}
                   onCancel={() => setEditingId(null)}
                   onSubmit={async (body) => {
                     await updatePriceSource(source.id, body);
                     appToast.success(`${body.name} saved`);
                     setEditingId(null);
-                    router.refresh();
+                    refresh();
                   }}
                 />
               </li>
@@ -352,6 +431,16 @@ export default function PriceSources({
                     <span className="tabular-nums mt-0.5 block text-xs text-muted-foreground">
                       {lastRun(source)}
                     </span>
+                    {source.unresolvedCount > 0 && (
+                      <Link
+                        href="/admin/prices?view=match"
+                        className="text-link"
+                      >
+                        {source.unresolvedCount}{" "}
+                        {source.unresolvedCount === 1 ? "product" : "products"}{" "}
+                        to match
+                      </Link>
+                    )}
                     {source.lastError && (
                       <span className="mt-1 block text-sm text-destructive break-words">
                         {source.lastError}
@@ -362,9 +451,12 @@ export default function PriceSources({
                     {source.kind === "Scraper" && (
                       <button
                         type="button"
-                        className="btn-secondary btn-sm min-h-9"
+                        className="btn-secondary btn-sm min-h-11"
                         aria-label={`Run ${source.name} now`}
-                        disabled={running !== null}
+                        aria-describedby={
+                          workerReady ? undefined : "worker-state"
+                        }
+                        disabled={running !== null || !workerReady}
                         onClick={() => run(source)}
                       >
                         Run now
@@ -372,7 +464,7 @@ export default function PriceSources({
                     )}
                     <button
                       type="button"
-                      className="btn-ghost btn-sm min-h-9"
+                      className="btn-ghost btn-sm min-h-11"
                       aria-label={`Edit ${source.name}`}
                       onClick={() => setEditingId(source.id)}
                     >
@@ -380,7 +472,7 @@ export default function PriceSources({
                     </button>
                     <button
                       type="button"
-                      className="btn-ghost-destructive btn-sm min-h-9"
+                      className="btn-ghost-destructive btn-sm min-h-11"
                       aria-label={`Delete ${source.name}`}
                       onClick={() => setDeleting(source)}
                     >

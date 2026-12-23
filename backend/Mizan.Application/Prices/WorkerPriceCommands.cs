@@ -34,9 +34,9 @@ public class GetWorkerPriceSourcesQueryHandler : IRequestHandler<GetWorkerPriceS
 
 /// <summary>
 /// POST /api/internal/prices/observations. Each observation is matched to its
-/// source's alias by product key, else by product name. A mapped alias with a
-/// known quantity stores an Observed price; an ignored one is skipped; an
-/// unknown product becomes an alias without a food, which is the review queue.
+/// source's alias by product key, else by product name. A product that is plainly one food is matched by
+/// itself (<see cref="PriceMatcher"/>). A matched product with a known quantity stores an Observed price; an
+/// ignored one is skipped; any other product waits in the review queue.
 /// </summary>
 public record RecordPriceObservationsCommand(Guid SourceId, IReadOnlyList<PriceObservation> Observations)
     : IRequest<PriceObservationReceipt>, IRedactedAudit
@@ -69,11 +69,15 @@ public class RecordPriceObservationsCommandValidator : AbstractValidator<RecordP
 public class RecordPriceObservationsCommandHandler : IRequestHandler<RecordPriceObservationsCommand, PriceObservationReceipt>
 {
     private readonly IMizanDbContext _context;
+    private readonly PriceMatcher _matcher;
+    private readonly IServiceSettings _settings;
     private readonly HybridCache _cache;
 
-    public RecordPriceObservationsCommandHandler(IMizanDbContext context, HybridCache cache)
+    public RecordPriceObservationsCommandHandler(IMizanDbContext context, PriceMatcher matcher, IServiceSettings settings, HybridCache cache)
     {
         _context = context;
+        _matcher = matcher;
+        _settings = settings;
         _cache = cache;
     }
 
@@ -89,8 +93,8 @@ public class RecordPriceObservationsCommandHandler : IRequestHandler<RecordPrice
             .Where(a => a.SourceId == source.Id && (names.Contains(a.ProductName) || (a.ProductKey != null && keys.Contains(a.ProductKey))))
             .ToListAsync(cancellationToken);
 
-        int stored = 0, queued = 0, ignored = 0;
         var now = DateTime.UtcNow;
+        var seen = new List<PriceSourceAlias>();
         foreach (var observation in request.Observations)
         {
             var name = observation.ProductName.Trim();
@@ -104,6 +108,7 @@ public class RecordPriceObservationsCommandHandler : IRequestHandler<RecordPrice
                 {
                     Id = Guid.NewGuid(),
                     SourceId = source.Id,
+                    Source = source,
                     ProductName = name,
                     ProductKey = key,
                     CreatedAt = now,
@@ -114,52 +119,33 @@ public class RecordPriceObservationsCommandHandler : IRequestHandler<RecordPrice
 
             alias.ProductKey ??= key;
             alias.LastSeenPrice = observation.Price;
-            alias.LastSeenAt = observation.ObservedAt;
+            alias.LastSeenAt = DateTime.SpecifyKind(observation.ObservedAt, DateTimeKind.Utc);
             alias.LastSeenUrl = observation.Url;
+            alias.LastSeenCurrency = observation.Currency.ToUpperInvariant();
+            var stated = observation.Quantity is > 0 && PriceUnits.IsValid(observation.Unit);
+            alias.LastSeenQuantity = stated ? observation.Quantity : null;
+            alias.LastSeenUnit = stated ? PriceUnits.Normalize(observation.Unit!) : null;
+            alias.LastSeenPack = observation.Pack;
             alias.UpdatedAt = now;
-
-            if (alias.Ignored || !string.Equals(observation.Currency, source.Region.Currency, StringComparison.OrdinalIgnoreCase))
-            {
-                // A price in another currency cannot be compared with the region's; it is skipped, not converted.
-                ignored++;
-                continue;
-            }
-
-            var (quantity, unit) = alias.Quantity is { } q && PriceUnits.IsValid(alias.Unit)
-                ? (q, alias.Unit!)
-                : (observation.Quantity ?? 0m, observation.Unit ?? string.Empty);
-            if (alias.FoodId is not { } foodId || quantity <= 0 || !PriceUnits.IsValid(unit))
-            {
-                queued++;
-                continue;
-            }
-
-            _context.FoodPrices.Add(new FoodPrice
-            {
-                Id = Guid.NewGuid(),
-                FoodId = foodId,
-                RegionCode = source.RegionCode,
-                SourceId = source.Id,
-                Price = observation.Price,
-                Quantity = quantity,
-                Unit = PriceUnits.Normalize(unit),
-                IsPack = observation.Pack,
-                Confidence = PriceConfidence.Observed,
-                ObservedAt = DateTime.SpecifyKind(observation.ObservedAt, DateTimeKind.Utc),
-                SourceUrl = observation.Url,
-                CreatedAt = now,
-            });
-            stored++;
+            if (!seen.Contains(alias)) seen.Add(alias);
         }
 
+        if (await _settings.GetPriceAutoMatchAsync(cancellationToken)) await _matcher.MatchClearAsync(seen, cancellationToken);
+        var outcomes = await _matcher.StoreAsync(seen, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
+
+        var stored = outcomes.Values.Count(o => o == MatchedPrice.Saved);
+        var ignored = seen.Count(a => a.Ignored || outcomes[a.Id] == MatchedPrice.OtherCurrency || !PriceMatcher.InRegionCurrency(a));
+        var queued = seen.Count - stored - ignored;
         if (stored > 0) await PriceBookReader.InvalidateAsync(_cache, cancellationToken);
         return new PriceObservationReceipt(stored, queued, ignored);
     }
 }
 
 /// <summary>POST /api/internal/prices/sources/{id}/runs: how the worker's last run of a source ended.</summary>
-public record RecordPriceSourceRunCommand(Guid SourceId, string Status, string? Error, int Observations, DateTime FinishedAt) : IRequest;
+public record RecordPriceSourceRunCommand(
+    Guid SourceId, string Status, string? Error, int Observations, DateTime FinishedAt,
+    int? Stored = null, int? Queued = null, int? Ignored = null) : IRequest;
 
 public class RecordPriceSourceRunCommandValidator : AbstractValidator<RecordPriceSourceRunCommand>
 {
@@ -188,6 +174,9 @@ public class RecordPriceSourceRunCommandHandler : IRequestHandler<RecordPriceSou
         source.LastStatus = request.Status;
         source.LastError = request.Error is { Length: > MaxError } text ? text[..MaxError] : request.Error;
         source.LastObservations = request.Observations;
+        source.LastStored = request.Stored;
+        source.LastQueued = request.Queued;
+        source.LastIgnored = request.Ignored;
         source.UpdatedAt = DateTime.UtcNow;
         await _context.SaveChangesAsync(cancellationToken);
     }

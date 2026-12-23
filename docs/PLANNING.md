@@ -25,6 +25,7 @@ A person gets a plan they can follow. The shopping list and the cost come from t
 | `Status` | `Draft`, `Active`, `Archived` | A plan from a coach starts as `Draft`. The client accepts it to make it `Active`. |
 | `AuthoredByUserId` | Guid, nullable | The coach who drafted the plan. Null when the owner wrote it. |
 | `DurationDays` | int | Number of days. A personal plan also has `StartDate`. `EndDate` is derived. |
+| `People` | int, 1 to 20 | How many people eat the plan. Entries, nutrition and targets are one person's; costs, budgets and shopping amounts are for everyone. |
 | `Rules` | jsonb | See below. |
 
 Entries use a day index, not a date. `Date = StartDate + DayIndex`. A template copies into a plan without a date change.
@@ -55,19 +56,28 @@ Entries use a day index, not a date. `Date = StartDate + DayIndex`. A template c
 | `TargetCalories`, `TargetProtein`, `MaxCarbs`, `TargetFat` | nullable numbers | Typed daily targets. A typed value always wins over a mode default. |
 | `EatingWindowStart`, `EatingWindowEnd` | time, nullable | Shown on the plan. `EatingWindowEnd` drives the evening reminder. |
 | `AllowedFoodIds`, `ForbiddenFoodIds` | Guid lists | A forbidden food in an entry is a violation. An allow list makes every other food a violation. |
-| `WeeklyBudget`, `Currency` | decimal, 3-letter code | The ceiling for costing. |
+| `WeeklyBudget`, `Currency` | decimal, 3-letter code | What a week may cost for everyone who eats. Always optional. The currency is the price region's unless one is given. |
 | `DailyBudget` | decimal, in `Currency` | The ceiling for one day's cost. A day over it is marked and is a `daily_budget_over` violation. |
 | `PrepStyle`, `BatchDays` | `Daily`, `Batch`, plus day indexes | `Batch` groups entries into prep sessions on the given days. |
 
 `MacroTargets.Resolve` in Domain turns the rules and the owner's goal into the effective targets. Each has a value and a source: `typed`, `mode`, `goal` or `derived`.
 
-- `Keto`: carbs at most 30 g (`mode`); calories, protein and fat from the goal.
+- `Keto`: carbs at most the goal's, when the goal sets 50 g or less (`goal`), else 30 g (`mode`); calories, protein and fat from the goal.
 - `HighProtein`: calories from the goal; protein is the larger of the goal's protein and 30% of the calories at 4 kcal a gram, rounded to whole grams (`derived` when the share wins).
 - `goalMissing` is true when the mode reads a goal and there is none the viewer may read.
 
 The goal is the plan owner's active goal, read through `IDataAccessPolicy` on the nutrition axis (`Display` on reads, `AiContext` for the generator). Templates have no owner's goal. Body weight is not used. The plan, the plan day and `GET /api/MealPlans/rules/defaults` return `effectiveTargets`; violations, the generator's prompt and Telegram use the same values.
 
 `PlanRuleCheck` in Domain evaluates a plan and returns violations: day, slot, rule, message. A day more than a tenth over or under its calorie target (`calories_over`, `calories_under`) or its fat target (`fat_over`, `fat_under`), more than a tenth under its protein target (`protein_under`), or over its carb ceiling (`carbs_over`) is a violation; a day with an unresolved entry is not called under a target. The web page, the MCP tool result, and Telegram show the same list.
+
+### Budget
+
+A budget is never required. A plan, template or list without one is planned, costed and shopped the same way; it only has nothing to compare with.
+
+- **Before planning.** `LeastCost` in Domain is a small linear program: the least a day can cost and still reach the calorie and protein targets with the foods and recipes priced in the region, no item giving more than a third of the calories. `BudgetVerdict` compares the budget with it: `short` (below it), `tight` (within a quarter above it), `enough`, or `unknown` when there is no budget, target or price. `GET /api/MealPlans/budget-check` answers with that level, a sentence and `leastWeekly`. The form shows it while the person types and never blocks them.
+- **While planning.** The plan detail carries `budget` (`PlanBudgetDto`): the budget over the plan's days, `spent`, `left`, `share` and `over`, worked out by `BudgetStanding`. `GET /api/MealPlans/{id}/swaps` lists entries that could cost less, the biggest saving first, each with the body for the entry's `PUT`. It uses the rules of `BudgetRepair`: a food or recipe of the same kind at about the same calories that keeps the day within its targets. No model is asked, so both work without an AI provider.
+- **Templates.** A template's budget is for the template's people. Applying it to another number of people scales the budget with them. The person can type another budget or take it off (`budget` on the apply request; an empty one means none).
+- **Changing it later.** `PUT /api/MealPlans/{id}` with rules on the web; the agent tools change the people and the budget on their own (`PatchMealPlanCommand`), and 0 takes a budget off.
 
 ### Prep session
 
@@ -90,6 +100,10 @@ Lists have full CRUD: create, rename, delete, add item, update item, delete item
 `ShoppingAmounts` in Domain holds the one rule for amounts. The API stores a typed weight in `g`, `kg`, `lb` or `oz` as grams, so the item gets a price. Any other unit keeps the amount and the unit as typed. An edit from a weight to another unit clears the old grams. Each item comes with `amountText` ("850 g", "1.4 kg", or ounces and pounds in a `US-` region) and, when it needs a check, `reviewReason` in words. `ShoppingItemFoods` links an item added by hand to a catalogue food or one of the person's foods of the same name. The item then gets a weight and a price, and `AddedByHand` marks it. A rename links the item again.
 
 An update from the plan (`ReplaceListId`) replaces the plan's lines. An item that is still on the list keeps its tick. An item added by hand stays, unless the plan now brings the same item. Every change to an entry, a prep session or the plan's dates sets `MealPlan.EntriesChangedAt`. The list reports `planChangedSince` when that time is after `GeneratedAt`, and `remainingCost`, the priced cost of the items not ticked yet. The plan detail carries `shoppingListId`, the newest list made from it, so the plan page opens that list and does not make a second one.
+
+A list made from a plan follows the plan's budget (`budgetFromPlan`) until it gets one of its own or none (`ShoppingBudgetRequest`: `amount`, `currency`, `fromPlan`). `ShoppingMoney` in Domain counts the list: a line with a paid price counts at what was paid, a line marked `haveAtHome` costs nothing, a ticked line without a price counts at its expected cost, and the rest is still to buy. The list carries `paidTotal`, `remainingCostToBuy`, `expectedTotal`, `budgetLeft` and `overBudget`. Creating a plan or applying a template makes its list in the same request unless `makeShoppingList` is false; a plan without entries gets none. An update from the plan keeps ticks, at-home marks and paid prices.
+
+`PUT /api/ShoppingLists/items/{itemId}/paid` records what was paid for the whole line and ticks it. When the line is a catalogue food with a known amount, the price is also kept in `food_purchases` as that person's own, and it comes before every other price in their next plans and lists. `DELETE` on the same route takes both back. Clearing the ticked items keeps the lines that have a paid price, so the list's total stays true.
 
 ### Diary link
 
@@ -122,7 +136,8 @@ Request and response records live in `Mizan.Contracts/Planning`. Enumerations tr
 | `POST /api/MealPlans/{id}/shopping-list` | `GenerateShoppingListCommand`, creating a list or replacing one's items. |
 | `POST /api/Trainers/clients/{clientId}/meal-plans` | `CreatePlanForClientCommand`: a draft for a client who granted `canPlanMeals`. |
 | `POST /api/Trainers/clients/{clientId}/meal-plans/from-template` | `ApplyTemplateForClientCommand`: the same draft, copied from a template the coach can read (their own or a global one). |
-| `GET /api/ShoppingLists`, `GET|PUT|DELETE /{id}`, `POST`, `POST /{id}/items`, `PUT|DELETE /items/{itemId}`, `PATCH /items/{itemId}/toggle`, `POST /{id}/clear-checked` | The shopping list commands and queries in `Application/Planning`. |
+| `GET /api/MealPlans/budget-check`, `GET /api/MealPlans/{id}/swaps` | `GetBudgetCheckQuery`, `GetPlanSwapsQuery` ([budget](#budget)). |
+| `GET /api/ShoppingLists`, `GET|PUT|DELETE /{id}`, `POST`, `POST /{id}/items`, `PUT|DELETE /items/{itemId}`, `PATCH /items/{itemId}/toggle`, `PUT|DELETE /items/{itemId}/paid`, `POST /{id}/clear-checked` | The shopping list commands and queries in `Application/Planning`. |
 
 Where the implementation settled details the design left open:
 
@@ -143,14 +158,22 @@ Where the implementation settled details the design left open:
 | Table | Fields |
 | --- | --- |
 | `price_regions` | `Code` (`ET-AA` for Addis Ababa, `US-SGF` for Springfield, Missouri), `Name`, `Currency`, `Enabled`. |
-| `price_sources` | `Name`, `Kind` (`Manual`, `Scraper`, `Report`), `Url`, `RegionCode`, `Enabled`, `Schedule` (cron), `LastRunAt`, `LastStatus`, `LastError`. |
-| `price_source_aliases` | `SourceId`, `ProductName` (as the source writes it), `FoodId`, `Quantity`, `Unit`. Administrators curate these. A scraped product without an alias lands in a review queue. |
-| `food_prices` | `FoodId`, `RegionCode`, `SourceId`, `Price`, `Quantity`, `Unit` (`g`, `kg`, `ml`, `l`, `piece`, `lb`, `oz`, `gal`, `fl oz`, `dozen`), `IsPack` (the price is for one whole pack of `Quantity` `Unit`, as a shop sells it), `ObservedAt`, `Confidence` (`Observed`, `Reported`, `Estimated`), `ReportedByUserId`. |
+| `price_sources` | `Name`, `Kind` (`Manual`, `Scraper`, `Report`), `Url`, `RegionCode`, `Enabled`, `Schedule` (cron), `LastRunAt`, `LastStatus`, `LastError`, and what the last run did: `LastObservations`, `LastStored`, `LastQueued`, `LastIgnored`. |
+| `price_source_aliases` | `SourceId`, `ProductName` (as the source writes it), `FoodId`, `Quantity`, `Unit`, the last price seen, `AutoMatchedAt`. What a shop's product is. A product that is plainly one food is matched by code ([matching](#matching)); the rest wait for an administrator. |
+| `food_prices` | `FoodId`, `RegionCode`, `SourceId`, `Price`, `Quantity`, `Unit` (`g`, `kg`, `ml`, `l`, `piece`, `lb`, `oz`, `gal`, `fl oz`, `dozen`), `IsPack` (the price is for one whole pack of `Quantity` `Unit`, as a shop sells it), `AliasId` (the match that stored it), `ObservedAt`, `Confidence` (`Observed`, `Reported`, `Estimated`), `ReportedByUserId`. |
 | `price_reports` | `FoodId`, `RegionCode`, `SuggestedPrice`, `Quantity`, `Unit`, `Note`, `Status` (`Open`, `Accepted`, `Rejected`), `UserId`, `ResolvedByUserId`. |
+
+| `food_purchases` | `UserId`, `FoodId`, `RegionCode`, `Price`, `Quantity`, `Unit`, `PricePerKg`, `ShoppingListItemId`, `PaidAt`. What one person paid. It prices that person's plans only. Administrators see how many people paid for a food and the middle price per kg, never a name or a single amount. |
 
 `UserProfile` gets `PriceRegionCode` (default `ET-AA`). Currency comes from the region.
 
-`PriceBook` in Domain picks the price for a food and region. It takes the newest `Observed` price, else the newest `Reported`, else the newest `Estimated`. It returns price per gram, using `Food.ServingSize` for `piece` and twelve servings for `dozen`. `PlanCostCalculator` multiplies the aggregated grams by price per gram, sums per day and per week, and lists unpriced items. The total is shown with its confidence and the share of items that are priced.
+`PriceBook` in Domain picks the price for a food and region. A price the person paid themselves comes first (`Paid`). Otherwise it takes the newest `Observed` price, else the newest `Reported`, else the newest `Estimated`. It returns price per gram, using `Food.ServingSize` for `piece` and twelve servings for `dozen`. `PlanCostCalculator` multiplies the aggregated grams by price per gram, sums per day and per week, and lists unpriced items. The total is shown with its confidence and the share of items that are priced.
+
+#### Matching
+
+Accepting a match stores the product's last seen price at once, so the food is priced without waiting for the next run. `PriceMatcher` keeps the two in step: correcting a match corrects the prices it stored, and undoing or ignoring it removes them. The answer says what happened to the price: `saved`, `needs_size`, `no_price_seen` or `other_currency`.
+
+`ProductMatch` in Domain matches a product without a person when all of these hold: its name without the package size is the food's name, or `KnownProducts` lists it (the BLS survey's item names); no other food could be meant; the size is known; and the price is within four times of the one in force. Anything less waits with the foods it could be. Automatic matching runs when observations arrive and once after a migration, can be switched off with `Prices.AutoMatch`, and each match can be undone. An undone match is not made again by code.
 
 #### Packs
 
@@ -188,8 +211,8 @@ Administrators manage regions, sources, aliases, the review queue, and manual pr
 ### Where prices show
 
 - The food page (`/ingredients/[slug]`) shows the price for the user's region as the API quotes it: the listed price and amount, the price per kg, the confidence (Estimated reads as a rough guess), the source and the date. **Report a wrong price** opens a dialog (price, quantity, unit, note).
-- The plan page shows the weekly cost against `WeeklyBudget` in the facts strip, marked when over budget, with the share priced and the confidence; each day shows its cost, against `DailyBudget` and marked when the API says it is over, and the unpriced items are listed below the plan.
-- The shopping list shows a cost after each item's amount and a total with its confidence and the count without a price.
+- The plan page says once what the plan costs. Without a budget, a facts strip shows the weekly cost, the share priced and the confidence. With one, a bar shows spent, budget and left with the same note, and stays in view in the editor. Over budget, a tick marks the budget, only the part past it is red, and **Cheaper swaps** follows with the saving on each (folded in the Mini App, where today's meals come first). Each day shows its cost, against `DailyBudget` and marked when the API says it is over, and the unpriced items are listed below the plan.
+- The shopping list shows a cost after each item's amount, then **To buy**, **Paid** and **In all** with the confidence and the count without a price, and the budget bar when it has a budget.
 - The region is chosen under Prices on `/profile/settings`. When the API sends a null cost (a region without prices), no cost element shows. The web does no price arithmetic: `formatMoney` in `lib/prices/format.ts` only formats the API's numbers.
 - One money format everywhere: the currency code, a space, then the amount with thousands separators and two decimals, as in `ETB 1,245.50`. `formatMoney` writes it on the web and `Money.Format` in Domain writes it in violation messages, plan names, prompts, the assistant's tool text, notifications and Telegram.
 
@@ -201,14 +224,16 @@ Records live in `Mizan.Contracts/Prices`; handlers in `Application/Prices`. `Pri
 | --- | --- |
 | `GET /api/internal/prices/sources`, `POST /observations`, `POST /sources/{id}/runs` | `GetWorkerPriceSourcesQuery`, `RecordPriceObservationsCommand`, `RecordPriceSourceRunCommand`. Policy `PricesWorker` (`AuthPolicies.PricesWorker`): the worker's key, or the shared key while the worker has none, with no `X-Impersonate-User`. |
 | `GET /api/Foods/{id}/price` | `GetFoodPriceQuery`. `priced: false` and null price fields when the region has none. |
-| `POST /api/Foods/{id}/price-reports` | `CreatePriceReportCommand`. Records the shown price, notifies every administrator (`price_report`, opening `/admin/prices#reports`). Takes `Idempotency-Key`. |
+| `POST /api/Foods/{id}/price-reports` | `CreatePriceReportCommand`. Records the shown price, notifies every administrator (`price_report`, opening `/admin/prices?view=reports`). Takes `Idempotency-Key`. |
 | `GET /api/Prices/regions`; `PUT /api/Users/me` with `priceRegionCode` | `GetPriceRegionsQuery`; `UpdateUserCommand` refuses a region that is missing or disabled. `GET /api/Users/me` returns the region. |
 | `GET|POST /api/admin/prices/regions`, `PUT /regions/{code}` | `GetPriceRegionsQuery`, `CreatePriceRegionCommand`, `UpdatePriceRegionCommand`. |
 | `GET|POST /api/admin/prices/sources`, `PUT|DELETE /sources/{id}`, `POST /sources/{id}/run` | `GetPriceSourcesQuery`, `SavePriceSourceCommand`, `DeletePriceSourceCommand`, `RunPriceSourceCommand`. Run now calls the worker at `Prices:WorkerUrl` and answers 202; 409 when that is unset, 502 when the worker does not answer. |
-| `GET /api/admin/prices/aliases?queue=&sourceId=&search=`, `PUT /aliases/{id}` | `GetPriceAliasesQuery`, `UpdatePriceAliasCommand`. `queue=true` is the review queue. A product waiting for review carries `suggestedFoodId`, `suggestedFoodName`, `suggestedQuantity`, `suggestedUnit`. |
+| `GET /api/admin/prices/overview`, `GET /unpriced?regionCode=&includeEstimates=&search=` | `GetPriceOverviewQuery`: the worker's state, each region's cover, products waiting, sources ready to add. `GetUnpricedFoodsQuery`: foods that plans and lists use with no price or only an estimate, each with what would fix it. |
+| `GET /api/admin/prices/aliases?status=&sourceId=&search=`, `PUT /aliases/{id}`, `POST /aliases/{id}/undo` | `GetPriceAliasesQuery` (`status` `waiting`, `matched`, `auto` or `ignored`), `UpdatePriceAliasCommand`, `UndoPriceMatchCommand`. A waiting product carries its suggestion and the other foods it could be. |
+| `POST /api/admin/prices/aliases/accept-clear` | `AcceptClearPriceMatchesCommand`: matches every waiting product that is plainly one food, whatever `Prices.AutoMatch` says. |
 | `POST /api/admin/prices/aliases/accept-suggestions` | `AcceptPriceAliasSuggestionsCommand` (body `{aliasIds}`, at most 200): maps each product to its suggestion, worked out again on the server; returns `accepted` and `skipped` (`not_found`, `already_reviewed`, `no_suggestion`). |
 | `POST /api/admin/prices/import-starter-foods` | `ImportStarterFoodsCommand`: adds the starter foods to the shared catalogue; returns `created`, `existing`, `createdNames`. |
-| `POST /api/admin/prices/prices`, `POST /seed-staples` | `CreateManualPriceCommand` (Estimated or Observed, under the region's `Manual` source, created on first use); `SeedStaplePricesCommand`. |
+| `GET|POST /api/admin/prices/prices`, `DELETE /prices/{id}`, `POST /seed-staples` | `GetFoodPricesQuery` (`inForce` marks the price people see), `DeleteFoodPriceCommand`; `CreateManualPriceCommand` (Estimated or Observed, under the region's `Manual` source, created on first use); `SeedStaplePricesCommand`. |
 | `GET /api/admin/prices/reports?status=`, `POST /reports/{id}/accept|reject` | `GetPriceReportsQuery`, `ResolvePriceReportCommand`. Accepting writes a `Reported` price under the region's `User reports` source; the reporter is notified either way. |
 
 Where the implementation settled details the design left open:
@@ -217,13 +242,13 @@ Where the implementation settled details the design left open:
 - Costing runs `ShoppingAggregator` then `PlanCostCalculator` (`PlanCosting` in Domain) over the whole plan, each day and each entry, so the plan and its list agree. `weeklyCost` is the total over `durationDays` times seven. `overBudget` is null without a budget or when the budget is in another currency. A day or entry with nothing priced has a null cost.
 - `GET /api/MealPlans/{id}` adds `currency`, `totalCost`, `weeklyCost`, `overBudget`, `costCoverage`, `costConfidence` (the lowest used) and `unpricedItems`. The plan day adds `currency` and `overBudget`, true when the day's cost is over `DailyBudget` (null without one, without a cost, or in another currency). A shopping list adds `currency`, `totalCost`, `totalCostToBuy`, `remainingCost`, `remainingCostToBuy`, `costCoverage`, `costConfidence`, `unpricedCount`, and per item `cost`, `costToBuy`, `costBasis`, `packs`, `packGrams`, `packPrice`, `costConfidence`, `unpricedReason` ([packs](#packs)). The plan detail adds `totalCostToBuy`; a generated draft's cost table adds `totalToBuy` and the same per-line pack fields. These reads carry the `prices` cache tag, cleared by every price write, and the viewer's `price-region` tag, cleared when they switch.
 - `StarterFoods` holds about 40 shared foods per 100 g: generic foods with USDA SR Legacy values (stored verified) and Ethiopian staples (injera, berbere, niter kibbeh, ayib, shiro, misir wat, gomen, doro wat, kitfo, tibs, kolo) with estimated values (stored unverified, for an administrator to correct). Their ids are `md5('mizan-food:' || name)::uuid`, as `CatalogSeed` derives exercise ids. An import skips a food whose id exists or whose name a shared food already has. The migration step (`--migrate`, and development startup) runs the same import (`StarterFoodImport`) when the catalogue has no shared food, so a fresh deployment starts with them; a failure there is logged and does not stop the deploy. The names match `AddisAbabaStaplePrices`, so the staples can be seeded straight after.
-- Review queue suggestions: `PackageSize` in Domain reads the size anywhere in the product name (`500gm`, `1kg`, `1L`, `6pc`, `6 x 500ml`), with the worker's unit spellings; the rest of the name is matched to a shared food by `FoodNameMatch`, as the planner resolves names. A suggestion is only a suggestion until accepted.
+- Review queue suggestions: `PackageSize` in Domain reads the size anywhere in the product name (`500gm`, `1kg`, `1L`, `6pc`, `6 x 500ml`), with the worker's unit spellings; the rest of the name is matched to a shared food by `FoodNameMatch`, as the planner resolves names. A suggestion that is not a clear match ([matching](#matching)) is only a suggestion until accepted.
 - There is no seed at migration time: the catalogue foods do not exist then. `POST /api/admin/prices/seed-staples` writes the 33 Addis Ababa staples in `AddisAbabaStaplePrices` as `Estimated` ETB prices for the catalogue foods whose names match, skips foods that already have an estimate, and returns the names it could not match.
-- MCP: `get_food_price`, `report_food_price` (nutrition scopes) and `admin_list_price_sources`, `admin_run_price_source`, `admin_list_price_review_queue`, `admin_update_price_alias`, `admin_accept_price_alias_suggestions`, `admin_import_starter_foods`, `admin_add_manual_price`, `admin_list_price_reports`, `admin_resolve_price_report`. Telegram: `PlanCostText` formats the cost lines for `/plan` and `/shop`; `/shop` shows the packs to buy on a pack line and, when whole packs cost more, the list total to buy beside what is used.
+- MCP: `get_food_price`, `report_food_price` (nutrition scopes) and `admin_get_price_overview`, `admin_list_unpriced_foods`, `admin_list_food_prices`, `admin_delete_food_price`, `admin_list_price_sources`, `admin_run_price_source`, `admin_list_price_review_queue`, `admin_update_price_alias`, `admin_undo_price_match`, `admin_accept_clear_price_matches`, `admin_accept_price_alias_suggestions`, `admin_import_starter_foods`, `admin_add_manual_price`, `admin_list_price_reports`, `admin_resolve_price_report`. Telegram: `PlanCostText` formats the cost lines for `/plan` and `/shop`; `/shop` shows the packs to buy on a pack line and, when whole packs cost more, the list total to buy beside what is used, then what was paid and what is left of the budget.
 
 ## AI planning
 
-`GenerateMealPlanCommand` is one metered command, refused with `403 feature_disabled` on every surface when the `planning.generate` flag is off for the person's household ([administration](ADMIN.md#feature-flags)). Inputs: rules, `DurationDays`, `StartDate`, a free-text preference, and an optional list of budget ceilings. Without `StartDate`, the plan starts tomorrow in the person's time zone, so Telegram's `/planme` sends no date. `HoldToGoal` holds a request with no macro mode and no calorie or protein target to the goal. The goal's calories and protein become the draft's typed targets. Code then checks, scales and repairs the draft against them. The goal reaches the draft only when the person lets the assistant read their nutrition. On the web, the draft form offers **Follow my goal** (the default) and typed targets. Steps:
+`GenerateMealPlanCommand` is one metered command, refused with `403 feature_disabled` on every surface when the `planning.generate` flag is off for the person's household ([administration](ADMIN.md#feature-flags)). Inputs: rules, `People`, `DurationDays`, `StartDate`, a free-text preference, and an optional list of budget ceilings. Without `StartDate`, the plan starts tomorrow in the person's time zone, so Telegram's `/planme` sends no date. `HoldToGoal` holds a request with no macro mode and no calorie or protein target to the goal. The goal's calories and protein become the draft's typed targets. Code then checks, scales and repairs the draft against them. The goal reaches the draft only when the person lets the assistant read their nutrition. On the web, the draft form offers **Follow my goal** (the default) and typed targets. Steps:
 
 1. Build the context through `IDataAccessPolicy`. It holds the goal, the recipes of the user, the catalogue foods that match the allow list or the preference text, and the price book, as a price per 100 g next to the nutrition per 100 g. Each recipe line carries its cost per serving (`at least` with the priced share when some ingredients have no price, `no price` when none do).
 2. Call the provider with the `meal_plan_v1` schema. The schema has days, entries, and prep sessions. An entry has slot, kind, food name or recipe id, grams or servings, and note.
@@ -242,7 +267,7 @@ Quota: a `Planning` allowance line, separate from personal chat, so a Free accou
 
 Typed cards: `AiChatTurnDto.Cards[]` carries `{ type, data }` with `type` in `plan_preview`, `day_plan`, `cost_table`, `shopping_list`. The API validates each card against its schema. The web renders a fixed component per type. Telegram renders text and a keyboard. The MCP App `meal-plan` renders the same data. No model-written markup is rendered anywhere.
 
-Chat tools, all task tools through existing commands ([AI](AI.md#planning-tools-and-typed-cards)): `plan_meals` `generate`, `get_meal_plan` `day`, `edit_meal_plan`, `delete` `plan_entry`, `update_shopping_list` `from_plan`. Planning tools use `DataAxis.Planning`. Consent for planning follows the nutrition write flag. MCP grants map `DataAxis.Planning` to `planning:read` and `planning:write`.
+Chat tools, all task tools through existing commands ([AI](AI.md#planning-tools-and-typed-cards)): `plan_meals` `generate`, `get_meal_plan` `day`, `budget_check` and `swaps`, `edit_meal_plan`, `delete` `plan_entry`, `get_shopping_list` and `update_shopping_list`. Planning tools use `DataAxis.Planning`. Consent for planning follows the nutrition write flag. MCP grants map `DataAxis.Planning` to `planning:read` and `planning:write`.
 
 ### API (step 4, as built)
 
@@ -274,14 +299,14 @@ Pages follow [DESIGN](../DESIGN.md): `log-page`, `facts-strip`, `ledger-row`, on
 | --- | --- |
 | `/meal-plan` | Active plan first, then drafts and past plans. A draft from a coach or the assistant shows **Accept** and **Decline**; the assistant's says "Drafted by the assistant" (`generatedFrom`). |
 | `/meal-plan/[slug]` | Day tabs, entries per slot, nutrition per day against targets, violations, cost. **Log** on each entry. **Make shopping list**. A generated draft is labelled and can be accepted or declined. |
-| `/meal-plan/[slug]/edit` | Rules, entries, prep sessions. |
-| `/meal-plan/new` | From a template or empty; a coach sends the same form as a draft from `/trainer/clients/[slug]/plan`, from their own templates, a global one, or empty. **Draft with the assistant** calls the generate route and previews the draft, which the person keeps (opens it) or discards (declines it, so it moves to past plans). A `422 plan_needs_foods` replaces the form with [PlanRefusal](../frontend/components/planning/PlanRefusal.tsx): the API's sentence, the empty days and missing foods, three ways forward (**Add foods** to `/ingredients`, **Loosen the rules** back to the same form, **Build the plan by hand** at `#manual-plan`) and the request as typed. |
-| `/meal-plan/shopping-list` and `/shopping-lists/[slug]` | Items by category or prep session, add, edit, delete, toggle, clear checked, cost. |
+| `/meal-plan/[slug]/edit` | People, budget, rules, entries, prep sessions, the budget bar and cheaper swaps. |
+| `/meal-plan/new` | Start, days, people and an optional budget with its check ([budget](#budget)), then from a template or empty; a coach sends the same form as a draft from `/trainer/clients/[slug]/plan`, from their own templates, a global one, or empty. **Draft with the assistant** calls the generate route and previews the draft, which the person keeps (opens it) or discards (declines it, so it moves to past plans). A `422 plan_needs_foods` replaces the form with [PlanRefusal](../frontend/components/planning/PlanRefusal.tsx): the API's sentence, the empty days and missing foods, three ways forward (**Add foods** to `/ingredients`, **Loosen the rules** back to the same form, **Build the plan by hand** at `#manual-plan`) and the request as typed. |
+| `/shopping-lists/[slug]` | Items by category or prep session, add, edit, delete, toggle, clear checked. **Tick what is at home** marks what needs no buying. **Paid** on a ticked item takes what it cost. Cost, budget and what is left. |
 | `/today` | The plan entries for today with **Log**, when an active plan covers today. |
 | `/trainer/clients/[slug]/plan` | Draft for a client when the client granted meal planning; the client grants it on `/trainers/my-trainer`. |
 | `/admin/meal-plans`, `/admin/meal-plans/[slug]` | Global templates: count and entries in the facts strip, the list (each row opens the plan editor, **Delete** asks first), and **New template** (name, length, description, rules), which opens the new template in the editor. The editor is the plan editor without a start date: rules, entries, prep sessions. |
 | `/trainer/templates`, `/trainer/templates/[slug]` | A coach's own templates, the same list and editor. Linked from the trainer dashboard. |
-| `/admin/prices` | Regions (create, enable, disable), sources (create, edit, delete, **Run now** with the API's 202, 409 or 502 message), the review queue (the suggested food and size on each product, tabs for all, with a suggestion and no match, ticked products sent together as **Accept N suggestions** with the skipped ones and their reasons reported, or map by hand or ignore), manual prices, **Import starter foods** (what was added and what was already there), **Seed Addis Ababa staples**, and reports (accept, reject, filter by status). |
+| `/admin/prices` | One view at a time (`?view=`). **Needs a price** (the default): foods in use without a price, or with only an estimate, each with one-press fixes: a shop's product, what people paid, or a typed price. `match`: products waiting, matched by Mizan (**Undo**), matched and ignored; **Accept the clear matches**. `book`: stored prices, new, delete, starter foods and staples. `sources`: regions, sources, **Run now** (disabled with the reason when no worker answers), what the last run did, sources ready to add. `reports`: accept, reject. |
 | `/ingredients/[slug]`, `/profile/settings` | The food price and its report; the price region. |
 
 Global templates are managed on `/admin/meal-plans` and through the admin MCP tools; a coach manages their own on `/trainer/templates` and through the coach's MCP tools.
@@ -290,7 +315,7 @@ All API calls go through `lib/api/*` modules typed from `types/api.generated.ts`
 
 ### MCP
 
-Tools: `list_meal_plans`, `get_meal_plan`, `get_plan_day`, `get_plan_targets`, `create_meal_plan`, `update_meal_plan`, `delete_meal_plan`, `add_plan_entry`, `update_plan_entry`, `remove_plan_entry`, `generate_shopping_list`, `log_plan_entry`, `list_templates`, `apply_template`, `generate_meal_plan`, and the shopping list CRUD. Entry tools take the entry id and say so. Admin tools manage global templates and prices. Trainer tools under `trainer:write` draft for a client (`create_plan_for_client`, `apply_template_for_client`) and keep the coach's own templates (`create_template`, `update_template`, `delete_template`).
+Tools: `list_meal_plans`, `get_meal_plan`, `get_plan_day`, `get_plan_targets`, `create_meal_plan`, `update_meal_plan`, `delete_meal_plan`, `add_plan_entry`, `update_plan_entry`, `remove_plan_entry`, `check_budget`, `list_plan_swaps`, `generate_shopping_list`, `log_plan_entry`, `list_templates`, `apply_template`, `generate_meal_plan`, and the shopping list CRUD with `pay_shopping_list_item` and `clear_shopping_list_item_paid`. The task tools carry the same: `get_meal_plan` views `budget_check` and `swaps`, `plan_meals` with `people`, `weeklyBudget` and `dailyBudget`, `update_shopping_list` actions `set_budget` and `paid`. Everything a person can create or edit here, an agent can read back and change. Entry tools take the entry id and say so. Admin tools manage global templates and prices. Trainer tools under `trainer:write` draft for a client (`create_plan_for_client`, `apply_template_for_client`) and keep the coach's own templates (`create_template`, `update_template`, `delete_template`).
 
 The MCP App `meal-plan` renders `get_meal_plan` and `get_plan_day`. It calls `log_plan_entry` and `generate_shopping_list` through the host. The prompt `plan_my_week` builds a plan through `create_meal_plan` and `add_plan_entry` (and `generate_meal_plan` from step 4); `grocery_run` calls `generate_shopping_list`. Neither asks the model to aggregate.
 
@@ -304,6 +329,8 @@ The MCP App `meal-plan` renders `get_meal_plan` and `get_plan_day`. It calls `lo
 | Evening reminder | An outbox job at `EatingWindowEnd` minus 30 minutes in the person's zone, once a day: "Your window closes at 20:00. Today: 1,640 of 1,800 kcal." (the diary's calories against `TargetCalories`). Everyone who follows the plan that day gets one: the owner and, for a household plan, each member without an active personal plan of their own covering the day, each with their own zone and diary. In-app notification, push, and Telegram through the bot service for a person who turned on notifications in Telegram. See [Telegram](TELEGRAM.md#evening-reminder). |
 
 Callback data stays under 64 bytes because it carries ids only.
+
+Setting a budget, entering what was paid and swaps are not bot commands: **Open** leads to the Mini App, which has them, and `/shop` shows what they come to.
 
 Templates are not managed in Telegram: building one needs the plan editor, so administrators and coaches use the web or MCP. A plan made from a template shows in `/plan` like any other.
 

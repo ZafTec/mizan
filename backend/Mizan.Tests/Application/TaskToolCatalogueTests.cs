@@ -88,9 +88,9 @@ public class TaskToolCatalogueTests
         AdminActionRegistry.All.Select(a => a.Id).Should().OnlyHaveUniqueItems().And.BeEquivalentTo(legacy);
         AdminActionRegistry.All.GroupBy(a => a.Kind).ToDictionary(g => g.Key, g => g.Count()).Should().BeEquivalentTo(new Dictionary<AdminActionKind, int>
         {
-            [AdminActionKind.ReadOnly] = 40,
-            [AdminActionKind.RunsAtOnce] = 26,
-            [AdminActionKind.Destructive] = 27,
+            [AdminActionKind.ReadOnly] = 44,
+            [AdminActionKind.RunsAtOnce] = 27,
+            [AdminActionKind.Destructive] = 29,
             [AdminActionKind.SafetyStop] = 3,
         });
     }
@@ -112,13 +112,13 @@ public class TaskToolCatalogueTests
     }
 
     [Fact]
-    public void ThePeopleWhoUseTheConnector_SeeTwentySevenTools_AndTheAssistantSixteen()
+    public void ThePeopleWhoUseTheConnector_SeeTwentySevenTools_AndTheAssistantSeventeen()
     {
         var user = new ToolCallContext(Guid.NewGuid(), ToolSurface.Mcp, "user", null);
         Visible(user).Should().Be(27);
 
         var assistant = user with { Surface = ToolSurface.Assistant };
-        Visible(assistant).Should().Be(16);
+        Visible(assistant).Should().Be(17);
     }
 
     /// <summary>

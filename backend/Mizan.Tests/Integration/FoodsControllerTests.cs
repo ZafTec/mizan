@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using Mizan.Contracts.Planning;
 using Mizan.Domain.Entities;
 using Mizan.Infrastructure.Data;
 using Xunit;
@@ -16,6 +17,30 @@ public class FoodsControllerTests
     public FoodsControllerTests(ApiTestFixture fixture)
     {
         _fixture = fixture;
+    }
+
+    [Fact]
+    public async Task AFoodInAPlan_IsNotDeleted_AndTheAnswerSaysWhy()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var (_, client) = await new PlanningWorld(_fixture).PersonAsync("cook");
+        var created = await (await client.PostAsJsonAsync("/api/Foods", new { Name = "House granola", CaloriesPer100g = 450m, ProteinPer100g = 10m, CarbsPer100g = 60m, FatPer100g = 18m }))
+            .Content.ReadFromJsonAsync<CreateFoodResponse>();
+        var plan = await client.PostAsJsonAsync("/api/MealPlans", new CreateMealPlanRequest
+        {
+            StartDate = new DateOnly(2026, 11, 2),
+            DurationDays = 1,
+            Entries = [PlanningWorld.FoodEntry(created!.Id, 80, 0)],
+        });
+        plan.IsSuccessStatusCode.Should().BeTrue();
+        var planId = (await client.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/MealPlans")).GetProperty("items")[0].GetProperty("id").GetGuid();
+
+        var refused = await client.DeleteAsync($"/api/Foods/{created.Id}");
+        refused.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await refused.Content.ReadAsStringAsync()).Should().Contain("This food is in 1 meal plan. Remove it from that plan first.");
+
+        (await client.DeleteAsync($"/api/MealPlans/{planId}")).IsSuccessStatusCode.Should().BeTrue();
+        (await client.DeleteAsync($"/api/Foods/{created.Id}")).IsSuccessStatusCode.Should().BeTrue();
     }
 
     [Fact]

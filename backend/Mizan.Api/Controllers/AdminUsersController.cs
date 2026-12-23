@@ -32,6 +32,11 @@ public class AdminUsersController : ControllerBase
     public async Task<ActionResult<Mizan.Contracts.Admin.SystemHealthDto>> Health()
         => Ok(await _mediator.Send(new GetSystemHealthQuery()));
 
+    /// <summary>Everything that waits for an administrator, each with the page and the action that fixes it.</summary>
+    [HttpGet("needs")]
+    public async Task<ActionResult<Mizan.Contracts.Admin.AdminNeedsDto>> Needs()
+        => Ok(await _mediator.Send(new GetAdminNeedsQuery()));
+
     [HttpGet("users")]
     public async Task<ActionResult<PagedResult<AdminUserDto>>> ListUsers([FromQuery] ListAdminUsersQuery query)
         => Ok(await _mediator.Send(query));

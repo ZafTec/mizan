@@ -182,7 +182,7 @@ public class TrainersController : ControllerBase
     [Authorize(Policy = AuthPolicies.RequireTrainer)]
     public async Task<ActionResult<MealPlanCreatedResult>> ApplyTemplateForClient(Guid clientId, [FromBody] ApplyTemplateForClientRequest request)
     {
-        var result = await _mediator.Send(new ApplyTemplateForClientCommand(clientId, request.TemplateId, request.StartDate, request.Name));
+        var result = await _mediator.Send(new ApplyTemplateForClientCommand(clientId, request.TemplateId, request.StartDate, request.Name, request.People, request.Budget));
         _logger.LogInformation("Trainer {TrainerId} drafted plan {PlanId} for client {ClientId} from template {TemplateId}",
             _currentUser.UserId, result.Id, clientId, request.TemplateId);
         return Created($"/api/MealPlans/{result.Id}", result);

@@ -6,6 +6,7 @@ using Mizan.Contracts.Admin;
 using Mizan.Contracts.Prices;
 using Mizan.Domain.Admin;
 using Mizan.Domain.Entities;
+using Mizan.Domain.Pricing;
 
 namespace Mizan.Application.Admin;
 
@@ -110,14 +111,14 @@ public class GetSystemHealthQueryHandler : IRequestHandler<GetSystemHealthQuery,
 
         Add("push", SystemHealthRules.Configured(await _probes.PushConfiguredAsync(cancellationToken), "Push"));
 
-        DateTime? lastPriceRun = null;
-        if (_probes.PricesWorkerConfigured && database.Elapsed is not null)
-        {
-            lastPriceRun = await _context.PriceSources.AsNoTracking()
-                .Where(s => s.LastStatus == PriceRunStatus.Succeeded && s.LastRunAt != null)
-                .MaxAsync(s => s.LastRunAt, cancellationToken);
-        }
-        Add("prices", SystemHealthRules.Prices(_probes.PricesWorkerConfigured, lastPriceRun, DateTime.UtcNow));
+        var feeds = !_probes.PricesWorkerConfigured || database.Elapsed is null
+            ? []
+            : await _context.PriceSources.AsNoTracking()
+                .Where(s => s.Enabled && s.Region.Enabled && s.Schedule != null && s.Kind == PriceSourceKind.Scraper)
+                .OrderBy(s => s.Name)
+                .Select(s => new PriceFeed(s.Name, s.Schedule, s.LastRunAt, s.LastStatus == PriceRunStatus.Failed))
+                .ToListAsync(cancellationToken);
+        Add("prices", SystemHealthRules.Prices(_probes.PricesWorkerConfigured, feeds, DateTime.UtcNow));
 
         Add("storage", SystemHealthRules.Configured(await _probes.StorageConfiguredAsync(cancellationToken), "Object storage"));
 

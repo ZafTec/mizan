@@ -178,6 +178,7 @@ function saveDraft(
     status: "Draft",
     startDate: input.startDate ?? null,
     durationDays: days,
+    people: input.people,
     userId: host.planning.userId,
     householdId: null,
     authoredByUserId: null,
@@ -350,7 +351,12 @@ export async function handleAiPlanning(
     record({ message: input.message });
     const plan = saveDraft(
       host,
-      { startDate: addDays(today, 1), durationDays: 7, budgetCeilings: [] },
+      {
+        startDate: addDays(today, 1),
+        durationDays: 7,
+        people: 1,
+        budgetCeilings: [],
+      },
       1500,
     );
     const read = detail(plan, planning);

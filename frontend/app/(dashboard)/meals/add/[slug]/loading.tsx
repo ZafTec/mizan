@@ -1,9 +1,5 @@
-import Loading from "@/components/Loading";
+import { DetailSkeleton } from "@/components/ui/skeletons";
 
-export default async function LoadingPage() {
-  return (
-    <div className="flex w-full h-full justify-center items-center">
-      <Loading />
-    </div>
-  );
+export default function Loading() {
+  return <DetailSkeleton />;
 }

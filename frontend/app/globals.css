@@ -155,6 +155,8 @@
   --animate-overlay-out: fade-out 150ms var(--ease-out) both;
   --animate-dialog-in: dialog-pop-in 200ms var(--ease-out) both;
   --animate-dialog-out: dialog-pop-out 150ms var(--ease-out) both;
+  --animate-palette-in: palette-in 120ms var(--ease-out) both;
+  --animate-palette-out: palette-out 100ms var(--ease-out) both;
   --animate-enter: fade-up 200ms var(--ease-out) both;
 }
 
@@ -518,9 +520,9 @@ html {
 @utility nutrition-strip {
   @apply mb-8 grid grid-cols-4 gap-8 border-t border-b border-t-foreground border-b-border pt-6 pb-7 max-xl:gap-5 max-sm:grid-cols-2 max-sm:gap-6 max-sm:py-[22px];
 }
-/* The same ruled strip as the nutrition totals, for up to three figures. */
+/* The same ruled strip as the nutrition totals, for up to three figures, two in a row on a phone. */
 @utility facts-strip {
-  @apply grid grid-cols-3 gap-6 border-t border-b border-t-foreground border-b-border pt-5 pb-[22px] [&_.nutrition-value]:mt-1.5 [&_.nutrition-value]:mb-0 [&_.nutrition-value]:text-[24px] max-sm:[&_.nutrition-value.facts-level]:text-[20px];
+  @apply grid grid-cols-3 gap-6 max-sm:grid-cols-2 max-sm:gap-y-4 border-t border-b border-t-foreground border-b-border pt-5 pb-[22px] [&_.nutrition-value]:mt-1.5 [&_.nutrition-value]:mb-0 [&_.nutrition-value]:text-[24px] max-sm:[&_.nutrition-value.facts-level]:text-[20px];
 }
 @utility target-track {
   @apply h-[3px] overflow-hidden bg-border [&_span]:block [&_span]:h-full;
@@ -608,6 +610,27 @@ html {
   to {
     opacity: 1;
     transform: scale(1);
+  }
+}
+/* The search panel sits at a fixed top, so only its x is centred by translate. */
+@keyframes palette-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+@keyframes palette-out {
+  from {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, 0);
   }
 }
 /* Radix dialogs are centered with a translate, so their scale keeps it. */

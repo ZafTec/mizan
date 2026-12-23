@@ -8,8 +8,8 @@ export type AdminFact = {
 
 /**
  * Up to four figures in the ruled strip the overview uses: an ink rule above,
- * a hairline below and a hairline between figures. Four figures fold to two
- * columns on a phone.
+ * a hairline below and a hairline between figures. Three or four figures fold
+ * to two columns on a phone.
  */
 export default function AdminFacts({
   facts,
@@ -25,7 +25,7 @@ export default function AdminFacts({
         facts.length >= 4
           ? "grid-cols-2 sm:grid-cols-4"
           : facts.length === 3
-            ? "grid-cols-3"
+            ? "grid-cols-2 sm:grid-cols-3"
             : "grid-cols-2",
         className,
       )}
@@ -35,7 +35,7 @@ export default function AdminFacts({
           key={fact.label}
           className={cn(
             "flex min-w-0 flex-col gap-0.5 border-r border-border py-3.5 pr-4 pl-4 first:pl-0 last:border-r-0",
-            facts.length >= 4 &&
+            facts.length >= 3 &&
               "max-sm:nth-2:border-r-0 max-sm:nth-3:pl-0 max-sm:nth-[n+3]:border-t",
           )}
         >

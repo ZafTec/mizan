@@ -49,6 +49,7 @@ public sealed class PlanReadModel
             StartDate = plan.StartDate,
             EndDate = plan.EndDate,
             DurationDays = plan.DurationDays,
+            People = plan.People,
             UserId = plan.UserId,
             HouseholdId = plan.HouseholdId,
             AuthoredByUserId = plan.AuthoredByUserId,
@@ -70,6 +71,7 @@ public sealed class PlanReadModel
             TotalCost = resolved.Cost.TotalCost,
             TotalCostToBuy = resolved.Cost.TotalCost is null ? null : resolved.Cost.Summary.TotalToBuy,
             WeeklyCost = resolved.Cost.WeeklyCost,
+            Budget = PlanBudgets.Of(plan, resolved.Cost, resolved.Currency),
             OverBudget = PlanCosting.OverBudget(resolved.Cost.WeeklyCost, plan.Rules.WeeklyBudget, plan.Rules.Currency, resolved.Currency),
             CostCoverage = resolved.Cost.Summary.Coverage,
             CostConfidence = resolved.Cost.Summary.LowestConfidence?.ToString(),
@@ -212,7 +214,7 @@ public sealed class PlanReadModel
 
         var region = await _prices.RegionForAsync(viewerId, cancellationToken);
         var quotes = await _prices.QuotesAsync(foods.Values, region, cancellationToken);
-        var cost = PlanCosting.Cost(entries, plan.DurationDays, fullRecipes, foods, quotes, region.Currency);
+        var cost = PlanCosting.Cost(entries, plan.DurationDays, fullRecipes, foods, quotes, region.Currency, plan.People);
 
         // The budget rules compare like with like: a budget in another currency is not checked.
         var sameCurrency = string.Equals(plan.Rules.Currency, region.Currency, StringComparison.OrdinalIgnoreCase);

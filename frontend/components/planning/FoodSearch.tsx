@@ -66,13 +66,13 @@ export default function FoodSearch({
           {value.map((food) => (
             <li
               key={food.id}
-              className="flex items-center gap-1 border border-border px-2 py-1 text-sm"
+              className="flex items-center gap-1 border border-border pl-2.5 text-sm"
             >
               {food.name}
               <button
                 type="button"
                 aria-label={`Remove ${food.name}`}
-                className="icon-button h-6! w-6!"
+                className="icon-button"
                 onClick={() =>
                   onChange(value.filter((item) => item.id !== food.id))
                 }

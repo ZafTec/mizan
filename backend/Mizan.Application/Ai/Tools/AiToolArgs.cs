@@ -100,6 +100,11 @@ public static class AiToolArgs
             .ToList();
     }
 
+    public static List<int> IntList(JsonElement args, string field) =>
+        DecimalList(args, field).Select(n => n == decimal.Truncate(n)
+            ? (int)n
+            : throw new DomainValidationException($"'{field}' must be a list of whole numbers.")).ToList();
+
     /// <summary>The planning tools' shapes: an entry and a plan's rules, read from flat arguments.</summary>
     public static class Planning
     {
@@ -127,6 +132,24 @@ public static class AiToolArgs
             };
         }
 
+        /// <summary>How many people eat. A model that fills every argument sends 0 for one it means to leave out.</summary>
+        public static int? People(JsonElement args) => OptionalInt(args, "people") is { } people and not 0 ? people : null;
+
+        /// <summary>A budget or an amount, or none: 0 is how a caller says so.</summary>
+        public static decimal? Budget(JsonElement args, string field) => OptionalDecimal(args, field) is { } amount and not 0 ? amount : null;
+
+        /// <summary>The budget a template is applied with: null keeps the template's, and 0 for an amount means none.</summary>
+        public static Contracts.Planning.PlanBudgetRequest? BudgetRequest(JsonElement args) =>
+            OptionalDecimal(args, "weeklyBudget") is null && OptionalDecimal(args, "dailyBudget") is null
+                ? null
+                : new Contracts.Planning.PlanBudgetRequest(Budget(args, "weeklyBudget"), Budget(args, "dailyBudget"), OptionalString(args, "currency"));
+
+        /// <summary>The rules a plan is made with: the rules object, with the flat budget fields over it.</summary>
+        public static Contracts.Planning.PlanRulesDto? WithBudget(Contracts.Planning.PlanRulesDto? rules, JsonElement args) =>
+            BudgetRequest(args) is not { } budget
+                ? rules
+                : (rules ?? new()) with { WeeklyBudget = budget.Weekly, DailyBudget = budget.Daily, Currency = budget.Currency ?? rules?.Currency };
+
         public static Contracts.Planning.PlanRulesDto Rules(JsonElement args) => new()
         {
             MacroMode = OptionalString(args, "macroMode") ?? "None",
@@ -134,9 +157,11 @@ public static class AiToolArgs
             TargetProtein = OptionalDecimal(args, "targetProtein"),
             MaxCarbs = OptionalDecimal(args, "maxCarbs"),
             TargetFat = OptionalDecimal(args, "targetFat"),
-            WeeklyBudget = OptionalDecimal(args, "weeklyBudget"),
+            WeeklyBudget = Budget(args, "weeklyBudget"),
+            DailyBudget = Budget(args, "dailyBudget"),
             Currency = OptionalString(args, "currency"),
             PrepStyle = OptionalString(args, "prepStyle") ?? "Daily",
+            BatchDays = IntList(args, "batchDays"),
         };
     }
 

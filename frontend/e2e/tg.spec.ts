@@ -373,7 +373,7 @@ test("a person without a shopping list is told so", async ({
   await expect(page.getByText("No shopping list yet.")).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Shopping lists" }),
-  ).toHaveAttribute("href", "/meal-plan/shopping-list");
+  ).toHaveAttribute("href", "/shopping-lists");
   expect((await mainButton(page)).visible).toBe(false);
   const s = await state(context, opening);
   expect(s.writes).toEqual([]);

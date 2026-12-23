@@ -145,7 +145,7 @@ public sealed class GetAdminActionPreviewQueryHandler : IRequestHandler<GetAdmin
         "admin_end_relationship", "admin_delete_job", "admin_send_announcement", "admin_reply_contact",
         "admin_delete_support_note", "admin_remove_household_member", "admin_delete_household",
         "admin_publish_ai_prompt_version", "admin_set_setting", "admin_clear_setting", "admin_rotate_end_user_key", "admin_delete_template",
-        "admin_update_price_alias", "admin_resolve_price_report", "admin_delete_price_source", "admin_set_feature_flag",
+        "admin_update_price_alias", "admin_undo_price_match", "admin_delete_food_price", "admin_resolve_price_report", "admin_delete_price_source", "admin_set_feature_flag",
         "admin_set_feature_flag_override", "admin_clear_feature_flag_override", "admin_set_usage_limit",
         "admin_clear_usage_limit", "admin_activate_notification_campaign", "admin_resume_campaign", "admin_cancel_campaign",
     };
@@ -181,6 +181,8 @@ public sealed class GetAdminActionPreviewQueryHandler : IRequestHandler<GetAdmin
             "admin_rotate_end_user_key" => await EndUserKey(ct),
             "admin_delete_template" => await Template(args.RequiredGuid("id"), ct),
             "admin_update_price_alias" => await PriceAlias(args, ct),
+            "admin_undo_price_match" => await PriceAlias(args, ct),
+            "admin_delete_food_price" => await FoodPrice(args.RequiredGuid("id"), ct),
             "admin_resolve_price_report" => await PriceReport(args, ct),
             "admin_delete_price_source" => await PriceSource(args.RequiredGuid("id"), ct),
             "admin_set_feature_flag" => await FlagDefault(args.RequiredString("flag"), args.OptionalBool("enabled") ?? false, ct),
@@ -416,7 +418,14 @@ public sealed class GetAdminActionPreviewQueryHandler : IRequestHandler<GetAdmin
         var id = args.RequiredGuid("id");
         var alias = await _context.PriceSourceAliases.AsNoTracking()
             .Where(a => a.Id == id)
-            .Select(a => new { a.ProductName, Source = a.Source.Name, Food = a.Food != null ? a.Food.Name : null, a.Ignored })
+            .Select(a => new
+            {
+                a.ProductName,
+                Source = a.Source.Name,
+                Food = a.Food != null ? a.Food.Name : null,
+                a.Ignored,
+                Prices = _context.FoodPrices.Count(p => p.AliasId == a.Id),
+            })
             .FirstOrDefaultAsync(ct) ?? throw new EntityNotFoundException("Price alias", id);
         string? newFood = null;
         if (args.OptionalGuid("foodId") is { } foodId)
@@ -431,7 +440,24 @@ public sealed class GetAdminActionPreviewQueryHandler : IRequestHandler<GetAdmin
             ["source"] = alias.Source,
             ["food"] = alias.Food,
             ["newFood"] = newFood,
+            ["storedPrices"] = alias.Prices,
             ["ignore"] = args.OptionalBool("ignored") ?? false,
+        };
+    }
+
+    private async Task<JsonObject> FoodPrice(Guid id, CancellationToken ct)
+    {
+        var price = await _context.FoodPrices.AsNoTracking()
+            .Where(p => p.Id == id)
+            .Select(p => new { Food = p.Food.Name, p.RegionCode, p.Region.Currency, p.Price, p.Quantity, p.Unit, p.Confidence, Source = p.Source != null ? p.Source.Name : null })
+            .FirstOrDefaultAsync(ct) ?? throw new EntityNotFoundException("Food price", id);
+        return new JsonObject
+        {
+            ["deletes"] = $"{price.Currency} {price.Price} for {price.Quantity} {price.Unit}",
+            ["food"] = price.Food,
+            ["region"] = price.RegionCode,
+            ["source"] = price.Source,
+            ["confidence"] = price.Confidence.ToString(),
         };
     }
 

@@ -39,6 +39,7 @@ public class GenerateMealPlanCommandValidator : AbstractValidator<GenerateMealPl
     {
         RuleFor(x => x.Name).MaximumLength(200);
         RuleFor(x => x.DurationDays).InclusiveBetween(1, MaxDays).WithMessage($"A generated plan runs for 1 to {MaxDays} days.");
+        RuleFor(x => x.People).ForAPlan();
         RuleFor(x => x.Preference).MaximumLength(1000);
         RuleFor(x => x.BudgetCeilings).Must(b => b.Count <= MaxBudgets).WithMessage($"Ask for at most {MaxBudgets} budgets at once.");
         RuleForEach(x => x.BudgetCeilings).GreaterThan(0).WithMessage("A budget must be above zero.");
@@ -240,7 +241,7 @@ public class GenerateMealPlanCommandHandler : IRequestHandler<GenerateMealPlanCo
         var currency = rulesDto.Currency ?? detail.Currency;
         var summary = DraftSummary.Describe(
             attempt.Violations, detail.WeeklyCost, ceiling, currency, read.Unresolved.Count, attempt.ScaledDays,
-            BudgetReason(cost, ceiling, targets, context, currency, request.DurationDays), attempt.BudgetChanges);
+            BudgetReason(cost, ceiling, targets, context, currency, request.DurationDays, request.People), attempt.BudgetChanges);
 
         return new GeneratedPlanDto
         {
@@ -258,19 +259,16 @@ public class GenerateMealPlanCommandHandler : IRequestHandler<GenerateMealPlanCo
 
     /// <summary>
     /// Why the draft is over its budget, when it is: the floor the targets put on the cost when that
-    /// floor is above the budget (<see cref="BudgetRepair.LowerBound"/>), and the lines that cost most.
+    /// floor is above the budget (<see cref="LeastCost"/>), and the lines that cost most.
     /// </summary>
-    private static string? BudgetReason(PlanCostDto cost, decimal? ceiling, PlanTargets targets, MealPlanContext context, string? currency, int durationDays)
+    private static string? BudgetReason(PlanCostDto cost, decimal? ceiling, PlanTargets targets, MealPlanContext context, string? currency, int durationDays, int people)
     {
         if (ceiling is not { } budget || cost.WeeklyTotal <= budget) return null;
-        var bound = BudgetRepair.LowerBound(context.Options, RepairTargets(targets));
+        var least = LeastCost.PerDay(context.Options, PlanLines.Targets(targets));
         var drivers = BudgetRepair.CostDrivers(
             cost.Items.Where(i => i.Cost is not null).Select(i => (i.Name, PlanCostCalculator.PerWeek(i.Cost!.Value, durationDays))), currency);
-        return DraftSummary.BudgetReason(bound is { } b ? Math.Round(b.DailyCost * 7m, 2) : null, bound?.Basis, budget, drivers, currency);
+        return DraftSummary.BudgetReason(least is { } day ? Math.Round(day * 7m * people, 2) : null, budget, drivers, currency);
     }
-
-    private static BudgetRepair.Targets RepairTargets(PlanTargets targets) =>
-        new(targets.Calories.Value, targets.Protein.Value, targets.MaxCarbs.Value);
 
     /// <summary>What code repairs before the model is asked again: portions on days over their calories, then the cost.</summary>
     private async Task<DraftAttempt> RepairInCodeAsync(
@@ -308,21 +306,9 @@ public class GenerateMealPlanCommandHandler : IRequestHandler<GenerateMealPlanCo
         if (attempt.Detail is not { TotalCost: { } total } detail || attempt.Plan is null || ceiling is not { } budget
             || !attempt.Violations.Any(v => v.Rule == PlanRuleNames.BudgetOver)) return attempt;
 
-        var shown = detail.Days.SelectMany(d => d.Slots).SelectMany(s => s.Entries).ToDictionary(e => e.Id);
-        var lines = new List<BudgetRepair.Line>();
-        foreach (var (entry, index) in attempt.Plan.Entries.Select((e, i) => (e, i)))
-        {
-            if (!shown.TryGetValue(entry.Id, out var dto) || dto.Cost is not { } lineCost || dto.Nutrition is not { } n) continue;
-            var nutrition = new EntryNutrition(n.Calories, n.ProteinGrams, n.CarbsGrams, n.FatGrams, n.FiberGrams);
-            if (entry is { Kind: PlanEntryKind.Food, FoodId: { } foodId, Grams: { } grams })
-                lines.Add(new BudgetRepair.Line(index, entry.DayIndex, BudgetRepair.ItemKind.Food, foodId, dto.FoodName ?? "a food", grams, nutrition, lineCost));
-            else if (entry is { Kind: PlanEntryKind.Recipe, RecipeId: { } recipeId })
-                lines.Add(new BudgetRepair.Line(index, entry.DayIndex, BudgetRepair.ItemKind.Recipe, recipeId, dto.RecipeTitle ?? "a recipe", entry.Servings ?? 1m, nutrition, lineCost));
-        }
-        var days = detail.Days.ToDictionary(d => d.DayIndex,
-            d => new EntryNutrition(d.Totals.Calories, d.Totals.ProteinGrams, d.Totals.CarbsGrams, d.Totals.FatGrams, d.Totals.FiberGrams));
-
-        var changes = BudgetRepair.Repair(lines, days, context.Options, RepairTargets(targets), total, budget * request.DurationDays / 7m);
+        var changes = BudgetRepair.Repair(
+            PlanLines.Of(attempt.Plan, detail), PlanLines.Days(detail), PlanLines.ForPeople(context.Options, request.People),
+            PlanLines.Targets(targets), total, budget * request.DurationDays / 7m);
         if (changes.Count == 0) return attempt;
 
         var entries = attempt.Read.Entries.ToList();
@@ -331,9 +317,7 @@ public class GenerateMealPlanCommandHandler : IRequestHandler<GenerateMealPlanCo
             var entry = entries[change.Index];
             var swapped = change.Name != change.ReplacedName;
             var notes = swapped ? Cut($"In place of {change.ReplacedName}, to keep to the budget.", 1000) : entry.Notes;
-            entries[change.Index] = change.Kind == BudgetRepair.ItemKind.Food
-                ? entry with { Kind = nameof(PlanEntryKind.Food), FoodId = change.ItemId, Grams = change.Amount, RecipeId = null, Servings = null, Notes = notes }
-                : entry with { Kind = nameof(PlanEntryKind.Recipe), RecipeId = change.ItemId, Servings = change.Amount, FoodId = null, Grams = null, Notes = notes };
+            entries[change.Index] = PlanLines.Rewrite(entry with { Notes = notes }, change);
         }
         var repaired = await EvaluateAsync(request, rulesDto, ceiling, several, attempt.Response, attempt.Draft,
             attempt.Read with { Entries = entries }, attempt.ScaledDays, userId, cancellationToken);
@@ -398,6 +382,7 @@ public class GenerateMealPlanCommandHandler : IRequestHandler<GenerateMealPlanCo
                 Name = PlanName(request.Name ?? draft.Name, ceiling, several, rulesDto.Currency),
                 StartDate = request.StartDate,
                 DurationDays = request.DurationDays,
+                People = request.People,
                 Rules = rulesDto,
                 Entries = read.Entries,
                 PrepSessions = read.PrepSessions,
@@ -625,6 +610,9 @@ public class GenerateMealPlanCommandHandler : IRequestHandler<GenerateMealPlanCo
         var text = new StringBuilder();
         text.Append(CultureInfo.InvariantCulture,
             $"Write a {request.DurationDays}-day plan. Day 0 is {request.StartDate:yyyy-MM-dd}; dayIndex runs from 0 to {request.DurationDays - 1}.\n");
+        if (request.People > 1)
+            text.Append(CultureInfo.InvariantCulture,
+                $"{request.People} people eat it. Write one person's portions; the daily targets are for one person. The prices and serving costs listed are for one person too, and the budgets are for everyone, so a line costs {request.People} times its listed price.\n");
         text.Append("Rules:\n");
         text.Append(CultureInfo.InvariantCulture, $"- Macro mode: {rules.MacroMode}.\n");
         // The targets the draft is held to: typed values, then the mode's defaults and the goal (MacroTargets).

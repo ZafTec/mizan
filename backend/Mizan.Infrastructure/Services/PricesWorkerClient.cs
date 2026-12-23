@@ -38,6 +38,36 @@ public sealed class PricesWorkerClient : IPricesWorkerClient
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(_workerUrl) && !string.IsNullOrWhiteSpace(_serviceKey);
 
+    public async Task<PricesWorkerStatus> StatusAsync(CancellationToken cancellationToken)
+    {
+        if (!IsConfigured)
+        {
+            return new(PricesWorkerStatus.NotConfigured,
+                "The prices worker is off. Start it with the prices profile and set Prices__WorkerUrl on the API.", []);
+        }
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(3));
+        try
+        {
+            var client = _httpClientFactory.CreateClient(HttpClientName);
+            using var response = await client.GetAsync(new Uri(new Uri(_workerUrl!.TrimEnd('/') + "/"), "health"), timeout.Token);
+            if (!response.IsSuccessStatusCode)
+                return new(PricesWorkerStatus.Unreachable, $"The prices worker answered {(int)response.StatusCode}. Read its log.", []);
+            var health = await response.Content.ReadFromJsonAsync<WorkerHealth>(timeout.Token);
+            return health?.Configured == true
+                ? new(PricesWorkerStatus.Ready, "The prices worker is running.", health.Sources ?? [])
+                : new(PricesWorkerStatus.Unreachable, "The prices worker is running without its settings. Give it the API address and the service key.", health?.Sources ?? []);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning(ex, "The prices worker did not answer a health request");
+            return new(PricesWorkerStatus.Unreachable, "The prices worker does not answer. Check that its container is running and that Prices__WorkerUrl is right.", []);
+        }
+    }
+
+    private sealed record WorkerHealth(bool Configured, List<string>? Sources);
+
     public async Task<string> RunAsync(Guid sourceId, CancellationToken cancellationToken)
     {
         var client = _httpClientFactory.CreateClient(HttpClientName);

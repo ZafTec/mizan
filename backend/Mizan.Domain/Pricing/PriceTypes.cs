@@ -14,11 +14,14 @@ public enum PriceSourceKind
 }
 
 /// <summary>
-/// How much a price can be trusted. <see cref="PriceBook"/> prefers a newer
-/// price of a higher confidence over any price of a lower one.
+/// How much a price can be trusted. <see cref="PriceBook"/> prefers a price of a
+/// higher confidence while it is fresh.
 /// </summary>
 public enum PriceConfidence
 {
+    /// <summary>What the person who is looking paid. Read from their own purchases and never stored in the shared price book.</summary>
+    Paid = 3,
+
     /// <summary>Seen on a shelf or a product page.</summary>
     Observed = 2,
 

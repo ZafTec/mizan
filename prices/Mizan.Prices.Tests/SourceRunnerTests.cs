@@ -46,7 +46,7 @@ public class SourceRunnerTests
         _api.Batches.Select(b => b.Observations.Count).Should().Equal(100, 100, 50);
         _api.Batches.Should().OnlyContain(b => b.SourceId == Arada.Id);
         _api.Runs.Should().ContainSingle().Which.Should().BeEquivalentTo(
-            (Arada.Id, new PriceSourceRunResult(PriceRunStatus.Succeeded, null, 250, Now)));
+            (Arada.Id, new PriceSourceRunResult(PriceRunStatus.Succeeded, null, 250, Now, 250, 0, 0)));
         // Stored, queued and ignored are summed across the chunks the API answered.
         outcome.Stored.Should().Be(250);
         _lock.IsHeld(SourceRunner.LockKey(Arada.Id)).Should().BeFalse("the lease is released when the run ends");
@@ -94,7 +94,7 @@ public class SourceRunnerTests
         // The first chunk went out before the failure; the second was never completed.
         _api.Batches.Select(b => b.Observations.Count).Should().Equal(100);
         _api.Runs.Should().ContainSingle().Which.Result.Should().BeEquivalentTo(
-            new PriceSourceRunResult(PriceRunStatus.Failed, "www.aradamart.net did not answer within 30 s", 120, Now));
+            new PriceSourceRunResult(PriceRunStatus.Failed, "www.aradamart.net did not answer within 30 s", 120, Now, 100, 0, 0));
         _lock.IsHeld(SourceRunner.LockKey(Arada.Id)).Should().BeFalse();
     }
 

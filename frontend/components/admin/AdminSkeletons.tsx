@@ -61,7 +61,7 @@ export function AdminDetailSkeleton() {
       <Status />
       <HeaderSkeleton back />
       <div
-        className="mb-10 grid grid-cols-3 border-y border-border"
+        className="mb-10 grid grid-cols-2 border-y sm:grid-cols-3 border-border"
         aria-hidden
       >
         {Array.from({ length: 3 }).map((_, i) => (
@@ -95,14 +95,15 @@ export function AdminFormSkeleton({ fields = 5 }: { fields?: number }) {
   );
 }
 
-/** The overview: header, facts strip and two ruled sections. */
+/** Needs you: header, what waits, the facts strip and two ruled sections. */
 export function AdminOverviewSkeleton() {
   return (
     <div>
       <Status />
       <HeaderSkeleton />
+      <Rows rows={3} />
       <div
-        className="mb-10 grid grid-cols-2 border-y border-border sm:grid-cols-4"
+        className="my-10 grid grid-cols-2 border-y border-border sm:grid-cols-4"
         aria-hidden
       >
         {Array.from({ length: 4 }).map((_, i) => (

@@ -72,7 +72,7 @@ public class PlanRulesDtoValidator : AbstractValidator<PlanRulesDto>
             {
                 if (!PlanRulesMapping.IsEnumName<MacroMode>(dto.MacroMode) || !PlanRulesMapping.IsEnumName<PrepStyle>(dto.PrepStyle))
                     return;
-                foreach (var problem in PlanRulesMapping.ToDomain(dto).Problems())
+                foreach (var problem in PlanRulesMapping.ToDomain(dto).Problems(currencyKnown: false))
                     context.AddFailure("Rules", problem);
             });
     }

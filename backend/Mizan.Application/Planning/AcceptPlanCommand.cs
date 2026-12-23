@@ -8,20 +8,22 @@ using Mizan.Domain.Planning;
 
 namespace Mizan.Application.Planning;
 
-/// <summary>The person accepts a draft, a coach's or one the assistant generated: it becomes the active plan and the previous active plan is archived. A coach is told.</summary>
+/// <summary>The person accepts a draft, a coach's or one the assistant generated: it becomes the active plan and the previous active plan is archived. Its shopping list is made when it has none yet. A coach is told.</summary>
 public record AcceptPlanCommand(Guid Id) : IRequest<Unit>;
 
 public class AcceptPlanCommandHandler : IRequestHandler<AcceptPlanCommand, Unit>
 {
     private readonly IMizanDbContext _context;
     private readonly PlanAccess _access;
+    private readonly PlanShoppingLists _lists;
     private readonly INotificationWriter _notifications;
     private readonly HybridCache _cache;
 
-    public AcceptPlanCommandHandler(IMizanDbContext context, PlanAccess access, INotificationWriter notifications, HybridCache cache)
+    public AcceptPlanCommandHandler(IMizanDbContext context, PlanAccess access, PlanShoppingLists lists, INotificationWriter notifications, HybridCache cache)
     {
         _context = context;
         _access = access;
+        _lists = lists;
         _notifications = notifications;
         _cache = cache;
     }
@@ -35,7 +37,9 @@ public class AcceptPlanCommandHandler : IRequestHandler<AcceptPlanCommand, Unit>
         await _access.ActivateAsync(_cache, plan, cancellationToken);
         plan.UpdatedAt = DateTime.UtcNow;
         await DraftDecision.TellCoachAsync(_context, _notifications, plan, userId, accepted: true, cancellationToken);
+        var list = await _lists.MakeWithPlanAsync(plan, userId, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
+        if (list is not null) await ShoppingListAccess.InvalidateAsync(_cache, list, cancellationToken);
         await PlanAccess.InvalidateAsync(_cache, plan, cancellationToken);
         return Unit.Value;
     }

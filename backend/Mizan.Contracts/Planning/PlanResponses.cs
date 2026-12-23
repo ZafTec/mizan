@@ -107,6 +107,9 @@ public record MealPlanDetailDto
     public DateOnly? StartDate { get; init; }
     public DateOnly? EndDate { get; init; }
     public int DurationDays { get; init; }
+
+    /// <summary>How many people eat the plan. Nutrition is for one of them; costs are for all.</summary>
+    public int People { get; init; } = 1;
     public Guid? UserId { get; init; }
     public Guid? HouseholdId { get; init; }
     public Guid? AuthoredByUserId { get; init; }
@@ -138,6 +141,9 @@ public record MealPlanDetailDto
 
     /// <summary>The total scaled to seven days, so it compares with <c>Rules.WeeklyBudget</c>; null when nothing is priced.</summary>
     public decimal? WeeklyCost { get; init; }
+
+    /// <summary>The budget against the cost for the plan's days; null when the plan has no budget.</summary>
+    public PlanBudgetDto? Budget { get; init; }
 
     /// <summary>True when the weekly cost is over the budget; null without a budget, a cost, or when the budget is in another currency.</summary>
     public bool? OverBudget { get; init; }
@@ -191,6 +197,7 @@ public record TemplateDto
     public string? Name { get; init; }
     public string? Description { get; init; }
     public int DurationDays { get; init; }
+    public int People { get; init; } = 1;
     public bool Global { get; init; }
     public Guid? OwnerId { get; init; }
     public int EntryCount { get; init; }
@@ -200,7 +207,90 @@ public record TemplateDto
 }
 
 [Mizan.Contracts.WebPage(Mizan.Contracts.WebPageAttribute.MealPlan)]
-public record MealPlanCreatedResult(Guid Id, string? Name, string Status, int EntryCount, string Slug = "");
+/// <summary><c>ShoppingListId</c> and <c>ShoppingListSlug</c> name the list made with the plan; null when none was made.</summary>
+public record MealPlanCreatedResult(
+    Guid Id, string? Name, string Status, int EntryCount, string Slug = "", Guid? ShoppingListId = null, string? ShoppingListSlug = null);
+
+/// <summary>
+/// A plan's budget against what the plan costs, over the plan's days and for everyone who eats it. <c>Spent</c> is the
+/// priced entries added up so far, so it grows as the plan fills.
+/// </summary>
+public record PlanBudgetDto
+{
+    /// <summary>What the budget allows for the plan's days.</summary>
+    public decimal Amount { get; init; }
+    public decimal? Weekly { get; init; }
+    public decimal? Daily { get; init; }
+    public string Currency { get; init; } = string.Empty;
+
+    /// <summary>What the plan costs so far; null when the budget is in another currency than the prices.</summary>
+    public decimal? Spent { get; init; }
+
+    /// <summary>What is left, below zero when the plan is over; null when it cannot be compared.</summary>
+    public decimal? Left { get; init; }
+
+    /// <summary><c>Spent</c> as a share of <c>Amount</c>, 1 when all of it is used.</summary>
+    public decimal? Share { get; init; }
+    public bool Over { get; init; }
+
+    /// <summary>True when the budget is in another currency than the person's prices, so nothing is compared.</summary>
+    public bool OtherCurrency { get; init; }
+
+    /// <summary>Entries' lines without a price, which <c>Spent</c> leaves out.</summary>
+    public int UnpricedItems { get; init; }
+}
+
+/// <summary>GET /api/MealPlans/budget-check: whether a budget can reach the targets, before anything is planned.</summary>
+public record BudgetCheckDto
+{
+    /// <summary><c>short</c> when the budget cannot reach the targets, <c>tight</c> when it can with little to spare, <c>enough</c>, or <c>unknown</c>.</summary>
+    public string Level { get; init; } = "unknown";
+
+    /// <summary>The verdict in a sentence, with the amounts.</summary>
+    public string Message { get; init; } = string.Empty;
+
+    /// <summary>The budget for a week; null when none was given.</summary>
+    public decimal? WeeklyBudget { get; init; }
+
+    /// <summary>The least a week costs for everyone who eats, with the cheapest priced foods and recipes that reach the targets; null when it cannot be worked out.</summary>
+    public decimal? LeastWeekly { get; init; }
+    public string Currency { get; init; } = string.Empty;
+    public int People { get; init; } = 1;
+
+    /// <summary>How many priced foods and recipes the answer rests on.</summary>
+    public int PricedItems { get; init; }
+
+    /// <summary>The daily targets for one person that were checked.</summary>
+    public PlanTargetsDto Targets { get; init; } = new();
+}
+
+/// <summary>
+/// One entry that could cost less: something of the same kind and about the same calories that keeps the day's
+/// targets. <c>Entry</c> is the body for PUT /api/MealPlans/{id}/entries/{entryId} that makes the swap.
+/// </summary>
+public record PlanSwapDto
+{
+    public Guid EntryId { get; init; }
+    public int DayIndex { get; init; }
+    public string Slot { get; init; } = string.Empty;
+    public string FromName { get; init; } = string.Empty;
+    public string ToName { get; init; } = string.Empty;
+
+    /// <summary>What the plan costs less by after the swap.</summary>
+    public decimal Saving { get; init; }
+    public PlanEntryRequest Entry { get; init; } = new();
+}
+
+/// <summary>GET /api/MealPlans/{id}/swaps: the entries that could cost less, the biggest saving first.</summary>
+public record PlanSwapsDto
+{
+    public Guid PlanId { get; init; }
+    public string Currency { get; init; } = string.Empty;
+
+    /// <summary>How much the plan is over its budget; null when it is within it or has none.</summary>
+    public decimal? OverBy { get; init; }
+    public List<PlanSwapDto> Swaps { get; init; } = [];
+}
 
 public record PlanEntryCreatedResult(Guid Id);
 

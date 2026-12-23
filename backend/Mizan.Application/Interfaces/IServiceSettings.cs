@@ -15,5 +15,8 @@ public interface IServiceSettings
 
     Task<PriceCrawlSettings> GetPriceCrawlAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>Whether a scraped product that is plainly one food is matched without a person (Prices.AutoMatch).</summary>
+    Task<bool> GetPriceAutoMatchAsync(CancellationToken cancellationToken = default);
+
     Task<McpGatewaySettings> GetMcpGatewayAsync(CancellationToken cancellationToken = default);
 }

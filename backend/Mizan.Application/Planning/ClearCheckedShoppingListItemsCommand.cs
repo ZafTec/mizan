@@ -5,7 +5,10 @@ using Mizan.Contracts.Planning;
 
 namespace Mizan.Application.Planning;
 
-/// <summary>Removes every checked item from a list, the way a shopper clears a basket.</summary>
+/// <summary>
+/// Removes every checked item from a list, the way a shopper clears a basket. A line with a paid price stays: the
+/// list's budget is counted from it.
+/// </summary>
 public record ClearCheckedShoppingListItemsCommand(Guid ShoppingListId) : IRequest<ClearCheckedResult>;
 
 public class ClearCheckedShoppingListItemsCommandHandler : IRequestHandler<ClearCheckedShoppingListItemsCommand, ClearCheckedResult>
@@ -24,7 +27,7 @@ public class ClearCheckedShoppingListItemsCommandHandler : IRequestHandler<Clear
     public async Task<ClearCheckedResult> Handle(ClearCheckedShoppingListItemsCommand request, CancellationToken cancellationToken)
     {
         var list = await _access.LoadEditableAsync(request.ShoppingListId, cancellationToken);
-        var checkedItems = list.Items.Where(i => i.IsChecked).ToList();
+        var checkedItems = list.Items.Where(i => i.IsChecked && i.PaidPrice is null).ToList();
         _context.ShoppingListItems.RemoveRange(checkedItems);
         list.UpdatedAt = DateTime.UtcNow;
         await _context.SaveChangesAsync(cancellationToken);

@@ -430,6 +430,7 @@ public static class RuntimeSettingDefinitions
 
             new("Prices.UserAgent", RuntimeSettingGroups.Prices, "User agent", "Sent with every request to a shop and matched against its robots.txt.", RuntimeSettingType.String) { MaxLength = 300, Default = "MizanPriceBot/1.0 (+https://mizan.zaftech.co; prices@zaftech.co)" },
             new("Prices.RequestDelayMs", RuntimeSettingGroups.Prices, "Delay between requests (ms)", "The least gap between two requests to one shop. A larger robots.txt Crawl-delay wins.", RuntimeSettingType.Int) { Max = 60_000, Default = "1000" },
+            new("Prices.AutoMatch", RuntimeSettingGroups.Prices, "Match clear products", "Match a product to a food by itself when its name leaves no doubt. Each one can be undone on the Prices page.", RuntimeSettingType.Bool) { Default = "true" },
             new("Prices.MaxProductsPerRun", RuntimeSettingGroups.Prices, "Products per run", "Product pages one run may read.", RuntimeSettingType.Int) { Min = 1, Max = 100_000, Default = "500" },
 
             new("Authentication.Google.ClientId", RuntimeSettingGroups.SignIn, "Google client id", "From the Google Cloud OAuth client. Empty turns Google sign-in off.", RuntimeSettingType.String) { AllowEmpty = true, MaxLength = 300 },

@@ -17,7 +17,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223032054_AddFoodPricePacks";
+    public override string LastMigrationId => "20261223090327_AddBudgetsAndPriceMatches";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2219,6 +2219,10 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("id")
                     .HasDefaultValueSql("gen_random_uuid()");
 
+                b.Property<Guid?>("AliasId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("alias_id");
+
                 b.Property<string>("Confidence")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -2282,6 +2286,9 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("AliasId")
+                    .HasDatabaseName("ix_food_prices_alias");
+
                 b.HasIndex("RegionCode");
 
                 b.HasIndex("SourceId");
@@ -2290,6 +2297,80 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_food_prices_food_region_observed");
 
                 b.ToTable("food_prices");
+            });
+
+        modelBuilder.Entity("Mizan.Domain.Entities.FoodPurchase", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id")
+                    .HasDefaultValueSql("gen_random_uuid()");
+
+                b.Property<DateTime>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at")
+                    .HasDefaultValueSql("NOW()");
+
+                b.Property<Guid>("FoodId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("food_id");
+
+                b.Property<DateTime>("PaidAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("paid_at");
+
+                b.Property<decimal>("Price")
+                    .HasPrecision(12, 2)
+                    .HasColumnType("numeric(12,2)")
+                    .HasColumnName("price");
+
+                b.Property<decimal>("PricePerKg")
+                    .HasPrecision(14, 2)
+                    .HasColumnType("numeric(14,2)")
+                    .HasColumnName("price_per_kg");
+
+                b.Property<decimal>("Quantity")
+                    .HasPrecision(10, 3)
+                    .HasColumnType("numeric(10,3)")
+                    .HasColumnName("quantity");
+
+                b.Property<string>("RegionCode")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("region_code");
+
+                b.Property<Guid?>("ShoppingListItemId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("shopping_list_item_id");
+
+                b.Property<string>("Unit")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("unit");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id");
+
+                b.HasIndex("FoodId");
+
+                b.HasIndex("ShoppingListItemId")
+                    .IsUnique()
+                    .HasDatabaseName("ux_food_purchases_list_item");
+
+                b.HasIndex("RegionCode", "FoodId")
+                    .HasDatabaseName("ix_food_purchases_region_food");
+
+                b.HasIndex("UserId", "RegionCode", "FoodId", "PaidAt")
+                    .HasDatabaseName("ix_food_purchases_user_region_food_paid");
+
+                b.ToTable("food_purchases");
             });
 
         modelBuilder.Entity("Mizan.Domain.Entities.GoalProgress", b =>
@@ -2721,6 +2802,12 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(255)
                     .HasColumnType("character varying(255)")
                     .HasColumnName("name");
+
+                b.Property<int>("People")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(1)
+                    .HasColumnName("people");
 
                 b.Property<string>("Slug")
                     .IsRequired()
@@ -3711,11 +3798,19 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(2000)")
                     .HasColumnName("last_error");
 
+                b.Property<int?>("LastIgnored")
+                    .HasColumnType("integer")
+                    .HasColumnName("last_ignored");
+
                 b.Property<int>("LastObservations")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("integer")
                     .HasDefaultValue(0)
                     .HasColumnName("last_observations");
+
+                b.Property<int?>("LastQueued")
+                    .HasColumnType("integer")
+                    .HasColumnName("last_queued");
 
                 b.Property<DateTime?>("LastRunAt")
                     .HasColumnType("timestamp with time zone")
@@ -3725,6 +3820,10 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(50)
                     .HasColumnType("character varying(50)")
                     .HasColumnName("last_status");
+
+                b.Property<int?>("LastStored")
+                    .HasColumnType("integer")
+                    .HasColumnName("last_stored");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -3792,6 +3891,10 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("id")
                     .HasDefaultValueSql("gen_random_uuid()");
 
+                b.Property<DateTime?>("AutoMatchedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("auto_matched_at");
+
                 b.Property<DateTime>("CreatedAt")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("timestamp with time zone")
@@ -3812,15 +3915,42 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("last_seen_at");
 
+                b.Property<string>("LastSeenCurrency")
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)")
+                    .HasColumnName("last_seen_currency");
+
+                b.Property<bool>("LastSeenPack")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("last_seen_pack");
+
                 b.Property<decimal?>("LastSeenPrice")
                     .HasPrecision(12, 2)
                     .HasColumnType("numeric(12,2)")
                     .HasColumnName("last_seen_price");
 
+                b.Property<decimal?>("LastSeenQuantity")
+                    .HasPrecision(10, 3)
+                    .HasColumnType("numeric(10,3)")
+                    .HasColumnName("last_seen_quantity");
+
+                b.Property<string>("LastSeenUnit")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("last_seen_unit");
+
                 b.Property<string>("LastSeenUrl")
                     .HasMaxLength(1024)
                     .HasColumnType("character varying(1024)")
                     .HasColumnName("last_seen_url");
+
+                b.Property<bool>("NeedsHand")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("needs_hand");
 
                 b.Property<string>("ProductKey")
                     .HasMaxLength(512)
@@ -4078,6 +4208,22 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("id")
                     .HasDefaultValueSql("gen_random_uuid()");
 
+                b.Property<decimal?>("Budget")
+                    .HasPrecision(12, 2)
+                    .HasColumnType("numeric(12,2)")
+                    .HasColumnName("budget");
+
+                b.Property<string>("BudgetCurrency")
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)")
+                    .HasColumnName("budget_currency");
+
+                b.Property<bool>("BudgetFromPlan")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("budget_from_plan");
+
                 b.Property<DateTime>("CreatedAt")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("timestamp with time zone")
@@ -4166,6 +4312,12 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("numeric(10,2)")
                     .HasColumnName("grams");
 
+                b.Property<bool>("HaveAtHome")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("have_at_home");
+
                 b.Property<bool>("IsChecked")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("boolean")
@@ -4183,6 +4335,20 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean")
                     .HasDefaultValue(false)
                     .HasColumnName("needs_review");
+
+                b.Property<DateTime?>("PaidAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("paid_at");
+
+                b.Property<string>("PaidCurrency")
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)")
+                    .HasColumnName("paid_currency");
+
+                b.Property<decimal?>("PaidPrice")
+                    .HasPrecision(12, 2)
+                    .HasColumnType("numeric(12,2)")
+                    .HasColumnName("paid_price");
 
                 b.Property<Guid?>("PrepSessionId")
                     .HasColumnType("uuid")
@@ -5809,6 +5975,11 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Mizan.Domain.Entities.FoodPrice", b =>
             {
+                b.HasOne("Mizan.Domain.Entities.PriceSourceAlias", "Alias")
+                    .WithMany()
+                    .HasForeignKey("AliasId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
                 b.HasOne("Mizan.Domain.Entities.Food", "Food")
                     .WithMany()
                     .HasForeignKey("FoodId")
@@ -5826,11 +5997,47 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("SourceId")
                     .OnDelete(DeleteBehavior.SetNull);
 
+                b.Navigation("Alias");
+
                 b.Navigation("Food");
 
                 b.Navigation("Region");
 
                 b.Navigation("Source");
+            });
+
+        modelBuilder.Entity("Mizan.Domain.Entities.FoodPurchase", b =>
+            {
+                b.HasOne("Mizan.Domain.Entities.Food", "Food")
+                    .WithMany()
+                    .HasForeignKey("FoodId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Mizan.Domain.Entities.PriceRegion", "Region")
+                    .WithMany()
+                    .HasForeignKey("RegionCode")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Mizan.Domain.Entities.ShoppingListItem", "ShoppingListItem")
+                    .WithMany()
+                    .HasForeignKey("ShoppingListItemId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Mizan.Domain.Entities.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Food");
+
+                b.Navigation("Region");
+
+                b.Navigation("ShoppingListItem");
+
+                b.Navigation("User");
             });
 
         modelBuilder.Entity("Mizan.Domain.Entities.GoalProgress", b =>

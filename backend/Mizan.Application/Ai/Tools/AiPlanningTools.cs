@@ -62,6 +62,59 @@ public static class AiPlanningTools
         return text.ToString();
     }
 
+    /// <summary>What a plan costs, and how its budget stands when it has one.</summary>
+    internal static string? DescribeMoney(MealPlanDetailDto plan)
+    {
+        var cost = plan.TotalCost is { } total ? $"It costs {Money.Format(total, plan.Currency)} so far" : null;
+        if (plan.Budget is not { } budget) return cost is null ? null : cost + ", with no budget.";
+        if (budget.OtherCurrency) return $"{cost ?? "Nothing is priced"}. Its budget, {Money.Format(budget.Amount, budget.Currency)}, is in another currency.";
+        return $"{cost ?? "Nothing is priced"} of a {Money.Format(budget.Amount, budget.Currency)} budget; "
+            + (budget.Over ? $"{Money.Format(-(budget.Left ?? 0), budget.Currency)} over." : $"{Money.Format(budget.Left ?? 0, budget.Currency)} left.");
+    }
+
+    internal static string DescribeSwaps(PlanSwapsDto swaps)
+    {
+        if (swaps.Swaps.Count == 0) return "Nothing priced here is cheaper and keeps each day's targets.";
+        var text = new StringBuilder();
+        if (swaps.OverBy is { } over) text.Append($"The plan is {Money.Format(over, swaps.Currency)} over its budget.\n");
+        foreach (var swap in swaps.Swaps.Take(12))
+        {
+            var entry = swap.Entry;
+            var to = entry.RecipeId is { } recipe
+                ? string.Create(CultureInfo.InvariantCulture, $"recipeId {recipe}, servings {entry.Servings:0.##}")
+                : string.Create(CultureInfo.InvariantCulture, $"foodId {entry.FoodId}, grams {entry.Grams:0}");
+            text.Append(CultureInfo.InvariantCulture, $"Day {swap.DayIndex} {swap.Slot}, entry {swap.EntryId}: {swap.FromName} to {swap.ToName} ({to}) saves {Money.Format(swap.Saving, swaps.Currency)}.\n");
+        }
+        return text.ToString().TrimEnd();
+    }
+
+    internal static string DescribeLists(IReadOnlyCollection<ShoppingListSummaryDto> lists) => lists.Count == 0
+        ? "There are no shopping lists."
+        : string.Join('\n', lists.Select(l => $"\"{l.Name}\" (list {l.Id}): {l.TotalItems} items, {l.CheckedItems} ticked."));
+
+    internal static string DescribeList(ShoppingListDetailDto list)
+    {
+        var text = new StringBuilder();
+        text.Append(CultureInfo.InvariantCulture, $"\"{list.Name}\" (list {list.Id}): {list.TotalItems} items, {list.CheckedItems} ticked, {list.AtHomeItems} at home.");
+        if (list.ExpectedTotal is { } expected) text.Append($" It comes to {Money.Format(expected, list.Currency)}, {Money.Format(list.PaidTotal, list.Currency)} of it paid.");
+        if (list.Budget is { } budget)
+        {
+            text.Append($" The budget is {Money.Format(budget, list.BudgetCurrency ?? list.Currency)}");
+            text.Append(list.BudgetLeft is { } left
+                ? left < 0 ? $"; {Money.Format(-left, list.Currency)} over." : $"; {Money.Format(left, list.Currency)} left."
+                : ".");
+        }
+        foreach (var item in list.Items)
+        {
+            var state = item.PaidPrice is { } paid ? $"paid {Money.Format(paid, item.PaidCurrency)}"
+                : item.HaveAtHome ? "at home"
+                : item.IsChecked ? "ticked"
+                : item.CostToBuy is { } cost ? $"about {Money.Format(cost, list.Currency)}" : "no price";
+            text.Append(CultureInfo.InvariantCulture, $"\n{item.Id} {item.ItemName}{(item.AmountText is { } amount ? $" {amount}" : "")}: {state}");
+        }
+        return text.ToString();
+    }
+
     internal static string DescribeDay(PlanDayViewDto view)
     {
         var day = view.Day;

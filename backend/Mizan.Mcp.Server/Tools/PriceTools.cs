@@ -41,6 +41,34 @@ public sealed class PriceTools
 
     // ---- Administration ---------------------------------------------------
 
+    [McpServerTool(Name = "admin_get_price_overview", ReadOnly = true, Idempotent = true)]
+    [Description("Admin only. Whether prices are set up: the prices worker (ready, unreachable or not_configured), each region's foods in use with "
+        + "how many have no price or only an estimate, products waiting for a match, open reports, and known sources nobody added (missingSources).")]
+    public Task<string> Overview(CancellationToken ct = default) => _api.GetAsync("/api/admin/prices/overview", ct);
+
+    [McpServerTool(Name = "admin_list_unpriced_foods", ReadOnly = true, Idempotent = true)]
+    [Description("Admin only. Foods that plans and shopping lists in a region use without a price, or with only an estimate, the most used first. "
+        + "Each lists what would fix it: products waiting for a match, what people paid (paidPerKg), or the price of a food like it (similarPerKg). "
+        + "Fix one with admin_update_price_alias or admin_add_manual_price.")]
+    public Task<string> UnpricedFoods(
+        [Description("Region code such as ET-AA; the default region when left out")] string? regionCode = null,
+        [Description("False leaves out foods that have an estimate")] bool includeEstimates = true,
+        int page = 1, int pageSize = 25, CancellationToken ct = default) =>
+        _api.GetAsync($"/api/admin/prices/unpriced{new QueryString().Add("regionCode", regionCode).Add("includeEstimates", includeEstimates ? "true" : "false").Add("page", page).Add("pageSize", pageSize)}", ct);
+
+    [McpServerTool(Name = "admin_list_food_prices", ReadOnly = true, Idempotent = true)]
+    [Description("Admin only. The stored prices, newest first, by region, food, source or part of a food's name. inForce marks the price people see now.")]
+    public Task<string> ListPrices(
+        string? regionCode = null, [Description("Food UUID, optional")] string? foodId = null, [Description("Price source UUID, optional")] string? sourceId = null,
+        [Description("Part of the food's name, optional")] string? search = null, int page = 1, int pageSize = 50, CancellationToken ct = default) =>
+        _api.GetAsync($"/api/admin/prices/prices{new QueryString().Add("regionCode", regionCode).Add("foodId", ToolArguments.ParseOptionalId(foodId, "foodId")?.ToString()).Add("sourceId", ToolArguments.ParseOptionalId(sourceId, "sourceId")?.ToString()).Add("search", search).Add("page", page).Add("pageSize", pageSize)}", ct);
+
+    [McpServerTool(Name = "admin_delete_food_price", Destructive = true)]
+    [Description("Admin only. Deletes one stored price from admin_list_food_prices; the next best price takes its place. "
+        + "A scraped price comes back with the next run: correct its match with admin_update_price_alias instead.")]
+    public Task<string> DeletePrice([Description("Price UUID")] string priceId, CancellationToken ct = default) =>
+        _api.DeleteAsync($"/api/admin/prices/prices/{ToolArguments.ParseId(priceId, "priceId")}", ct);
+
     [McpServerTool(Name = "admin_list_price_sources", ReadOnly = true, Idempotent = true)]
     [Description("Admin only. Price sources with their last run, status and error, and how many products are mapped or waiting for review.")]
     public Task<string> ListSources([Description("Region code such as ET-AA, optional")] string? regionCode = null, CancellationToken ct = default) =>
@@ -54,17 +82,19 @@ public sealed class PriceTools
         _api.PostAsync($"/api/admin/prices/sources/{ToolArguments.ParseId(sourceId, "sourceId")}/run", null, ct);
 
     [McpServerTool(Name = "admin_list_price_review_queue", ReadOnly = true, Idempotent = true)]
-    [Description("Admin only. Products the price sources showed that are not mapped to a food or ignored yet, newest first, with the last price seen, "
-        + "the suggested shared food (suggestedFoodId, suggestedFoodName) and the package size read from the name (suggestedQuantity, suggestedUnit).")]
+    [Description("Admin only. Products the price sources showed that wait for a match, newest first, with the last price seen, "
+        + "the suggested shared food (suggestedFoodId, suggestedFoodName), the foods it could be (candidates) and the package size (suggestedQuantity, suggestedUnit). "
+        + "status reads other products: matched, auto (matched by Mizan) or ignored.")]
     public Task<string> ReviewQueue(
         [Description("Price source UUID, optional")] string? sourceId = null,
         [Description("Part of the product name, optional")] string? search = null,
+        [Description("waiting (default), matched, auto or ignored")] string status = "waiting",
         int page = 1,
         int pageSize = 50,
         CancellationToken ct = default)
     {
         var query = new QueryString()
-            .Add("queue", "true")
+            .Add("status", status)
             .Add("sourceId", ToolArguments.ParseOptionalId(sourceId, "sourceId")?.ToString())
             .Add("search", search)
             .Add("page", page)
@@ -75,7 +105,8 @@ public sealed class PriceTools
     [McpServerTool(Name = "admin_update_price_alias", Destructive = true)]
     [Description(
         "Admin only. Maps a source's product to a catalogue food, with the quantity and unit one listing holds when its name does not say, "
-        + "or marks it ignored. Every field is written as sent: leaving foodId out clears the mapping. The next observation stores a price.")]
+        + "or marks it ignored. Every field is written as sent: leaving foodId out clears the mapping. The price last seen is stored at once, and prices stored under the old match are removed; "
+        + "the answer's price is saved, or needs_size when quantity and unit are missing.")]
     public Task<string> UpdateAlias(
         [Description("Alias UUID from the review queue")] string aliasId,
         [Description("Catalogue food UUID")] string? foodId = null,
@@ -89,7 +120,7 @@ public sealed class PriceTools
             ct);
 
     [McpServerTool(Name = "admin_accept_price_alias_suggestions")]
-    [Description("Admin only. Maps up to 200 products from the review queue to their suggested food and package size, as the queue shows them. "
+    [Description("Admin only. Maps up to 200 products from the review queue to their suggested food and package size, as the queue shows them, and stores their prices at once. "
         + "Products already mapped or ignored, or with no suggested food, are skipped and listed with the reason.")]
     public Task<string> AcceptAliasSuggestions(
         [Description("Alias UUIDs from the review queue")] string[] aliasIds,
@@ -98,6 +129,16 @@ public sealed class PriceTools
             "/api/admin/prices/aliases/accept-suggestions",
             new { aliasIds = aliasIds.Select(id => ToolArguments.ParseId(id, "aliasIds")).ToList() },
             ct);
+
+    [McpServerTool(Name = "admin_accept_clear_price_matches", Idempotent = true)]
+    [Description("Admin only. Matches every waiting product that is plainly one food and stores its price. The rest stay in the review queue. Safe to repeat.")]
+    public Task<string> AcceptClearMatches(CancellationToken ct = default) =>
+        _api.PostAsync("/api/admin/prices/aliases/accept-clear", null, ct);
+
+    [McpServerTool(Name = "admin_undo_price_match", Destructive = true)]
+    [Description("Admin only. Takes a product's match back and removes the prices it stored. The product waits for review, and only a person matches it again.")]
+    public Task<string> UndoMatch([Description("Alias UUID")] string aliasId, CancellationToken ct = default) =>
+        _api.PostAsync($"/api/admin/prices/aliases/{ToolArguments.ParseId(aliasId, "aliasId")}/undo", null, ct);
 
     [McpServerTool(Name = "admin_import_starter_foods", Idempotent = true)]
     [Description("Admin only. Adds the starter foods to the shared catalogue: generic foods with USDA SR Legacy values per 100 g (verified) and "

@@ -3,10 +3,12 @@
 import {
   useEffect,
   useId,
+  useRef,
   useState,
   useSyncExternalStore,
   ViewTransition,
 } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Pencil } from "lucide-react";
@@ -14,23 +16,28 @@ import { generateShoppingList } from "@/lib/api/mealPlans";
 import {
   addShoppingListItem,
   clearCheckedItems,
+  clearShoppingListItemPaid,
   deleteShoppingList,
   deleteShoppingListItem,
   formatAmount,
   getShoppingList,
+  payShoppingListItem,
   renameShoppingList,
+  setHaveAtHome,
   toggleShoppingListItem,
   updateShoppingListItem,
   type ShoppingListDetail,
   type ShoppingListItem,
 } from "@/lib/api/shoppingLists";
-import { confidenceLabel, formatMoney, itemCount } from "@/lib/prices/format";
+import { formatMoney, itemCount } from "@/lib/prices/format";
 import { appToast, getErrorMessage } from "@/lib/toast";
 import { useMainButton } from "@/lib/tg/useMainButton";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { SharedTitle } from "@/components/motion/DirectionalTransition";
 import { rowMotion } from "@/components/motion/list";
 import { changeList } from "@/components/motion/changeList";
+
+import { ListMoney, PaidForm } from "./ShoppingMoney";
 
 type Group = { key: string; title: string; items: ShoppingListItem[] };
 
@@ -206,8 +213,22 @@ export default function ShoppingListView({
   const [list, setList] = useState(initialList);
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(initialList.name ?? "");
-  const [adding, setAdding] = useState(false);
+  // A new empty list opens with the add form ready, so the first thing the
+  // page offers is the thing to do (#327).
+  const [adding, setAdding] = useState(
+    initialList.items.length === 0 && !!initialList.canEdit,
+  );
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [payingId, setPayingId] = useState<string | null>(null);
+  // While on, a tick says "have it at home" and not "in the basket".
+  const [checkingHome, setCheckingHome] = useState(false);
+  const homeDone = useRef<HTMLButtonElement>(null);
+  const homeStart = useRef<HTMLButtonElement>(null);
+  const checkHome = (on: boolean) => {
+    flushSync(() => setCheckingHome(on));
+    // The pressed button is gone, so focus goes to the one that takes it back.
+    (on ? homeDone : homeStart).current?.focus({ preventScroll: true });
+  };
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -218,10 +239,18 @@ export default function ShoppingListView({
     () => false,
   );
   const title = list.name || "Shopping list";
-  const toBuy = list.items.filter((item) => !item.isChecked);
+  const atHome = list.items.filter(
+    (item) => item.haveAtHome && !item.isChecked,
+  );
+  const toBuy = list.items.filter(
+    (item) => !item.isChecked && (checkingHome || !item.haveAtHome),
+  );
   const inBasket = list.items.filter((item) => item.isChecked);
-  const left = toBuy.length;
   const checked = inBasket.length;
+  // A paid item stays when the basket is cleared, because the budget counts it.
+  const clearable = inBasket.filter((item) => item.paidPrice == null).length;
+  const total = list.items.length - atHome.length;
+  const left = total - checked;
 
   // Added, removed and cleared items arrive and leave as a list change.
   const reload = async () => {
@@ -232,23 +261,56 @@ export default function ShoppingListView({
     });
   };
 
-  const toggle = async (item: ShoppingListItem) => {
-    const next = !item.isChecked;
-    const apply = (isChecked: boolean) =>
+  // What is left to spend moves with every tick, so the money is read back in
+  // the background; the tick itself never waits for it.
+  const refreshMoney = async () => {
+    const { items: _, ...money } = await getShoppingList(list.id);
+    setList((current) => ({ ...current, ...money }));
+  };
+
+  const mark = async (
+    item: ShoppingListItem,
+    change: Partial<Pick<ShoppingListItem, "isChecked" | "haveAtHome">>,
+    send: () => Promise<void>,
+  ) => {
+    const apply = (
+      values: Partial<Pick<ShoppingListItem, "isChecked" | "haveAtHome">>,
+    ) =>
       setList((current) => ({
         ...current,
         items: current.items.map((candidate) =>
-          candidate.id === item.id ? { ...candidate, isChecked } : candidate,
+          candidate.id === item.id ? { ...candidate, ...values } : candidate,
         ),
       }));
     // A ticked item moves to the basket at the end of the list at once (#228).
-    apply(next);
+    apply(change);
     try {
-      await toggleShoppingListItem(item.id, next);
+      await send();
     } catch (error) {
-      apply(!next);
+      apply({ isChecked: item.isChecked, haveAtHome: item.haveAtHome });
       appToast.error(error, "Could not update the item");
+      return;
     }
+    if (list.totalCost != null || list.budget != null)
+      await refreshMoney().catch(() => {});
+  };
+
+  const toggle = (item: ShoppingListItem) => {
+    const next = !item.isChecked;
+    return mark(item, { isChecked: next }, () =>
+      toggleShoppingListItem(item.id, next),
+    );
+  };
+
+  const toggleAtHome = (item: ShoppingListItem) => {
+    const next = !item.haveAtHome;
+    return mark(item, { haveAtHome: next }, () => setHaveAtHome(item.id, next));
+  };
+
+  const clearPaid = async (item: ShoppingListItem) => {
+    await clearShoppingListItemPaid(item.id);
+    setPayingId(null);
+    await reload();
   };
 
   // The API turns a typed amount and unit into what it stores (#224).
@@ -317,7 +379,7 @@ export default function ShoppingListView({
 
   // In Telegram, clearing the basket sits on the main button too.
   useMainButton(
-    embedded && list.canEdit && checked > 0
+    embedded && list.canEdit && clearable > 0
       ? { text: "Clear basket", busy, onClick: () => setConfirmClear(true) }
       : null,
   );
@@ -340,7 +402,7 @@ export default function ShoppingListView({
   const removeList = async () => {
     await deleteShoppingList(list.id);
     appToast.success(`${title} deleted`);
-    router.push("/meal-plan/shopping-list");
+    router.push("/shopping-lists");
     router.refresh();
   };
 
@@ -366,6 +428,24 @@ export default function ShoppingListView({
           onRemove={() => remove(item)}
         />
       </li>
+    ) : payingId === item.id ? (
+      <li>
+        <PaidForm
+          item={item}
+          currency={list.currency}
+          onSubmit={async (value) => {
+            const paid = await payShoppingListItem(item.id, value);
+            appToast.success(
+              `Paid ${formatMoney(paid.price, paid.currency)} for ${item.itemName}`,
+              paid.message ?? "Your next plans use this price.",
+            );
+            setPayingId(null);
+            await reload();
+          }}
+          onClear={item.paidPrice != null ? () => clearPaid(item) : undefined}
+          onCancel={() => setPayingId(null)}
+        />
+      </li>
     ) : (
       <li className="ledger-row" data-testid="shopping-item">
         {/* Fitts: the tick is a 44px target, not the 20px box it draws. */}
@@ -375,10 +455,21 @@ export default function ShoppingListView({
           <input
             type="checkbox"
             id={`${id}-${item.id}`}
-            checked={item.isChecked}
+            checked={
+              checkingHome && !item.isChecked ? item.haveAtHome : item.isChecked
+            }
             disabled={!list.canEdit}
-            onChange={() => void toggle(item)}
-            className="h-5 w-5 accent-brand-700"
+            onChange={() =>
+              void (checkingHome && !item.isChecked
+                ? toggleAtHome(item)
+                : toggle(item))
+            }
+            aria-label={
+              checkingHome && !item.isChecked
+                ? `${item.itemName} is at home`
+                : undefined
+            }
+            className={`h-5 w-5 ${checkingHome && !item.isChecked ? "accent-foreground" : "accent-brand-700"}`}
           />
         </label>
         <label
@@ -388,7 +479,7 @@ export default function ShoppingListView({
           {item.itemName}
           {!item.isChecked && item.reviewReason && (
             <span
-              className="mt-0.5 block text-xs text-destructive no-underline"
+              className="mt-0.5 block text-xs text-muted-foreground no-underline"
               data-testid="item-note"
             >
               {item.reviewReason}
@@ -399,7 +490,19 @@ export default function ShoppingListView({
           className={`tabular-nums whitespace-nowrap text-right text-sm transition-colors duration-fast ease-out ${item.isChecked ? "text-muted-foreground" : ""}`}
         >
           {formatAmount(item)}
-          {item.cost != null ? (
+          {item.paidPrice != null ? (
+            <span className="block text-xs" data-testid="item-paid">
+              paid{" "}
+              {formatMoney(item.paidPrice, item.paidCurrency ?? list.currency)}
+            </span>
+          ) : item.haveAtHome ? (
+            <span
+              className="block text-xs font-semibold"
+              data-testid="item-home"
+            >
+              At home
+            </span>
+          ) : item.cost != null ? (
             <span
               className="block text-xs text-muted-foreground"
               data-testid="item-cost"
@@ -430,7 +533,21 @@ export default function ShoppingListView({
             )
           )}
         </span>
-        {list.canEdit && (
+        {list.canEdit && item.isChecked && (
+          <button
+            type="button"
+            className="btn-ghost btn-sm min-h-11 shrink-0 px-2! print:hidden"
+            aria-label={
+              item.paidPrice != null
+                ? `Change what you paid for ${item.itemName}`
+                : `Enter what you paid for ${item.itemName}`
+            }
+            onClick={() => setPayingId(item.id)}
+          >
+            {item.paidPrice != null ? "Change" : "Paid"}
+          </button>
+        )}
+        {list.canEdit && !checkingHome && (
           <button
             type="button"
             className="icon-button shrink-0 print:hidden"
@@ -452,7 +569,7 @@ export default function ShoppingListView({
       <header className="log-page-header block!">
         {!embedded && (
           <p className="text-sm print:hidden">
-            <Link href="/meal-plan/shopping-list" className="text-link">
+            <Link href="/shopping-lists" className="text-link">
               Shopping lists
             </Link>
           </p>
@@ -511,61 +628,13 @@ export default function ShoppingListView({
             </>
           ) : null}
           <span className="tabular-nums" data-testid="items-left">
-            {left} left of {list.items.length}
+            {left} left of {total}
           </span>
+          {atHome.length > 0 && <> · {atHome.length} at home</>}
           {list.needsReviewCount > 0 && (
             <> · {list.needsReviewCount} to check</>
           )}
         </p>
-        {list.totalCost != null && (
-          <p className="mt-1" data-testid="list-cost">
-            {list.remainingCost != null && checked > 0 && (
-              <>
-                <span className="tabular-nums font-medium">
-                  {formatMoney(
-                    list.remainingCostToBuy ?? list.remainingCost,
-                    list.currency,
-                  )}
-                </span>
-                <span className="text-muted-foreground"> left to spend · </span>
-              </>
-            )}
-            <span className="text-muted-foreground">
-              {list.totalCostToBuy != null &&
-              list.totalCostToBuy !== list.totalCost
-                ? "To buy "
-                : "Total "}
-            </span>
-            <span className="tabular-nums font-medium">
-              {formatMoney(
-                list.totalCostToBuy ?? list.totalCost,
-                list.currency,
-              )}
-            </span>
-            {list.totalCostToBuy != null &&
-              list.totalCostToBuy !== list.totalCost && (
-                <span className="text-muted-foreground">
-                  {" · "}
-                  <span className="tabular-nums">
-                    {formatMoney(list.totalCost, list.currency)}
-                  </span>{" "}
-                  used
-                </span>
-              )}
-            {list.costConfidence && (
-              <span className="text-muted-foreground">
-                {" · "}
-                {confidenceLabel(list.costConfidence)}
-              </span>
-            )}
-            {list.unpricedCount > 0 && (
-              <span className="text-muted-foreground">
-                {" · "}
-                {itemCount(list.unpricedCount)} without a price
-              </span>
-            )}
-          </p>
-        )}
         {list.planChangedSince && list.canEdit && (
           <div
             role="status"
@@ -585,34 +654,50 @@ export default function ShoppingListView({
             </button>
           </div>
         )}
-        {list.canEdit && !embedded && (
+        {list.canEdit && (toBuy.length > 0 || !embedded) && (
           <div className="mt-4 flex flex-wrap items-center gap-2 print:hidden">
-            <button
-              type="button"
-              className="btn-ghost btn-sm min-h-11"
-              onClick={() => setRenaming(true)}
-            >
-              Rename
-            </button>
-            <button
-              type="button"
-              className="btn-ghost btn-sm min-h-11"
-              onClick={() => window.print()}
-            >
-              Print
-            </button>
-            <button
-              type="button"
-              className="btn-ghost-destructive btn-sm min-h-11"
-              onClick={() => setConfirmDelete(true)}
-            >
-              Delete list
-            </button>
+            {toBuy.length > 0 && !checkingHome && (
+              <button
+                ref={homeStart}
+                type="button"
+                className="btn-secondary btn-sm min-h-11"
+                onClick={() => checkHome(true)}
+              >
+                Tick what is at home
+              </button>
+            )}
+            {!embedded && (
+              <>
+                <button
+                  type="button"
+                  className="btn-ghost btn-sm min-h-11"
+                  onClick={() => setRenaming(true)}
+                >
+                  Rename
+                </button>
+                <button
+                  type="button"
+                  className="btn-ghost btn-sm min-h-11"
+                  onClick={() => window.print()}
+                >
+                  Print
+                </button>
+                <button
+                  type="button"
+                  className="btn-ghost-destructive btn-sm min-h-11"
+                  onClick={() => setConfirmDelete(true)}
+                >
+                  Delete list
+                </button>
+              </>
+            )}
           </div>
         )}
       </header>
 
-      {list.items.length > 0 && (
+      <ListMoney list={list} onChanged={reload} />
+
+      {total > 0 && !checkingHome && (
         <div
           className="sticky top-0 z-10 -mx-1 border-y border-border bg-background px-1 py-2.5 print:hidden"
           data-testid="check-progress"
@@ -623,29 +708,57 @@ export default function ShoppingListView({
             id={`${id}-progress`}
             aria-live="polite"
           >
-            {checked} of {list.items.length} checked
+            {checked} of {total} checked
           </p>
           <div
             role="progressbar"
             aria-labelledby={`${id}-progress`}
             aria-valuemin={0}
-            aria-valuemax={list.items.length}
+            aria-valuemax={total}
             aria-valuenow={checked}
             className="h-1.5 overflow-hidden rounded-[1px] bg-muted"
           >
             <div
               className="h-full origin-left bg-chart-1 transition-transform duration-slow ease-out"
-              style={{ transform: `scaleX(${checked / list.items.length})` }}
+              style={{ transform: `scaleX(${checked / total})` }}
             />
           </div>
         </div>
       )}
 
+      {checkingHome && (
+        <div
+          className="sticky top-0 z-10 -mx-1 flex items-center justify-between gap-4 border-y-2 border-foreground bg-muted px-3 py-2.5 print:hidden"
+          data-testid="home-mode"
+        >
+          <p role="status" className="text-sm">
+            <span className="block font-semibold">Ticking what is at home</span>
+            <span className="text-muted-foreground">
+              It stays on the list and costs nothing.
+            </span>
+          </p>
+          <button
+            ref={homeDone}
+            type="button"
+            className="btn-primary btn-sm min-h-11 shrink-0"
+            onClick={() => checkHome(false)}
+          >
+            Done
+          </button>
+        </div>
+      )}
+
       {list.items.length === 0 && !adding ? (
-        <p className="log-empty">Nothing on this list yet.</p>
-      ) : left === 0 && checked > 0 ? (
+        <p className="log-empty">
+          Nothing on this list yet.
+          {list.canEdit &&
+            " Add what to buy, like 2 kg chicken. A weight gets a price."}
+        </p>
+      ) : left === 0 && !checkingHome && list.items.length > 0 ? (
         <p className="log-empty" data-testid="all-in-basket">
-          Everything is in the basket.
+          {checked > 0
+            ? "Everything is in the basket."
+            : "Everything is at home."}
         </p>
       ) : (
         groupItems(toBuy).map((group, index, groups) => (
@@ -654,7 +767,9 @@ export default function ShoppingListView({
               <header className="log-section-header">
                 <h2>{group.title}</h2>
                 <span className="tabular-nums text-sm text-muted-foreground">
-                  {group.items.length} left
+                  {checkingHome
+                    ? `${group.items.filter((item) => item.haveAtHome).length} of ${group.items.length} at home`
+                    : `${group.items.length} left`}
                 </span>
               </header>
             )}
@@ -690,6 +805,41 @@ export default function ShoppingListView({
           </button>
         ))}
 
+      {atHome.length > 0 && !checkingHome && (
+        <details className="print:hidden" data-testid="at-home">
+          <summary className="log-section-header cursor-pointer list-none">
+            <h2>At home</h2>
+            <span className="tabular-nums text-sm text-muted-foreground">
+              {itemCount(atHome.length)}
+            </span>
+          </summary>
+          <ul>
+            {atHome.map((item) => (
+              <ViewTransition key={item.id} {...rowMotion}>
+                <li className="ledger-row">
+                  <span className="min-w-0 flex-1 break-words">
+                    {item.itemName}
+                  </span>
+                  <span className="tabular-nums whitespace-nowrap text-sm text-muted-foreground">
+                    {formatAmount(item)}
+                  </span>
+                  {list.canEdit && (
+                    <button
+                      type="button"
+                      className="btn-ghost btn-sm min-h-11"
+                      aria-label={`Buy ${item.itemName} after all`}
+                      onClick={() => void toggleAtHome(item)}
+                    >
+                      Buy it
+                    </button>
+                  )}
+                </li>
+              </ViewTransition>
+            ))}
+          </ul>
+        </details>
+      )}
+
       {checked > 0 && (
         <details
           className="print:hidden"
@@ -709,7 +859,7 @@ export default function ShoppingListView({
               </ViewTransition>
             ))}
           </ul>
-          {list.canEdit && (
+          {list.canEdit && clearable > 0 && (
             <button
               type="button"
               className="btn-ghost btn-sm mt-3 min-h-11"
@@ -737,7 +887,7 @@ export default function ShoppingListView({
         onClose={() => setConfirmClear(false)}
         onConfirm={clearChecked}
         title="Clear the basket?"
-        description={`The ${checked} ticked ${checked === 1 ? "item is" : "items are"} removed from this list.`}
+        description={`The ${clearable} ticked ${clearable === 1 ? "item is" : "items are"} removed from this list.${clearable < checked ? " What you entered a price for stays." : ""}`}
         confirmLabel="Clear the basket"
         pendingLabel="Clearing…"
         errorFallback="Could not clear the list"

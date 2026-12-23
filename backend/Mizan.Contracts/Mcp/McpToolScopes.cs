@@ -49,14 +49,15 @@ public static class McpToolScopes
             "delete_recipe", "toggle_favorite_recipe", "upload_image");
 
         // Meal plans and shopping
-        Add(McpScopes.PlanningRead, "list_meal_plans", "get_meal_plan", "get_plan_day", "get_plan_targets", "list_templates",
+        Add(McpScopes.PlanningRead, "list_meal_plans", "get_meal_plan", "get_plan_day", "get_plan_targets", "list_templates", "check_budget", "list_plan_swaps",
             "list_shopping_lists", "get_shopping_list");
         Add(McpScopes.PlanningWrite, "create_meal_plan", "update_meal_plan", "delete_meal_plan", "set_meal_plan_status",
             "accept_meal_plan", "decline_meal_plan", "add_plan_entry", "update_plan_entry", "remove_plan_entry",
             "log_plan_entry", "add_prep_session", "update_prep_session", "remove_prep_session",
             "generate_shopping_list", "apply_template", "generate_meal_plan",
             "create_shopping_list", "update_shopping_list", "delete_shopping_list", "add_shopping_list_item",
-            "update_shopping_list_item", "delete_shopping_list_item", "toggle_shopping_list_item", "clear_checked_items");
+            "update_shopping_list_item", "delete_shopping_list_item", "toggle_shopping_list_item", "clear_checked_items",
+            "pay_shopping_list_item", "clear_shopping_list_item_paid");
 
         // Households
         Add(McpScopes.HouseholdsRead, "list_my_households", "get_household", "list_household_invitations");
@@ -105,7 +106,8 @@ public static class McpToolScopes
             "admin_run_ai_prompt_evals", "admin_get_ai_prompt_evals", "admin_publish_ai_prompt_version",
             "admin_get_global_ai_usage", "admin_create_template", "admin_update_template", "admin_delete_template",
             "admin_list_price_sources", "admin_run_price_source",
-            "admin_list_price_review_queue", "admin_update_price_alias", "admin_accept_price_alias_suggestions",
+            "admin_list_needs", "admin_get_price_overview", "admin_list_unpriced_foods", "admin_list_food_prices", "admin_delete_food_price",
+            "admin_accept_clear_price_matches", "admin_undo_price_match", "admin_list_price_review_queue", "admin_update_price_alias", "admin_accept_price_alias_suggestions",
             "admin_import_starter_foods", "admin_add_manual_price",
             "admin_list_price_reports", "admin_resolve_price_report",
             "admin_list_settings", "admin_set_setting", "admin_clear_setting", "admin_test_smtp", "admin_rotate_end_user_key",

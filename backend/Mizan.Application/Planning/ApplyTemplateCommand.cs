@@ -15,7 +15,9 @@ namespace Mizan.Application.Planning;
 /// copied sessions. Like any plan that becomes active, it archives the owner's
 /// other active personal plan. The template itself is never changed by the copy.
 /// </summary>
-public record ApplyTemplateCommand(Guid TemplateId, DateOnly StartDate, Guid? HouseholdId, string? Name) : IRequest<MealPlanCreatedResult>;
+public record ApplyTemplateCommand(
+    Guid TemplateId, DateOnly StartDate, Guid? HouseholdId, string? Name, int? People = null, PlanBudgetRequest? Budget = null, bool MakeShoppingList = true)
+    : IRequest<MealPlanCreatedResult>;
 
 public class ApplyTemplateCommandValidator : AbstractValidator<ApplyTemplateCommand>
 {
@@ -24,6 +26,8 @@ public class ApplyTemplateCommandValidator : AbstractValidator<ApplyTemplateComm
         RuleFor(x => x.TemplateId).NotEmpty();
         RuleFor(x => x.StartDate).NotEmpty();
         RuleFor(x => x.Name).MaximumLength(255);
+        RuleFor(x => x.People).ForAPlan().When(x => x.People.HasValue);
+        RuleFor(x => x.Budget!).SetValidator(new PlanBudgetRequestValidator()).When(x => x.Budget is not null);
     }
 }
 
@@ -32,13 +36,18 @@ public class ApplyTemplateCommandHandler : IRequestHandler<ApplyTemplateCommand,
     private readonly IMizanDbContext _context;
     private readonly IResourceAccess _resources;
     private readonly PlanAccess _access;
+    private readonly PlanBudgets _budgets;
+    private readonly PlanShoppingLists _lists;
     private readonly HybridCache _cache;
 
-    public ApplyTemplateCommandHandler(IMizanDbContext context, IResourceAccess resources, PlanAccess access, HybridCache cache)
+    public ApplyTemplateCommandHandler(
+        IMizanDbContext context, IResourceAccess resources, PlanAccess access, PlanBudgets budgets, PlanShoppingLists lists, HybridCache cache)
     {
         _context = context;
         _resources = resources;
         _access = access;
+        _budgets = budgets;
+        _lists = lists;
         _cache = cache;
     }
 
@@ -50,13 +59,17 @@ public class ApplyTemplateCommandHandler : IRequestHandler<ApplyTemplateCommand,
             throw new EntityNotFoundException("Template", request.TemplateId);
         await _resources.EnsureHouseholdAsync(request.HouseholdId, "You are not a member of this household", cancellationToken);
 
-        var plan = Copy(template, userId, request.StartDate, request.Name, request.HouseholdId, PlanStatus.Active, authoredBy: null);
+        var people = request.People ?? template.People;
+        var rules = await _budgets.FromTemplateAsync(template, people, request.Budget, userId, cancellationToken);
+        var plan = Copy(template, userId, request.StartDate, request.Name, request.HouseholdId, PlanStatus.Active, authoredBy: null, people, rules);
         _context.MealPlans.Add(plan);
         // A person follows one plan at a time; a household plan leaves their own alone.
         await _access.ActivateAsync(_cache, plan, cancellationToken);
+        var list = request.MakeShoppingList ? await _lists.MakeWithPlanAsync(plan, userId, cancellationToken) : null;
         await _context.SaveChangesAsync(cancellationToken);
         await PlanAccess.InvalidateAsync(_cache, plan, cancellationToken);
-        return new MealPlanCreatedResult(plan.Id, plan.Name, plan.Status.ToString(), plan.Entries.Count, plan.Slug);
+        if (list is not null) await ShoppingListAccess.InvalidateAsync(_cache, list, cancellationToken);
+        return new MealPlanCreatedResult(plan.Id, plan.Name, plan.Status.ToString(), plan.Entries.Count, plan.Slug, list?.Id, list?.Slug);
     }
 
     /// <summary>
@@ -66,7 +79,8 @@ public class ApplyTemplateCommandHandler : IRequestHandler<ApplyTemplateCommand,
     /// can hold it to the template.
     /// </summary>
     public static MealPlan Copy(
-        MealPlan template, Guid ownerId, DateOnly startDate, string? name, Guid? householdId, PlanStatus status, Guid? authoredBy)
+        MealPlan template, Guid ownerId, DateOnly startDate, string? name, Guid? householdId, PlanStatus status, Guid? authoredBy,
+        int? people = null, PlanRules? rules = null)
     {
         var now = DateTime.UtcNow;
         var plan = new MealPlan
@@ -81,7 +95,8 @@ public class ApplyTemplateCommandHandler : IRequestHandler<ApplyTemplateCommand,
             Description = template.Description,
             StartDate = startDate,
             DurationDays = template.DurationDays,
-            Rules = PlanRulesMapping.ToDomain(PlanRulesMapping.ToDto(template.Rules)),
+            People = people ?? template.People,
+            Rules = rules ?? PlanRulesMapping.ToDomain(PlanRulesMapping.ToDto(template.Rules)),
             CreatedAt = now,
             UpdatedAt = now,
         };

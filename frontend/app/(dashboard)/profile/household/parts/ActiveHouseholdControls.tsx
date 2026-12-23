@@ -93,13 +93,13 @@ export function CreateHouseholdForm() {
         value={name}
         onChange={(e) => setName(e.target.value)}
         placeholder="e.g. The Rossi family"
-        className="input h-10 flex-1"
+        className="input min-h-11 flex-1"
         aria-label="Household name"
         disabled={pending}
       />
       <button
         type="submit"
-        className="btn-primary h-10"
+        className="btn-primary min-h-11"
         disabled={pending || name.trim().length === 0}
       >
         {pending ? "Creating..." : "Create"}

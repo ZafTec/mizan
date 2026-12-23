@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { GenerateMealPlanRequest } from "@/lib/api/mealPlans";
-import { MACRO_MODES } from "@/lib/planning/rules";
+import { MACRO_MODES, peopleText } from "@/lib/planning/rules";
 
 const optionalTarget = (label: string, max: number) =>
   z
@@ -24,6 +24,7 @@ export type DraftFormValues = {
   name: string;
   startDate: string;
   durationDays: string;
+  people: string;
   weeklyBudget: string;
   dailyBudget: string;
   preference: string;
@@ -50,6 +51,7 @@ const draftSchema = z.object({
       (days) => days >= 1 && days <= MAX_DRAFT_DAYS,
       `A drafted plan runs 1 to ${MAX_DRAFT_DAYS} days`,
     ),
+  people: peopleText,
   weeklyBudget: z
     .string()
     .trim()
@@ -88,6 +90,7 @@ export function emptyDraftForm(today: string): DraftFormValues {
     name: "",
     startDate: today,
     durationDays: "7",
+    people: "1",
     weeklyBudget: "",
     dailyBudget: "",
     preference: "",
@@ -118,6 +121,7 @@ export function parseDraftForm(
       name: value.name || null,
       startDate: value.startDate,
       durationDays: value.durationDays,
+      people: value.people,
       preference: value.preference || null,
       budgetCeilings: value.weeklyBudget === null ? [] : [value.weeklyBudget],
       dailyBudget: value.dailyBudget,

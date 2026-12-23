@@ -95,11 +95,14 @@ public class GetShoppingListQueryHandler : IRequestHandler<GetShoppingListQuery,
             .ThenBy(i => i.ItemName, StringComparer.OrdinalIgnoreCase)
             .ToList();
         // A line whose food left the catalogue is costed as a line without a food.
-        var cost = PlanCostCalculator.Cost(
-            ordered.Select(i => new ShoppingDraftItem(
+        CostSummary CostOf(IEnumerable<Domain.Entities.ShoppingListItem> some) => PlanCostCalculator.Cost(
+            some.Select(i => new ShoppingDraftItem(
                 i.FoodId is { } f && foods.ContainsKey(f) ? f : null, i.ItemName, i.Grams, i.Amount, i.Unit, i.NeedsReview, i.PrepSessionId, 1)),
             quotes,
             region.Currency);
+        var cost = CostOf(ordered);
+        // What is at home is not bought, so the totals leave it out. Each line still shows its own price.
+        var toBuy = ordered.Any(i => i.HaveAtHome) ? CostOf(ordered.Where(i => !i.HaveAtHome)) : cost;
 
         var items = ordered
             .Select((i, index) => new ShoppingListItemDto
@@ -117,6 +120,10 @@ public class GetShoppingListQueryHandler : IRequestHandler<GetShoppingListQuery,
                 PrepSessionTitle = i.PrepSessionId is { } p && sessions.TryGetValue(p, out var ps) ? ps.Title : null,
                 SortOrder = i.SortOrder,
                 IsChecked = i.IsChecked,
+                HaveAtHome = i.HaveAtHome,
+                PaidPrice = i.PaidPrice,
+                PaidCurrency = i.PaidCurrency,
+                PaidAt = i.PaidAt,
                 Cost = cost.Items[index].Cost,
                 CostConfidence = cost.Items[index].Confidence?.ToString(),
                 UnpricedReason = cost.Items[index].Reason,
@@ -129,6 +136,13 @@ public class GetShoppingListQueryHandler : IRequestHandler<GetShoppingListQuery,
                 ReviewReason = ShoppingAmounts.ReviewReason(i.NeedsReview, i.FoodId, i.Grams, i.Amount),
             })
             .ToList();
+
+        // A price paid in another currency, from before the person changed region, is shown on its line and not added up.
+        bool InCurrency(string? currency) => string.Equals(currency, region.Currency, StringComparison.OrdinalIgnoreCase);
+        var money = ShoppingMoney.Of(items.Select(i => new ShoppingMoneyLine(
+            i.CostToBuy, InCurrency(i.PaidCurrency) ? i.PaidPrice : null, i.IsChecked, i.HaveAtHome)));
+        var expected = toBuy.PricedItems == 0 && money.Paid == 0 ? (decimal?)null : money.Expected;
+        var standing = list.Budget is { } budget && InCurrency(list.BudgetCurrency) ? BudgetStanding.Of(budget, money.Expected) : null;
 
         return new ShoppingListDetailDto
         {
@@ -147,17 +161,24 @@ public class GetShoppingListQueryHandler : IRequestHandler<GetShoppingListQuery,
             NeedsReviewCount = items.Count(i => i.NeedsReview),
             CanEdit = await _access.CanEditAsync(list, cancellationToken),
             Currency = region.Currency,
-            TotalCost = PlanCosting.PricedTotal(cost),
-            CostCoverage = cost.Coverage,
-            CostConfidence = cost.LowestConfidence?.ToString(),
-            UnpricedCount = cost.Unpriced.Count(),
-            RemainingCost = cost.PricedItems == 0
+            TotalCost = PlanCosting.PricedTotal(toBuy),
+            CostCoverage = toBuy.Coverage,
+            CostConfidence = toBuy.LowestConfidence?.ToString(),
+            UnpricedCount = toBuy.Unpriced.Count(),
+            RemainingCost = toBuy.PricedItems == 0
                 ? null
-                : Math.Round(items.Where(i => !i.IsChecked && i.Cost.HasValue).Sum(i => i.Cost!.Value), 2),
-            TotalCostToBuy = cost.PricedItems == 0 ? null : cost.TotalToBuy,
-            RemainingCostToBuy = cost.PricedItems == 0
-                ? null
-                : Math.Round(items.Where(i => !i.IsChecked && i.CostToBuy.HasValue).Sum(i => i.CostToBuy!.Value), 2),
+                : Math.Round(items.Where(i => !i.IsChecked && !i.HaveAtHome && i.PaidPrice is null && i.Cost.HasValue).Sum(i => i.Cost!.Value), 2),
+            TotalCostToBuy = toBuy.PricedItems == 0 ? null : toBuy.TotalToBuy,
+            RemainingCostToBuy = toBuy.PricedItems == 0 ? null : money.ToBuy,
+            Budget = list.Budget,
+            BudgetCurrency = list.BudgetCurrency,
+            BudgetFromPlan = list.BudgetFromPlan,
+            PaidTotal = money.Paid,
+            ExpectedTotal = expected,
+            BudgetLeft = standing?.Left,
+            BudgetShare = standing?.Share,
+            OverBudget = standing?.Over ?? false,
+            AtHomeItems = items.Count(i => i.HaveAtHome),
             CreatedAt = list.CreatedAt,
             UpdatedAt = list.UpdatedAt,
         };

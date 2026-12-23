@@ -5,13 +5,14 @@ using Microsoft.Extensions.Logging;
 using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
 using Mizan.Contracts.Planning;
+using Mizan.Domain.Planning;
 
 namespace Mizan.Application.Planning;
 
 /// <summary>
 /// Changes the fields of a plan that are given and keeps the rest, through
 /// <see cref="UpdateMealPlanCommand"/>, which replaces them all. Rules, when given, replace the
-/// plan's rules whole.
+/// plan's rules whole. A budget amount changes that amount alone, and 0 takes it off.
 /// </summary>
 public sealed record PatchMealPlanCommand(
     Guid Id,
@@ -19,7 +20,11 @@ public sealed record PatchMealPlanCommand(
     string? Description = null,
     DateOnly? StartDate = null,
     int? DurationDays = null,
-    PlanRulesDto? Rules = null) : IRequest<Unit>;
+    PlanRulesDto? Rules = null,
+    int? People = null,
+    decimal? WeeklyBudget = null,
+    decimal? DailyBudget = null,
+    string? Currency = null) : IRequest<Unit>;
 
 public sealed class PatchMealPlanCommandHandler : IRequestHandler<PatchMealPlanCommand, Unit>
 {
@@ -31,13 +36,20 @@ public sealed class PatchMealPlanCommandHandler : IRequestHandler<PatchMealPlanC
     {
         var current = await _sender.Send(new GetMealPlanByIdQuery(request.Id), cancellationToken)
             ?? throw new EntityNotFoundException($"Meal plan {request.Id} was not found.");
+        var rules = request.Rules ?? current.Rules;
+        if (request.WeeklyBudget is { } weekly) rules = rules with { WeeklyBudget = weekly == 0 ? null : weekly };
+        if (request.DailyBudget is { } daily) rules = rules with { DailyBudget = daily == 0 ? null : daily };
+        if (!string.IsNullOrWhiteSpace(request.Currency)) rules = rules with { Currency = request.Currency };
+        // A budget taken off takes its currency with it, so a later one is in the currency of the region then.
+        if (rules.WeeklyBudget is null && rules.DailyBudget is null) rules = rules with { Currency = null };
         return await _sender.Send(new UpdateMealPlanCommand(request.Id, new UpdateMealPlanRequest
         {
             Name = request.Name ?? current.Name,
             Description = request.Description ?? current.Description,
             StartDate = request.StartDate ?? current.StartDate,
             DurationDays = request.DurationDays ?? current.DurationDays,
-            Rules = request.Rules ?? current.Rules,
+            People = request.People,
+            Rules = rules,
         }), cancellationToken);
     }
 }
@@ -114,7 +126,10 @@ public sealed class EditMealPlanCommandHandler : IRequestHandler<EditMealPlanCom
             case EditMealPlanCommand.AddEntry:
                 return (await _sender.Send(new AddPlanEntryCommand(request.PlanId, change.Entry!, request.DraftOnly), cancellationToken)).Id;
             case EditMealPlanCommand.UpdateEntry:
-                await _sender.Send(new UpdatePlanEntryCommand(request.PlanId, change.EntryId!.Value, change.Entry!, request.DraftOnly), cancellationToken);
+                var entry = change.Given is { } given
+                    ? Merge(await CurrentAsync(request.PlanId, change.EntryId!.Value, cancellationToken), change.Entry!, given)
+                    : change.Entry!;
+                await _sender.Send(new UpdatePlanEntryCommand(request.PlanId, change.EntryId!.Value, entry, request.DraftOnly), cancellationToken);
                 return change.EntryId;
             case EditMealPlanCommand.AddPrep:
                 return (await _sender.Send(new AddPrepSessionCommand(request.PlanId, change.Session!), cancellationToken)).Id;
@@ -122,6 +137,37 @@ public sealed class EditMealPlanCommandHandler : IRequestHandler<EditMealPlanCom
                 await _sender.Send(new UpdatePrepSessionCommand(request.PlanId, change.SessionId!.Value, change.Session!), cancellationToken);
                 return change.SessionId;
         }
+    }
+
+    private async Task<PlanEntryDto> CurrentAsync(Guid planId, Guid entryId, CancellationToken cancellationToken)
+    {
+        var plan = await _sender.Send(new GetMealPlanByIdQuery(planId), cancellationToken);
+        return plan?.Days.SelectMany(d => d.Slots).SelectMany(s => s.Entries).FirstOrDefault(e => e.Id == entryId)
+            ?? throw new EntityNotFoundException("Plan entry", entryId);
+    }
+
+    /// <summary>
+    /// The entry as it stands with the given fields changed (#183). What the entry is changes only when a recipe, a
+    /// food or a text is given.
+    /// </summary>
+    private static PlanEntryRequest Merge(PlanEntryDto current, PlanEntryRequest change, IReadOnlyCollection<string> given)
+    {
+        var replaced = given.Contains("recipeId") || given.Contains("foodId") || given.Contains("text");
+        var kind = replaced ? change.Kind : current.Kind;
+        return new PlanEntryRequest
+        {
+            DayIndex = given.Contains("dayIndex") ? change.DayIndex : current.DayIndex,
+            Slot = given.Contains("slot") ? change.Slot : current.Slot,
+            Kind = kind,
+            RecipeId = replaced ? change.RecipeId : current.RecipeId,
+            Servings = kind != nameof(PlanEntryKind.Recipe) ? null : change.Servings ?? current.Servings ?? 1,
+            FoodId = replaced ? change.FoodId : current.FoodId,
+            Grams = kind != nameof(PlanEntryKind.Food) ? null : change.Grams ?? current.Grams,
+            Text = replaced ? change.Text : current.Text,
+            Notes = given.Contains("notes") ? change.Notes : current.Notes,
+            SortOrder = current.SortOrder,
+            PrepSessionId = given.Contains("prepSessionId") ? change.PrepSessionId : current.PrepSessionId,
+        };
     }
 }
 
@@ -273,7 +319,7 @@ public sealed class GetCheckedItemsPreviewQueryHandler : IRequestHandler<GetChec
         var list = await _sender.Send(new GetShoppingListQuery(request.ShoppingListId), cancellationToken)
             ?? throw new EntityNotFoundException($"Shopping list {request.ShoppingListId} was not found.");
         var ticked = list.Items
-            .Where(i => i.IsChecked)
+            .Where(i => i.IsChecked && i.PaidPrice is null)
             .OrderBy(i => i.ItemName, StringComparer.Ordinal).ThenBy(i => i.Id)
             .Select(i => i.ItemName)
             .ToList();

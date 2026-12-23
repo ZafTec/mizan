@@ -29,6 +29,7 @@ public class CreatePlanForClientCommandValidator : AbstractValidator<CreatePlanF
         RuleFor(x => x.Plan.Description).MaximumLength(2000);
         RuleFor(x => x.Plan.StartDate).NotNull().WithMessage("A plan needs a start date.");
         RuleFor(x => x.Plan.DurationDays).InclusiveBetween(1, 31).WithMessage("A plan runs for 1 to 31 days.");
+        RuleFor(x => x.Plan.People).ForAPlan();
         RuleFor(x => x.Plan.HouseholdId).Null().WithMessage("A coach's draft is personal; it is not filed under a household.");
         RuleFor(x => x.Plan.Rules!).SetValidator(new PlanRulesDtoValidator()).When(x => x.Plan.Rules is not null);
         RuleForEach(x => x.Plan.Entries).SetValidator(new PlanEntryRequestValidator());
@@ -43,15 +44,17 @@ public class CreatePlanForClientCommandHandler : IRequestHandler<CreatePlanForCl
     private readonly IMizanDbContext _context;
     private readonly ITrainerAuthorizationService _trainers;
     private readonly PlanEntryBuilder _entries;
+    private readonly PlanBudgets _budgets;
     private readonly INotificationWriter _notifications;
     private readonly HybridCache _cache;
 
     public CreatePlanForClientCommandHandler(
-        IMizanDbContext context, ITrainerAuthorizationService trainers, PlanEntryBuilder entries, INotificationWriter notifications, HybridCache cache)
+        IMizanDbContext context, ITrainerAuthorizationService trainers, PlanEntryBuilder entries, PlanBudgets budgets, INotificationWriter notifications, HybridCache cache)
     {
         _context = context;
         _trainers = trainers;
         _entries = entries;
+        _budgets = budgets;
         _notifications = notifications;
         _cache = cache;
     }
@@ -59,7 +62,8 @@ public class CreatePlanForClientCommandHandler : IRequestHandler<CreatePlanForCl
     public async Task<MealPlanCreatedResult> Handle(CreatePlanForClientCommand request, CancellationToken cancellationToken)
     {
         var trainerId = await CoachDrafts.RequirePlanningGrantAsync(_trainers, request.ClientId, cancellationToken);
-        var plan = await PlanFactory.BuildAsync(_entries, request.Plan, request.ClientId, householdId: null, authoredBy: trainerId, PlanStatus.Draft, cancellationToken);
+        var priced = request.Plan with { Rules = await _budgets.WithCurrencyAsync(request.Plan.Rules, request.ClientId, cancellationToken) };
+        var plan = await PlanFactory.BuildAsync(_entries, priced, request.ClientId, householdId: null, authoredBy: trainerId, PlanStatus.Draft, cancellationToken);
         return await CoachDrafts.SaveAsync(_context, _notifications, _cache, trainerId, plan, cancellationToken);
     }
 }

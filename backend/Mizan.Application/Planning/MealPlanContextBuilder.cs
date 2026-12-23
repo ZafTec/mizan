@@ -37,21 +37,16 @@ public sealed record MealPlanContext(
 /// </summary>
 public sealed class MealPlanContextBuilder
 {
-    private const int MaxRecipes = 30;
-    private const int MaxFoods = 80;
-    private const int FoodsPerWord = 5;
-    private const int PricedFoods = 40;
-
     private readonly IMizanDbContext _context;
     private readonly IDataAccessPolicy _policy;
-    private readonly IHouseholdAccess _households;
+    private readonly PricedOptionsReader _options;
     private readonly PriceBookReader _prices;
 
-    public MealPlanContextBuilder(IMizanDbContext context, IDataAccessPolicy policy, IHouseholdAccess households, PriceBookReader prices)
+    public MealPlanContextBuilder(IMizanDbContext context, IDataAccessPolicy policy, PricedOptionsReader options, PriceBookReader prices)
     {
         _context = context;
         _policy = policy;
-        _households = households;
+        _options = options;
         _prices = prices;
     }
 
@@ -83,65 +78,39 @@ public sealed class MealPlanContextBuilder
         }
 
         var personal = axes.Contains(DataAxis.Planning);
-        var recipes = new Dictionary<Guid, string>();
-        var options = new List<BudgetRepair.Option>();
-        if (personal)
+        if (personal) included.Add("planning");
+        var offered = await _options.ReadAsync(userId, rules, preference, personal, region, PricedOptionsReader.ForAModel, cancellationToken);
+        var recipes = offered.Recipes.ToDictionary(r => r.Recipe.Id, r => r.Recipe.Title);
+        if (offered.Recipes.Count > 0)
         {
-            included.Add("planning");
-            var households = await _households.AccessibleIdsAsync(cancellationToken);
-            var rows = await _context.Recipes.AsNoTracking().Include(r => r.Ingredients)
-                .Where(r => r.UserId == userId || (r.HouseholdId != null && households.Contains(r.HouseholdId.Value)))
-                .OrderByDescending(r => r.UpdatedAt)
-                .Take(MaxRecipes)
-                .ToListAsync(cancellationToken);
-            if (rows.Count > 0)
+            text.Append(CultureInfo.InvariantCulture, $"## Your recipes (recipeId | title | serves | per serving | cost per serving in {currency})\n");
+            foreach (var (recipe, nutrition, cost) in offered.Recipes)
             {
-                var perServing = await RecipeNutritionLookup.ForRecipesAsync(_context, rows, null, cancellationToken);
-                var servingCosts = await ServingCostsAsync(rows, region, cancellationToken);
-                text.Append(CultureInfo.InvariantCulture, $"## Your recipes (recipeId | title | serves | per serving | cost per serving in {currency})\n");
-                foreach (var row in rows)
-                {
-                    recipes[row.Id] = row.Title;
-                    text.Append(CultureInfo.InvariantCulture, $"{row.Id} | {Clean(row.Title)} | {row.Servings} | ");
-                    var known = perServing.TryGetValue(row.Id, out var n);
-                    text.Append(known
-                        ? string.Create(CultureInfo.InvariantCulture, $"{n.Calories:0} kcal, P {n.ProteinGrams:0} g, C {n.CarbsGrams:0} g, F {n.FatGrams:0} g")
-                        : "nutrition unknown");
-                    var cost = servingCosts[row.Id];
-                    text.Append(" | ").Append(cost.PricedItems == 0
-                        ? "no price"
-                        : cost.PricedItems < cost.TotalItems
-                            ? string.Create(CultureInfo.InvariantCulture, $"at least {cost.Total:0.##} ({cost.PricedItems} of {cost.TotalItems} ingredients priced)")
-                            : string.Create(CultureInfo.InvariantCulture, $"{cost.Total:0.##}"));
-                    text.Append('\n');
-                    // Only a fully priced recipe may replace a line: a partial price would look cheaper than it is.
-                    if (known && cost.PricedItems > 0 && cost.PricedItems == cost.TotalItems)
-                        options.Add(new BudgetRepair.Option(BudgetRepair.ItemKind.Recipe, row.Id, row.Title,
-                            new EntryNutrition(n.Calories, n.ProteinGrams, n.CarbsGrams, n.FatGrams, n.FiberGrams), cost.Total));
-                }
+                text.Append(CultureInfo.InvariantCulture, $"{recipe.Id} | {Clean(recipe.Title)} | {recipe.Servings} | ");
+                text.Append(nutrition is { } n
+                    ? string.Create(CultureInfo.InvariantCulture, $"{n.Calories:0} kcal, P {n.ProteinGrams:0} g, C {n.CarbsGrams:0} g, F {n.FatGrams:0} g")
+                    : "nutrition unknown");
+                text.Append(" | ").Append(cost.PricedItems == 0
+                    ? "no price"
+                    : cost.PricedItems < cost.TotalItems
+                        ? string.Create(CultureInfo.InvariantCulture, $"at least {cost.Total:0.##} ({cost.PricedItems} of {cost.TotalItems} ingredients priced)")
+                        : string.Create(CultureInfo.InvariantCulture, $"{cost.Total:0.##}"));
                 text.Append('\n');
             }
+            text.Append('\n');
         }
 
-        var foods = await FoodsAsync(userId, personal, rules, preference, region.Code, cancellationToken);
-        var quotes = await _prices.QuotesAsync(foods, region, cancellationToken);
-
-        if (foods.Count > 0)
+        if (offered.Foods.Count > 0)
         {
             text.Append(CultureInfo.InvariantCulture, $"## Catalogue foods (name | per 100 g | price per 100 g in {currency})\n");
-            foreach (var food in foods)
+            foreach (var food in offered.Foods)
             {
                 text.Append(CultureInfo.InvariantCulture,
                     $"{Clean(food.Name)} | {food.CaloriesPer100g:0} kcal, P {food.ProteinPer100g:0.#} g, C {food.CarbsPer100g:0.#} g, F {food.FatPer100g:0.#} g | ");
-                text.Append(quotes.TryGetValue(food.Id, out var quote)
+                text.Append(offered.Quotes.TryGetValue(food.Id, out var quote)
                     ? string.Create(CultureInfo.InvariantCulture, $"{quote.PricePerGram * 100m:0.##}")
                     : "no price");
                 text.Append('\n');
-                if (quote is not null && quote.PricePerGram > 0)
-                    options.Add(new BudgetRepair.Option(BudgetRepair.ItemKind.Food, food.Id, food.Name,
-                        new EntryNutrition(food.CaloriesPer100g / 100m, food.ProteinPer100g / 100m, food.CarbsPer100g / 100m,
-                            food.FatPer100g / 100m, (food.FiberPer100g ?? 0m) / 100m),
-                        quote.PricePerGram));
             }
             text.Append('\n');
         }
@@ -156,67 +125,7 @@ public sealed class MealPlanContextBuilder
                 text.Append("## Never use\n").Append(string.Join("\n", forbidden.Select(Clean))).Append("\n\n");
         }
 
-        return new MealPlanContext(text.ToString(), recipes, foods, region.Code, currency, included, goalTargets) { Options = options };
-    }
-
-    /// <summary>
-    /// One serving of each recipe costed as a plan entry is (<see cref="PlanCosting"/>), so the
-    /// figure the model reads is the one the draft's cost table will show.
-    /// </summary>
-    private async Task<Dictionary<Guid, CostSummary>> ServingCostsAsync(
-        IReadOnlyList<Recipe> recipes, PriceRegionInfo region, CancellationToken cancellationToken)
-    {
-        var foodIds = recipes.SelectMany(r => r.Ingredients).Where(i => i.FoodId != null).Select(i => i.FoodId!.Value).Distinct().ToList();
-        var foods = foodIds.Count == 0
-            ? new Dictionary<Guid, Food>()
-            : await _context.Foods.AsNoTracking().Where(f => foodIds.Contains(f.Id)).ToDictionaryAsync(f => f.Id, cancellationToken);
-        var quotes = await _prices.QuotesAsync(foods.Values, region, cancellationToken);
-        var byId = recipes.ToDictionary(r => r.Id);
-        return recipes.ToDictionary(r => r.Id, r => PlanCosting.Cost(
-            [new PlanEntry { Id = Guid.NewGuid(), Kind = PlanEntryKind.Recipe, RecipeId = r.Id, Servings = 1m }],
-            1, byId, foods, quotes, region.Currency).Summary);
-    }
-
-    /// <summary>
-    /// The allow list when there is one; otherwise foods the preference names and foods with a
-    /// price in the region. Forbidden foods are never offered. Own foods only on the planning axis.
-    /// </summary>
-    private async Task<List<Food>> FoodsAsync(
-        Guid userId, bool personal, PlanRules rules, string? preference, string region, CancellationToken cancellationToken)
-    {
-        var usable = _context.Foods.AsNoTracking()
-            .Where(f => f.UserId == null || (personal && f.UserId == userId))
-            .Where(f => !rules.ForbiddenFoodIds.Contains(f.Id));
-
-        if (rules.AllowedFoodIds.Count > 0)
-        {
-            return await usable.Where(f => rules.AllowedFoodIds.Contains(f.Id))
-                .OrderBy(f => f.Name).Take(MaxFoods).ToListAsync(cancellationToken);
-        }
-
-        var found = new Dictionary<Guid, Food>();
-        foreach (var word in Words(preference))
-        {
-            var matches = await usable.Where(f => f.Name.ToLower().Contains(word))
-                .OrderByDescending(f => f.IsVerified).ThenBy(f => f.Name.Length)
-                .Take(FoodsPerWord).ToListAsync(cancellationToken);
-            foreach (var food in matches) found.TryAdd(food.Id, food);
-        }
-
-        var pricedIds = await _context.FoodPrices.AsNoTracking()
-            .Where(p => p.RegionCode == region)
-            .GroupBy(p => p.FoodId)
-            .OrderByDescending(g => g.Max(p => p.ObservedAt))
-            .Select(g => g.Key)
-            .Take(PricedFoods)
-            .ToListAsync(cancellationToken);
-        if (pricedIds.Count > 0)
-        {
-            foreach (var food in await usable.Where(f => pricedIds.Contains(f.Id)).ToListAsync(cancellationToken))
-                found.TryAdd(food.Id, food);
-        }
-
-        return found.Values.OrderBy(f => f.Name).Take(MaxFoods).ToList();
+        return new MealPlanContext(text.ToString(), recipes, offered.Foods, region.Code, currency, included, goalTargets) { Options = offered.Options };
     }
 
     /// <summary>The words of a preference worth searching the catalogue for.</summary>

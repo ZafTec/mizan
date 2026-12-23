@@ -108,10 +108,10 @@ public class PlanningTests
             Name = "Cutting week",
             StartDate = plan.StartDate,
             DurationDays = 7,
-            Rules = new PlanRulesDto { WeeklyBudget = 500 },
+            Rules = new PlanRulesDto { WeeklyBudget = 500, Currency = "birr" },
         });
         badRules.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await badRules.Content.ReadAsStringAsync()).Should().Contain("A weekly budget needs a currency.");
+        (await badRules.Content.ReadAsStringAsync()).Should().Contain("Currency must be a three-letter code.");
 
         var list = await client.GetFromJsonAsync<PagedResultOf<MealPlanSummaryDto>>("/api/MealPlans");
         list!.Items.Should().ContainSingle(p => p.Id == planId).Which.Should().Match<MealPlanSummaryDto>(p => p.EntryCount == 4 && p.HasRules);

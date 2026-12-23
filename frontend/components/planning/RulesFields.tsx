@@ -13,7 +13,8 @@ import { Select } from "@/components/ui/select";
 
 /**
  * The rules a plan is held to, as one form section. Used on a new plan and
- * when editing one. Validation lives in lib/planning/rules.ts; this only
+ * when editing one. The budget is not here: it sits with the days and people
+ * in PlanBasics, because it is asked first. Validation lives in lib/planning/rules.ts; this only
  * renders the fields and the first error for each.
  */
 export default function RulesFields({
@@ -123,58 +124,6 @@ export default function RulesFields({
             aria-invalid={errors.eatingWindowEnd ? true : undefined}
           />
           {error("eatingWindowEnd")}
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-        <div>
-          <label htmlFor={field("weeklyBudget")} className="label">
-            Weekly budget
-          </label>
-          <input
-            id={field("weeklyBudget")}
-            type="number"
-            inputMode="decimal"
-            min={0}
-            className="input tabular-nums w-full"
-            value={values.weeklyBudget}
-            onChange={(event) => set("weeklyBudget", event.target.value)}
-          />
-          {error("weeklyBudget")}
-        </div>
-        <div>
-          <label htmlFor={field("dailyBudget")} className="label">
-            Daily budget
-          </label>
-          <input
-            id={field("dailyBudget")}
-            type="number"
-            inputMode="decimal"
-            min={0}
-            className="input tabular-nums w-full"
-            value={values.dailyBudget}
-            onChange={(event) => set("dailyBudget", event.target.value)}
-            aria-invalid={errors.dailyBudget ? true : undefined}
-            aria-describedby={
-              errors.dailyBudget ? `${field("dailyBudget")}-error` : undefined
-            }
-          />
-          {error("dailyBudget")}
-        </div>
-        <div>
-          <label htmlFor={field("currency")} className="label">
-            Currency
-          </label>
-          <input
-            id={field("currency")}
-            type="text"
-            maxLength={3}
-            placeholder="ETB"
-            className="input w-full uppercase"
-            value={values.currency}
-            onChange={(event) => set("currency", event.target.value)}
-            aria-invalid={errors.currency ? true : undefined}
-          />
-          {error("currency")}
         </div>
       </div>
       <div>

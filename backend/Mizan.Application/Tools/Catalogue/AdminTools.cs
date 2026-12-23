@@ -114,17 +114,21 @@ public static class AdminTools
         {
             Name = "admin_inbox",
             Title = "Admin inbox",
-            Description = "Admin only. The queues waiting for an administrator: reported content, price reports, products to match, "
-                + "contact messages, background jobs and email. Act on an item with run_action.",
+            Description = "Admin only. What waits for an administrator. needs lists everything with the action that fixes it; the other queues read one kind: "
+                + "reported content, price reports, products to match, foods without a price, contact messages, background jobs and email. "
+                + "Act on an item with run_action.",
             Kind = ToolKind.Read,
             ModeArgument = "queue",
-            DefaultMode = "content_reports",
+            DefaultMode = "needs",
             Properties = new JsonObject
             {
                 ["id"] = ToolSchema.Id("contact_item, mail_item: the message."),
-                ["status"] = ToolSchema.String("A status to narrow to; reports default to Open."),
-                ["search"] = ToolSchema.String("price_review, contact, mail: part of a name, address or subject."),
-                ["sourceId"] = ToolSchema.Id("price_review: one price source."),
+                ["status"] = ToolSchema.String("A status to narrow to; reports default to Open. price_review: waiting (default), matched, auto or ignored."),
+                ["search"] = ToolSchema.String("price_review, prices, contact, mail: part of a name, address or subject."),
+                ["sourceId"] = ToolSchema.Id("price_review, prices: one price source."),
+                ["regionCode"] = ToolSchema.String("price_gaps, prices: a region code such as ET-AA."),
+                ["includeEstimates"] = ToolSchema.Boolean("price_gaps: false leaves out foods that have an estimate."),
+                ["foodId"] = ToolSchema.Id("prices: one food."),
                 ["type"] = ToolSchema.String("jobs: one job type."),
                 ["kind"] = ToolSchema.String("mail: one kind of email."),
                 ["from"] = ToolSchema.Date("mail: inclusive start."),
@@ -134,9 +138,13 @@ public static class AdminTools
             },
             Modes =
             [
+                Queue("needs", "admin_list_needs"),
                 Queue("content_reports", "admin_list_content_reports"),
                 Queue("price_reports", "admin_list_price_reports"),
                 Queue("price_review", "admin_list_price_review_queue"),
+                Queue("price_gaps", "admin_list_unpriced_foods"),
+                Queue("price_setup", "admin_get_price_overview"),
+                Queue("prices", "admin_list_food_prices"),
                 Queue("contact", "admin_list_contact"),
                 Queue("contact_item", "admin_get_contact"),
                 Queue("jobs", "admin_list_jobs"),

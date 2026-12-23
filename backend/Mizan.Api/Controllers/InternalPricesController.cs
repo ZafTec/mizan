@@ -32,7 +32,8 @@ public sealed class InternalPricesController : ControllerBase
     [HttpPost("sources/{id:guid}/runs")]
     public async Task<IActionResult> Run(Guid id, [FromBody] PriceSourceRunResult result)
     {
-        await _mediator.Send(new RecordPriceSourceRunCommand(id, result.Status, result.Error, result.Observations, result.FinishedAt));
+        await _mediator.Send(new RecordPriceSourceRunCommand(
+            id, result.Status, result.Error, result.Observations, result.FinishedAt, result.Stored, result.Queued, result.Ignored));
         return NoContent();
     }
 }

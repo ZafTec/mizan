@@ -33,8 +33,18 @@ public static class SystemHealthRules
     /// <summary>The share of a daily AI ceiling at which the tile turns amber.</summary>
     public const decimal AiWarnShare = 0.8m;
 
-    /// <summary>A scraper that has not succeeded for this long has fallen behind its daily schedule.</summary>
-    public static readonly TimeSpan PricesStale = TimeSpan.FromHours(48);
+    /// <summary>
+    /// How long after its last run a price source is late, from its five-field cron schedule: a monthly source
+    /// (a day of the month) after 35 days, a weekly one after 9, any other after two. The BLS survey comes out
+    /// once a month, and two days without it is not a fault (#334).
+    /// </summary>
+    public static TimeSpan PricesLateAfter(string? schedule)
+    {
+        var fields = (schedule ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (fields.Length != 5) return TimeSpan.FromDays(2);
+        var daily = fields[2] == "*" || fields[2].Contains('/') || fields[2].Contains(',');
+        return !daily ? TimeSpan.FromDays(35) : fields[4] != "*" ? TimeSpan.FromDays(9) : TimeSpan.FromDays(2);
+    }
 
     public static HealthVerdict RoundTrip(bool configured, TimeSpan? elapsed, string? error)
     {
@@ -86,14 +96,16 @@ public static class SystemHealthRules
     public static HealthVerdict Configured(bool configured, string what) =>
         configured ? new(SystemHealthStatus.Ok, $"{what} is configured.") : new(SystemHealthStatus.NotConfigured, $"{what} is not configured.");
 
-    public static HealthVerdict Prices(bool configured, DateTime? lastSuccess, DateTime now)
+    /// <param name="feeds">The enabled sources that run on a schedule.</param>
+    public static HealthVerdict Prices(bool configured, IReadOnlyList<PriceFeed> feeds, DateTime now)
     {
         if (!configured) return new(SystemHealthStatus.NotConfigured, "No prices worker is set.");
-        if (lastSuccess is null) return new(SystemHealthStatus.Degraded, "No source has run successfully yet.");
-
-        var age = now - lastSuccess.Value;
-        var detail = $"Last successful run {Age(age)} ago";
-        return age > PricesStale ? new(SystemHealthStatus.Degraded, detail) : new(SystemHealthStatus.Ok, detail);
+        if (feeds.Count == 0) return new(SystemHealthStatus.Degraded, "No source runs on a schedule.");
+        if (feeds.FirstOrDefault(f => f.Failed) is { } failed) return new(SystemHealthStatus.Degraded, $"The last run of {failed.Name} failed.");
+        if (feeds.FirstOrDefault(f => f.LastRunAt is null) is { } idle) return new(SystemHealthStatus.Degraded, $"{idle.Name} has not run yet.");
+        if (feeds.FirstOrDefault(f => now - f.LastRunAt!.Value > PricesLateAfter(f.Schedule)) is { } late)
+            return new(SystemHealthStatus.Degraded, $"{late.Name} last ran {Age(now - late.LastRunAt!.Value)} ago.");
+        return new(SystemHealthStatus.Ok, $"Last run {Age(now - feeds.Max(f => f.LastRunAt!.Value))} ago");
     }
 
     private static decimal Share(long used, long ceiling) => ceiling <= 0 ? 0m : (decimal)used / ceiling;
@@ -104,3 +116,6 @@ public static class SystemHealthRules
         : age.TotalDays < 2 ? $"{(int)age.TotalHours} h"
         : $"{(int)age.TotalDays} days";
 }
+
+/// <summary>A price source as its health is judged: its schedule and how its last run went.</summary>
+public sealed record PriceFeed(string Name, string? Schedule, DateTime? LastRunAt, bool Failed);

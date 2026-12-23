@@ -21,7 +21,7 @@ public class PlanRulesTests
         { "two-letter currency", new PlanRules { Currency = "ET" }, "Currency must be a three-letter code." },
         { "window with only a start", new PlanRules { EatingWindowStart = new TimeOnly(12, 0) }, "An eating window needs both a start and an end." },
         { "window that ends first", new PlanRules { EatingWindowStart = new TimeOnly(20, 0), EatingWindowEnd = new TimeOnly(12, 0) }, "The eating window must end after it starts." },
-        { "batch without days", new PlanRules { PrepStyle = PrepStyle.Batch }, "Batch cooking needs at least one cooking day." },
+        { "batch without days", new PlanRules { PrepStyle = PrepStyle.Batch }, "Batch cooking needs at least one cooking day in batchDays (0 is the first day)." },
         { "negative batch day", new PlanRules { PrepStyle = PrepStyle.Batch, BatchDays = [-1] }, "Cooking days are counted from the first day of the plan." },
     };
 

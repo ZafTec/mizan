@@ -7,8 +7,12 @@ using Mizan.Domain.Pricing;
 
 namespace Mizan.Application.Prices;
 
-/// <summary>What the review queue suggests for one product: a shared food and the package size, each when found.</summary>
-public sealed record PriceAliasSuggestion(Guid? FoodId, string? FoodName, decimal? Quantity, string? Unit);
+/// <summary>
+/// What the review queue suggests for one product: a shared food and the package size, each when found, and the
+/// foods it could be, the suggested one first. <c>Clear</c> means no other food could be meant (<see cref="ProductMatch"/>).
+/// </summary>
+public sealed record PriceAliasSuggestion(
+    Guid? FoodId, string? FoodName, decimal? Quantity, string? Unit, bool Clear, IReadOnlyList<Food> Candidates);
 
 /// <summary>
 /// Suggests a mapping for products in the price review queue. The package size comes from the
@@ -22,6 +26,9 @@ public sealed class PriceAliasSuggester
     /// <summary>The candidate foods read for one batch, at most.</summary>
     private const int MaxCandidates = 2000;
 
+    /// <summary>The foods shown for one product, at most.</summary>
+    private const int ShownCandidates = 3;
+
     private readonly IMizanDbContext _context;
 
     public PriceAliasSuggester(IMizanDbContext context) => _context = context;
@@ -33,15 +40,18 @@ public sealed class PriceAliasSuggester
             p => p.Id,
             p =>
             {
-                var size = PackageSize.Parse(p.ProductName);
-                return (Size: size, Name: size?.Name ?? p.ProductName);
+                var known = KnownProducts.Find(p.ProductName);
+                var size = known is null ? PackageSize.Parse(p.ProductName) : null;
+                var listing = known?.Size ?? (size is null ? null : new ListingSize(size.Quantity, size.Unit, false));
+                return (Product: p.ProductName, Known: known, Size: listing, Name: size?.Name ?? p.ProductName);
             });
 
         var words = parsed.Values
-            .SelectMany(p => FoodNameMatch.Words(p.Name))
+            .SelectMany(p => p.Known is { } known ? known.FoodNames.SelectMany(FoodNameMatch.Words) : FoodNameMatch.Words(p.Name))
+            .SelectMany(w => new[] { w, FoodNameMatch.Canonical(w) })
             .Where(w => w.Length >= FoodNameMatch.MinimumContainedLength && !w.All(char.IsDigit))
             .Distinct()
-            .Take(200)
+            .Take(400)
             .ToList();
 
         List<Food> candidates = [];
@@ -56,12 +66,33 @@ public sealed class PriceAliasSuggester
         }
 
         var suggestions = new Dictionary<Guid, PriceAliasSuggestion>();
-        foreach (var (id, (size, name)) in parsed)
+        foreach (var (id, product) in parsed)
         {
-            var food = FoodNameMatch.Pick(name, candidates, f => f.Name);
-            suggestions[id] = new PriceAliasSuggestion(food?.Id, food?.Name, size?.Quantity, size?.Unit);
+            var clear = ProductMatch.Clear(product.Product, candidates, f => f.Name);
+            var food = clear
+                ?? product.Known?.FoodNames.Select(n => candidates.FirstOrDefault(f => FoodNameMatch.SameName(n, f.Name))).FirstOrDefault(f => f is not null)
+                ?? FoodNameMatch.Pick(product.Name, candidates, f => f.Name);
+            suggestions[id] = new PriceAliasSuggestion(
+                food?.Id, food?.Name, product.Size?.Quantity, product.Size?.Unit, clear is not null, Shown(product.Name, food, candidates));
         }
         return suggestions;
+    }
+
+    /// <summary>The suggested food, its near twins, then the next closest names.</summary>
+    private static List<Food> Shown(string name, Food? suggested, List<Food> candidates)
+    {
+        var shown = new List<Food>();
+        if (suggested is not null)
+        {
+            shown.Add(suggested);
+            shown.AddRange(ProductMatch.Twins(suggested.Name, candidates, f => f.Name).Where(f => f.Id != suggested.Id).Take(ShownCandidates - 1));
+        }
+        while (shown.Count < ShownCandidates
+            && FoodNameMatch.Pick(name, candidates.Where(c => shown.All(s => s.Id != c.Id)), f => f.Name) is { } next)
+        {
+            shown.Add(next);
+        }
+        return shown;
     }
 
     /// <summary><c>f.Name.ToLower().Contains(w1) || ...</c>, one SQL query for the whole batch.</summary>

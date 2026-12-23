@@ -86,15 +86,6 @@ export const rulesSchema = z
         path: ["eatingWindowEnd"],
         message: "An eating window needs both a start and an end",
       });
-    if (
-      (value.weeklyBudget !== null || value.dailyBudget !== null) &&
-      value.currency === null
-    )
-      context.addIssue({
-        code: "custom",
-        path: ["currency"],
-        message: "A budget needs a currency",
-      });
     if (value.prepStyle === "Batch" && value.batchDays.length === 0)
       context.addIssue({
         code: "custom",
@@ -140,7 +131,11 @@ export function parseRules(
       eatingWindowEnd: value.eatingWindowEnd,
       weeklyBudget: value.weeklyBudget,
       dailyBudget: value.dailyBudget,
-      currency: value.currency,
+      // The API fills an empty currency from the price region; without a budget it says nothing.
+      currency:
+        value.weeklyBudget === null && value.dailyBudget === null
+          ? null
+          : value.currency,
       prepStyle: value.prepStyle,
       batchDays: value.prepStyle === "Batch" ? value.batchDays : [],
       allowedFoodIds: value.allowedFoods.map((food) => food.id),
@@ -197,7 +192,51 @@ export function rulesToForm(
   };
 }
 
-/** Name, start date and length of a plan. Length is 1 to 31 days. */
+/** The most people one plan cooks for, as the API holds it. */
+export const MOST_PEOPLE = 20;
+
+/** How many people eat from a plan; one when nothing is typed. */
+export const peopleText = z.preprocess(
+  (value) =>
+    value === undefined || (typeof value === "string" && !value.trim())
+      ? 1
+      : value,
+  z.coerce
+    .number({ message: "People is a number" })
+    .int("People is a whole number")
+    .min(1, "A plan is for at least one person")
+    .max(MOST_PEOPLE, `A plan is for at most ${MOST_PEOPLE} people`),
+);
+
+const budgetSchema = z.object({
+  weeklyBudget: optionalNumber("Weekly budget", 1_000_000),
+  dailyBudget: optionalNumber("Daily budget", 1_000_000),
+});
+
+/** The two optional budgets on their own, for a plan made from a template. */
+export function parseBudget(values: {
+  weeklyBudget: string;
+  dailyBudget: string;
+}): {
+  budget: { weekly: number | null; daily: number | null } | null;
+  errors: Partial<Record<"weeklyBudget" | "dailyBudget", string>> | null;
+} {
+  const result = budgetSchema.safeParse(values);
+  if (result.success)
+    return {
+      budget: {
+        weekly: result.data.weeklyBudget,
+        daily: result.data.dailyBudget,
+      },
+      errors: null,
+    };
+  const errors: Partial<Record<"weeklyBudget" | "dailyBudget", string>> = {};
+  for (const issue of result.error.issues)
+    errors[issue.path[0] as "weeklyBudget" | "dailyBudget"] ??= issue.message;
+  return { budget: null, errors };
+}
+
+/** Name, start date, length and people of a plan. Length is 1 to 31 days. */
 export const planSchema = z.object({
   name: z.string().trim().max(120, "Keep the name under 120 characters"),
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a start date"),
@@ -209,16 +248,18 @@ export const planSchema = z.object({
       .min(1, "A plan lasts at least one day")
       .max(31, "A plan lasts at most 31 days"),
   ),
+  people: peopleText,
 });
 
 export type PlanFormErrors = Partial<
-  Record<"name" | "startDate" | "durationDays", string>
+  Record<"name" | "startDate" | "durationDays" | "people", string>
 >;
 
 export function parsePlanForm(values: {
   name: string;
   startDate: string;
   durationDays: string | number;
+  people?: string | number;
 }):
   | { plan: z.infer<typeof planSchema>; errors: null }
   | { plan: null; errors: PlanFormErrors } {
@@ -232,22 +273,25 @@ export function parsePlanForm(values: {
   return { plan: null, errors };
 }
 
-/** Name and length of a template. A template has no dates, and the API needs its name. */
-export const templateSchema = planSchema.pick({ durationDays: true }).extend({
-  name: z
-    .string()
-    .trim()
-    .min(1, "Give the template a name")
-    .max(120, "Keep the name under 120 characters"),
-});
+/** Name, length and people of a template. A template has no dates, and the API needs its name. */
+export const templateSchema = planSchema
+  .pick({ durationDays: true, people: true })
+  .extend({
+    name: z
+      .string()
+      .trim()
+      .min(1, "Give the template a name")
+      .max(120, "Keep the name under 120 characters"),
+  });
 
 export type TemplateFormErrors = Partial<
-  Record<"name" | "durationDays", string>
+  Record<"name" | "durationDays" | "people", string>
 >;
 
 export function parseTemplateForm(values: {
   name: string;
   durationDays: string | number;
+  people?: string | number;
 }):
   | { template: z.infer<typeof templateSchema>; errors: null }
   | { template: null; errors: TemplateFormErrors } {
@@ -334,4 +378,14 @@ export function dayIndexFor(
   );
   const index = Math.round((now - start) / 86_400_000);
   return index >= 0 && index < plan.durationDays ? index : 0;
+}
+
+/** "23 Wed", or "Day 3" on a template, which has no dates. */
+export function dayLabel(day: {
+  date?: string | null;
+  dayIndex: number;
+}): string {
+  return day.date
+    ? formatPlanDate(day.date, { weekday: "short", day: "numeric" })
+    : `Day ${day.dayIndex + 1}`;
 }

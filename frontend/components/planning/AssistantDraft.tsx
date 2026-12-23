@@ -22,6 +22,7 @@ import { MACRO_MODES, MACRO_MODE_LABELS } from "@/lib/planning/rules";
 import { Select } from "@/components/ui/select";
 import { getErrorMessage } from "@/lib/toast";
 import DraftPreview from "./DraftPreview";
+import PlanBasics from "./PlanBasics";
 import PlanRefusal from "./PlanRefusal";
 
 function resetTime(iso: string | null): string | null {
@@ -33,8 +34,8 @@ function resetTime(iso: string | null): string | null {
 
 /**
  * "Draft with the assistant" beside the manual form on /meal-plan/new. The
- * person gives the dates, the length, a weekly budget and what they would
- * like; the API drafts and saves the plan, and the preview shows exactly what
+ * person gives the dates, the people, a budget if they have one and what they
+ * would like; the API drafts and saves the plan, and the preview shows exactly what
  * it answered. A spent allowance and an unavailable provider are said here,
  * in the API's words, and a refusal for want of foods replaces the form with
  * the ways forward (PlanRefusal). Without consent to use the log the action is replaced
@@ -217,8 +218,8 @@ export default function AssistantDraft({ today }: { today: string }) {
       ) : !open ? (
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">
-            Give the dates and a budget, and the assistant drafts the days for
-            you to keep or discard.
+            Give the dates, and a budget if you have one, and the assistant
+            drafts the days for you to keep or discard.
           </p>
           <button
             ref={openButton}
@@ -242,88 +243,14 @@ export default function AssistantDraft({ today }: { today: string }) {
             void draft();
           }}
         >
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label htmlFor={`${id}-start`} className="label">
-                Start date
-              </label>
-              <input
-                ref={firstField}
-                id={`${id}-start`}
-                type="date"
-                className="input w-full"
-                value={values.startDate}
-                onChange={(event) => set("startDate")(event.target.value)}
-                aria-invalid={errors.startDate ? true : undefined}
-              />
-              {errors.startDate && (
-                <p className="input-error mt-1 text-sm">{errors.startDate}</p>
-              )}
-            </div>
-            <div>
-              <label htmlFor={`${id}-days`} className="label">
-                Days
-              </label>
-              <input
-                id={`${id}-days`}
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={MAX_DRAFT_DAYS}
-                className="input tabular-nums w-full"
-                value={values.durationDays}
-                onChange={(event) => set("durationDays")(event.target.value)}
-                aria-invalid={errors.durationDays ? true : undefined}
-              />
-              {errors.durationDays && (
-                <p className="input-error mt-1 text-sm">
-                  {errors.durationDays}
-                </p>
-              )}
-            </div>
-          </div>
-          <div>
-            <label htmlFor={`${id}-budget`} className="label">
-              Weekly budget (optional)
-            </label>
-            <input
-              id={`${id}-budget`}
-              type="text"
-              inputMode="decimal"
-              className="input tabular-nums w-full"
-              value={values.weeklyBudget}
-              onChange={(event) => set("weeklyBudget")(event.target.value)}
-              aria-describedby={`${id}-budget-hint`}
-              aria-invalid={errors.weeklyBudget ? true : undefined}
-            />
-            <p
-              id={`${id}-budget-hint`}
-              className="mt-1 text-xs text-muted-foreground"
-            >
-              In your price region&apos;s currency.
-            </p>
-            {errors.weeklyBudget && (
-              <p className="input-error mt-1 text-sm">{errors.weeklyBudget}</p>
-            )}
-          </div>
-          <div>
-            <label htmlFor={`${id}-daily-budget`} className="label">
-              Daily budget (optional)
-            </label>
-            <input
-              id={`${id}-daily-budget`}
-              type="text"
-              inputMode="decimal"
-              className="input tabular-nums w-full"
-              value={values.dailyBudget}
-              onChange={(event) => set("dailyBudget")(event.target.value)}
-              aria-describedby={`${id}-budget-hint`}
-              aria-invalid={errors.dailyBudget ? true : undefined}
-            />
-            {errors.dailyBudget && (
-              <p className="input-error mt-1 text-sm">{errors.dailyBudget}</p>
-            )}
-          </div>
+          <PlanBasics
+            values={values}
+            errors={errors}
+            onChange={(key, value) => set(key)(value)}
+            maxDays={MAX_DRAFT_DAYS}
+            targets={values}
+            firstField={firstField}
+          />
           <div>
             <label htmlFor={`${id}-preference`} className="label">
               What you would like (optional)

@@ -46,12 +46,18 @@ public static class DependencyInjection
         services.AddScoped<Notifications.ReminderBook>();
         services.AddScoped<Ai.AiConversations>();
         services.AddScoped<Planning.PlanCostTable>();
+        services.AddScoped<Planning.PlanBudgets>();
+        services.AddScoped<Planning.PlanShoppingLists>();
+        services.AddScoped<Planning.PricedOptionsReader>();
         services.AddScoped<Planning.MealPlanContextBuilder>();
         services.AddScoped<Services.FoodAnalysisCatalogue>();
         services.AddScoped<Ai.AnalysisPhotos>();
         services.AddScoped<Planning.ShoppingListAccess>();
         services.AddScoped<Prices.PriceBookReader>();
         services.AddScoped<Prices.PriceAliasSuggester>();
+        services.AddScoped<Prices.PriceMatcher>();
+        services.AddScoped<Prices.FoodsInUseReader>();
+        services.AddScoped<Prices.PriceMatchBackfill>();
         services.AddScoped<Prices.StarterFoodImport>();
         services.AddScoped<Interfaces.IEmailQueue, Mail.EmailQueue>();
         services.AddScoped<Mail.AnnouncementRecipients>();

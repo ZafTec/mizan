@@ -18,6 +18,7 @@ public sealed class MealPlanTools
     private const string RulesHelp = "rulesJson is an object {macroMode?: None|Keto|HighProtein|Custom, targetCalories?, targetProtein?, maxCarbs?, targetFat?, " +
         "eatingWindowStart?: \"HH:mm\", eatingWindowEnd?: \"HH:mm\", allowedFoodIds?: [], forbiddenFoodIds?: [], weeklyBudget?, dailyBudget?, currency?, prepStyle?: Daily|Batch, batchDays?: [dayIndex]}. " +
         "Keto caps carbs at 30 g and takes calories, protein and fat from the user's goal; HighProtein takes calories from the goal and asks for at least 30% of them as protein. " +
+        "weeklyBudget and dailyBudget are optional, are for everyone who eats the plan, and are in the user's price region's currency unless currency says otherwise. " +
         "A typed target always wins; the plan's effectiveTargets show what it is held to, and get_plan_targets previews them.";
 
     private const string EntriesHelp = "entriesJson is an array of {dayIndex, slot: BREAKFAST|LUNCH|DINNER|SNACK|DRINK|MEAL, kind: Recipe|Food|Text, recipeId?, servings?, foodId?, grams?, text?, notes?, prepSessionIndex?}; " +
@@ -52,6 +53,7 @@ public sealed class MealPlanTools
     public async Task<string> GenerateMealPlan(
         [Description("First day, YYYY-MM-DD")] string startDate,
         [Description("Number of days, 1 to 14 (default 7)")] int durationDays = 7,
+        [Description("How many people eat it (default 1)")] int people = 1,
         [Description("What the user wants, in their own words")] string? preference = null,
         [Description("Plan name")] string? name = null,
         [Description("None, Keto, HighProtein or Custom")] string? macroMode = null,
@@ -61,12 +63,15 @@ public sealed class MealPlanTools
         [Description("Weekly budgets to draft against, at most three; one draft each")] decimal[]? budgetCeilings = null,
         [Description("A ceiling for each day's cost, in the budgets' currency; a day over it is a violation")] decimal? dailyBudget = null,
         [Description("Three-letter currency of the budgets; defaults to the user's price region")] string? currency = null,
+        [Description("Daily (default) or Batch; Batch needs batchDays")] string? prepStyle = null,
+        [Description("The days to cook on, from 0, for prepStyle Batch")] int[]? batchDays = null,
         CancellationToken ct = default)
     {
         var request = new GenerateMealPlanRequest
         {
             StartDate = ToolArguments.ParseDate(startDate, "startDate"),
             DurationDays = durationDays,
+            People = people,
             Preference = preference,
             Name = name,
             Rules = new PlanRulesDto
@@ -76,6 +81,8 @@ public sealed class MealPlanTools
                 TargetProtein = targetProtein,
                 MaxCarbs = maxCarbs,
                 Currency = string.IsNullOrWhiteSpace(currency) ? null : currency.Trim(),
+                PrepStyle = string.IsNullOrWhiteSpace(prepStyle) ? "Daily" : prepStyle.Trim(),
+                BatchDays = batchDays?.ToList() ?? [],
             },
             BudgetCeilings = budgetCeilings?.ToList() ?? [],
             DailyBudget = dailyBudget,
@@ -138,6 +145,45 @@ public sealed class MealPlanTools
         }
     }
 
+    [McpServerTool(Name = "check_budget", ReadOnly = true, Idempotent = true)]
+    [Description("Check, before planning, whether a food budget can cover the user's daily targets with the foods priced in their region. Answers short, tight, enough or unknown, with the least a week costs. A budget is never required; without one it says the least the targets cost.")]
+    public async Task<string> CheckBudget(
+        [Description("What a week's food may cost for everyone who eats (optional)")] decimal? weeklyBudget = null,
+        [Description("What a day may cost (optional)")] decimal? dailyBudget = null,
+        [Description("How many people eat (default 1, or the plan's)")] int? people = null,
+        [Description("A plan or template UUID whose people, budget and rules stand in for what is left out (optional)")] string? planId = null,
+        [Description("Three-letter currency of the budget (optional)")] string? currency = null,
+        [Description("None, Keto, HighProtein or Custom (optional)")] string? macroMode = null,
+        [Description("Daily calories; the user's goal by default")] decimal? targetCalories = null,
+        [Description("Daily protein grams; the user's goal by default")] decimal? targetProtein = null,
+        [Description("Daily carb ceiling in grams (optional)")] decimal? maxCarbs = null,
+        CancellationToken ct = default)
+    {
+        static string? Number(decimal? value) => value?.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var query = new QueryString()
+            .Add("planId", ToolArguments.ParseOptionalId(planId, "planId")?.ToString())
+            .Add("weeklyBudget", Number(weeklyBudget))
+            .Add("dailyBudget", Number(dailyBudget))
+            .Add("currency", currency)
+            .Add("people", people?.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .Add("macroMode", string.IsNullOrWhiteSpace(macroMode) ? null : macroMode.Trim())
+            .Add("targetCalories", Number(targetCalories))
+            .Add("targetProtein", Number(targetProtein))
+            .Add("maxCarbs", Number(maxCarbs));
+        return await _api.GetAsync($"/api/MealPlans/budget-check{query}", ct);
+    }
+
+    [McpServerTool(Name = "list_plan_swaps", ReadOnly = true, Idempotent = true)]
+    [Description("What a plan's entries could be swapped for to cost less while each day keeps its targets, the biggest saving first. Each swap carries the entry to send to update_plan_entry. Nothing is changed.")]
+    public async Task<string> ListPlanSwaps(
+        [Description("Meal plan UUID")] string mealPlanId,
+        [Description("Only this day, from 0 (optional)")] int? dayIndex = null,
+        CancellationToken ct = default)
+    {
+        var query = new QueryString().Add("dayIndex", dayIndex?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        return await _api.GetAsync($"/api/MealPlans/{ToolArguments.ParseId(mealPlanId, "mealPlanId")}/swaps{query}", ct);
+    }
+
     [McpServerTool(Name = "list_templates", ReadOnly = true, Idempotent = true)]
     [Description("List the meal plan templates the user can apply: the global ones and their own.")]
     public async Task<string> ListTemplates(CancellationToken ct = default)
@@ -148,11 +194,12 @@ public sealed class MealPlanTools
     // ---- plans -----------------------------------------------------------
 
     [McpServerTool(Name = "create_meal_plan", Idempotent = false)]
-    [Description("Create a meal plan that starts on a date and runs for durationDays (1 to 31). Entries, prep sessions and rules may be supplied at once or added later. " + RulesHelp + " " + EntriesHelp)]
+    [Description("Create a meal plan that starts on a date and runs for durationDays (1 to 31). It gets its shopping list when it has entries. A budget (in rulesJson) is optional. Entries, prep sessions and rules may be supplied at once or added later. " + RulesHelp + " " + EntriesHelp)]
     public async Task<string> CreateMealPlan(
         [Description("Plan name")] string name,
         [Description("First day, YYYY-MM-DD")] string startDate,
         [Description("How many days the plan runs (default 7)")] int durationDays = 7,
+        [Description("How many people eat it (default 1)")] int people = 1,
         [Description("Description (optional)")] string? description = null,
         [Description("Household UUID to share the plan with (optional)")] string? householdId = null,
         [Description("Optional JSON object with the plan's rules")] string? rulesJson = null,
@@ -160,18 +207,19 @@ public sealed class MealPlanTools
         [Description("Optional JSON array of prep sessions")] string? prepSessionsJson = null,
         CancellationToken ct = default)
     {
-        var body = CreateBody(name, startDate, durationDays, description, householdId, rulesJson, entriesJson, prepSessionsJson);
+        var body = CreateBody(name, startDate, durationDays, people, description, householdId, rulesJson, entriesJson, prepSessionsJson);
         return await _api.PostAsync("/api/MealPlans", body, ct);
     }
 
     [McpServerTool(Name = "update_meal_plan", Idempotent = true)]
-    [Description("Change a plan's name, description, start date, duration or rules. Only the arguments passed change; the rest keep their current values. Shrinking the plan below its last entry's day is refused. " + RulesHelp)]
+    [Description("Change a plan's name, description, start date, duration, people or rules, its budget among them. Only the arguments passed change; the rest keep their current values. Shrinking the plan below its last entry's day is refused. " + RulesHelp)]
     public async Task<string> UpdateMealPlan(
         [Description("Meal plan UUID")] string id,
         [Description("New name (optional)")] string? name = null,
         [Description("New description (optional)")] string? description = null,
         [Description("New first day, YYYY-MM-DD (optional)")] string? startDate = null,
         [Description("New duration in days, 1 to 31 (optional)")] int? durationDays = null,
+        [Description("New number of people who eat it, 1 to 20 (optional)")] int? people = null,
         [Description("New rules as a JSON object; replaces the current rules (optional)")] string? rulesJson = null,
         CancellationToken ct = default)
     {
@@ -184,6 +232,7 @@ public sealed class MealPlanTools
             Description = description ?? current.Description,
             StartDate = ToolArguments.ParseOptionalDate(startDate, "startDate") ?? current.StartDate,
             DurationDays = durationDays ?? current.DurationDays,
+            People = people,
             Rules = ParseJson<PlanRulesDto>(rulesJson, "rulesJson") ?? current.Rules,
         };
         return await _api.PutAsync($"/api/MealPlans/{planId}", body, ct);
@@ -350,16 +399,21 @@ public sealed class MealPlanTools
     }
 
     [McpServerTool(Name = "apply_template", Idempotent = false)]
-    [Description("Create a plan from a template (list_templates), starting on a date. The new plan copies the template's entries, prep sessions and rules.")]
+    [Description("Create a plan from a template (list_templates), starting on a date. The new plan copies the template's entries, prep sessions and rules, and gets its shopping list. The template's budget is kept, scaled to the people who eat, when it is in the user's currency; weeklyBudget or dailyBudget replaces it, and 0 takes it off.")]
     public async Task<string> ApplyTemplate(
         [Description("Template UUID")] string templateId,
         [Description("First day of the new plan, YYYY-MM-DD")] string startDate,
         [Description("Household UUID to share the plan with (optional)")] string? householdId = null,
         [Description("Plan name (defaults to the template's name)")] string? name = null,
+        [Description("How many people eat it (defaults to the template's number)")] int? people = null,
+        [Description("Weekly budget for everyone who eats (optional; 0 for none)")] decimal? weeklyBudget = null,
+        [Description("Daily budget (optional; 0 for none)")] decimal? dailyBudget = null,
         CancellationToken ct = default)
     {
         var body = new ApplyTemplateRequest
         {
+            People = people,
+            Budget = Budget(weeklyBudget, dailyBudget),
             StartDate = ToolArguments.ParseDate(startDate, "startDate"),
             HouseholdId = ToolArguments.ParseOptionalId(householdId, "householdId"),
             Name = name,
@@ -376,13 +430,14 @@ public sealed class MealPlanTools
         [Description("Plan name")] string name,
         [Description("First day, YYYY-MM-DD")] string startDate,
         [Description("How many days the plan runs (default 7)")] int durationDays = 7,
+        [Description("How many people eat it (default 1)")] int people = 1,
         [Description("Description (optional)")] string? description = null,
         [Description("Optional JSON object with the plan's rules")] string? rulesJson = null,
         [Description("Optional JSON array of entries")] string? entriesJson = null,
         [Description("Optional JSON array of prep sessions")] string? prepSessionsJson = null,
         CancellationToken ct = default)
     {
-        var body = CreateBody(name, startDate, durationDays, description, null, rulesJson, entriesJson, prepSessionsJson);
+        var body = CreateBody(name, startDate, durationDays, people, description, null, rulesJson, entriesJson, prepSessionsJson);
         return await _api.PostAsync($"/api/Trainers/clients/{ToolArguments.ParseId(clientId, "clientId")}/meal-plans", body, ct);
     }
 
@@ -394,10 +449,15 @@ public sealed class MealPlanTools
         [Description("Template UUID")] string templateId,
         [Description("First day of the plan, YYYY-MM-DD")] string startDate,
         [Description("Plan name (defaults to the template's name)")] string? name = null,
+        [Description("How many people eat it (defaults to the template's number)")] int? people = null,
+        [Description("Weekly budget in the client's currency (optional; 0 for none)")] decimal? weeklyBudget = null,
+        [Description("Daily budget in the client's currency (optional; 0 for none)")] decimal? dailyBudget = null,
         CancellationToken ct = default)
     {
         var body = new ApplyTemplateForClientRequest
         {
+            People = people,
+            Budget = Budget(weeklyBudget, dailyBudget),
             TemplateId = ToolArguments.ParseId(templateId, "templateId"),
             StartDate = ToolArguments.ParseDate(startDate, "startDate"),
             Name = name,
@@ -410,13 +470,14 @@ public sealed class MealPlanTools
     public async Task<string> CreateTemplate(
         [Description("Template name")] string name,
         [Description("How many days the template covers (default 7)")] int durationDays = 7,
+        [Description("How many people it is for (default 1)")] int people = 1,
         [Description("Description (optional)")] string? description = null,
         [Description("Optional JSON object with the template's rules")] string? rulesJson = null,
         [Description("Optional JSON array of entries")] string? entriesJson = null,
         [Description("Optional JSON array of prep sessions")] string? prepSessionsJson = null,
         CancellationToken ct = default)
         => await _api.PostAsync("/api/MealPlans/templates",
-            TemplateBody(name, durationDays, description, global: false, rulesJson, entriesJson, prepSessionsJson), ct);
+            TemplateBody(name, durationDays, people, description, global: false, rulesJson, entriesJson, prepSessionsJson), ct);
 
     [McpServerTool(Name = "update_template", Idempotent = true)]
     [Description("For coaches and administrators. Change one of your own templates: name, description, duration or rules. Its entries are changed with the entry tools, passing the template id as mealPlanId. " + RulesHelp)]
@@ -424,11 +485,12 @@ public sealed class MealPlanTools
         [Description("Template UUID")] string id,
         [Description("Template name")] string name,
         [Description("How many days the template covers (default 7)")] int durationDays = 7,
+        [Description("How many people it is for (optional)")] int? people = null,
         [Description("Description (optional)")] string? description = null,
         [Description("Optional JSON object with the template's rules")] string? rulesJson = null,
         CancellationToken ct = default)
         => await _api.PutAsync($"/api/MealPlans/templates/{ToolArguments.ParseId(id, "id")}",
-            UpdateTemplateBody(name, durationDays, description, rulesJson), ct);
+            UpdateTemplateBody(name, durationDays, people, description, rulesJson), ct);
 
     [McpServerTool(Name = "delete_template", Destructive = true)]
     [Description("For coaches and administrators. Delete one of your own templates. Plans already drafted from it are not affected. This is permanent.")]
@@ -444,6 +506,7 @@ public sealed class MealPlanTools
     public async Task<string> AdminCreateTemplate(
         [Description("Template name")] string name,
         [Description("How many days the template covers (default 7)")] int durationDays = 7,
+        [Description("How many people it is for (default 1)")] int people = 1,
         [Description("Description (optional)")] string? description = null,
         [Description("Optional JSON object with the template's rules")] string? rulesJson = null,
         [Description("Optional JSON array of entries")] string? entriesJson = null,
@@ -451,7 +514,7 @@ public sealed class MealPlanTools
         CancellationToken ct = default)
     {
         return await _api.PostAsync("/api/MealPlans/templates",
-            TemplateBody(name, durationDays, description, global: true, rulesJson, entriesJson, prepSessionsJson), ct);
+            TemplateBody(name, durationDays, people, description, global: true, rulesJson, entriesJson, prepSessionsJson), ct);
     }
 
     [McpServerTool(Name = "admin_update_template", Idempotent = true)]
@@ -460,12 +523,13 @@ public sealed class MealPlanTools
         [Description("Template UUID")] string id,
         [Description("Template name")] string name,
         [Description("How many days the template covers (default 7)")] int durationDays = 7,
+        [Description("How many people it is for (optional)")] int? people = null,
         [Description("Description (optional)")] string? description = null,
         [Description("Optional JSON object with the template's rules")] string? rulesJson = null,
         CancellationToken ct = default)
     {
         return await _api.PutAsync($"/api/MealPlans/templates/{ToolArguments.ParseId(id, "id")}",
-            UpdateTemplateBody(name, durationDays, description, rulesJson), ct);
+            UpdateTemplateBody(name, durationDays, people, description, rulesJson), ct);
     }
 
     [McpServerTool(Name = "admin_delete_template", Destructive = true)]
@@ -479,33 +543,40 @@ public sealed class MealPlanTools
 
     // ---- helpers ---------------------------------------------------------
 
-    private static CreateTemplateRequest TemplateBody(string name, int durationDays, string? description, bool global,
+    /// <summary>A budget for a plan from a template: null keeps the template's, and 0 means none.</summary>
+    private static PlanBudgetRequest? Budget(decimal? weekly, decimal? daily) =>
+        weekly is null && daily is null ? null : new PlanBudgetRequest(weekly is 0 ? null : weekly, daily is 0 ? null : daily);
+
+    private static CreateTemplateRequest TemplateBody(string name, int durationDays, int people, string? description, bool global,
         string? rulesJson, string? entriesJson, string? prepSessionsJson) => new()
         {
             Name = name,
             Description = description,
             DurationDays = durationDays,
+            People = people,
             Global = global,
             Rules = ParseJson<PlanRulesDto>(rulesJson, "rulesJson"),
             Entries = ParseJson<List<PlanEntryRequest>>(entriesJson, "entriesJson") ?? [],
             PrepSessions = ParseJson<List<PrepSessionRequest>>(prepSessionsJson, "prepSessionsJson") ?? [],
         };
 
-    private static UpdateTemplateRequest UpdateTemplateBody(string name, int durationDays, string? description, string? rulesJson) => new()
+    private static UpdateTemplateRequest UpdateTemplateBody(string name, int durationDays, int? people, string? description, string? rulesJson) => new()
     {
         Name = name,
         Description = description,
         DurationDays = durationDays,
+        People = people,
         Rules = ParseJson<PlanRulesDto>(rulesJson, "rulesJson"),
     };
 
-    private static CreateMealPlanRequest CreateBody(string name, string startDate, int durationDays, string? description, string? householdId,
+    private static CreateMealPlanRequest CreateBody(string name, string startDate, int durationDays, int people, string? description, string? householdId,
         string? rulesJson, string? entriesJson, string? prepSessionsJson) => new()
         {
             Name = name,
             Description = description,
             StartDate = ToolArguments.ParseDate(startDate, "startDate"),
             DurationDays = durationDays,
+            People = people,
             HouseholdId = ToolArguments.ParseOptionalId(householdId, "householdId"),
             Rules = ParseJson<PlanRulesDto>(rulesJson, "rulesJson"),
             Entries = ParseJson<List<PlanEntryRequest>>(entriesJson, "entriesJson") ?? [],
