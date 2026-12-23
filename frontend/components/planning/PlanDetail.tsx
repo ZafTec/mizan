@@ -409,9 +409,12 @@ export default function PlanDetail({
         </div>
       </header>
 
-      <PlanCost plan={plan} />
-      <BudgetBar plan={plan} />
-      {!embedded && <CheaperSwaps plan={plan} onChanged={router.refresh} />}
+      {/* The day comes first on a phone: a budget is one bar here, its details follow the days. */}
+      {plan.budget ? (
+        <BudgetBar plan={plan} swapsBelow />
+      ) : (
+        <PlanCost plan={plan} />
+      )}
 
       <TabsPrimitive.Root value={dayIndex} onValueChange={setDayIndex}>
         <TabsPrimitive.List
@@ -523,6 +526,9 @@ export default function PlanDetail({
           </TabsPrimitive.Content>
         ))}
       </TabsPrimitive.Root>
+
+      <CheaperSwaps plan={plan} onChanged={router.refresh} />
+      {plan.budget && <PlanCost plan={plan} />}
 
       {plan.prepSessions.length > 0 && (
         <section aria-labelledby="prep-title">

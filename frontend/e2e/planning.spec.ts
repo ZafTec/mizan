@@ -365,10 +365,12 @@ test("a plan over its budget offers cheaper swaps, and a swap can be undone", as
   const bar = page.getByTestId("budget-bar");
   await expect(bar).toContainText("ETB 665.50 of ETB 600.00");
   await expect(bar).toContainText("ETB 65.50 over");
+  await bar.getByRole("link", { name: "See cheaper swaps" }).click();
   const swaps = page.getByRole("region", { name: "Cheaper swaps" });
   const row = swaps.getByRole("listitem", {
     name: "Greek yogurt to Rolled oats",
   });
+  await expect(row).toBeInViewport();
   await expect(row).toContainText("saves ETB 16.50");
   await page.screenshot({
     path: "test-results/plan-over-budget.png",

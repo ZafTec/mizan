@@ -38,6 +38,23 @@ async function noOverflow(page: Page) {
     ),
   ).toBe(true);
 }
+/** Buttons a thumb has to hit are at least 44 px high (DESIGN.md). */
+async function bigEnough(page: Page, testId: string) {
+  const small = await page
+    .getByTestId(testId)
+    .getByRole("button")
+    .evaluateAll((buttons) =>
+      buttons
+        .filter((button) => {
+          const { height } = button.getBoundingClientRect();
+          return height > 0 && height < 44;
+        })
+        .map(
+          (button) => button.getAttribute("aria-label") ?? button.textContent,
+        ),
+    );
+  expect(small).toEqual([]);
+}
 const writesTo = (s: State, pattern: RegExp) =>
   s.writes.filter((w) => pattern.test(w.path));
 
@@ -525,6 +542,7 @@ test("the admin prices page and the food page fit a phone", async ({
     await page.goto(`/admin/prices?view=${view}`);
     await expect(page.getByTestId("admin-prices-page")).toBeVisible();
     await noOverflow(page);
+    await bigEnough(page, "admin-prices-page");
     await page.screenshot({
       path: `test-results/admin-prices-${view}-phone.png`,
       fullPage: true,

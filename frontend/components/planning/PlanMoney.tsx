@@ -15,6 +15,8 @@ import { formatMoney, itemCount } from "@/lib/prices/format";
 import { appToast, getErrorMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
+const SWAPS_ID = "cheaper-swaps";
+
 /**
  * Spent and left, for as long as the plan is worked on. Without a budget it
  * is the cost alone; without prices it is nothing. The API does the sums
@@ -23,9 +25,12 @@ import { cn } from "@/lib/utils";
 export function BudgetBar({
   plan,
   sticky = false,
+  swapsBelow = false,
 }: {
   plan: MealPlanDetail;
   sticky?: boolean;
+  /** `CheaperSwaps` is further down the page, so an overrun links to it. */
+  swapsBelow?: boolean;
 }) {
   const id = useId();
   const budget = plan.budget;
@@ -99,6 +104,14 @@ export function BudgetBar({
           {itemCount(budget.unpricedItems)} without a price{" "}
           {budget.unpricedItems === 1 ? "is" : "are"} not counted.
         </p>
+      )}
+      {swapsBelow && budget.over && plan.canEdit && (
+        <a
+          href={`#${SWAPS_ID}`}
+          className="text-link inline-flex min-h-11 items-center text-sm"
+        >
+          See cheaper swaps
+        </a>
       )}
     </div>
   );
@@ -203,7 +216,12 @@ export function CheaperSwaps({
   };
 
   return (
-    <section aria-labelledby={`${id}-title`} data-testid="cheaper-swaps">
+    <section
+      id={SWAPS_ID}
+      aria-labelledby={`${id}-title`}
+      className="scroll-mt-4"
+      data-testid="cheaper-swaps"
+    >
       <header className="log-section-header">
         <h2 id={`${id}-title`}>Cheaper swaps</h2>
         {found?.overBy != null && found.overBy > 0 && (
