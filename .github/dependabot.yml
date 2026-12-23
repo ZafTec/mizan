@@ -16,6 +16,12 @@ updates:
     directory: /frontend
     schedule:
       interval: weekly
+    # TypeScript 7 ships no JavaScript compiler API: openapi-typescript (codegen)
+    # and Next.js's build check import it, and typescript-eslint accepts < 6.1.
+    # Stay on 6 until those support 7 (#318).
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     groups:
       frontend:
         patterns: ["*"]
