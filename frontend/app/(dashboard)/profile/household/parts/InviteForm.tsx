@@ -40,7 +40,7 @@ export function InviteForm({ householdId }: { householdId: string }) {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder="friend@example.com"
-        className="input h-10 flex-1"
+        className="input min-h-11 flex-1"
         aria-label="Invitee email"
         disabled={pending}
       />
@@ -57,7 +57,7 @@ export function InviteForm({ householdId }: { householdId: string }) {
       />
       <button
         type="submit"
-        className="btn-primary h-10"
+        className="btn-primary min-h-11"
         disabled={pending || email.trim().length === 0}
       >
         {pending ? "Sending..." : "Invite"}

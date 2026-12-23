@@ -1,9 +1,9 @@
-import Loading from "@/components/Loading";
+import { ListSkeleton } from "@/components/ui/skeletons";
 
-export default function LoadingPage() {
+export default function Loading() {
   return (
-    <div className="flex justify-center items-center h-screen">
-      <Loading />
+    <div className="mx-auto max-w-[900px]">
+      <ListSkeleton count={5} />
     </div>
   );
 }

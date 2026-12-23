@@ -47,15 +47,14 @@ export default function SuggestedRecipes({
 
       {!suggestions || suggestions.length === 0 ? (
         <div className="card p-8 text-center">
-          <div className="w-16 h-16 rounded-md bg-charcoal-blue-100 dark:bg-charcoal-blue-900 flex items-center justify-center mx-auto mb-4"></div>
           <h3 className="text-lg font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100 mb-2">
             No suggestions yet
           </h3>
           <p className="text-charcoal-blue-500 dark:text-charcoal-blue-400 mb-4">
             Log more meals to get personalized suggestions.
           </p>
-          <Link href="/meals" className="btn-primary">
-            Log a Meal
+          <Link href="/today" className="btn-primary">
+            Log a meal
           </Link>
         </div>
       ) : (

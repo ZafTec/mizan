@@ -152,6 +152,34 @@ public class StreakCorrectnessTests
     }
 
     /// <summary>
+    /// #338: a dinner forgotten yesterday and logged after today's meals, or a meal filed under tomorrow, used to
+    /// restart the streak at 1.
+    /// </summary>
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public async Task AMealLoggedForYesterdayOrTomorrow_LeavesARunningStreakAlone(int days)
+    {
+        await _fixture.ResetDatabaseAsync();
+        var (client, userId) = await UserAsync(timeZone: "Africa/Addis_Ababa");
+        await SeedStreakAsync(userId, count: 20, daysAgo: 0, relativeToUsersZone: true);
+        using var scope = _fixture.Services.CreateScope();
+        var today = await scope.ServiceProvider.GetRequiredService<IUserClock>().TodayAsync(userId);
+
+        var logged = await client.PostAsJsonAsync("/api/Meals", new
+        {
+            name = "Shiro",
+            entryDate = today.AddDays(days).ToString("yyyy-MM-dd"),
+            mealType = "DINNER",
+            servings = 1,
+            calories = 420,
+        });
+
+        logged.StatusCode.Should().Be(HttpStatusCode.Created, await logged.Content.ReadAsStringAsync());
+        (await client.GetFromJsonAsync<GetStreakResult>("/api/Achievements/streak"))!.CurrentStreak.Should().Be(20);
+    }
+
+    /// <summary>
     /// A meal logged three days late used to be saved and then answered 500,
     /// because the streak refused a day that far from today, so a retry logged
     /// it twice. A date years away, usually a typo, failed the same way.

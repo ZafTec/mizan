@@ -69,7 +69,9 @@ public static class StreakClock
         var zone = Zone(timeZoneId);
         var local = TimeZoneInfo.ConvertTime(utcNow, zone);
         var midnight = local.Date.AddDays(1);
-        return new DateTimeOffset(midnight, zone.GetUtcOffset(midnight));
+        // A clock set back at midnight has two midnights (Havana): the new day begins at the first.
+        var offset = zone.IsAmbiguousTime(midnight) ? zone.GetAmbiguousTimeOffsets(midnight).Max() : zone.GetUtcOffset(midnight);
+        return new DateTimeOffset(midnight, offset);
     }
 
     public static StreakState Evaluate(
@@ -119,9 +121,18 @@ public static class StreakClock
         Math.Abs(activityDate.DayNumber - today.DayNumber) <= 1;
 
     /// <summary>
+    /// The day a log on <paramref name="activityDate"/> counts for, or null when it moves no streak. A meal
+    /// filed under tomorrow is something the person did today; taken as tomorrow, it would read as a missed day (#338).
+    /// </summary>
+    public static DateOnly? CountedDay(DateOnly activityDate, DateOnly today) =>
+        !Counts(activityDate, today) ? null : activityDate > today ? today : activityDate;
+
+    /// <summary>
     /// What recording activity on <paramref name="today"/> does to a streak.
     /// Pure, so the interesting cases - a gap, a freeze, a same-day repeat -
     /// are testable without a database.
+    /// A day already covered, or one before the last recorded day, changes nothing: a meal
+    /// forgotten yesterday and logged after today's must not restart the streak (#338).
     /// </summary>
     public static StreakTransition Extend(
         int currentCount,
@@ -130,7 +141,7 @@ public static class StreakClock
         int freezesAvailable,
         DateOnly today)
     {
-        if (lastActivityDate == today)
+        if (lastActivityDate >= today)
         {
             return new StreakTransition(currentCount, longestCount, freezesAvailable, false, false, false);
         }
