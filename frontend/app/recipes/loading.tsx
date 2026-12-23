@@ -1,10 +1,10 @@
 import DirectionalTransition from "@/components/motion/DirectionalTransition";
-import { CardGridSkeleton } from "@/components/ui/skeletons";
+import { ListSkeleton } from "@/components/ui/skeletons";
 
 export default function Loading() {
   return (
     <DirectionalTransition fallback>
-      <CardGridSkeleton />
+      <ListSkeleton />
     </DirectionalTransition>
   );
 }

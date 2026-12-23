@@ -119,8 +119,8 @@ test("a person opens an earned achievement to see its badge", async ({
   await expect(dialog).toBeHidden();
   await expect(row).toBeFocused();
 
-  // What is still to earn is a plain row, not a button.
-  const toEarn = page.getByRole("region", { name: "Still to earn" });
+  // What is under way is a plain row, not a button.
+  const toEarn = page.getByRole("region", { name: "In progress" });
   await expect(toEarn.getByText("Getting Started")).toBeVisible();
   await expect(toEarn.getByRole("button")).toHaveCount(0);
 

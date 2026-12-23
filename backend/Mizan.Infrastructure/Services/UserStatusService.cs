@@ -22,10 +22,13 @@ public class UserStatusService : IUserStatusService
         _cache = cache;
     }
 
+    /// <summary>The cache key of one account's status, removed directly by <c>UserCacheInvalidator</c>.</summary>
+    public static string CacheKey(Guid userId) => $"user-status:{userId}";
+
     public async Task<UserAccessStatus> GetStatusAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         return await _cache.GetOrCreateAsync(
-            $"user-status:{userId}",
+            CacheKey(userId),
             userId,
             LoadAsync,
             CacheOptions,

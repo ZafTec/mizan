@@ -103,7 +103,7 @@ export default function MoreDirectory({
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="flex min-h-[60px] items-center justify-between gap-4 border-b border-border px-1 py-3.5 text-[14px] transition-[background-color] duration-160 ease-[ease-out] hover:bg-muted [&>svg]:shrink-0 [&>svg]:text-muted-foreground"
+                    className="flex min-h-[60px] items-center justify-between gap-4 border-b border-border px-1 py-3.5 text-[14px] transition-[background-color] duration-fast ease-out hover:bg-muted [&>svg]:shrink-0 [&>svg]:text-muted-foreground"
                   >
                     <span className="min-w-0">
                       <span className="block font-medium">{item.label}</span>

@@ -1,3 +1,4 @@
+using Mizan.Api.Routing;
 using Mizan.Api.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -194,8 +195,8 @@ public class AiController : ControllerBase
         return Ok(await _mediator.Send(new GetAiChatThreadQuery(id)));
     }
 
-    [HttpDelete("threads/{id:guid}")]
-    public async Task<IActionResult> DeleteThread(Guid id)
+    [HttpDelete("threads/{id}")]
+    public async Task<IActionResult> DeleteThread([RecordKey<Mizan.Domain.Entities.AiChatThread>] Guid id)
     {
         await _mediator.Send(new DeleteAiChatThreadCommand(id));
         return NoContent();

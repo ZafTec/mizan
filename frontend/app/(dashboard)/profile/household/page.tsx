@@ -167,7 +167,7 @@ export default async function HouseholdSettingsPage({
                 <li key={h.id}>
                   <Link
                     href={`/profile/household?household=${slugOf(h)}`}
-                    className={`block rounded-2xl border px-3 py-2 text-sm transition-colors duration-150 ease-out ${
+                    className={`block rounded-md border px-3 py-2 text-sm transition-colors duration-fast ease-out ${
                       h.id === focusedId
                         ? "border-brand-500/40 bg-brand-500/5 text-charcoal-blue-900 dark:bg-brand-500/10 dark:text-charcoal-blue-50"
                         : "border-charcoal-blue-100 hover:border-brand-500/30 dark:border-white/10"

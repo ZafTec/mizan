@@ -21,9 +21,9 @@ export default async function TrainerStrip() {
   const name = trainer.trainerName || trainer.trainerEmail || "Your trainer";
 
   return (
-    <section className="flex flex-wrap items-center gap-3 rounded-3xl border border-charcoal-blue-200 bg-white p-4 dark:border-white/10 dark:bg-charcoal-blue-900">
+    <section className="flex flex-wrap items-center gap-3 rounded-md border border-charcoal-blue-200 bg-white p-4 dark:border-white/10 dark:bg-charcoal-blue-900">
       {trainer.trainerImage ? (
-        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-2xl ring-1 ring-brand-500/20">
+        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md ring-1 ring-brand-500/20">
           <Image
             src={trainer.trainerImage}
             alt={name}
@@ -49,13 +49,13 @@ export default async function TrainerStrip() {
 
       <div className="flex shrink-0 items-center gap-2">
         {trainer.canMessage && (
-          <Link href="/messaging" className="btn-ghost !rounded-2xl !py-2">
+          <Link href="/messaging" className="btn-ghost !rounded-md !py-2">
             Message
           </Link>
         )}
         <Link
           href="/trainers/my-trainer"
-          className="btn-secondary !rounded-2xl !py-2"
+          className="btn-secondary !rounded-md !py-2"
         >
           Manage access
         </Link>

@@ -117,7 +117,7 @@ export default async function IngredientsPage({
           <SearchBar />
           <IngredientFilters currentMinPcal={minPcal || undefined} />
           {user?.role === "admin" && (
-            <Link href="/ingredients/add" className="btn-primary !rounded-2xl">
+            <Link href="/ingredients/add" className="btn-primary !rounded-md">
               Add
             </Link>
           )}

@@ -143,6 +143,7 @@ public class RecordPriceObservationsCommandHandler : IRequestHandler<RecordPrice
                 Price = observation.Price,
                 Quantity = quantity,
                 Unit = PriceUnits.Normalize(unit),
+                IsPack = observation.Pack,
                 Confidence = PriceConfidence.Observed,
                 ObservedAt = DateTime.SpecifyKind(observation.ObservedAt, DateTimeKind.Utc),
                 SourceUrl = observation.Url,

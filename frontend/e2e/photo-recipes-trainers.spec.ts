@@ -134,6 +134,13 @@ test("the trainers to ask show no email, and an unnamed trainer is named as such
   await expect(
     list.getByRole("heading", { name: "Sam Rivera", level: 3 }),
   ).toBeVisible();
+  const tabs = page.getByRole("navigation", { name: "Coaching" });
+  await expect(
+    tabs.getByRole("link", { name: "Find a coach" }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(
+    tabs.getByRole("link", { name: "My coach" }),
+  ).not.toHaveAttribute("aria-current", "page");
   await expect(
     list.getByRole("heading", { name: "Unnamed trainer", level: 3 }),
   ).toBeVisible();

@@ -1,5 +1,9 @@
 import { ListSkeleton } from "@/components/ui/skeletons";
 
 export default function Loading() {
-  return <ListSkeleton />;
+  return (
+    <div className="log-page">
+      <ListSkeleton />
+    </div>
+  );
 }

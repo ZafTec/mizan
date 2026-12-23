@@ -42,12 +42,18 @@ public record PlanCostItemDto(
     decimal? Cost,
     string? Confidence,
     string? Reason,
-    string? FoodSlug = null);
+    string? FoodSlug = null,
+    decimal? CostToBuy = null,
+    int? Packs = null,
+    decimal? PackGrams = null,
+    decimal? PackPrice = null,
+    string? CostBasis = null);
 
 /// <summary>
 /// What a plan costs in the person's price region. <c>WeeklyTotal</c> scales the total to seven
 /// days so plans of any length compare with a weekly budget. <c>Coverage</c> is the share of lines
-/// that carry a price, 0 to 1, and <c>LowestConfidence</c> the weakest price used.
+/// that carry a price, 0 to 1, and <c>LowestConfidence</c> the weakest price used. <c>TotalToBuy</c> is what the
+/// shopping costs in whole packs where a pack size is known (#231), null when nothing is priced.
 /// </summary>
 public record PlanCostDto(
     string RegionCode,
@@ -59,7 +65,8 @@ public record PlanCostDto(
     int TotalItems,
     decimal Coverage,
     string? LowestConfidence,
-    IReadOnlyList<PlanCostItemDto> Items);
+    IReadOnlyList<PlanCostItemDto> Items,
+    decimal? TotalToBuy = null);
 
 /// <summary>A line the model wrote that did not become a food or recipe entry. It is saved as a text entry for the person to review.</summary>
 public record UnresolvedPlanLineDto(int DayIndex, string Slot, string Text, string Reason);

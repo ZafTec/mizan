@@ -40,6 +40,7 @@ public class BlsScraperTests
             ObservedAt: new DateTime(2026, 11, 15, 0, 0, 0, DateTimeKind.Utc),
             Url: "https://data.bls.gov/timeseries/APU0200703112"));
         observations.Single(o => o.ProductKey == "APU0200FF1101").Price.Should().Be(3.85m);
+        observations.Single(o => o.ProductKey == "APU0200FF1101").Pack.Should().BeFalse("a price per pound is a rate, not a pack");
     }
 
     [Fact]

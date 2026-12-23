@@ -1,3 +1,4 @@
+using Mizan.Api.Routing;
 using Mizan.Api.Authorization;
 using MediatR;
 using Mizan.Application.Interfaces;
@@ -52,18 +53,21 @@ public class AchievementsController : ControllerBase
         return match is null ? NotFound() : Ok(match);
     }
 
-    [HttpPut("{id:guid}")]
+    [HttpPut("{id}")]
     [Authorize(Policy = AuthPolicies.RequireAdmin)]
-    public async Task<IActionResult> Update(Guid id, [FromBody] UpdateAchievementCommand command)
+    public async Task<IActionResult> Update([RecordKey<Mizan.Domain.Entities.Achievement>] Guid id, [FromBody] UpdateAchievementCommand command)
     {
-        if (id != command.Id) return BadRequest("Route id and body id must match.");
+        // The route may name the record by slug, so a body may leave its id out (#317).
+        if (command.Id != Guid.Empty && id != command.Id)
+            return BadRequest(new { errorCode = "id_mismatch", error = "Route and body IDs must match" });
+        command = command with { Id = id };
         await _mediator.Send(command);
         return NoContent();
     }
 
-    [HttpDelete("{id:guid}")]
+    [HttpDelete("{id}")]
     [Authorize(Policy = AuthPolicies.RequireAdmin)]
-    public async Task<IActionResult> Delete(Guid id)
+    public async Task<IActionResult> Delete([RecordKey<Mizan.Domain.Entities.Achievement>] Guid id)
     {
         await _mediator.Send(new DeleteAchievementCommand(id));
         return NoContent();

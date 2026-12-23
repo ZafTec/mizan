@@ -28,6 +28,15 @@ public class GoalsController : ControllerBase
 
     // Not Pro-gated: consumed by the (free) meals and body-measurements pages
     // to draw goal-target reference lines, not just the Pro trends dashboard.
+    /// <summary>
+    /// The share of the calories each macro target takes, for the goal form's split bar while the person types.
+    /// Nothing is read or written.
+    /// </summary>
+    [HttpGet("split")]
+    public ActionResult<Mizan.Domain.Goals.MacroSplit> GetSplit(
+        [FromQuery] int? calories, [FromQuery] decimal? protein, [FromQuery] decimal? carbs, [FromQuery] decimal? fat) =>
+        Ok(Mizan.Domain.Goals.GoalHints.Split(calories, protein, carbs, fat));
+
     [HttpGet("history")]
     public async Task<ActionResult<List<UserGoalDto>>> GetGoalHistory()
     {

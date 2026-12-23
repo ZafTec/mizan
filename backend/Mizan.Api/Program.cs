@@ -85,6 +85,7 @@ builder.Services.AddSwaggerGen(c =>
     c.SupportNonNullableReferenceTypes();
     c.NonNullableReferenceTypesAsRequired();
     c.DocumentFilter<Mizan.Api.OpenApi.AiCardSchemasFilter>();
+    c.ParameterFilter<Mizan.Api.OpenApi.RecordKeyParameterFilter>();
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Type = SecuritySchemeType.Http,

@@ -106,13 +106,13 @@ export function NotificationBell() {
       aria-label={
         unread > 0 ? `Notifications, ${unread} unread` : "Notifications"
       }
-      className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-[background-color,color,scale] duration-160 ease-out hover:bg-muted hover:text-foreground active:scale-[0.985] aria-expanded:bg-muted aria-expanded:text-foreground"
+      className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-[background-color,color,scale] duration-fast ease-out hover:bg-muted hover:text-foreground active:scale-[0.985] aria-expanded:bg-muted aria-expanded:text-foreground"
     >
       <Icon name="bell" size={18} aria-hidden="true" />
       {unread > 0 && (
         <span
           aria-hidden="true"
-          className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-burnt-peach-700 px-1 text-[10px] font-bold text-white tabular-nums transition-[opacity,scale] duration-160 ease-out starting:scale-90 starting:opacity-0 dark:bg-burnt-peach-400 dark:text-charcoal-blue-950"
+          className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-burnt-peach-700 px-1 text-[10px] font-bold text-white tabular-nums transition-[opacity,scale] duration-fast ease-out starting:scale-90 starting:opacity-0 dark:bg-burnt-peach-400 dark:text-charcoal-blue-950"
         >
           {unread > 9 ? "9+" : unread}
         </span>
@@ -330,12 +330,12 @@ function NotificationsInbox({
                     type="button"
                     data-autofocus={index === 0 ? "" : undefined}
                     onClick={() => open(item)}
-                    className="flex min-h-14 w-full items-start gap-3 px-4 py-3 text-left transition-colors duration-160 ease-out hover:bg-muted"
+                    className="flex min-h-14 w-full items-start gap-3 px-4 py-3 text-left transition-colors duration-fast ease-out hover:bg-muted"
                   >
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "mt-1.5 size-2 shrink-0 rounded-full bg-chart-1 transition-opacity duration-200 ease-out",
+                        "mt-1.5 size-2 shrink-0 rounded-full bg-chart-1 transition-opacity duration-medium ease-out",
                         item.readAt && "opacity-0",
                       )}
                     />
@@ -409,7 +409,7 @@ function NotificationsInbox({
                           key={action.path}
                           type="button"
                           onClick={() => open(item, action.path)}
-                          className="inline-flex min-h-9 items-center rounded-md border border-border px-3 text-sm font-medium transition-[background-color,scale] duration-160 ease-out hover:bg-muted active:scale-[0.985]"
+                          className="inline-flex min-h-9 items-center rounded-md border border-border px-3 text-sm font-medium transition-[background-color,scale] duration-fast ease-out hover:bg-muted active:scale-[0.985]"
                         >
                           {action.label}
                         </button>

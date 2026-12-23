@@ -199,8 +199,8 @@ export default function ActiveWorkout({
           >
             <div className="h-[3px] w-full bg-muted">
               <div
-                className="h-full bg-chart-1 transition-[width] duration-300"
-                style={{ width: `${restPct}%` }}
+                className="h-full w-full origin-left bg-chart-1 transition-transform duration-slow ease-linear"
+                style={{ transform: `scaleX(${restPct / 100})` }}
               />
             </div>
             <div className="flex items-center gap-2 px-3.5 py-2.5">
@@ -717,7 +717,7 @@ function SetRow({
         type="button"
         aria-label={`${set.completedAt ? "Undo" : "Complete"} set ${number}`}
         aria-pressed={Boolean(set.completedAt)}
-        className={`transition-colors duration-120 ease-out active:scale-[0.985] flex h-11 w-11 items-center justify-center rounded-[3px] border ${
+        className={`transition-colors duration-instant ease-out active:scale-[0.985] flex h-11 w-11 items-center justify-center rounded-[3px] border ${
           set.completedAt
             ? "border-chart-1 bg-chart-1 text-white dark:text-charcoal-blue-950"
             : "border-input bg-card text-muted-foreground hover:border-foreground hover:text-foreground"

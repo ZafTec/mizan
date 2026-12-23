@@ -14,6 +14,7 @@ namespace Mizan.Application.Commands;
 
 public record CreateRecipeCommand : CreateRecipeRequest, IRequest<CreateRecipeResult>;
 
+[Mizan.Contracts.WebPage(Mizan.Contracts.WebPageAttribute.Recipe)]
 public record CreateRecipeResult
 {
     public Guid Id { get; init; }

@@ -166,6 +166,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The achievement's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -193,6 +194,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The achievement's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -935,6 +937,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The contactsubmission's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -974,6 +977,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The contactsubmission's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -1140,6 +1144,7 @@ export interface paths {
                 header?: never;
                 path: {
                     key: string;
+                    /** @description The household's slug or id. */
                     householdId: string;
                 };
                 cookie?: never;
@@ -1172,6 +1177,7 @@ export interface paths {
                 header?: never;
                 path: {
                     key: string;
+                    /** @description The household's slug or id. */
                     householdId: string;
                 };
                 cookie?: never;
@@ -1478,6 +1484,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The emailmessage's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -1701,6 +1708,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The notificationschedule's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -1833,6 +1841,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The notificationschedule's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -1872,6 +1881,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The notificationschedule's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -1917,6 +1927,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The notificationschedule's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -1956,6 +1967,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The notificationschedule's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -1995,6 +2007,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The notificationschedule's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -3504,6 +3517,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The user's slug or id. */
                     userId: string;
                 };
                 cookie?: never;
@@ -3526,6 +3540,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The user's slug or id. */
                     userId: string;
                 };
                 cookie?: never;
@@ -3563,6 +3578,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The user's slug or id. */
                     userId: string;
                 };
                 cookie?: never;
@@ -3603,6 +3619,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The user's slug or id. */
                     userId: string;
                 };
                 cookie?: never;
@@ -4248,6 +4265,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The aichatthread's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -5771,6 +5789,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The food's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -5802,6 +5821,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The food's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -5838,6 +5858,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The food's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -5879,6 +5900,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The food's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -5968,6 +5990,48 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Goals/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    calories?: number;
+                    protein?: number;
+                    carbs?: number;
+                    fat?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MacroSplit"];
+                        "application/json": components["schemas"]["MacroSplit"];
+                        "text/json": components["schemas"]["MacroSplit"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6369,6 +6433,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The household's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -6394,6 +6459,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The household's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -6485,7 +6551,9 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The household's slug or id. */
                     id: string;
+                    /** @description The user's slug or id. */
                     userId: string;
                 };
                 cookie?: never;
@@ -6524,6 +6592,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The household's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -6561,6 +6630,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The household's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -6603,6 +6673,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The household's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -6730,6 +6801,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The household's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -6769,7 +6841,9 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The household's slug or id. */
                     id: string;
+                    /** @description The user's slug or id. */
                     userId: string;
                 };
                 cookie?: never;
@@ -7860,6 +7934,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The mealplan's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -7887,6 +7962,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The mealplan's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -7921,6 +7997,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The mealplan's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -7962,6 +8039,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The mealplan's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -7997,6 +8075,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The mealplan's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -8032,6 +8111,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The mealplan's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -8076,6 +8156,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The mealplan's slug or id. */
                     id: string;
                     entryId: string;
                 };
@@ -8104,6 +8185,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The mealplan's slug or id. */
                     id: string;
                     entryId: string;
                 };
@@ -8139,6 +8221,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The mealplan's slug or id. */
                     id: string;
                     entryId: string;
                 };
@@ -8185,6 +8268,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The mealplan's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -8229,6 +8313,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The mealplan's slug or id. */
                     id: string;
                     sessionId: string;
                 };
@@ -8257,6 +8342,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The mealplan's slug or id. */
                     id: string;
                     sessionId: string;
                 };
@@ -8292,6 +8378,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The mealplan's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -9823,6 +9910,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The recipe's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -9854,6 +9942,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The recipe's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -9931,6 +10020,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The recipe's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -9972,6 +10062,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The recipe's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -10368,6 +10459,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The shoppinglist's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -10395,6 +10487,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The shoppinglist's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -10429,6 +10522,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The shoppinglist's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -10575,6 +10669,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    /** @description The shoppinglist's slug or id. */
                     id: string;
                 };
                 cookie?: never;
@@ -15457,6 +15552,15 @@ export interface components {
             /** Format: double */
             fatGrams?: number | null;
         };
+        MacroSplit: {
+            /** Format: double */
+            proteinPercent?: number | null;
+            /** Format: double */
+            carbsPercent?: number | null;
+            /** Format: double */
+            fatPercent?: number | null;
+            over: boolean;
+        };
         MailStatsDto: {
             /** Format: int32 */
             queued: number;
@@ -15595,6 +15699,8 @@ export interface components {
             currency: string;
             /** Format: double */
             totalCost?: number | null;
+            /** Format: double */
+            totalCostToBuy?: number | null;
             /** Format: double */
             weeklyCost?: number | null;
             overBudget?: boolean | null;
@@ -16059,6 +16165,8 @@ export interface components {
             coverage: number;
             lowestConfidence?: string | null;
             items: components["schemas"]["PlanCostItemDto"][];
+            /** Format: double */
+            totalToBuy?: number | null;
         };
         PlanCostItemDto: {
             name: string;
@@ -16071,6 +16179,15 @@ export interface components {
             confidence?: string | null;
             reason?: string | null;
             foodSlug?: string | null;
+            /** Format: double */
+            costToBuy?: number | null;
+            /** Format: int32 */
+            packs?: number | null;
+            /** Format: double */
+            packGrams?: number | null;
+            /** Format: double */
+            packPrice?: number | null;
+            costBasis?: string | null;
         };
         PlanDayDto: {
             /** Format: int32 */
@@ -16329,6 +16446,7 @@ export interface components {
             /** Format: date-time */
             observedAt: string;
             url?: string | null;
+            pack: boolean;
         };
         PriceObservationBatch: {
             /** Format: uuid */
@@ -16650,6 +16768,12 @@ export interface components {
             amount?: number | null;
             unit: string;
             ingredientText: string;
+            /** Format: double */
+            grams?: number | null;
+            /** Format: double */
+            calories?: number | null;
+            /** Format: double */
+            proteinGrams?: number | null;
         };
         RecipeNutritionDto: {
             /** Format: double */
@@ -17060,6 +17184,10 @@ export interface components {
             unpricedCount: number;
             /** Format: double */
             remainingCost?: number | null;
+            /** Format: double */
+            totalCostToBuy?: number | null;
+            /** Format: double */
+            remainingCostToBuy?: number | null;
             planChangedSince: boolean;
             /** Format: date-time */
             createdAt: string;
@@ -17090,6 +17218,15 @@ export interface components {
             cost?: number | null;
             costConfidence?: string | null;
             unpricedReason?: string | null;
+            /** Format: double */
+            costToBuy?: number | null;
+            /** Format: int32 */
+            packs?: number | null;
+            /** Format: double */
+            packGrams?: number | null;
+            /** Format: double */
+            packPrice?: number | null;
+            costBasis?: string | null;
             amountText?: string | null;
             reviewReason?: string | null;
         };

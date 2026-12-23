@@ -1,5 +1,7 @@
 "use client";
 
+import { readQuota } from "@/components/billing/quota";
+
 import { useCallback, useEffect, useState } from "react";
 import Loading from "@/components/Loading";
 import { ToggleRow } from "@/components/ui/toggle-row";
@@ -301,25 +303,29 @@ function Meter({
   used: number;
   limit: number;
 }) {
-  const percent =
-    limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
-
+  // The same reading as billing's allowances: used against the limit in
+  // words, "Used up" said in words too, and a bar scaled from the left.
+  const reading = readQuota(used, limit);
   return (
     <div>
-      <div className="flex items-baseline justify-between text-xs">
+      <div className="flex items-baseline justify-between gap-3 text-xs">
         <span className="text-muted-foreground">{label}</span>
         <span className="tabular-nums font-medium">
-          {used.toLocaleString()} / {limit.toLocaleString()}
+          {reading.state && <>{reading.state} · </>}
+          {reading.text}
         </span>
       </div>
-      <div className="target-track mt-1.5">
+      {limit > 0 && (
         <span
-          className={
-            percent >= 90 ? "bg-destructive" : "bg-brand-700 dark:bg-brand-300"
-          }
-          style={{ width: `${percent}%` }}
-        />
-      </div>
+          aria-hidden="true"
+          className="mt-1.5 block h-[3px] overflow-hidden bg-border"
+        >
+          <span
+            className={`block h-full origin-left transition-transform duration-slow ease-out ${reading.state ? "bg-destructive" : "bg-foreground"}`}
+            style={{ transform: `scaleX(${reading.share})` }}
+          />
+        </span>
+      )}
     </div>
   );
 }

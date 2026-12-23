@@ -368,17 +368,22 @@ export default function ShoppingListView({
       </li>
     ) : (
       <li className="ledger-row" data-testid="shopping-item">
-        <input
-          type="checkbox"
-          id={`${id}-${item.id}`}
-          checked={item.isChecked}
-          disabled={!list.canEdit}
-          onChange={() => void toggle(item)}
-          className="h-5 w-5 shrink-0 accent-brand-700"
-        />
+        {/* Fitts: the tick is a 44px target, not the 20px box it draws. */}
+        <label
+          className={`-my-1 -ml-3 grid size-11 shrink-0 place-items-center ${list.canEdit ? "cursor-pointer" : ""}`}
+        >
+          <input
+            type="checkbox"
+            id={`${id}-${item.id}`}
+            checked={item.isChecked}
+            disabled={!list.canEdit}
+            onChange={() => void toggle(item)}
+            className="h-5 w-5 accent-brand-700"
+          />
+        </label>
         <label
           htmlFor={`${id}-${item.id}`}
-          className={`min-w-0 flex-1 cursor-pointer break-words transition-colors duration-160 ease-out ${item.isChecked ? "text-muted-foreground line-through" : ""}`}
+          className={`min-w-0 flex-1 cursor-pointer break-words transition-colors duration-fast ease-out ${item.isChecked ? "text-muted-foreground line-through" : ""}`}
         >
           {item.itemName}
           {!item.isChecked && item.reviewReason && (
@@ -391,7 +396,7 @@ export default function ShoppingListView({
           )}
         </label>
         <span
-          className={`tabular-nums whitespace-nowrap text-right text-sm transition-colors duration-160 ease-out ${item.isChecked ? "text-muted-foreground" : ""}`}
+          className={`tabular-nums whitespace-nowrap text-right text-sm transition-colors duration-fast ease-out ${item.isChecked ? "text-muted-foreground" : ""}`}
         >
           {formatAmount(item)}
           {item.cost != null ? (
@@ -399,7 +404,19 @@ export default function ShoppingListView({
               className="block text-xs text-muted-foreground"
               data-testid="item-cost"
             >
-              {formatMoney(item.cost, list.currency)}
+              {item.costBasis === "pack" &&
+              item.packs != null &&
+              item.costToBuy != null ? (
+                <>
+                  {item.packs} {item.packs === 1 ? "pack" : "packs"},{" "}
+                  {formatMoney(item.costToBuy, list.currency)}
+                  <span className="sr-only">
+                    , {formatMoney(item.cost, list.currency)} of it used
+                  </span>
+                </>
+              ) : (
+                formatMoney(item.cost, list.currency)
+              )}
             </span>
           ) : (
             list.totalCost != null &&
@@ -505,15 +522,36 @@ export default function ShoppingListView({
             {list.remainingCost != null && checked > 0 && (
               <>
                 <span className="tabular-nums font-medium">
-                  {formatMoney(list.remainingCost, list.currency)}
+                  {formatMoney(
+                    list.remainingCostToBuy ?? list.remainingCost,
+                    list.currency,
+                  )}
                 </span>
                 <span className="text-muted-foreground"> left to spend · </span>
               </>
             )}
-            <span className="text-muted-foreground">Total </span>
-            <span className="tabular-nums font-medium">
-              {formatMoney(list.totalCost, list.currency)}
+            <span className="text-muted-foreground">
+              {list.totalCostToBuy != null &&
+              list.totalCostToBuy !== list.totalCost
+                ? "To buy "
+                : "Total "}
             </span>
+            <span className="tabular-nums font-medium">
+              {formatMoney(
+                list.totalCostToBuy ?? list.totalCost,
+                list.currency,
+              )}
+            </span>
+            {list.totalCostToBuy != null &&
+              list.totalCostToBuy !== list.totalCost && (
+                <span className="text-muted-foreground">
+                  {" · "}
+                  <span className="tabular-nums">
+                    {formatMoney(list.totalCost, list.currency)}
+                  </span>{" "}
+                  used
+                </span>
+              )}
             {list.costConfidence && (
               <span className="text-muted-foreground">
                 {" · "}
@@ -539,7 +577,7 @@ export default function ShoppingListView({
             </span>
             <button
               type="button"
-              className="btn-secondary btn-sm min-h-9"
+              className="btn-secondary btn-sm min-h-11"
               disabled={busy}
               onClick={() => void updateFromPlan()}
             >
@@ -551,21 +589,21 @@ export default function ShoppingListView({
           <div className="mt-4 flex flex-wrap items-center gap-2 print:hidden">
             <button
               type="button"
-              className="btn-ghost btn-sm min-h-9"
+              className="btn-ghost btn-sm min-h-11"
               onClick={() => setRenaming(true)}
             >
               Rename
             </button>
             <button
               type="button"
-              className="btn-ghost btn-sm min-h-9"
+              className="btn-ghost btn-sm min-h-11"
               onClick={() => window.print()}
             >
               Print
             </button>
             <button
               type="button"
-              className="btn-ghost-destructive btn-sm min-h-9"
+              className="btn-ghost-destructive btn-sm min-h-11"
               onClick={() => setConfirmDelete(true)}
             >
               Delete list
@@ -575,21 +613,29 @@ export default function ShoppingListView({
       </header>
 
       {list.items.length > 0 && (
-        <div className="sticky top-0 z-10 -mx-1 border-y border-border bg-background/95 px-1 py-2.5 backdrop-blur-[2px] print:hidden">
-          <div className="mb-1.5 flex items-center justify-between text-xs">
-            <span className="font-semibold tabular-nums">
-              {checked} of {list.items.length} checked
-            </span>
-            <span className="tabular-nums text-muted-foreground">
-              {Math.round((checked / list.items.length) * 100)}%
-            </span>
-          </div>
-          <div className="h-1.5 overflow-hidden rounded-[1px] bg-muted">
+        <div
+          className="sticky top-0 z-10 -mx-1 border-y border-border bg-background px-1 py-2.5 print:hidden"
+          data-testid="check-progress"
+        >
+          {/* The count changes in place; only the bar moves. */}
+          <p
+            className="mb-1.5 text-xs font-semibold tabular-nums"
+            id={`${id}-progress`}
+            aria-live="polite"
+          >
+            {checked} of {list.items.length} checked
+          </p>
+          <div
+            role="progressbar"
+            aria-labelledby={`${id}-progress`}
+            aria-valuemin={0}
+            aria-valuemax={list.items.length}
+            aria-valuenow={checked}
+            className="h-1.5 overflow-hidden rounded-[1px] bg-muted"
+          >
             <div
-              className="h-full bg-chart-1 transition-[width] duration-200"
-              style={{
-                width: `${Math.round((checked / list.items.length) * 100)}%`,
-              }}
+              className="h-full origin-left bg-chart-1 transition-transform duration-slow ease-out"
+              style={{ transform: `scaleX(${checked / list.items.length})` }}
             />
           </div>
         </div>
@@ -666,7 +712,7 @@ export default function ShoppingListView({
           {list.canEdit && (
             <button
               type="button"
-              className="btn-ghost btn-sm mt-3 min-h-9"
+              className="btn-ghost btn-sm mt-3 min-h-11"
               disabled={busy}
               onClick={() => setConfirmClear(true)}
             >

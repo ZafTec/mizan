@@ -994,7 +994,7 @@ export default function AiChat({
             {status && (
               <div
                 role="status"
-                className="text-sm text-muted-foreground transition-opacity duration-200 ease-out starting:opacity-0"
+                className="text-sm text-muted-foreground transition-opacity duration-medium ease-out starting:opacity-0"
               >
                 {status}
               </div>
@@ -1241,7 +1241,7 @@ function PermissionNeeded({
     <div
       role="group"
       aria-label="Permission needed"
-      className="w-full max-w-[92%] space-y-2 rounded-md border border-border bg-muted/40 px-3.5 py-3 text-sm transition-opacity duration-200 ease-out starting:opacity-0"
+      className="w-full max-w-[92%] space-y-2 rounded-md border border-border bg-muted/40 px-3.5 py-3 text-sm transition-opacity duration-medium ease-out starting:opacity-0"
     >
       <p className="font-medium">{allowed ? "Allowed" : words.title}</p>
       <p className="text-muted-foreground">
@@ -1289,7 +1289,7 @@ function ConfirmationCard({
     <div
       role="group"
       aria-label="Confirm before it acts"
-      className="w-full max-w-[92%] space-y-2 rounded-md border border-border bg-muted/40 px-3.5 py-3 text-sm transition-opacity duration-200 ease-out starting:opacity-0"
+      className="w-full max-w-[92%] space-y-2 rounded-md border border-border bg-muted/40 px-3.5 py-3 text-sm transition-opacity duration-medium ease-out starting:opacity-0"
     >
       <p className="font-medium">{question}</p>
       {fields.length > 0 && (
@@ -1467,7 +1467,7 @@ function MessageView({
     <article
       aria-label={mine ? "You said" : "The assistant replied"}
       className={cn(
-        "flex flex-col gap-1 transition-[opacity,translate] duration-200 ease-out starting:translate-y-1 starting:opacity-0",
+        "flex flex-col gap-1 transition-[opacity,translate] duration-medium ease-out starting:translate-y-1 starting:opacity-0",
         mine ? "items-end" : "items-start",
       )}
     >

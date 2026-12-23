@@ -1,3 +1,4 @@
+using Mizan.Api.Routing;
 using Mizan.Api.Authorization;
 using MediatR;
 using Mizan.Application.Interfaces;
@@ -58,10 +59,12 @@ public class FoodsController : ControllerBase
 
     [HttpPut("{id}")]
     [Authorize(Policy = AuthPolicies.UserOrMcp)]
-    public async Task<ActionResult<UpdateFoodResult>> UpdateFood(Guid id, [FromBody] UpdateFoodCommand command)
+    public async Task<ActionResult<UpdateFoodResult>> UpdateFood([RecordKey<Mizan.Domain.Entities.Food>] Guid id, [FromBody] UpdateFoodCommand command)
     {
-        if (id != command.Id)
+        // The route may name the record by slug, so a body may leave its id out (#317).
+        if (command.Id != Guid.Empty && id != command.Id)
             return BadRequest(new { errorCode = "id_mismatch", error = "Route and body IDs must match" });
+        command = command with { Id = id };
 
         var result = await _mediator.Send(command);
 
@@ -73,7 +76,7 @@ public class FoodsController : ControllerBase
 
     [HttpDelete("{id}")]
     [Authorize(Policy = AuthPolicies.UserOrMcp)]
-    public async Task<ActionResult<DeleteFoodResult>> DeleteFood(Guid id)
+    public async Task<ActionResult<DeleteFoodResult>> DeleteFood([RecordKey<Mizan.Domain.Entities.Food>] Guid id)
     {
         var result = await _mediator.Send(new DeleteFoodCommand { Id = id });
 
@@ -84,15 +87,15 @@ public class FoodsController : ControllerBase
     }
 
     /// <summary>The price in force for the viewer's region. <c>priced</c> is false when there is none.</summary>
-    [HttpGet("{id:guid}/price")]
+    [HttpGet("{id}/price")]
     [Authorize(Policy = AuthPolicies.UserOrMcp)]
-    public async Task<ActionResult<FoodPriceQuoteDto>> GetPrice(Guid id) =>
+    public async Task<ActionResult<FoodPriceQuoteDto>> GetPrice([RecordKey<Mizan.Domain.Entities.Food>] Guid id) =>
         Ok(await _mediator.Send(new GetFoodPriceQuery(id)));
 
     /// <summary>Report a wrong price. Send an <c>Idempotency-Key</c> to make a retry safe.</summary>
-    [HttpPost("{id:guid}/price-reports")]
+    [HttpPost("{id}/price-reports")]
     [Authorize(Policy = AuthPolicies.UserOrMcp)]
-    public async Task<ActionResult<PriceReportCreatedResult>> ReportPrice(Guid id, [FromBody] CreatePriceReportRequest request)
+    public async Task<ActionResult<PriceReportCreatedResult>> ReportPrice([RecordKey<Mizan.Domain.Entities.Food>] Guid id, [FromBody] CreatePriceReportRequest request)
     {
         var reportId = await _mediator.Send(new CreatePriceReportCommand(id, request.SuggestedPrice, request.Quantity, request.Unit ?? string.Empty, request.Note));
         return StatusCode(StatusCodes.Status201Created, new PriceReportCreatedResult(reportId));

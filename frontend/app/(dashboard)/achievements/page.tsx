@@ -1,7 +1,12 @@
 import Image from "next/image";
 import { getAchievements, getStreak } from "@/data/achievement";
 import { getUserServer } from "@/helper/session";
-import { EarnedAchievementRow, LockedAchievementRow } from "./AchievementRow";
+import type { AchievementDto } from "@/types/api-contracts";
+import {
+  EarnedAchievementRow,
+  LockedAchievementRow,
+  ProgressAchievementRow,
+} from "./AchievementRow";
 
 export const dynamic = "force-dynamic";
 
@@ -52,48 +57,57 @@ const LEVEL_MARK: Record<string, string> = {
   Gold: "/badges/128/level-gold.png",
 };
 
-type Achievement = Awaited<
-  ReturnType<typeof getAchievements>
->["achievements"][number] & {
-  threshold?: number;
-  progress?: number;
-  criteriaType?: string | null;
-};
+/**
+ * Earned first, then what is under way (with how far), then what is not
+ * started. Within a group the API's order holds.
+ */
+function group(achievements: AchievementDto[]) {
+  return {
+    earned: achievements.filter((a) => a.isEarned),
+    inProgress: achievements.filter((a) => !a.isEarned && a.progress > 0),
+    locked: achievements.filter((a) => !a.isEarned && a.progress <= 0),
+  };
+}
 
-function lockedDetail(achievement: Achievement) {
-  const threshold = achievement.threshold ?? 0;
-  const progress = Math.min(achievement.progress ?? 0, threshold);
-  return [
+function requirement(achievement: AchievementDto) {
+  return (
     achievement.description ||
-      criteriaLabel(achievement.criteriaType, threshold),
-    threshold > 0 ? `${progress} / ${threshold}` : null,
-  ];
+    criteriaLabel(achievement.criteriaType, achievement.threshold)
+  );
 }
 
 export default async function AchievementsPage() {
   await getUserServer();
   const [
-    { achievements, totalPoints, earnedCount, levelName, nextLevelAt },
+    {
+      achievements,
+      totalCount,
+      totalPoints,
+      earnedCount,
+      levelName,
+      nextLevelAt,
+    },
     streak,
   ] = await Promise.all([getAchievements(), getStreak()]);
-  const list = achievements as Achievement[];
-  const earned = list.filter((a) => a.isEarned);
-  const unearned = list.filter((a) => !a.isEarned);
+  const { earned, inProgress, locked } = group(achievements);
+  const total = Math.max(totalCount, achievements.length);
   const toNext =
     nextLevelAt != null
       ? `${nextLevelAt - totalPoints} to ${NEXT_LEVEL[levelName] ?? "the next level"}`
-      : "top level";
+      : "Top level";
 
   return (
-    <div className="log-page space-y-8" data-testid="achievements-page">
-      <header className="log-page-header block!">
-        <h1>Achievements</h1>
-        <p className="text-muted-foreground mt-2">
-          Your streak and what it has earned.
-        </p>
+    <div className="log-page space-y-10" data-testid="achievements-page">
+      <header className="log-page-header mb-0!">
+        <div>
+          <h1>Achievements</h1>
+          <p className="mt-1.5 text-muted-foreground">
+            Your streak and what it has earned.
+          </p>
+        </div>
       </header>
 
-      <section aria-label="Streak and level" className="facts-strip">
+      <section aria-label="Streak, earned and level" className="facts-strip">
         <div>
           <p className="text-sm text-muted-foreground">Streak</p>
           <p className="tabular-nums nutrition-value">
@@ -103,15 +117,21 @@ export default async function AchievementsPage() {
               days
             </span>
           </p>
+          <p className="tabular-nums mt-1 text-[13px] text-muted-foreground">
+            Longest {streak?.longestStreak || 0} days
+          </p>
         </div>
         <div>
-          <p className="text-sm text-muted-foreground">Longest</p>
+          <p className="text-sm text-muted-foreground">Earned</p>
           <p className="tabular-nums nutrition-value">
-            {streak?.longestStreak || 0}
+            {earnedCount}
             <span className="text-sm font-normal text-muted-foreground">
               {" "}
-              days
+              / {total}
             </span>
+          </p>
+          <p className="tabular-nums mt-1 text-[13px] text-muted-foreground">
+            {totalPoints} points
           </p>
         </div>
         <div>
@@ -124,28 +144,28 @@ export default async function AchievementsPage() {
                 width={28}
                 height={28}
                 unoptimized
-                className="h-5 w-5 shrink-0"
+                className="size-5 shrink-0"
               />
             )}
             {levelName}
           </p>
+          <p className="tabular-nums mt-1 text-[13px] text-muted-foreground">
+            {toNext}
+          </p>
         </div>
       </section>
-      <p className="tabular-nums -mt-4 text-sm text-muted-foreground">
-        {totalPoints} points · {toNext}
-      </p>
 
       <section aria-labelledby="earned-title">
         <header className="log-section-header">
           <h2 id="earned-title">Earned</h2>
           <span className="tabular-nums text-sm text-muted-foreground">
-            {earnedCount}
+            {earned.length}
           </span>
         </header>
         {earned.length === 0 ? (
           <div className="log-empty">
             <p>Nothing earned yet.</p>
-            <p className="text-muted-foreground mt-2 text-sm">
+            <p className="mt-2 text-sm text-muted-foreground">
               The first one is a single logged meal. The rest are listed below
               so you know what counts.
             </p>
@@ -162,20 +182,40 @@ export default async function AchievementsPage() {
         )}
       </section>
 
-      {unearned.length > 0 && (
-        <section aria-labelledby="to-earn-title">
+      {inProgress.length > 0 && (
+        <section aria-labelledby="progress-title">
           <header className="log-section-header">
-            <h2 id="to-earn-title">Still to earn</h2>
+            <h2 id="progress-title">In progress</h2>
             <span className="tabular-nums text-sm text-muted-foreground">
-              {unearned.length}
+              {inProgress.length}
             </span>
           </header>
           <ul>
-            {unearned.map((achievement) => (
+            {inProgress.map((achievement) => (
+              <ProgressAchievementRow
+                key={achievement.id}
+                achievement={achievement}
+                requirement={requirement(achievement)}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {locked.length > 0 && (
+        <section aria-labelledby="locked-title">
+          <header className="log-section-header">
+            <h2 id="locked-title">Locked</h2>
+            <span className="tabular-nums text-sm text-muted-foreground">
+              {locked.length}
+            </span>
+          </header>
+          <ul>
+            {locked.map((achievement) => (
               <LockedAchievementRow
                 key={achievement.id}
                 achievement={achievement}
-                detail={lockedDetail(achievement)}
+                requirement={requirement(achievement)}
               />
             ))}
           </ul>

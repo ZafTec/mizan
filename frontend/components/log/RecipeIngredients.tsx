@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { clientApi } from "@/lib/api.client";
 import { appToast, getErrorMessage } from "@/lib/toast";
@@ -15,6 +15,17 @@ export default function RecipeIngredients({ recipe }: { recipe: Recipe }) {
   const [error, setError] = useState("");
   const router = useRouter();
   const ingredients = recipe.ingredients || [];
+
+  // The header's Edit link and /recipes/[slug]/edit land on #ingredients: open the editor there.
+  useEffect(() => {
+    if (!recipe.isOwner) return;
+    const open = () => {
+      if (window.location.hash === "#ingredients") setEditing(true);
+    };
+    open();
+    window.addEventListener("hashchange", open);
+    return () => window.removeEventListener("hashchange", open);
+  }, [recipe.isOwner]);
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -138,10 +149,17 @@ export default function RecipeIngredients({ recipe }: { recipe: Recipe }) {
               <span className="min-w-0">
                 {ingredient.foodName || ingredient.ingredientText}
               </span>
-              <span className="tabular-nums shrink-0 text-muted-foreground">
+              <span className="shrink-0 text-right tabular-nums text-muted-foreground">
                 {ingredient.amount != null
                   ? `${ingredient.amount} ${ingredient.unit}`
                   : "To taste"}
+                {ingredient.calories != null && (
+                  <span className="block text-[12px]">
+                    {ingredient.calories.toLocaleString()} kcal
+                    {ingredient.proteinGrams != null &&
+                      ` · ${ingredient.proteinGrams} g protein`}
+                  </span>
+                )}
               </span>
             </li>
           ))}

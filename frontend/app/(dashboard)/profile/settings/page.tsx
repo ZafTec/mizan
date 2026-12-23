@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -71,37 +71,21 @@ export default function ProfileSettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1120px]" data-testid="settings-page">
-      <header className="mb-8 border-b border-foreground pb-5">
-        <Link href="/profile" className="text-link">
-          Profile
-        </Link>
-        <h1 className="mt-1 text-[30px] font-semibold leading-tight tracking-tight sm:text-[34px]">
-          Settings
-        </h1>
+    <div className="log-page" data-testid="settings-page">
+      <header className="log-page-header">
+        <div>
+          <Link href="/profile" className="text-link">
+            Profile
+          </Link>
+          <h1 className="mt-1">Settings</h1>
+          <p className="mt-1.5 text-muted-foreground">
+            Your account, your day and what Mizan may do.
+          </p>
+        </div>
       </header>
 
       <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:gap-10">
-        <nav
-          aria-label="Settings sections"
-          className="flex gap-1 overflow-x-auto pb-1 text-sm whitespace-nowrap lg:sticky lg:top-6 lg:w-[220px] lg:shrink-0 lg:flex-col lg:overflow-visible lg:pb-0 lg:whitespace-normal"
-        >
-          {SECTIONS.map((section) => (
-            <a
-              key={section.id}
-              href={`#${section.id}`}
-              aria-current={active === section.id ? "location" : undefined}
-              className={cn(
-                "flex min-h-10 items-center rounded-[3px] px-2.5 transition-colors hover:bg-hair",
-                active === section.id
-                  ? "bg-hair font-medium text-foreground"
-                  : "text-muted-foreground",
-              )}
-            >
-              {section.title}
-            </a>
-          ))}
-        </nav>
+        <SectionNav active={active} />
 
         <div className="min-w-0 flex-1 space-y-12">
           <AccountSection />
@@ -133,6 +117,78 @@ export default function ProfileSettingsPage() {
   );
 }
 
+/** Scroll a strip so its marked link sits in view, without moving the page. */
+function revealInStrip(strip: HTMLElement, link: HTMLElement) {
+  if (strip.scrollWidth <= strip.clientWidth) return;
+  const reduce =
+    document.documentElement.classList.contains("reduce-motion") ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  strip.scrollTo({
+    left: link.offsetLeft - (strip.clientWidth - link.offsetWidth) / 2,
+    behavior: reduce ? "instant" : "smooth",
+  });
+}
+
+/**
+ * The anchor list. Beside the sections on a wide screen; on a phone and a
+ * tablet one sticky strip that scrolls sideways (never wraps), snaps to a link
+ * and keeps the section in view centred in it.
+ */
+function SectionNav({ active: inView }: { active: SectionId }) {
+  const strip = useRef<HTMLElement>(null);
+  // A tapped link is marked at once and holds until the reader scrolls on
+  // their own: a short last section may never reach the top of the screen.
+  const [picked, setPicked] = useState<SectionId | null>(null);
+  const active = picked ?? inView;
+
+  useEffect(() => {
+    if (!picked) return;
+    const release = () => setPicked(null);
+    const events = ["wheel", "touchstart", "keydown"] as const;
+    for (const name of events)
+      window.addEventListener(name, release, { passive: true, once: true });
+    return () => {
+      for (const name of events) window.removeEventListener(name, release);
+    };
+  }, [picked]);
+
+  useEffect(() => {
+    const nav = strip.current;
+    const link = nav?.querySelector<HTMLElement>(`a[href="#${active}"]`);
+    if (nav && link) revealInStrip(nav, link);
+  }, [active]);
+
+  return (
+    <nav
+      ref={strip}
+      aria-label="Settings sections"
+      data-testid="settings-sections"
+      className={cn(
+        "flex snap-x snap-mandatory scroll-px-2 flex-nowrap gap-1 overflow-x-auto text-sm whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        "max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:border-b max-lg:border-border max-lg:bg-background max-lg:py-1",
+        "lg:sticky lg:top-6 lg:w-[220px] lg:shrink-0 lg:snap-none lg:flex-col lg:overflow-visible lg:whitespace-normal",
+      )}
+    >
+      {SECTIONS.map((section) => (
+        <a
+          key={section.id}
+          href={`#${section.id}`}
+          onClick={() => setPicked(section.id)}
+          aria-current={active === section.id ? "location" : undefined}
+          className={cn(
+            "flex min-h-11 shrink-0 snap-start items-center rounded-[3px] px-3 transition-colors hover:bg-hair lg:px-2.5",
+            active === section.id
+              ? "bg-hair font-medium text-foreground"
+              : "text-muted-foreground",
+          )}
+        >
+          {section.title}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
 function Section({
   id,
   title,
@@ -150,7 +206,7 @@ function Section({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className="setting-section"
+      className="setting-section max-lg:scroll-mt-16"
     >
       <header>
         <h2 id={`${id}-title`} className="text-xl font-semibold">
@@ -172,7 +228,7 @@ function SavedNote({ text }: { text: string }) {
     >
       <span
         key={text}
-        className="inline-block transition-opacity duration-160 ease-out starting:opacity-0"
+        className="inline-block transition-opacity duration-fast ease-out starting:opacity-0"
       >
         {text}
       </span>

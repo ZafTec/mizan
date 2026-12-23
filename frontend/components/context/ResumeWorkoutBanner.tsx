@@ -27,7 +27,7 @@ export default async function ResumeWorkoutBanner() {
   return (
     <Link
       href="/workout/active"
-      className="flex items-center gap-3 rounded-3xl border border-verdigris-500/30 bg-verdigris-500/10 p-4 transition-colors hover:border-verdigris-500/50 dark:bg-verdigris-500/10"
+      className="flex items-center gap-3 rounded-md border border-verdigris-500/30 bg-verdigris-500/10 p-4 transition-colors hover:border-verdigris-500/50 dark:bg-verdigris-500/10"
     >
       <span className="inline-flex items-center justify-center text-charcoal-blue-700 dark:text-charcoal-blue-300 h-10 w-10 shrink-0"></span>
       <div className="min-w-0 flex-1">
@@ -38,7 +38,7 @@ export default async function ResumeWorkoutBanner() {
           {progress} · saved {relativeTime(draft.updatedAt)}
         </p>
       </div>
-      <span className="btn-primary shrink-0 !rounded-2xl !py-2">Resume</span>
+      <span className="btn-primary shrink-0 !rounded-md !py-2">Resume</span>
     </Link>
   );
 }

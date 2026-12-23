@@ -90,6 +90,11 @@ public class RecipesControllerTests(ApiTestFixture fixture)
         detail!.Nutrition!.CaloriesPerServing.Should().Be(330);
         detail.UnmeasuredIngredients.Should().Equal("salt, pepper, paprika");
         detail.UnresolvedIngredients.Should().BeEmpty();
+        // Each measured line says what it adds, so the page can show it beside the grams (#306).
+        detail.Ingredients[0].Grams.Should().Be(400);
+        detail.Ingredients[0].Calories.Should().Be(660);
+        detail.Ingredients[0].ProteinGrams.Should().Be(124);
+        detail.Ingredients[1].Calories.Should().BeNull();
 
         var logDay = day.AddDays(-1);
         (await client.PostAsJsonAsync("/api/Nutrition/log", new { recipeId = id, entryDate = logDay, mealType = "DINNER", servings = 1 }))

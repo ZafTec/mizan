@@ -16,6 +16,7 @@ import type { MealPlanSummary } from "@/lib/api/mealPlans";
 import { planDates } from "@/lib/planning/rules";
 import { DRAFTED_BY_ASSISTANT, isGenerated } from "@/lib/planning/draft";
 import DraftActions from "@/components/planning/DraftActions";
+import WeekStrip from "@/components/planning/WeekStrip";
 import { logger } from "@/lib/logger";
 import { slugOf } from "@/lib/slug";
 
@@ -119,14 +120,13 @@ export default async function MealPlanPage() {
   const past = plans.filter((plan) => plan.status === "Archived");
   const current = active.find((plan) => covers(plan, today)) ?? null;
   const weekEnd = shiftDate(today, 6);
-  let entriesThisWeek = 0;
-  if (current) {
-    const detail = await getMealPlanServer(current.id).catch(() => null);
-    entriesThisWeek =
-      detail?.days
-        .filter((day) => day.date && day.date >= today && day.date <= weekEnd)
-        .reduce((sum, day) => sum + day.entryCount, 0) ?? 0;
-  }
+  const currentDetail = current
+    ? await getMealPlanServer(current.id).catch(() => null)
+    : null;
+  const entriesThisWeek =
+    currentDetail?.days
+      .filter((day) => day.date && day.date >= today && day.date <= weekEnd)
+      .reduce((sum, day) => sum + day.entryCount, 0) ?? 0;
 
   return (
     <DirectionalTransition>
@@ -170,6 +170,8 @@ export default async function MealPlanPage() {
                 </div>
               </section>
             )}
+
+            {currentDetail && <WeekStrip plan={currentDetail} today={today} />}
 
             {plans.length === 0 ? (
               <p className="log-empty">No plans yet.</p>

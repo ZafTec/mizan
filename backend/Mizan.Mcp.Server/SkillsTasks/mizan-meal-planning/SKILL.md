@@ -40,7 +40,7 @@ A list made by hand works the same: action `create`, then `add_items` with many 
 
 ## Costs
 
-`get_meal_plan` and `get_shopping_list` carry costs in the person's price region: per entry, per day, per week, per item, and the lines that have no price. Quote those numbers; do not compute your own. Say how much of the list is priced and the lowest confidence (Estimated means a rough guess). `find_food` with `foodId` and `includePrice` gives one food's price and source; the regions are in the resource `mizan://reference/price-regions`. When the person says a price is wrong, `save_food` kind `price_report` with what they paid.
+`get_meal_plan` and `get_shopping_list` carry costs in the person's price region: per entry, per day, per week, per item, and the lines that have no price. Quote those numbers; do not compute your own. A line sold in packs gives `packs` and `costToBuy`, what the whole packs cost, beside `cost`, what the amount used costs; `costBasis` `amount` means no pack size is known and the cost is the exact grams. `totalCostToBuy` is what the shopping costs; budgets compare with the amount used. To point the person at a plan or list, give its `webUrl`. Say how much of the list is priced and the lowest confidence (Estimated means a rough guess). `find_food` with `foodId` and `includePrice` gives one food's price and source; the regions are in the resource `mizan://reference/price-regions`. When the person says a price is wrong, `save_food` kind `price_report` with what they paid.
 
 ## Households
 

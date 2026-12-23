@@ -45,7 +45,8 @@ public class AradaMartScraperTests
             Quantity: 5m,
             Unit: "l",
             ObservedAt: observedAt,
-            Url: "https://www.aradamart.net/product-page/azzy-caring-hand-wash-orange-5l"));
+            Url: "https://www.aradamart.net/product-page/azzy-caring-hand-wash-orange-5l",
+            Pack: true), "a shop sells the bottle whole");
     }
 
     [Fact]

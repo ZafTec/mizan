@@ -258,6 +258,50 @@ public class PricesTests
     }
 
     [Fact]
+    public async Task AFoodSoldInPacks_IsBoughtInWholePacks_AndTheListGivesWhatItCostsToBuyAndWhatIsUsed()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var (_, admin) = await _world.PersonAsync("admin", role: "admin");
+        var (_, client) = await _world.PersonAsync("packs");
+        var teff = await _world.FoodAsync("Teff", 367, 13, 73, 2.4m);
+        var chicken = await _world.FoodAsync("Chicken", 165, 31, 0, 3.6m);
+        await ManualPriceAsync(admin, chicken.Id, 650, 1, "kg", "Estimated");
+        var worker = Worker();
+        var sourceId = (await (await admin.PostAsJsonAsync("/api/admin/prices/sources",
+                new SavePriceSourceRequest("Arada Mart", "Scraper", "ET-AA", "https://aradamart.net", "aradamart", "0 3 * * *")))
+            .Content.ReadFromJsonAsync<PriceSourceCreatedResult>())!.Id;
+        var bag = new PriceObservation("Teff Magna 1kg", "sku-teff", 185, "ETB", 1, "kg", Seen, "https://aradamart.net/teff", Pack: true);
+        await Receipt(worker, new PriceObservationBatch(sourceId, [bag]));
+        var alias = (await admin.GetFromJsonAsync<Paged<PriceSourceAliasDto>>($"/api/admin/prices/aliases?queue=true&sourceId={sourceId}"))!.Items.Single();
+        await admin.PutAsJsonAsync($"/api/admin/prices/aliases/{alias.Id}", new UpdatePriceAliasRequest(teff.Id, null, null));
+        (await Receipt(worker, new PriceObservationBatch(sourceId, [bag with { ObservedAt = Seen.AddDays(1) }]))).Stored.Should().Be(1);
+
+        var planId = await CreatePlanAsync(client, new CreateMealPlanRequest
+        {
+            Name = "Week",
+            StartDate = new DateOnly(2026, 10, 12),
+            DurationDays = 7,
+            Entries = [FoodEntry(teff.Id, 1200, day: 0), FoodEntry(chicken.Id, 300, day: 1)],
+        });
+        var plan = await PlanAsync(client, planId);
+        plan.TotalCost.Should().Be(222 + 195, "the amounts used: 1.2 kg of teff at 185 a kg and 300 g of chicken");
+        plan.TotalCostToBuy.Should().Be(370 + 195, "two whole 1 kg bags of teff; chicken is costed by the gram");
+
+        var generated = await client.PostAsJsonAsync($"/api/MealPlans/{planId}/shopping-list", new GenerateShoppingListRequest());
+        var list = await ListAsync(client, (await generated.Content.ReadFromJsonAsync<GenerateShoppingListResult>())!.ListId);
+        list.Items.Single(i => i.FoodId == teff.Id).Should().Match<ShoppingListItemDto>(i =>
+            i.CostBasis == "pack" && i.Packs == 2 && i.PackGrams == 1000 && i.PackPrice == 185 && i.CostToBuy == 370 && i.Cost == 222);
+        list.Items.Single(i => i.FoodId == chicken.Id).Should().Match<ShoppingListItemDto>(i =>
+            i.CostBasis == "amount" && i.Packs == null && i.CostToBuy == 195 && i.Cost == 195);
+        list.TotalCost.Should().Be(417);
+        list.TotalCostToBuy.Should().Be(565);
+
+        var teffLine = list.Items.Single(i => i.FoodId == teff.Id);
+        (await client.PatchAsJsonAsync($"/api/ShoppingLists/items/{teffLine.Id}/toggle", new { isChecked = true })).IsSuccessStatusCode.Should().BeTrue();
+        (await ListAsync(client, list.Id)).RemainingCostToBuy.Should().Be(195, "the teff is in the basket");
+    }
+
+    [Fact]
     public async Task SwitchingRegion_PricesThePlanInThatRegionsCurrency()
     {
         await _fixture.ResetDatabaseAsync();

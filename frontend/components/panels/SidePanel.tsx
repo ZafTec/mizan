@@ -300,7 +300,7 @@ export function SidePanel({
         aria-label={label}
         // Docked, it fades in a few pixels from the edge it sits on and closes at once, so the
         // page never waits on an empty column.
-        className="flex h-full min-w-0 flex-[0_0_420px] flex-col border-l border-border bg-background transition-[opacity,translate] duration-200 ease-out focus:outline-none starting:translate-x-3 starting:opacity-0 [&[hidden]]:hidden"
+        className="flex h-full min-w-0 flex-[0_0_420px] flex-col border-l border-border bg-background transition-[opacity,translate] duration-medium ease-out focus:outline-none starting:translate-x-3 starting:opacity-0 [&[hidden]]:hidden"
       />
       {content}
     </>

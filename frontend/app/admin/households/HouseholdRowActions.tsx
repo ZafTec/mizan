@@ -19,7 +19,7 @@ export default function HouseholdRowActions({
 
   return (
     <div className="flex items-center justify-end gap-2">
-      <Link href={`/admin/households/${slug}`} className="btn-ghost h-8">
+      <Link href={`/admin/households/${slug}`} className="btn-ghost min-h-11">
         Inspect
       </Link>
       <ConfirmButton

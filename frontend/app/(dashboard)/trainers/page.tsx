@@ -3,19 +3,19 @@
 import { Search } from "lucide-react";
 import { useSession } from "@/lib/auth-client";
 import { clientApi } from "@/lib/api.client";
-import Image from "next/image";
 import { useState, useEffect } from "react";
 import { appToast } from "@/lib/toast";
-import Loading from "@/components/Loading";
+import { ListSkeleton } from "@/components/ui/skeletons";
 import { useDebounce } from "@/lib/hooks/useDebounce";
 import type {
   TrainerPublicDto,
   TrainerPublicPagedResultDto,
 } from "@/types/api-contracts";
 import { getPagedItems } from "@/types/api-contracts";
-import { CoachingTabs } from "@/components/trainer/CoachingTabs";
 import { useProWall } from "@/components/billing/ProWall";
 import { isUpgradeRequired } from "@/lib/billing";
+import { CoachingHeader } from "./CoachingHeader";
+import { CoachAvatar } from "./CoachAvatar";
 
 export default function TrainersPage() {
   const { data: session, isPending } = useSession();
@@ -25,6 +25,7 @@ export default function TrainersPage() {
   const [requestingTrainerId, setRequestingTrainerId] = useState<string | null>(
     null,
   );
+  const [requested, setRequested] = useState<Set<string>>(() => new Set());
   const { openWall, wall } = useProWall({
     title: "Coaching is part of Pro",
     message:
@@ -59,36 +60,19 @@ export default function TrainersPage() {
         method: "POST",
         body: { trainerId },
       });
-      appToast.success("Trainer request sent");
+      setRequested((previous) => new Set(previous).add(trainerId));
+      appToast.success("Request sent", "You will hear when the coach answers.");
     } catch (error) {
       console.error("Failed to send request:", error);
       if (isUpgradeRequired(error)) openWall();
-      else appToast.error(error, "Failed to send trainer request");
+      else appToast.error(error, "Could not send the request");
     } finally {
       setRequestingTrainerId(null);
     }
   };
 
-  if (isPending || isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <Loading />
-      </div>
-    );
-  }
-
-  if (!session?.user) {
-    return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <p className="text-charcoal-blue-500 dark:text-charcoal-blue-400">
-          Not authenticated
-        </p>
-      </div>
-    );
-  }
-
+  const query = debouncedQuery.trim().toLowerCase();
   const filteredTrainers = trainers.filter((trainer) => {
-    const query = debouncedQuery.toLowerCase();
     const specialties = trainer.specialties?.toLowerCase() ?? "";
     return (
       trainer.name?.toLowerCase().includes(query) || specialties.includes(query)
@@ -96,104 +80,82 @@ export default function TrainersPage() {
   });
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6" data-testid="trainers-page">
+    <div className="log-page" data-testid="trainers-page">
       {wall}
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="space-y-2">
-            <p className="eyebrow">Coaching</p>
-            <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-              Coaching
-            </h1>
-            <p className="max-w-2xl text-sm text-muted-foreground">
-              Connect with a coach or manage your current coaching relationship.
-            </p>
-          </div>
-        </div>
-      </div>
+      <CoachingHeader lead="Coaches on Mizan. A coach sees only what you choose to share." />
 
-      <CoachingTabs />
-
-      {/* Search Bar */}
-      <div>
-        <div className="relative">
-          <Search
-            className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <input
-            type="text"
-            placeholder="Search trainers by name or specialty..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="input pl-10 w-full"
-            data-testid="search-input"
-          />
-        </div>
-      </div>
-
-      {/* Trainers Grid */}
-      {filteredTrainers.length === 0 ? (
-        <div className="log-empty border-t border-foreground">
-          <p>No trainers match.</p>
-          <p className="text-muted-foreground mt-2 text-sm">
-            Coaches appear here once they have joined Mizan as trainers.
-          </p>
-        </div>
+      {isPending || (session?.user && isLoading) ? (
+        <ListSkeleton header={false} count={4} />
+      ) : !session?.user ? (
+        <p className="log-empty text-muted-foreground">
+          Sign in to find a coach.
+        </p>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredTrainers.map((trainer) => (
-            <div key={trainer.id} className="card p-6">
-              <div className="flex flex-col items-center text-center mb-4">
-                {trainer.image ? (
-                  <Image
-                    src={trainer.image}
-                    alt={trainer.name || "Trainer"}
-                    width={80}
-                    height={80}
-                    className="w-20 h-20 rounded-2xl object-cover border-4 border-white dark:border-charcoal-blue-900 mb-3"
-                  />
-                ) : (
-                  <div className="w-20 h-20 rounded-2xl bg-emerald-600 flex items-center justify-center border-4 border-white dark:border-charcoal-blue-900 mb-3">
-                    <span className="text-2xl font-bold text-white">
-                      {(trainer.name || "?").charAt(0).toUpperCase()}
-                    </span>
-                  </div>
-                )}
-                <h3 className="font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100 mb-1">
-                  {trainer.name || "Unnamed trainer"}
-                </h3>
-                <div className="flex items-center gap-2 text-xs text-charcoal-blue-600 dark:text-charcoal-blue-400">
-                  <span>{trainer.clientCount || 0} clients</span>
-                </div>
-              </div>
+        <>
+          <label className="directory-search">
+            <Search size={16} strokeWidth={1.7} aria-hidden="true" />
+            <span className="sr-only">Search coaches</span>
+            <input
+              type="search"
+              placeholder="Search by name or specialty"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              data-testid="search-input"
+            />
+          </label>
 
-              {trainer.specialties && (
-                <div className="mb-4">
-                  <p className="text-sm text-charcoal-blue-700 dark:text-charcoal-blue-300">
-                    {trainer.specialties}
-                  </p>
-                </div>
-              )}
-
-              <button
-                onClick={() => trainer.id && handleSendRequest(trainer.id)}
-                disabled={requestingTrainerId === trainer.id || !trainer.id}
-                className="btn-primary w-full"
-              >
-                {requestingTrainerId === trainer.id ? (
-                  <>
-                    <Loading size="sm" />
-                    Sending...
-                  </>
-                ) : (
-                  <>Send Request</>
-                )}
-              </button>
-            </div>
-          ))}
-        </div>
+          <section aria-labelledby="coaches-title">
+            <header className="log-section-header">
+              <h2 id="coaches-title">Coaches</h2>
+              <span className="tabular-nums text-sm text-muted-foreground">
+                {filteredTrainers.length}
+              </span>
+            </header>
+            {filteredTrainers.length === 0 ? (
+              <p className="log-empty text-muted-foreground">
+                {trainers.length === 0
+                  ? "Coaches appear here once they join Mizan as trainers."
+                  : "No coach matches that name or specialty."}
+              </p>
+            ) : (
+              <ul>
+                {filteredTrainers.map((trainer) => {
+                  const name = trainer.name || "Unnamed trainer";
+                  const sent = requested.has(trainer.id);
+                  return (
+                    <li key={trainer.id} className="ledger-row">
+                      <CoachAvatar image={trainer.image} name={name} />
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-[15px] font-medium">{name}</h3>
+                        <p className="mt-0.5 text-[13px] text-muted-foreground">
+                          {[
+                            trainer.specialties,
+                            `${trainer.clientCount || 0} client${trainer.clientCount === 1 ? "" : "s"}`,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleSendRequest(trainer.id)}
+                        disabled={requestingTrainerId !== null || sent}
+                        aria-label={`${sent ? "Request sent to" : "Ask to coach:"} ${name}`}
+                        className="btn-secondary btn-sm min-h-11 shrink-0"
+                      >
+                        {requestingTrainerId === trainer.id
+                          ? "Sending…"
+                          : sent
+                            ? "Sent"
+                            : "Ask to coach"}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </>
       )}
     </div>
   );

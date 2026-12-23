@@ -104,7 +104,7 @@ export default async function AdminAiPage() {
               <li key={prompt.key}>
                 <Link
                   href={`/admin/ai/${encodeURIComponent(prompt.key)}`}
-                  className="ledger-row transition-colors duration-150 hover:bg-muted/60"
+                  className="ledger-row transition-colors duration-fast hover:bg-muted/60"
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <code className="text-[14px] font-semibold break-all">

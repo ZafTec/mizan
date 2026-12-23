@@ -83,7 +83,7 @@ export default function SocialProfileManager() {
             onChange={(e) => setBio(e.target.value)}
           />
         </label>
-        <label className="flex items-center justify-between rounded-2xl border p-4">
+        <label className="flex items-center justify-between rounded-md border p-4">
           <span>
             <strong className="block">Share by default</strong>
             <small className="text-charcoal-blue-500">
@@ -101,7 +101,7 @@ export default function SocialProfileManager() {
           Save profile
         </button>
         {shareUrl && (
-          <div className="rounded-2xl bg-brand-50 p-4 dark:bg-brand-950/30">
+          <div className="rounded-md bg-brand-50 p-4 dark:bg-brand-950/30">
             <strong>Private share link</strong>
             <input
               className="input mt-2"
@@ -153,7 +153,7 @@ export default function SocialProfileManager() {
             {requests.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center gap-3 rounded-2xl border p-3"
+                className="flex items-center gap-3 rounded-md border p-3"
               >
                 <strong className="flex-1">{item.displayName}</strong>
                 <button

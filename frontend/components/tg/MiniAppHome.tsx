@@ -141,6 +141,7 @@ export default function MiniAppHome() {
   const next = nextEntry(home.plan);
   const totals = home.diary?.totals;
   const target = home.goal?.targetCalories;
+  const proteinTarget = home.goal?.targetProteinGrams;
 
   const logNext = async () => {
     if (!home.plan || !next) return;
@@ -193,17 +194,26 @@ export default function MiniAppHome() {
             </span>
           </p>
           {target && target > 0 ? (
-            <div className="mt-2.5 h-1.5 overflow-hidden rounded-[1px] bg-muted">
-              <div
-                className="h-full bg-foreground"
-                style={{
-                  width: `${Math.min(100, (totals.calories / target) * 100)}%`,
-                }}
-              />
-            </div>
+            <Meter
+              label="Energy"
+              value={totals.calories}
+              target={target}
+              unit="kcal"
+            />
+          ) : null}
+          {proteinTarget && proteinTarget > 0 ? (
+            <Meter
+              label="Protein"
+              value={totals.protein}
+              target={proteinTarget}
+              unit="g"
+              color="var(--protein)"
+            />
           ) : null}
           <p className="tabular-nums mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-            <span>Protein {Math.round(totals.protein)} g</span>
+            {!(proteinTarget && proteinTarget > 0) && (
+              <span>Protein {Math.round(totals.protein)} g</span>
+            )}
             <span>Carbs {Math.round(totals.carbs)} g</span>
             <span>Fat {Math.round(totals.fat)} g</span>
           </p>
@@ -237,7 +247,7 @@ export default function MiniAppHome() {
       {logged && (
         <p
           role="status"
-          className="-mt-3 text-sm transition-opacity duration-200 ease-out starting:opacity-0"
+          className="-mt-3 text-sm transition-opacity duration-medium ease-out starting:opacity-0"
         >
           {logged}
         </p>
@@ -316,5 +326,51 @@ function Action({
         />
       </Link>
     </li>
+  );
+}
+
+/**
+ * One amount against its target: a thin bar scaled from the left (transform
+ * only, so it never reflows) with the figures in words beside it, so the bar
+ * is never the only way to read it.
+ */
+function Meter({
+  label,
+  value,
+  target,
+  unit,
+  color = "var(--foreground)",
+}: {
+  label: string;
+  value: number;
+  target: number;
+  unit: string;
+  color?: string;
+}) {
+  const share = Math.min(1, Math.max(0, value / target));
+  return (
+    <div className="mt-3">
+      <p className="flex justify-between gap-3 text-sm">
+        <span className="text-muted-foreground">{label}</span>
+        <span className="tabular-nums">
+          {Math.round(value).toLocaleString()} of{" "}
+          {Math.round(target).toLocaleString()} {unit}
+        </span>
+      </p>
+      <div
+        role="meter"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={Math.round(target)}
+        aria-valuenow={Math.round(value)}
+        aria-valuetext={`${Math.round(value)} of ${Math.round(target)} ${unit}`}
+        className="mt-1.5 h-1.5 overflow-hidden rounded-[1px] bg-muted"
+      >
+        <div
+          className="h-full w-full origin-left transition-transform duration-slow ease-out"
+          style={{ background: color, transform: `scaleX(${share})` }}
+        />
+      </div>
+    </div>
   );
 }

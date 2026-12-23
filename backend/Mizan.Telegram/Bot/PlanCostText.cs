@@ -24,19 +24,32 @@ public static class PlanCostText
         return line;
     }
 
-    /// <summary>"Total: ETB 1,234.00 (estimated), 2 items without a price" for a shopping list.</summary>
+    /// <summary>
+    /// "Total: ETB 1,234.00 (estimated), 2 items without a price" for a shopping list. When whole packs cost more than
+    /// the amounts used, both show: "Total: ETB 1,300.00 to buy, ETB 1,234.00 used" (#231).
+    /// </summary>
     public static string? List(ShoppingListDetailDto list)
     {
         if (list.TotalCost is not { } total) return null;
-        var line = $"Total: {Money(total, list.Currency)}";
+        var line = list.TotalCostToBuy is { } toBuy && toBuy != total
+            ? $"Total: {Money(toBuy, list.Currency)} to buy, {Money(total, list.Currency)} used"
+            : $"Total: {Money(total, list.Currency)}";
         if (string.Equals(list.CostConfidence, "Estimated", StringComparison.OrdinalIgnoreCase)) line += " (estimated)";
         if (list.UnpricedCount > 0) line += list.UnpricedCount == 1 ? ", 1 item without a price" : $", {list.UnpricedCount} items without a price";
         return line;
     }
 
-    /// <summary>The price after an item's name, " · ETB 120.00", or nothing.</summary>
-    public static string Item(ShoppingListItemDto item, string currency) =>
-        item.Cost is { } cost ? $" · {Money(cost, currency)}" : string.Empty;
+    /// <summary>
+    /// The price after an item's name, " · ETB 120.00", or nothing. A food sold in packs shows the packs to buy and
+    /// what they cost, " · 2 packs, ETB 240.00" (#231).
+    /// </summary>
+    public static string Item(ShoppingListItemDto item, string currency) => item switch
+    {
+        { CostBasis: Mizan.Domain.Pricing.CostBasis.Pack, Packs: { } packs, CostToBuy: { } toBuy } =>
+            $" · {(packs == 1 ? "1 pack" : $"{packs} packs")}, {Money(toBuy, currency)}",
+        { Cost: { } cost } => $" · {Money(cost, currency)}",
+        _ => string.Empty,
+    };
 
     private static string Money(decimal amount, string currency) => Mizan.Domain.Pricing.Money.Format(amount, currency);
 }

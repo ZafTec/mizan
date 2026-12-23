@@ -68,6 +68,7 @@ public sealed class PlanReadModel
             CanEdit = canEdit,
             Currency = resolved.Currency,
             TotalCost = resolved.Cost.TotalCost,
+            TotalCostToBuy = resolved.Cost.TotalCost is null ? null : resolved.Cost.Summary.TotalToBuy,
             WeeklyCost = resolved.Cost.WeeklyCost,
             OverBudget = PlanCosting.OverBudget(resolved.Cost.WeeklyCost, plan.Rules.WeeklyBudget, plan.Rules.Currency, resolved.Currency),
             CostCoverage = resolved.Cost.Summary.Coverage,

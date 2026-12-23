@@ -62,8 +62,14 @@ public sealed class PlanCostTable
                     i.Cost,
                     i.Confidence?.ToString(),
                     i.Reason,
-                    i.FoodId is { } f && foods.TryGetValue(f, out var food) ? food.Slug : null))
-                .ToList());
+                    i.FoodId is { } f && foods.TryGetValue(f, out var food) ? food.Slug : null,
+                    i.CostToBuy,
+                    i.Packs,
+                    i.PackGrams,
+                    i.PackPrice,
+                    i.CostBasis))
+                .ToList(),
+            summary.PricedItems == 0 ? null : summary.TotalToBuy);
     }
 }
 

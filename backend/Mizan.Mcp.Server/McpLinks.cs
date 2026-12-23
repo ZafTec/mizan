@@ -20,6 +20,32 @@ public sealed class McpLinks
 
     public string Billing => $"{AppUrl}/billing";
 
+    /// <summary>Web pages of slugged records, the path before the slug, as the API's tool replies name them (#317).</summary>
+    public const string RecipePage = "/recipes/", MealPlanPage = "/meal-plan/", ShoppingListPage = "/shopping-lists/";
+
+    /// <summary>
+    /// The API's JSON for one record with <c>webUrl</c>, its page on the web app, added beside its <c>slug</c> (#317).
+    /// Anything that is not an object with a slug comes back as it was.
+    /// </summary>
+    public string WithWebUrl(string json, string pagePath)
+    {
+        try
+        {
+            if (System.Text.Json.Nodes.JsonNode.Parse(json) is not System.Text.Json.Nodes.JsonObject record
+                || record["slug"]?.GetValueKind() != System.Text.Json.JsonValueKind.String
+                || record["slug"]!.GetValue<string>() is not { Length: > 0 } slug)
+            {
+                return json;
+            }
+            record["webUrl"] = AppUrl + pagePath + Uri.EscapeDataString(slug);
+            return record.ToJsonString();
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return json;
+        }
+    }
+
     public string LimitReached(int monthlyLimit) =>
         $"[MONTHLY LIMIT REACHED] The free plan includes {monthlyLimit} MCP calls per month. Upgrade at {Billing}.";
 

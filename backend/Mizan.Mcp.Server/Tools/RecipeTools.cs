@@ -57,10 +57,10 @@ public sealed class RecipeTools
     [McpServerTool(Name = "get_recipe", ReadOnly = true, Idempotent = true)]
     [Description("Get full recipe details including ingredients, method and computed nutrition.")]
     public async Task<string> GetRecipe(
-        [Description("Recipe UUID")] string id,
+        [Description("Recipe id or slug")] string id,
         CancellationToken ct = default)
     {
-        return await _api.GetAsync($"/api/Recipes/{id}", ct);
+        return await _api.GetAsync($"/api/Recipes/{ToolArguments.ParseKey(id, "id")}", ct);
     }
 
     [McpServerTool(Name = "promote_to_recipe", Idempotent = false)]

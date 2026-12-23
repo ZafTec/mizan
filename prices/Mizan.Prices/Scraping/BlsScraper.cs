@@ -28,8 +28,12 @@ public sealed class BlsScraper : IPriceScraper
 
     public const int SeriesPerRequest = 25;
 
-    /// <summary>One BLS item: its code, the name a person would search for, and the amount one price buys.</summary>
-    public sealed record Item(string Code, string Name, decimal Quantity, string Unit);
+    /// <summary>
+    /// One BLS item: its code, the name a person would search for, and the amount one price buys. <c>Pack</c> marks an
+    /// item the survey prices as the container a shop sells (a dozen eggs, a gallon of milk), so a shopping list buys
+    /// whole ones (#231); a price per pound is a rate.
+    /// </summary>
+    public sealed record Item(string Code, string Name, decimal Quantity, string Unit, bool Pack = false);
 
     /// <summary>
     /// The staples the survey prices, in the names Mizan's catalogue uses where one fits, so the
@@ -54,17 +58,17 @@ public sealed class BlsScraper : IPriceScraper
         new("706212", "Chicken legs, bone-in", 1, "lb"),
         new("706311", "Turkey, whole, frozen", 1, "lb"),
         new("707111", "Tuna, light, chunk", 1, "lb"),
-        new("708111", "Eggs, grade A, large, dozen", 600, "g"),
-        new("709112", "Whole milk, gallon", 1, "gal"),
-        new("FS1101", "Butter, stick", 1, "lb"),
+        new("708111", "Eggs, grade A, large, dozen", 600, "g", Pack: true),
+        new("709112", "Whole milk, gallon", 1, "gal", Pack: true),
+        new("FS1101", "Butter, stick", 1, "lb", Pack: true),
         new("710212", "Cheddar cheese", 1, "lb"),
-        new("FJ4101", "Yoghurt", 8, "oz"),
-        new("710411", "Ice cream", 0.5m, "gal"),
+        new("FJ4101", "Yoghurt", 8, "oz", Pack: true),
+        new("710411", "Ice cream", 0.5m, "gal", Pack: true),
         new("711111", "Apple, Red Delicious", 1, "lb"),
         new("711211", "Banana", 1, "lb"),
         new("711311", "Orange, navel", 1, "lb"),
         new("711412", "Lemon", 1, "lb"),
-        new("711415", "Strawberries", 12, "oz"),
+        new("711415", "Strawberries", 12, "oz", Pack: true),
         new("712112", "Potato, white", 1, "lb"),
         new("712211", "Lettuce, iceberg", 1, "lb"),
         new("712311", "Tomato, field grown", 1, "lb"),
@@ -191,7 +195,8 @@ public sealed class BlsScraper : IPriceScraper
                 Unit: item.Unit,
                 // The survey prices the whole month; the middle of it is the honest date.
                 ObservedAt: new DateTime(year, month, 15, 0, 0, 0, DateTimeKind.Utc),
-                Url: $"https://data.bls.gov/timeseries/{series.SeriesId}");
+                Url: $"https://data.bls.gov/timeseries/{series.SeriesId}",
+                Pack: item.Pack);
         }
     }
 

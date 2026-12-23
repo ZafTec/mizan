@@ -59,6 +59,7 @@ public record GetRecipesQuery : IRequest<PagedResult<RecipeDto>>, IPagedQuery, I
         $"{MinProteinCalorieRatio}:{MinCalories}-{MaxCalories}:{MinProtein}-{MaxProtein}:{MinCarbs}-{MaxCarbs}:{MinFat}-{MaxFat}:{MaxTotalMinutes}:{AddedFrom:O}-{AddedTo:O}:{EditedFrom:O}-{EditedTo:O}";
 }
 
+[Mizan.Contracts.WebPage(Mizan.Contracts.WebPageAttribute.Recipe)]
 public record RecipeDto
 {
     public Guid Id { get; init; }

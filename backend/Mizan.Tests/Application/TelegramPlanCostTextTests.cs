@@ -39,7 +39,19 @@ public class TelegramPlanCostTextTests
         {
             Currency = "ETB",
             TotalCost = Dec.Of(total),
+            TotalCostToBuy = Dec.Of(total),
             CostConfidence = confidence,
             UnpricedCount = unpriced,
         }).Should().Be(expected);
+
+    [Fact]
+    public void WholePacks_ShowWhatTheyCost_BesideWhatIsUsed()
+    {
+        PlanCostText.List(new ShoppingListDetailDto { Currency = "USD", TotalCost = 7.5m, TotalCostToBuy = 12m })
+            .Should().Be("Total: USD 12.00 to buy, USD 7.50 used");
+        PlanCostText.Item(new ShoppingListItemDto { Cost = 1.5m, CostToBuy = 4m, Packs = 2, CostBasis = "pack" }, "USD")
+            .Should().Be(" · 2 packs, USD 4.00");
+        PlanCostText.Item(new ShoppingListItemDto { Cost = 1.5m, CostToBuy = 1.5m, CostBasis = "amount" }, "USD")
+            .Should().Be(" · USD 1.50");
+    }
 }

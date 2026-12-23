@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { resetPassword, type AuthError } from "@/lib/auth-client";
-import Loading from "@/components/Loading";
-import { PasswordInput } from "@/components/PasswordInput";
+import { AUTH_LINK, AuthCard, AuthNotice } from "../_components/AuthCard";
+import { PasswordField } from "../_components/PasswordField";
+import { SubmitButton } from "../_components/SubmitButton";
+import { MIN_PASSWORD_LENGTH } from "../_components/auth-input";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -14,39 +16,33 @@ export default function ResetPasswordPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [mismatch, setMismatch] = useState(false);
   const [success, setSuccess] = useState(false);
   const token = searchParams.get("token");
   const errorParam = searchParams.get("error");
   const tokenError =
     errorParam === "INVALID_TOKEN"
-      ? "This password reset link is invalid or has expired."
-      : !token && !errorParam
-        ? "No reset token provided. Please request a new password reset."
+      ? "This link has expired or was already used. Reset links work once, for one hour."
+      : !token
+        ? "This page needs the link from the reset email. Ask for a new one below."
         : "";
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setLoading(true);
     setError("");
+    setMismatch(false);
 
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(`Use at least ${MIN_PASSWORD_LENGTH} characters.`);
+      return;
+    }
     if (password !== confirmPassword) {
-      setError("Passwords do not match");
-      setLoading(false);
+      setMismatch(true);
       return;
     }
+    if (!token) return;
 
-    if (password.length < 10) {
-      setError("Password must be at least 10 characters long");
-      setLoading(false);
-      return;
-    }
-
-    if (!token) {
-      setError("No reset token provided");
-      setLoading(false);
-      return;
-    }
-
+    setLoading(true);
     try {
       await resetPassword(token, password);
       setSuccess(true);
@@ -54,143 +50,97 @@ export default function ResetPasswordPage() {
     } catch (caught) {
       setError(
         (caught as AuthError).message ||
-          "Failed to reset password. Please try again.",
+          "The password could not be changed. Please try again.",
       );
     } finally {
       setLoading(false);
     }
   }
 
+  if (tokenError) {
+    return (
+      <AuthCard
+        title="This link doesn't work"
+        lead={tokenError}
+        footer={
+          <Link href="/login" className={AUTH_LINK}>
+            Back to sign in
+          </Link>
+        }
+      >
+        <Link href="/forgot-password" className="btn-primary min-h-12 w-full">
+          Send a new reset link
+        </Link>
+      </AuthCard>
+    );
+  }
+
+  if (success) {
+    return (
+      <AuthCard
+        title="Password changed"
+        lead="Your new password is set. Taking you to sign in…"
+      >
+        <AuthNotice tone="success">
+          Every other device was signed out. Sign in again there with the new
+          password.
+        </AuthNotice>
+        <Link href="/login" className="btn-primary mt-5 min-h-12 w-full">
+          Sign in now
+        </Link>
+      </AuthCard>
+    );
+  }
+
   return (
-    <div className="min-h-[70vh] flex items-center justify-center">
-      <div className="w-full max-w-md">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-semibold tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50 sm:text-4xl">
-            Set new password
-          </h1>
-          <p className="text-charcoal-blue-500 dark:text-charcoal-blue-400 mt-1">
-            Your new password must be different from previous passwords
-          </p>
-        </div>
+    <AuthCard
+      title="Set a new password"
+      lead="Choose one you don't use anywhere else."
+      footer={
+        <Link href="/login" className={AUTH_LINK}>
+          Back to sign in
+        </Link>
+      }
+    >
+      <form
+        data-testid="reset-password-form"
+        onSubmit={handleSubmit}
+        className="space-y-5"
+      >
+        <PasswordField
+          required
+          id="password"
+          name="password"
+          label="New password"
+          autoComplete="new-password"
+          minLength={MIN_PASSWORD_LENGTH}
+          showStrength
+          hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
 
-        {/* Form Card */}
-        <div className="card p-6 sm:p-8">
-          {tokenError ? (
-            <div className="text-center space-y-4">
-              <div className="w-16 h-16 rounded-2xl bg-red-100 dark:bg-red-900/30 flex items-center justify-center mx-auto"></div>
-              <div>
-                <h3 className="text-lg font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100 mb-2">
-                  Invalid or expired link
-                </h3>
-                <p className="text-charcoal-blue-500 dark:text-charcoal-blue-400 text-sm">
-                  {tokenError}
-                </p>
-              </div>
-              <div className="space-y-3 pt-4">
-                <Link href="/forgot-password" className="btn-primary w-full">
-                  Request new reset link
-                </Link>
-                <Link href="/login" className="btn-secondary w-full">
-                  Back to login
-                </Link>
-              </div>
-            </div>
-          ) : success ? (
-            <div className="text-center space-y-4">
-              <div className="w-16 h-16 rounded-2xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center mx-auto"></div>
-              <div>
-                <h3 className="text-lg font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100 mb-2">
-                  Password reset successful!
-                </h3>
-                <p className="text-charcoal-blue-500 dark:text-charcoal-blue-400 text-sm">
-                  Your password has been updated. Redirecting to login...
-                </p>
-              </div>
-              <div className="pt-4">
-                <Link href="/login" className="btn-primary w-full">
-                  Continue to login
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <form
-              data-testid="reset-password-form"
-              onSubmit={handleSubmit}
-              className="space-y-5"
-            >
-              <div>
-                <label htmlFor="password" className="label">
-                  New Password
-                </label>
-                <PasswordInput
-                  required
-                  id="password"
-                  name="password"
-                  className="input pr-10"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  minLength={10}
-                  showStrength
-                />
-                <p className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400 mt-1.5">
-                  Must be at least 10 characters
-                </p>
-              </div>
+        <PasswordField
+          required
+          id="confirmPassword"
+          name="confirmPassword"
+          label="Confirm new password"
+          autoComplete="new-password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          error={mismatch ? "The two passwords don't match." : undefined}
+        />
 
-              <div>
-                <label htmlFor="confirmPassword" className="label">
-                  Confirm Password
-                </label>
-                <PasswordInput
-                  required
-                  id="confirmPassword"
-                  name="confirmPassword"
-                  className="input pr-10"
-                  placeholder="••••••••"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  minLength={10}
-                />
-              </div>
+        {error ? (
+          <AuthNotice tone="error" testId="error-message">
+            {error}
+          </AuthNotice>
+        ) : null}
 
-              {error && (
-                <div
-                  data-testid="error-message"
-                  className="flex items-center gap-2 p-3 rounded-xl bg-red-50 dark:bg-red-950 text-red-600 dark:text-red-400 text-sm"
-                >
-                  <span>{error}</span>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="btn-primary w-full"
-              >
-                {loading ? (
-                  <>
-                    <Loading size="sm" />
-                    Resetting password...
-                  </>
-                ) : (
-                  <>Reset password</>
-                )}
-              </button>
-
-              <div className="text-center">
-                <Link
-                  href="/login"
-                  className="text-sm text-charcoal-blue-600 dark:text-charcoal-blue-400 hover:text-charcoal-blue-900 dark:hover:text-charcoal-blue-100 inline-flex items-center gap-1"
-                >
-                  Back to login
-                </Link>
-              </div>
-            </form>
-          )}
-        </div>
-      </div>
-    </div>
+        <SubmitButton pending={loading} pendingLabel="Saving password…">
+          Save new password
+        </SubmitButton>
+      </form>
+    </AuthCard>
   );
 }

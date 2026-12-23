@@ -130,7 +130,7 @@ export default async function MessagingPage({
               : "Connect with a coach to start messaging."}
           </p>
           {!isTrainer && (
-            <Link href="/trainers" className="btn-primary !rounded-2xl !py-2">
+            <Link href="/trainers" className="btn-primary !rounded-md !py-2">
               Find a coach
             </Link>
           )}
@@ -158,13 +158,13 @@ export default async function MessagingPage({
                   <Link
                     key={c.relationshipId}
                     href={`/messaging?with=${c.otherPartySlug}`}
-                    className={`flex items-center gap-3 rounded-2xl px-3 py-3 text-sm transition-colors ${
+                    className={`flex items-center gap-3 rounded-md px-3 py-3 text-sm transition-colors ${
                       isActive
                         ? "bg-verdigris-500/15 text-charcoal-blue-900 dark:bg-verdigris-500/20 dark:text-charcoal-blue-50"
                         : "text-charcoal-blue-700 hover:bg-white/70 dark:text-charcoal-blue-200 dark:hover:bg-white/5"
                     }`}
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-verdigris-600 text-sm font-semibold text-white">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-verdigris-600 text-sm font-semibold text-white">
                       {c.otherPartyName.charAt(0).toUpperCase()}
                     </span>
                     <div className="min-w-0 flex-1">

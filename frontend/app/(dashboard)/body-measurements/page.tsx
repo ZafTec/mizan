@@ -7,10 +7,13 @@ import { RemindMeButton } from "@/components/reminders/RemindMeButton";
 import MeasurementChart from "./MeasurementChart";
 import {
   DataTable,
+  EmptyState,
   readPage,
   readSort,
   type Column,
 } from "@/components/ui/data-table";
+import { MeasurementList } from "./MeasurementList";
+import { fullDate, measurementFacts, withUnit as unit } from "./format";
 
 export const dynamic = "force-dynamic";
 
@@ -18,29 +21,13 @@ type Measurement = Awaited<
   ReturnType<typeof getBodyMeasurements>
 >["bodyMeasurements"][number];
 
-/** One decimal, never the raw database value; an em dash where nothing was taken. */
-const num = (value: number | null | undefined, digits = 1) =>
-  value === null || value === undefined
-    ? null
-    : Number(value).toFixed(digits).replace(/\.0$/, "");
-const unit = (value: number | null | undefined, suffix: string) => {
-  const text = num(value);
-  return text === null ? "—" : `${text} ${suffix}`;
-};
-
 const MEASUREMENT_COLUMNS: Column<Measurement>[] = [
   {
     id: "date",
     header: "Date",
     sortKey: "Date",
     cell: (m) => (
-      <span className="whitespace-nowrap tabular-nums">
-        {new Date(m.date).toLocaleDateString(undefined, {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        })}
-      </span>
+      <span className="whitespace-nowrap tabular-nums">{fullDate(m.date)}</span>
     ),
   },
   {
@@ -54,8 +41,7 @@ const MEASUREMENT_COLUMNS: Column<Measurement>[] = [
     id: "fat",
     header: "Body fat",
     align: "right",
-    cell: (m) =>
-      num(m.bodyFatPercentage) === null ? "—" : `${num(m.bodyFatPercentage)}%`,
+    cell: (m) => unit(m.bodyFatPercentage, "%"),
   },
   {
     id: "muscle",
@@ -126,34 +112,11 @@ const MEASUREMENT_COLUMNS: Column<Measurement>[] = [
     header: "",
     align: "right",
     width: "1%",
-    cell: (m) => <DeleteMeasurementButton id={m.id} />,
+    cell: (m) => (
+      <DeleteMeasurementButton id={m.id} dateLabel={fullDate(m.date)} />
+    ),
   },
 ];
-
-/** "−0.2 since last" as words, so the direction is readable without a colour. */
-function since(
-  latest: number | null | undefined,
-  previous: number | null | undefined,
-  suffix: string,
-) {
-  if (
-    latest === null ||
-    latest === undefined ||
-    previous === null ||
-    previous === undefined
-  )
-    return null;
-  const diff = Number(latest) - Number(previous);
-  if (Math.abs(diff) < 0.05) return "No change since last";
-  return `${diff > 0 ? "+" : "−"}${Math.abs(diff).toFixed(1)} ${suffix} since last`;
-}
-
-type Fact = {
-  label: string;
-  value: string | null;
-  unit: string;
-  note: string | null;
-};
 
 export default async function BodyMeasurementsPage({
   searchParams,
@@ -179,63 +142,34 @@ export default async function BodyMeasurementsPage({
   } = tableResult;
   const all = chartResult.bodyMeasurements;
 
-  // The latest value of each field, and the one before it, even when they came from different days.
-  const latestOf = (pick: (m: Measurement) => number | null | undefined) => {
-    const taken = all.filter((m) => pick(m) !== null && pick(m) !== undefined);
-    return [
-      taken[0] ? pick(taken[0]) : null,
-      taken[1] ? pick(taken[1]) : null,
-    ] as const;
-  };
-  const [weight, weightBefore] = latestOf((m) => m.weightKg);
-  const [fat, fatBefore] = latestOf((m) => m.bodyFatPercentage);
-  const [waist, waistBefore] = latestOf((m) => m.waistCm);
-  const facts: Fact[] = [
-    {
-      label: "Weight",
-      value: num(weight),
-      unit: "kg",
-      note: since(weight, weightBefore, "kg"),
-    },
-    {
-      label: "Body fat",
-      value: num(fat),
-      unit: "%",
-      note: since(fat, fatBefore, "%"),
-    },
-    {
-      label: "Waist",
-      value: num(waist),
-      unit: "cm",
-      note: since(waist, waistBefore, "cm"),
-    },
-  ];
+  const facts = measurementFacts(all);
+  const tablePage = { page, pageSize: 20, totalCount, totalPages };
 
   return (
-    <div className="log-page space-y-8" data-testid="body-measurements-page">
-      <header className="log-page-header block!">
-        <h1>Measurements</h1>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-muted-foreground">
+    <div className="log-page" data-testid="body-measurements-page">
+      <header className="log-page-header">
+        <div>
+          <h1>Measurements</h1>
+          <p className="mt-1.5 text-muted-foreground">
             Weight and measurements over time.
           </p>
-          <RemindMeButton
-            heading="Remind me to measure"
-            base={{ kind: "measurement" }}
-          />
         </div>
+        <RemindMeButton
+          heading="Remind me to measure"
+          base={{ kind: "measurement" }}
+        />
       </header>
 
       {all.length > 0 && (
-        <section aria-label="Latest measurements" className="facts-strip">
+        <section aria-label="Latest measurements" className="facts-strip mb-6">
           {facts.map((fact) => (
-            <div key={fact.label}>
+            <div key={fact.label} className="min-w-0">
               <p className="text-sm text-muted-foreground">{fact.label}</p>
-              <p className="tabular-nums nutrition-value">
+              <p className="nutrition-value tabular-nums">
                 {fact.value ?? "—"}
                 {fact.value !== null && (
                   <span className="text-sm font-normal text-muted-foreground">
-                    {" "}
+                    {fact.unit === "%" ? "" : " "}
                     {fact.unit}
                   </span>
                 )}
@@ -252,33 +186,47 @@ export default async function BodyMeasurementsPage({
 
       <LogEntryButton
         kind="measurement"
-        className="btn-primary min-h-11 w-full sm:w-auto"
+        className="btn-primary mb-10 min-h-12 w-full sm:w-auto"
       >
         Add measurement
       </LogEntryButton>
 
       {all.length > 0 && (
-        <MeasurementChart measurements={all} goalHistory={goalHist} />
+        <div className="mb-10">
+          <MeasurementChart measurements={all} goalHistory={goalHist} />
+        </div>
       )}
 
       <section aria-labelledby="history-title" className="space-y-4">
         <header className="log-section-header">
           <h2 id="history-title">History</h2>
         </header>
-        <DataTable
-          columns={MEASUREMENT_COLUMNS}
-          rows={measurements}
-          rowKey={(m) => m.id}
-          pathname="/body-measurements"
-          searchParams={params}
-          sort={sort}
-          page={{ page, pageSize: 20, totalCount, totalPages }}
-          empty={{
-            title: "Nothing measured yet",
-            description:
-              "Record a weight or a measurement and the chart starts from there.",
-          }}
-        />
+        {measurements.length === 0 ? (
+          <EmptyState
+            title="Nothing measured yet"
+            description="Record a weight or a measurement and the chart starts from there."
+          />
+        ) : (
+          <>
+            <MeasurementList
+              rows={measurements}
+              page={tablePage}
+              pathname="/body-measurements"
+              searchParams={params}
+            />
+            <div className="hidden sm:block">
+              <DataTable
+                columns={MEASUREMENT_COLUMNS}
+                rows={measurements}
+                rowKey={(m) => m.id}
+                pathname="/body-measurements"
+                searchParams={params}
+                sort={sort}
+                page={tablePage}
+              />
+            </div>
+          </>
+        )}
       </section>
     </div>
   );

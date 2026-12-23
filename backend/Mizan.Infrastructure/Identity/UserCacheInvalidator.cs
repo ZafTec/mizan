@@ -10,8 +10,15 @@ public class UserCacheInvalidator : IUserCacheInvalidator
 
     public UserCacheInvalidator(HybridCache cache) => _cache = cache;
 
-    public Task InvalidateAsync(Guid userId, CancellationToken cancellationToken = default) =>
-        _cache.RemoveByTagAsync(
+    /// <summary>
+    /// Removes the status entry by its key as well as by tag. The key reaches the shared Redis entry from any
+    /// process, such as the <c>--create-admin</c> command, which shares no in-process cache with the API (#237).
+    /// </summary>
+    public async Task InvalidateAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        await _cache.RemoveAsync(Services.UserStatusService.CacheKey(userId), cancellationToken);
+        await _cache.RemoveByTagAsync(
             [CacheTags.UserStatus(userId), CacheTags.UserZone(userId), CacheTags.PriceRegion(userId)],
-            cancellationToken).AsTask();
+            cancellationToken);
+    }
 }

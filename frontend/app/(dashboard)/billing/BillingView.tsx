@@ -21,6 +21,9 @@ import { appToast } from "@/lib/toast";
 import Loading from "@/components/Loading";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Modal } from "@/components/ui/dialog";
+import { ListSkeleton } from "@/components/ui/skeletons";
+import { QuotaMeters } from "@/components/billing/QuotaMeters";
+import { cn } from "@/lib/utils";
 
 const PRO_PERKS = [
   "100 meal estimates a day, from words or a photo",
@@ -138,31 +141,29 @@ export default function BillingView({ plans }: { plans: BillingPlan[] }) {
   }, [user, loading, isPro, plans, startCheckout]);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8">
-      <header>
-        <h1 className="text-3xl font-semibold tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50">
-          Billing
-        </h1>
-        <p className="mt-1 text-charcoal-blue-500 dark:text-charcoal-blue-400">
-          Your Mizan plan. Payments are handled by Paddle, our merchant of
-          record.
-        </p>
+    <div className="log-page space-y-10" data-testid="billing-page">
+      <header className="log-page-header mb-0!">
+        <div>
+          <h1>Billing</h1>
+          <p className="mt-1.5 text-muted-foreground">
+            Your Mizan plan. Payments are handled by Paddle, our merchant of
+            record.
+          </p>
+        </div>
       </header>
 
       {awaitingActivation && (
-        <div
+        <p
           role="status"
-          className="flex items-center gap-3 rounded-2xl border border-brand-500/30 bg-brand-50 p-4 text-sm text-brand-800 dark:bg-brand-950 dark:text-brand-200"
+          className="flex min-h-11 items-center gap-3 rounded-md bg-teal-soft px-4 py-3 text-sm transition-opacity duration-medium ease-out starting:opacity-0"
         >
           <Loading size="sm" />
           Switching on Pro. This usually takes a few seconds.
-        </div>
+        </p>
       )}
 
       {loading && !subscription ? (
-        <div className="flex justify-center py-16">
-          <Loading />
-        </div>
+        <ListSkeleton header={false} count={3} />
       ) : isPro && subscription ? (
         <Subscribed
           subscription={subscription}
@@ -177,16 +178,18 @@ export default function BillingView({ plans }: { plans: BillingPlan[] }) {
         />
       )}
 
+      {user && <QuotaMeters />}
+
       {subscription?.hasBillingAccount && <History />}
 
-      <p className="text-center text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+      <p className="border-t border-border pt-4 text-[13px] text-muted-foreground">
         Prices in USD, taxes added where they apply. 14-day refund on your first
         subscription.{" "}
         <a
           href="https://zaftech.co/refunds"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-sm text-charcoal-blue-600 transition-[color] duration-160 ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100 underline"
+          className="text-link"
         >
           Refund policy
         </a>
@@ -195,7 +198,7 @@ export default function BillingView({ plans }: { plans: BillingPlan[] }) {
           href="https://zaftech.co/terms"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-sm text-charcoal-blue-600 transition-[color] duration-160 ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100 underline"
+          className="text-link"
         >
           Terms
         </a>
@@ -222,20 +225,20 @@ function ChoosePlan({
 
   if (!plan) {
     return (
-      <div className="card mx-auto max-w-sm p-6 text-center text-sm text-charcoal-blue-600 dark:text-charcoal-blue-400 sm:p-8">
+      <p className="log-empty border-t border-foreground text-muted-foreground">
         Pro is not on sale right now. Check back soon.
-      </div>
+      </p>
     );
   }
 
   const deal = plan.deal;
   return (
-    <div className="card mx-auto max-w-sm p-6 sm:p-8">
+    <section aria-labelledby="plan-title" className="card max-w-md p-6 sm:p-8">
       {monthly && yearly && (
         <div
           role="radiogroup"
           aria-label="Billing period"
-          className="mb-5 grid grid-cols-2 border border-charcoal-blue-200 p-0.5 text-sm dark:border-charcoal-blue-700"
+          className="mb-5 grid grid-cols-2 rounded-md border border-border p-0.5 text-sm"
         >
           {(["month", "year"] as const).map((value) => (
             <button
@@ -244,11 +247,12 @@ function ChoosePlan({
               role="radio"
               aria-checked={interval === value}
               onClick={() => setBillingInterval(value)}
-              className={`px-3 py-1.5 font-medium transition-colors ${
+              className={cn(
+                "min-h-11 rounded-[2px] px-3 font-medium transition-colors duration-instant",
                 interval === value
-                  ? "bg-charcoal-blue-900 text-white dark:bg-charcoal-blue-50 dark:text-charcoal-blue-950"
-                  : "text-charcoal-blue-600 hover:text-charcoal-blue-900 dark:text-charcoal-blue-400 dark:hover:text-charcoal-blue-100"
-              }`}
+                  ? "bg-foreground text-background"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
             >
               {value === "month"
                 ? "Monthly"
@@ -258,67 +262,68 @@ function ChoosePlan({
         </div>
       )}
 
-      <h2 className="text-lg font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">
-        {plan.name}
-      </h2>
+      <h2 id="plan-title">{plan.name}</h2>
       <div className="mt-2 flex flex-wrap items-baseline gap-2">
         {deal ? (
           <>
-            <span className="tabular-nums text-3xl font-semibold tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50">
+            <span className="tabular-nums text-3xl font-semibold tracking-tight">
               {formatMoney(deal.discountedAmountCents, plan.currency)}
             </span>
-            <span className="tabular-nums text-base text-charcoal-blue-400 line-through dark:text-charcoal-blue-500">
+            <span className="tabular-nums text-base text-muted-foreground line-through">
               {formatMoney(plan.amountCents, plan.currency)}
             </span>
           </>
         ) : (
-          <span className="tabular-nums text-3xl font-semibold tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50">
+          <span className="tabular-nums text-3xl font-semibold tracking-tight">
             {formatMoney(plan.amountCents, plan.currency)}
           </span>
         )}
-        <span className="text-xs uppercase tracking-[0.14em] text-charcoal-blue-500 dark:text-charcoal-blue-400">
+        <span className="text-xs tracking-[0.14em] text-muted-foreground uppercase">
           {cadence(plan.interval)}
         </span>
       </div>
       {deal && (
-        <p className="mt-2 text-sm font-medium text-verdigris-700 dark:text-verdigris-400">
+        <p className="mt-2 text-sm font-medium text-chart-1">
           {deal.label}: {describeDeal(deal, plan.interval)}
           {deal.expiresAt ? `, until ${formatDate(deal.expiresAt)}` : ""}
         </p>
       )}
-      <p className="mt-3 text-sm text-charcoal-blue-600 dark:text-charcoal-blue-400">
+      <p className="mt-3 text-sm text-muted-foreground">
         {plan.trialDays ? `${plan.trialDays}-day free trial. ` : ""}Cancel
         anytime from this page.
       </p>
-      <ul className="mt-4 space-y-2">
-        {PRO_PERKS.map((perk) => (
-          <li
-            key={perk}
-            className="flex items-start gap-2 text-sm text-charcoal-blue-700 dark:text-charcoal-blue-300"
-          >
-            {perk}
-          </li>
-        ))}
-      </ul>
+      <Perks />
       <button
         type="button"
         disabled={checkingOut !== null}
         onClick={() => onChoose(plan)}
-        className="btn-primary mt-6 w-full"
+        className="btn-primary mt-6 min-h-12 w-full"
       >
         {checkingOut === plan.id ? <Loading size="sm" /> : "Go Pro"}
       </button>
-      <p className="mt-4 text-center text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+      <p className="mt-4 text-center text-[13px] text-muted-foreground">
         Rather run it yourself?{" "}
         <a
           href="https://github.com/ZafTec/mizan#self-hosting"
-          className="text-sm text-charcoal-blue-600 transition-[color] duration-160 ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100 underline"
+          className="text-link"
         >
           Read the setup guide
         </a>
-        .
       </p>
-    </div>
+    </section>
+  );
+}
+
+/** What Pro adds, as a ruled list. */
+function Perks() {
+  return (
+    <ul className="mt-4 border-t border-border">
+      {PRO_PERKS.map((perk) => (
+        <li key={perk} className="border-b border-border py-2.5 text-sm">
+          {perk}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -441,92 +446,75 @@ function Subscribed({
 
   if (subscription.isLifetime) {
     return (
-      <div className="card p-6 sm:p-8">
-        <h2 className="text-xl font-medium tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50 sm:text-2xl">
-          Lifetime Pro, forever
-        </h2>
-        <p className="mt-1 text-sm text-charcoal-blue-700 dark:text-charcoal-blue-400">
+      <section aria-labelledby="plan-title">
+        <header className="log-section-header">
+          <h2 id="plan-title">Lifetime Pro</h2>
+        </header>
+        <p className="pt-3 text-sm text-muted-foreground">
           Thanks for being a founding member. Every feature we ship next is
           already yours.
         </p>
-      </div>
+      </section>
     );
   }
 
   return (
-    <div className="card p-6 sm:p-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-medium tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50 sm:text-2xl">
-              {subscription.planName ?? "Pro"}
-            </h2>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-verdigris-700 dark:text-verdigris-400">
-              <span
-                className="h-1.5 w-1.5 rounded-full bg-current"
-                aria-hidden="true"
-              />
-              {subscription.status.replace("_", " ")}
-            </span>
-          </div>
-          {subscription.amountCents != null && (
-            <p className="tabular-nums mt-1 text-sm text-charcoal-blue-600 dark:text-charcoal-blue-400">
-              {formatMoney(
-                subscription.amountCents,
-                subscription.currency ?? "USD",
-              )}
-              {cadence(subscription.interval)}
-            </p>
-          )}
+    <section aria-labelledby="plan-title">
+      <header className="log-section-header">
+        <h2 id="plan-title">Your plan</h2>
+        <span className="text-sm text-muted-foreground capitalize">
+          {subscription.status.replace("_", " ")}
+        </span>
+      </header>
+      <div className="ledger-row flex-wrap">
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-medium">
+            {subscription.planName ?? "Pro"}
+          </p>
+          <p className="mt-0.5 text-[13px] text-muted-foreground">
+            {cancelsAt ? (
+              <>
+                Ends {cancelsAt}. You keep Pro until then, and nothing more is
+                charged.
+              </>
+            ) : subscription.status === "trialing" && trialEnd ? (
+              <>Free trial until {trialEnd}; the first payment is taken then.</>
+            ) : nextBilled ? (
+              <>Renews {nextBilled}.</>
+            ) : periodEnd ? (
+              <>Paid through {periodEnd}.</>
+            ) : null}
+          </p>
         </div>
-      </div>
-
-      <div className="mt-4 space-y-1 text-sm">
-        {cancelsAt ? (
-          <p className="text-tuscan-sun-700 dark:text-tuscan-sun-400">
-            Ends {cancelsAt}. You keep Pro until then, and nothing more is
-            charged.
-          </p>
-        ) : subscription.status === "trialing" && trialEnd ? (
-          <p className="text-charcoal-blue-700 dark:text-charcoal-blue-300">
-            Free trial until {trialEnd}; the first payment is taken then.
-          </p>
-        ) : nextBilled ? (
-          <p className="text-charcoal-blue-700 dark:text-charcoal-blue-300">
-            Renews {nextBilled}.
-          </p>
-        ) : periodEnd ? (
-          <p className="text-charcoal-blue-700 dark:text-charcoal-blue-300">
-            Paid through {periodEnd}.
-          </p>
-        ) : null}
-        {subscription.status === "past_due" && (
-          <p className="text-red-700 dark:text-red-400">
-            The last payment did not go through. Update your payment method to
-            keep Pro.
+        {subscription.amountCents != null && (
+          <p className="tabular-nums shrink-0 text-right text-[15px] font-medium">
+            {formatMoney(
+              subscription.amountCents,
+              subscription.currency ?? "USD",
+            )}
+            <span className="text-sm font-normal text-muted-foreground">
+              {cadence(subscription.interval)}
+            </span>
           </p>
         )}
       </div>
+      {subscription.status === "past_due" && (
+        <p role="alert" className="ledger-row text-sm text-destructive">
+          The last payment did not go through. Update your payment method to
+          keep Pro.
+        </p>
+      )}
 
-      <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {PRO_PERKS.map((perk) => (
-          <li
-            key={perk}
-            className="flex items-start gap-2 text-sm text-charcoal-blue-700 dark:text-charcoal-blue-300"
-          >
-            {perk}
-          </li>
-        ))}
-      </ul>
+      <Perks />
 
       {subscription.canManage && (
-        <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-charcoal-blue-200 pt-5 dark:border-charcoal-blue-700">
+        <div className="flex flex-wrap items-center gap-2 pt-5">
           {cancelsAt ? (
             <button
               type="button"
               onClick={resume}
               disabled={busy !== null}
-              className="btn-primary btn-sm"
+              className="btn-primary btn-sm min-h-11"
             >
               {busy === "resume" ? (
                 <Loading size="sm" />
@@ -540,7 +528,7 @@ function Subscribed({
                 type="button"
                 onClick={() => showSwitch(switchTo)}
                 disabled={busy !== null}
-                className="btn-secondary btn-sm"
+                className="btn-secondary btn-sm min-h-11"
               >
                 {busy === "switch" && !preview ? (
                   <Loading size="sm" />
@@ -554,7 +542,7 @@ function Subscribed({
             type="button"
             onClick={openPaymentPortal}
             disabled={busy !== null}
-            className="btn-secondary btn-sm"
+            className="btn-secondary btn-sm min-h-11"
           >
             {busy === "portal" ? (
               <Loading size="sm" />
@@ -567,7 +555,7 @@ function Subscribed({
               type="button"
               onClick={() => setConfirmCancel(true)}
               disabled={busy !== null}
-              className="btn-ghost btn-sm"
+              className="btn-ghost-destructive btn-sm min-h-11 sm:ml-auto"
             >
               Cancel subscription
             </button>
@@ -614,12 +602,12 @@ function Subscribed({
           <div>
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between gap-4">
-                <dt className="text-charcoal-blue-600 dark:text-charcoal-blue-400">
+                <dt className="text-muted-foreground">
                   {preview.preview.dueNowCents < 0
                     ? "Credit toward later bills"
                     : "Charged now"}
                 </dt>
-                <dd className="tabular-nums font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">
+                <dd className="tabular-nums font-medium">
                   {formatMoney(
                     Math.abs(preview.preview.dueNowCents),
                     preview.preview.currency,
@@ -628,13 +616,13 @@ function Subscribed({
               </div>
               {preview.preview.nextAmountCents != null && (
                 <div className="flex justify-between gap-4">
-                  <dt className="text-charcoal-blue-600 dark:text-charcoal-blue-400">
+                  <dt className="text-muted-foreground">
                     Then
                     {preview.preview.nextBilledAt
                       ? ` from ${formatDate(preview.preview.nextBilledAt)}`
                       : ""}
                   </dt>
-                  <dd className="tabular-nums font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">
+                  <dd className="tabular-nums font-medium">
                     {formatMoney(
                       preview.preview.nextAmountCents,
                       preview.preview.currency,
@@ -644,14 +632,14 @@ function Subscribed({
                 </div>
               )}
             </dl>
-            <p className="mt-3 text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+            <p className="mt-3 text-xs text-muted-foreground">
               The time left on your current plan is credited. Taxes are included
               where they apply.
             </p>
           </div>
         )}
       </Modal>
-    </div>
+    </section>
   );
 }
 
@@ -688,49 +676,41 @@ function History() {
   }
 
   return (
-    <section aria-labelledby="history-heading" className="card p-6 sm:p-8">
-      <h2
-        id="history-heading"
-        className="text-base font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50"
-      >
-        Payments
-      </h2>
+    <section aria-labelledby="history-heading">
+      <header className="log-section-header">
+        <h2 id="history-heading">Payments</h2>
+      </header>
       {transactions === null ? (
-        <div className="flex justify-center py-6">
-          <Loading size="sm" />
-        </div>
+        <ListSkeleton header={false} count={2} />
       ) : transactions.length === 0 ? (
-        <p className="mt-2 text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
-          No payments yet.
-        </p>
+        <p className="log-empty text-muted-foreground">No payments yet.</p>
       ) : (
-        <ul className="mt-3 divide-y divide-charcoal-blue-200 dark:divide-charcoal-blue-700">
+        <ul>
           {transactions.map((t) => (
-            <li
-              key={t.id}
-              className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
-            >
-              <div>
-                <p className="tabular-nums font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">
-                  {formatMoney(t.totalCents, t.currency)}
-                </p>
-                <p className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+            <li key={t.id} className="ledger-row">
+              <div className="min-w-0 flex-1">
+                <p className="text-[15px] font-medium">
                   {formatDate(t.billedAt) ?? "Pending"}
+                </p>
+                <p className="mt-0.5 text-[13px] text-muted-foreground">
+                  {t.invoiceNumber
+                    ? `Invoice ${t.invoiceNumber}`
+                    : "No invoice"}
                   {t.status === "past_due" ? " · payment failed" : ""}
                 </p>
               </div>
+              <span className="tabular-nums shrink-0 text-right text-[15px] font-medium">
+                {formatMoney(t.totalCents, t.currency)}
+              </span>
               {t.invoiceNumber && (
                 <button
                   type="button"
                   onClick={() => download(t.id)}
                   disabled={opening !== null}
-                  className="btn-ghost btn-sm"
+                  aria-label={`Download invoice ${t.invoiceNumber}`}
+                  className="btn-ghost btn-sm min-h-11 shrink-0"
                 >
-                  {opening === t.id ? (
-                    <Loading size="sm" />
-                  ) : (
-                    `Invoice ${t.invoiceNumber}`
-                  )}
+                  {opening === t.id ? <Loading size="sm" /> : "Download"}
                 </button>
               )}
             </li>

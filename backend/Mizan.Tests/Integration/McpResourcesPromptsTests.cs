@@ -99,6 +99,28 @@ public class McpResourcesPromptsTests : IClassFixture<WebApplicationFactory<McpS
     }
 
     [Fact]
+    public async Task ARecipeOrPlanResource_IsReadBySlugOrId_AndNamesItsWebPage()
+    {
+        _backend.Setup(b => b.GetAsync("/api/Recipes/chipotle-steak-alfredo", It.IsAny<CancellationToken>()))
+            .ReturnsAsync("""{"id":"0b6f1f0e-8c1e-4a5e-9a7d-3c2f1e0d9b8a","slug":"chipotle-steak-alfredo","title":"Chipotle Steak Alfredo"}""");
+        _backend.Setup(b => b.GetAsync("/api/MealPlans/0b6f1f0e-8c1e-4a5e-9a7d-3c2f1e0d9b8a", It.IsAny<CancellationToken>()))
+            .ReturnsAsync("""{"id":"0b6f1f0e-8c1e-4a5e-9a7d-3c2f1e0d9b8a","slug":"cut-week","name":"Cut week"}""");
+        using var client = Authorized(McpScopes.Full);
+
+        // #317: the address a page shows works as a resource, and so does the id an older client holds.
+        var recipe = await RpcAsync(client, "resources/read", new { uri = "mizan://recipes/Chipotle-Steak-Alfredo" });
+        var text = recipe.GetProperty("result").GetProperty("contents")[0].GetProperty("text").GetString()!;
+        JsonDocument.Parse(text).RootElement.GetProperty("webUrl").GetString().Should().Be("http://localhost:3000/recipes/chipotle-steak-alfredo");
+
+        var plan = await RpcAsync(client, "resources/read", new { uri = "mizan://meal-plans/0b6f1f0e-8c1e-4a5e-9a7d-3c2f1e0d9b8a" });
+        JsonDocument.Parse(plan.GetProperty("result").GetProperty("contents")[0].GetProperty("text").GetString()!)
+            .RootElement.GetProperty("webUrl").GetString().Should().Be("http://localhost:3000/meal-plan/cut-week");
+
+        (await RpcAsync(client, "resources/read", new { uri = "mizan://shopping-lists/..%2Fadmin" })).TryGetProperty("error", out _)
+            .Should().BeTrue("a key is an id or a slug, never a path");
+    }
+
+    [Fact]
     public async Task ReadingAResourceOutsideTheGrant_IsRefused_AndNeverReachesTheApi()
     {
         using var client = Authorized("nutrition:read");

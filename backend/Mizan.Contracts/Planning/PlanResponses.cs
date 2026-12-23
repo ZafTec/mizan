@@ -69,6 +69,7 @@ public record PlanDayDto
 public record UnpricedItemDto(string Name, Guid? FoodId, string Reason, string? FoodSlug = null);
 
 /// <summary>A row of GET /api/MealPlans. <c>Kind</c> and <c>Status</c> travel as names.</summary>
+[Mizan.Contracts.WebPage(Mizan.Contracts.WebPageAttribute.MealPlan)]
 public record MealPlanSummaryDto
 {
     public Guid Id { get; init; }
@@ -94,6 +95,7 @@ public record MealPlanSummaryDto
 }
 
 /// <summary>GET /api/MealPlans/{id}: the plan with its days, sessions, totals and violations.</summary>
+[Mizan.Contracts.WebPage(Mizan.Contracts.WebPageAttribute.MealPlan)]
 public record MealPlanDetailDto
 {
     public Guid Id { get; init; }
@@ -127,6 +129,12 @@ public record MealPlanDetailDto
 
     /// <summary>The plan's priced items added up over its whole length; null when nothing is priced.</summary>
     public decimal? TotalCost { get; init; }
+
+    /// <summary>
+    /// What the plan's shopping costs, in whole packs where a pack size is known (#231); null when nothing is priced.
+    /// <c>TotalCost</c> is what the amounts used cost, and budgets compare with that.
+    /// </summary>
+    public decimal? TotalCostToBuy { get; init; }
 
     /// <summary>The total scaled to seven days, so it compares with <c>Rules.WeeklyBudget</c>; null when nothing is priced.</summary>
     public decimal? WeeklyCost { get; init; }
@@ -191,6 +199,7 @@ public record TemplateDto
     public DateTime UpdatedAt { get; init; }
 }
 
+[Mizan.Contracts.WebPage(Mizan.Contracts.WebPageAttribute.MealPlan)]
 public record MealPlanCreatedResult(Guid Id, string? Name, string Status, int EntryCount, string Slug = "");
 
 public record PlanEntryCreatedResult(Guid Id);

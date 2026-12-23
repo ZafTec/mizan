@@ -50,13 +50,12 @@ export default function HydrationTracker() {
         </p>
       </header>
 
-      <div className="relative mx-auto h-48 w-32 overflow-hidden rounded-b-[48px] rounded-t-3xl border border-charcoal-blue-200 bg-white/60 dark:border-white/10 dark:bg-charcoal-blue-950/60">
+      <div className="relative mx-auto h-48 w-32 overflow-hidden rounded-b-[48px] rounded-t-md border border-charcoal-blue-200 bg-white/60 dark:border-white/10 dark:bg-charcoal-blue-950/60">
         <div
-          className="absolute inset-x-0 bottom-0 transition-all duration-700"
+          className="absolute inset-0 origin-bottom transition-transform duration-slow"
           style={{
-            height: `${percent * 100}%`,
-            background:
-              "linear-gradient(180deg, color-mix(in oklab, var(--color-verdigris-400) 50%, transparent), var(--color-verdigris-500))",
+            transform: `scaleY(${percent})`,
+            background: "var(--teal-soft)",
           }}
           aria-hidden="true"
         />
@@ -75,7 +74,7 @@ export default function HydrationTracker() {
           type="button"
           onClick={() => persist(Math.max(0, glasses - 1))}
           disabled={!mounted || glasses === 0}
-          className="btn-ghost rounded-2xl! py-2!"
+          className="btn-ghost rounded-md! py-2!"
           aria-label="Remove a glass"
         >
           -
@@ -84,7 +83,7 @@ export default function HydrationTracker() {
           type="button"
           onClick={() => persist(glasses + 1)}
           disabled={!mounted}
-          className="btn-primary rounded-2xl! py-2!"
+          className="btn-primary rounded-md! py-2!"
         >
           + Glass
         </button>
@@ -92,7 +91,7 @@ export default function HydrationTracker() {
           type="button"
           onClick={() => persist(0)}
           disabled={!mounted || glasses === 0}
-          className="btn-ghost rounded-2xl! py-2!"
+          className="btn-ghost rounded-md! py-2!"
           aria-label="Reset hydration"
         >
           Reset

@@ -52,7 +52,7 @@ export default function LogPlanEntryButton({
   return (
     <button
       type="button"
-      className="btn-secondary btn-sm min-h-9"
+      className="btn-secondary btn-sm min-h-11"
       disabled={busy}
       aria-label={`Log ${title}`}
       onClick={async () => {

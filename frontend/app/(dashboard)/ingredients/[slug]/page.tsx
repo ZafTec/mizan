@@ -24,7 +24,7 @@ export default async function Page({
   if (!ingredient) {
     return (
       <div className="min-h-[50vh] flex flex-col items-center justify-center">
-        <div className="w-20 h-20 rounded-2xl bg-muted flex items-center justify-center mb-4"></div>
+        <div className="w-20 h-20 rounded-md bg-muted flex items-center justify-center mb-4"></div>
         <h2 className="text-xl font-semibold text-foreground mb-2">
           Ingredient not found
         </h2>
@@ -83,10 +83,10 @@ export default async function Page({
     {
       label: "Protein",
       percentage: proteinPercentage,
-      color: "var(--chart-1)",
+      color: "var(--protein)",
     },
-    { label: "Carbs", percentage: carbsPercentage, color: "var(--chart-2)" },
-    { label: "Fat", percentage: fatPercentage, color: "var(--chart-3)" },
+    { label: "Carbs", percentage: carbsPercentage, color: "var(--carbs)" },
+    { label: "Fat", percentage: fatPercentage, color: "var(--fat)" },
   ];
 
   return (
@@ -95,7 +95,7 @@ export default async function Page({
         <Link
           href="/ingredients"
           aria-label="Back to Ingredients"
-          className="w-10 h-10 shrink-0 rounded-xl border border-border bg-card text-foreground hover:bg-muted flex items-center justify-center transition-colors"
+          className="w-10 h-10 shrink-0 rounded-md border border-border bg-card text-foreground hover:bg-muted flex items-center justify-center transition-colors"
         >
           <ArrowLeft className="size-5" aria-hidden="true" />
         </Link>
@@ -105,7 +105,7 @@ export default async function Page({
               {ingredient.name}
             </h1>
             {ingredient.isVerified && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-2xl border border-border bg-muted text-foreground text-xs font-medium">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-border bg-muted text-foreground text-xs font-medium">
                 Verified
               </span>
             )}
@@ -124,12 +124,9 @@ export default async function Page({
           {nutrients.map((nutrient) => (
             <div
               key={nutrient.label}
-              className="text-center p-4 rounded-xl border border-border bg-background"
+              className="text-center p-4 rounded-md border border-border bg-background"
             >
-              <p
-                className="text-3xl font-semibold tracking-tight tabular-nums"
-                style={{ color: nutrient.color }}
-              >
+              <p className="text-3xl font-semibold tracking-tight tabular-nums text-foreground">
                 {nutrient.value}
               </p>
               <p className="text-xs text-muted-foreground">{nutrient.label}</p>
@@ -137,7 +134,7 @@ export default async function Page({
           ))}
         </div>
         {proteinCalRatio > 0 && (
-          <div className="mt-4 flex items-center gap-3 p-3 rounded-xl border border-border bg-background">
+          <div className="mt-4 flex items-center gap-3 p-3 rounded-md border border-border bg-background">
             <div>
               <p className="text-lg font-bold text-foreground tabular-nums">
                 {proteinCalRatio.toFixed(0)}%
@@ -159,13 +156,12 @@ export default async function Page({
           aria-label={macros
             .map((macro) => `${macro.label} ${macro.percentage.toFixed(0)}%`)
             .join(", ")}
-          className="h-4 flex rounded-full overflow-hidden mb-4 bg-muted"
+          className="mb-4 flex h-3 gap-0.5 overflow-hidden rounded-md"
         >
           {macros.map((macro) => (
             <div
               key={macro.label}
               style={{ width: `${macro.percentage}%`, background: macro.color }}
-              className="transition-all"
               title={`${macro.label}: ${macro.percentage.toFixed(1)}%`}
             />
           ))}

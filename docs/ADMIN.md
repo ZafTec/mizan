@@ -107,7 +107,7 @@ There is no default administrator. On a new deployment, after the migration, run
 docker compose -f docker-compose.prod.yml run --rm --no-deps mizan-backend --create-admin you@example.com
 ```
 
-`Mizan.Api --create-admin <email>` creates a verified account with the `admin` role, or promotes an existing one, and prints a link that sets its password. The link works once, for 24 hours, and goes to the terminal only, never to the log. It needs no email settings, so the administrator can then sign in and fill in the rest of this page.
+`Mizan.Api --create-admin <email>` creates a verified account with the `admin` role, or promotes an existing one, and prints a link that sets its password. The link works once, for 24 hours, and goes to the terminal only, never to the log. It needs no email settings, so the administrator can then sign in and fill in the rest of this page. It removes the account's cached access status from Redis, so a person who is already signed in gets the admin area on their next request; an API instance that already holds its own in-process copy keeps it for at most a minute.
 
 ### Moving settings out of the environment
 

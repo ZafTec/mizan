@@ -1,17 +1,18 @@
-﻿import Link from "next/link";
+import Form from "next/form";
+import Link from "next/link";
 import DirectionalTransition, {
   NAV_FORWARD,
   SharedTitle,
 } from "@/components/motion/DirectionalTransition";
 import IntentLink from "@/components/motion/IntentLink";
 import { ChevronRight, Search } from "lucide-react";
-import { Select } from "@/components/ui/select";
 import { getUserOptionalServer } from "@/helper/session";
 import { serverApi } from "@/lib/api.server";
 import type { RecipeDto } from "@/data/recipe";
-import { LogEntryButton } from "@/components/logging/LogEntryButton";
 import Pagination from "@/components/Pagination";
 import { slugOf } from "@/lib/slug";
+import RecipeSort from "./RecipeSort";
+import { dayValue, filterValue } from "./filters";
 
 export const metadata = {
   title: "Recipes · Mizan",
@@ -86,18 +87,6 @@ type RecipeSearchParams = Partial<Record<FilterName, string>> & {
   sort?: string;
 };
 
-/** A day typed into a date filter, as YYYY-MM-DD, or null. */
-function dayValue(raw: string | undefined): string | null {
-  return raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null;
-}
-
-/** A non-negative number typed into a filter, or null. */
-function filterValue(raw: string | undefined): string | null {
-  if (!raw?.trim()) return null;
-  const value = Number(raw);
-  return Number.isFinite(value) && value >= 0 ? String(value) : null;
-}
-
 function totalMinutes(recipe: RecipeDto): number | null {
   if (recipe.prepTimeMinutes == null && recipe.cookTimeMinutes == null)
     return null;
@@ -149,6 +138,22 @@ export default async function RecipesPage({
   if (sort) paging.set("sort", sort);
   for (const filter of active) paging.set(filter.name, filter.value);
   const narrowed = Boolean(params.search) || active.length > 0;
+  // What the field shows: the number the list used, else what was typed.
+  const shown = (name: FilterName) =>
+    active.find((filter) => filter.name === name)?.value ?? params[name] ?? "";
+  const numberField = (filter: (typeof FILTERS)[number]) => (
+    <label key={filter.name} className="text-sm">
+      {filter.label} ({filter.unit})
+      <input
+        name={filter.name}
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
+        defaultValue={shown(filter.name)}
+        className="input mt-1 w-full tabular-nums"
+      />
+    </label>
+  );
   return (
     <DirectionalTransition>
       <div className="log-page" data-testid="recipe-list">
@@ -159,14 +164,43 @@ export default async function RecipesPage({
               Meals worth making again.
             </p>
           </div>
-          {user && (
-            <Link href="/recipes/add" className="btn-primary">
+          {user ? (
+            // The one filled action; on a phone it spans the width under the title.
+            <Link
+              href="/recipes/add"
+              className="btn-primary max-sm:flex! max-sm:w-full"
+            >
               New recipe
+            </Link>
+          ) : (
+            <Link
+              href="/register"
+              className="btn-primary max-sm:flex! max-sm:w-full"
+            >
+              Create an account
             </Link>
           )}
         </header>
-        <form action="/recipes" className="mb-8" data-testid="recipe-search">
-          <div className="directory-search mb-3!">
+        {user && (
+          <nav aria-label="Recipe filter" className="period-tabs">
+            <Link href="/recipes" aria-current={!pinned ? "page" : undefined}>
+              All recipes
+            </Link>
+            <Link
+              href="/recipes?pinned=true"
+              aria-current={pinned ? "page" : undefined}
+            >
+              Pinned
+            </Link>
+          </nav>
+        )}
+        <Form
+          action="/recipes"
+          scroll={false}
+          className="mb-8"
+          data-testid="recipe-search"
+        >
+          <div className="directory-search mb-4!">
             <Search size={18} aria-hidden="true" />
             <label htmlFor="recipe-search" className="sr-only">
               Search recipes
@@ -178,61 +212,59 @@ export default async function RecipesPage({
               placeholder="Search by name or ingredient…"
               type="search"
             />
-            <button type="submit" className="text-link">
+            <button type="submit" className="text-link min-w-11">
               Search
             </button>
           </div>
           {pinned && <input type="hidden" name="pinned" value="true" />}
-          <details open={active.length > 0 || Boolean(sort)}>
-            <summary className="cursor-pointer text-sm text-muted-foreground">
-              Sort and filter
-              {active.length > 0 && ` · ${active.length} on`}
+          <RecipeSort
+            defaultValue={sort ?? ""}
+            options={SORTS.map((option) => ({
+              value: option.value,
+              label: option.label,
+            }))}
+          />
+          {/* Hick: the many narrowing fields wait behind one disclosure. */}
+          <details className="mt-3" open={active.length > 0}>
+            <summary className="min-h-11 py-3 text-sm text-muted-foreground">
+              {active.length > 0
+                ? `Filters · ${active.length} active`
+                : "Filters"}
             </summary>
-            <div className="mt-3 grid max-w-[520px] grid-cols-2 gap-3">
-              <div className="col-span-2 text-sm">
-                <label htmlFor="recipe-sort" className="block mb-1">
-                  Sort by
-                </label>
-                <Select
-                  id="recipe-sort"
-                  name="sort"
-                  defaultValue={sort}
-                  options={SORTS.map((option) => ({
-                    value: option.value,
-                    label: option.label,
-                  }))}
-                />
-              </div>
-              {FILTERS.map((filter) => (
-                <label key={filter.name} className="text-sm">
-                  {filter.label} ({filter.unit})
-                  <input
-                    name={filter.name}
-                    type="number"
-                    min={0}
-                    step="any"
-                    inputMode="decimal"
-                    defaultValue={params[filter.name] ?? ""}
-                    className="input mt-1 w-full"
-                  />
-                </label>
-              ))}
-              {DATE_FILTERS.map((filter) => (
-                <label key={filter.name} className="text-sm">
-                  {filter.label}
-                  <input
-                    name={filter.name}
-                    type="date"
-                    defaultValue={params[filter.name] ?? ""}
-                    className="input mt-1 w-full"
-                  />
-                </label>
-              ))}
-              <p className="col-span-2 text-xs text-muted-foreground">
-                Amounts are per serving. Protein share is the part of the
-                calories that comes from protein. Time is prep plus cook.
+            <div className="mt-2 max-w-[520px] space-y-6">
+              <fieldset className="grid grid-cols-2 gap-3">
+                <legend className="mb-2 text-sm font-medium">
+                  Per serving
+                </legend>
+                {FILTERS.filter((filter) => filter.name !== "maxMinutes").map(
+                  numberField,
+                )}
+              </fieldset>
+              <fieldset className="grid grid-cols-2 gap-3">
+                <legend className="mb-2 text-sm font-medium">
+                  Time and dates
+                </legend>
+                {FILTERS.filter((filter) => filter.name === "maxMinutes").map(
+                  numberField,
+                )}
+                <span aria-hidden="true" />
+                {DATE_FILTERS.map((filter) => (
+                  <label key={filter.name} className="text-sm">
+                    {filter.label}
+                    <input
+                      name={filter.name}
+                      type="date"
+                      defaultValue={params[filter.name] ?? ""}
+                      className="input mt-1 w-full"
+                    />
+                  </label>
+                ))}
+              </fieldset>
+              <p className="text-xs text-muted-foreground">
+                Protein share is the part of the calories that comes from
+                protein. Time is prep plus cook.
               </p>
-              <div className="col-span-2 flex gap-4">
+              <div className="flex gap-4">
                 <button type="submit" className="btn-secondary min-h-11">
                   Apply
                 </button>
@@ -247,65 +279,49 @@ export default async function RecipesPage({
               </div>
             </div>
           </details>
-        </form>
-        {user && (
-          <nav aria-label="Recipe filter" className="period-tabs">
-            <Link href="/recipes" aria-current={!pinned ? "page" : undefined}>
-              All recipes
-            </Link>
-            <Link
-              href="/recipes?pinned=true"
-              aria-current={pinned ? "page" : undefined}
-            >
-              Pinned
-            </Link>
-          </nav>
-        )}
+        </Form>
         {result.items.length ? (
-          <div className="border-t border-foreground">
+          <ul className="border-t border-foreground">
             {result.items.map((recipe) => (
-              <article
-                className="flex items-center gap-6 border-b border-border px-1 py-6"
-                key={recipe.id}
-              >
+              <li key={recipe.id} className="border-b border-border">
                 <IntentLink
                   href={`/recipes/${slugOf(recipe)}`}
                   transitionTypes={NAV_FORWARD}
-                  className="min-w-0 flex-1"
+                  className="flex min-h-14 items-center gap-4 px-1 py-5"
                 >
-                  <SharedTitle name={`recipe-title-${recipe.id}`}>
-                    <h2 className="text-base!">{recipe.title}</h2>
-                  </SharedTitle>
-                  <p
-                    className="text-muted-foreground text-sm mt-2"
-                    data-testid="recipe-facts"
-                  >
-                    {[
-                      recipe.nutrition?.caloriesPerServing != null
-                        ? `${Math.round(recipe.nutrition.caloriesPerServing)} kcal · ${Math.round(recipe.nutrition.proteinGrams ?? 0)} g protein · ${Math.round(recipe.nutrition.carbsGrams ?? 0)} g carbs · ${Math.round(recipe.nutrition.fatGrams ?? 0)} g fat per serving`
-                        : "View ingredients and nutrition",
-                      recipe.nutrition?.proteinCalorieRatio
-                        ? `${Math.round(recipe.nutrition.proteinCalorieRatio)}% of calories from protein`
-                        : null,
-                      totalMinutes(recipe) != null
-                        ? `${totalMinutes(recipe)} min`
-                        : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
+                  <div className="min-w-0 flex-1">
+                    <SharedTitle name={`recipe-title-${recipe.id}`}>
+                      <h2 className="text-base!">{recipe.title}</h2>
+                    </SharedTitle>
+                    <p
+                      className="mt-2 text-sm text-muted-foreground"
+                      data-testid="recipe-facts"
+                    >
+                      {[
+                        recipe.nutrition?.caloriesPerServing != null
+                          ? `${Math.round(recipe.nutrition.caloriesPerServing)} kcal · ${Math.round(recipe.nutrition.proteinGrams ?? 0)} g protein · ${Math.round(recipe.nutrition.carbsGrams ?? 0)} g carbs · ${Math.round(recipe.nutrition.fatGrams ?? 0)} g fat per serving`
+                          : "View ingredients and nutrition",
+                        recipe.nutrition?.proteinCalorieRatio
+                          ? `${Math.round(recipe.nutrition.proteinCalorieRatio)}% of calories from protein`
+                          : null,
+                        totalMinutes(recipe) != null
+                          ? `${totalMinutes(recipe)} min`
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </div>
+                  <ChevronRight
+                    size={17}
+                    strokeWidth={1.7}
+                    aria-hidden="true"
+                    className="shrink-0 text-muted-foreground"
+                  />
                 </IntentLink>
-                <IntentLink
-                  href={`/recipes/${slugOf(recipe)}`}
-                  transitionTypes={NAV_FORWARD}
-                  className="icon-button"
-                  aria-label={`View ${recipe.title}`}
-                >
-                  <ChevronRight size={17} aria-hidden="true" />
-                </IntentLink>
-              </article>
+              </li>
             ))}
-          </div>
+          </ul>
         ) : (
           <div className="log-empty">
             <h2>
@@ -318,18 +334,16 @@ export default async function RecipesPage({
             <p className="text-muted-foreground mt-3 max-w-lg text-sm">
               {narrowed
                 ? "Try another name, loosen a filter, or clear them all."
-                : "Create one from ingredients, or save any multi-item meal from Today."}
+                : "Write one from ingredients with New recipe, or save any multi-item meal from Today."}
             </p>
-            <Link
-              href={narrowed ? "/recipes" : user ? "/recipes/add" : "/register"}
-              className="btn-secondary mt-5"
-            >
-              {narrowed
-                ? "Clear search"
-                : user
-                  ? "New recipe"
-                  : "Create an account"}
-            </Link>
+            {narrowed && (
+              <Link
+                href={pinned ? "/recipes?pinned=true" : "/recipes"}
+                className="btn-secondary mt-5"
+              >
+                Clear search
+              </Link>
+            )}
           </div>
         )}
         <Pagination
@@ -339,15 +353,11 @@ export default async function RecipesPage({
         />
         {result.items.length > 0 && user && (
           <p className="text-sm text-muted-foreground mt-6">
-            You can also save any multi-item meal from{" "}
+            Any multi-item meal on{" "}
             <Link href="/today" className="text-link">
               Today
             </Link>{" "}
-            or{" "}
-            <Link href="/recipes/add" className="text-link">
-              write a new recipe
-            </Link>
-            .
+            can be saved as a recipe too.
           </p>
         )}
       </div>

@@ -38,6 +38,7 @@ public class OperatorCommandTests
             result = await AdminBootstrap.CreateAsync(
                 scope.ServiceProvider.GetRequiredService<MizanDbContext>(),
                 scope.ServiceProvider.GetRequiredService<IAppUrls>(),
+                scope.ServiceProvider.GetRequiredService<IUserCacheInvalidator>(),
                 email,
                 CancellationToken.None);
         }
@@ -64,8 +65,34 @@ public class OperatorCommandTests
         (await AdminBootstrap.CreateAsync(
             again.ServiceProvider.GetRequiredService<MizanDbContext>(),
             again.ServiceProvider.GetRequiredService<IAppUrls>(),
+            again.ServiceProvider.GetRequiredService<IUserCacheInvalidator>(),
             email.ToLowerInvariant(),
             CancellationToken.None)).Created.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ASignedInPersonPromotedFromTheCommandLine_OpensTheAdminAreaAtOnce()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var userId = Guid.NewGuid();
+        const string email = "promoted@example.com";
+        await _fixture.SeedUserAsync(userId, email);
+        using var client = _fixture.CreateAuthenticatedClient(userId, email);
+
+        // Signed in as a person, so their status, role included, is now cached.
+        (await client.GetAsync("/api/admin/users")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        using (var scope = _fixture.Services.CreateScope())
+        {
+            await AdminBootstrap.CreateAsync(
+                scope.ServiceProvider.GetRequiredService<MizanDbContext>(),
+                scope.ServiceProvider.GetRequiredService<IAppUrls>(),
+                scope.ServiceProvider.GetRequiredService<IUserCacheInvalidator>(),
+                email,
+                CancellationToken.None);
+        }
+
+        (await client.GetAsync("/api/admin/users")).StatusCode.Should().Be(HttpStatusCode.OK, "the command drops the cached role (#237)");
     }
 
     [Theory]
@@ -78,6 +105,7 @@ public class OperatorCommandTests
         var create = () => AdminBootstrap.CreateAsync(
             scope.ServiceProvider.GetRequiredService<MizanDbContext>(),
             scope.ServiceProvider.GetRequiredService<IAppUrls>(),
+            scope.ServiceProvider.GetRequiredService<IUserCacheInvalidator>(),
             email,
             CancellationToken.None);
 

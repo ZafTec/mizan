@@ -1,3 +1,4 @@
+using Mizan.Api.Routing;
 using Mizan.Api.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -34,12 +35,12 @@ public class AdminFeatureFlagsController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<FeatureFlagOverrideDto>>> Overrides(string key) =>
         Ok(await _mediator.Send(new GetFeatureFlagOverridesQuery(key)));
 
-    [HttpPut("{key}/overrides/{householdId:guid}")]
-    public async Task<ActionResult<FeatureFlagOverrideDto>> SetOverride(string key, Guid householdId, [FromBody] SetFeatureFlagRequest request) =>
+    [HttpPut("{key}/overrides/{householdId}")]
+    public async Task<ActionResult<FeatureFlagOverrideDto>> SetOverride(string key, [RecordKey<Mizan.Domain.Entities.Household>] Guid householdId, [FromBody] SetFeatureFlagRequest request) =>
         Ok(await _mediator.Send(new SetFeatureFlagOverrideCommand(key, householdId, request.Enabled)));
 
-    [HttpDelete("{key}/overrides/{householdId:guid}")]
-    public async Task<IActionResult> ClearOverride(string key, Guid householdId)
+    [HttpDelete("{key}/overrides/{householdId}")]
+    public async Task<IActionResult> ClearOverride(string key, [RecordKey<Mizan.Domain.Entities.Household>] Guid householdId)
     {
         await _mediator.Send(new ClearFeatureFlagOverrideCommand(key, householdId));
         return NoContent();

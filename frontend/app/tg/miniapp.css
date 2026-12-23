@@ -1,11 +1,12 @@
 /*
  * The Telegram Mini App frame (components/tg/MiniAppShell.tsx).
  *
- * The root layout's navigation and footer are hidden, the way the AppShell's
- * .shell-fullbleed hides them. telegram-web-app.js sets --tg-theme-* on <html>;
- * each one that exists replaces the matching app token, and the app's own
- * light or dark value stays wherever Telegram sends none. The token is copied
- * to a --tg-app-* name on <html> first, so the fallback is not a cycle.
+ * The root layout draws no navigation or footer (only public pages render
+ * PublicChrome), so this frame is the whole page. telegram-web-app.js sets
+ * --tg-theme-* on <html>; each one that exists replaces the matching app
+ * token, and the app's own light or dark value stays wherever Telegram sends
+ * none. The token is copied to a --tg-app-* name on <html> first, so the
+ * fallback is not a cycle.
  */
 html:has(.tg-shell) {
   --tg-app-background: var(--background);
@@ -46,16 +47,4 @@ body:has(.tg-shell) {
   --border: var(--tg-theme-section-separator-color, var(--tg-app-border));
   --ring: var(--tg-theme-link-color, var(--tg-app-ring));
   min-height: 100dvh;
-}
-
-body:has(.tg-shell) > nav,
-body:has(.tg-shell) > footer {
-  display: none !important;
-}
-
-body:has(.tg-shell) > main,
-body:has(.tg-shell) > main > div {
-  padding: 0 !important;
-  margin: 0 !important;
-  max-width: none !important;
 }

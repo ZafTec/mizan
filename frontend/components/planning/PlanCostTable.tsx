@@ -54,6 +54,11 @@ export default function PlanCostTable({
           <dd className="tabular-nums nutrition-value text-base! break-words whitespace-normal! sm:text-xl!">
             {formatMoney(cost.total, cost.currency)}
           </dd>
+          {cost.totalToBuy != null && cost.totalToBuy !== cost.total && (
+            <dd className="tabular-nums mt-1 text-sm text-muted-foreground">
+              {formatMoney(cost.totalToBuy, cost.currency)} in whole packs
+            </dd>
+          )}
         </div>
         <div>
           <dt className="text-sm text-muted-foreground">Priced</dt>
@@ -88,11 +93,18 @@ export default function PlanCostTable({
                     item.name
                   )}
                 </span>
-                {(item.grams != null || item.reason) && (
+                {(item.grams != null ||
+                  item.reason ||
+                  item.costBasis === "pack") && (
                   <span className="mt-0.5 block text-xs text-muted-foreground">
                     {[
                       item.grams != null
                         ? `${Math.round(item.grams).toLocaleString()} g`
+                        : null,
+                      item.costBasis === "pack" &&
+                      item.packs != null &&
+                      item.costToBuy != null
+                        ? `${item.packs} ${item.packs === 1 ? "pack" : "packs"}, ${formatMoney(item.costToBuy, cost.currency)}`
                         : null,
                       item.cost == null ? item.reason : null,
                     ]

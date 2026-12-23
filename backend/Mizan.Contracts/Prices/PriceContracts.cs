@@ -26,7 +26,12 @@ public record PriceObservation(
     decimal? Quantity,
     string? Unit,
     DateTime ObservedAt,
-    string? Url);
+    string? Url,
+    /// <summary>
+    /// The price is for one whole pack of <c>Quantity</c> <c>Unit</c>, as a shop sells it (a 1 kg bag, a dozen eggs), so a
+    /// shopping list buys whole packs (#231). False for a rate such as a price per pound.
+    /// </summary>
+    bool Pack = false);
 
 /// <summary>Body of POST /api/internal/prices/observations.</summary>
 public record PriceObservationBatch(Guid SourceId, IReadOnlyList<PriceObservation> Observations);

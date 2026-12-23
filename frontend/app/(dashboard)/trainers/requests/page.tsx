@@ -2,17 +2,24 @@
 
 import { useSession } from "@/lib/auth-client";
 import { clientApi } from "@/lib/api.client";
-import Image from "next/image";
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import Loading from "@/components/Loading";
-import { CoachingTabs } from "@/components/trainer/CoachingTabs";
-import { appToast } from "@/lib/toast";
+import { ListSkeleton } from "@/components/ui/skeletons";
 import type {
   MyTrainerRequestDto,
   MyTrainerRequestPagedResultDto,
 } from "@/types/api-contracts";
 import { getPagedItems } from "@/types/api-contracts";
+import { CoachingHeader } from "../CoachingHeader";
+import { CoachAvatar } from "../CoachAvatar";
+
+function sentOn(value: string | null | undefined) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? null
+    : date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
 
 export default function TrainerRequestsPage() {
   const { data: session, isPending } = useSession();
@@ -38,150 +45,81 @@ export default function TrainerRequestsPage() {
     }
   }, [session]);
 
-  if (isPending || isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Loading />
-      </div>
-    );
-  }
-
-  if (!session?.user) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <p className="text-charcoal-blue-500 dark:text-charcoal-blue-400">
-          Not authenticated
-        </p>
-      </div>
-    );
-  }
-
   return (
-    <div className="log-page space-y-6">
-      {/* Header */}
-      <header className="log-page-header">
-        <div>
-          <h1>Coaching</h1>
-          <p className="mt-1.5 text-muted-foreground">
-            Pending requests to and from you.
-          </p>
-        </div>
-      </header>
+    <div className="log-page" data-testid="trainer-requests-page">
+      <CoachingHeader lead="Requests you sent that a coach has not answered yet." />
 
-      <CoachingTabs />
-
-      {/* Requests List */}
-      {requests.length === 0 ? (
-        <div className="card p-12 text-center">
-          <h3 className="text-lg font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100 mb-2">
-            No Pending Requests
-          </h3>
-          <p className="text-charcoal-blue-500 dark:text-charcoal-blue-400 mb-6">
-            No pending trainer requests.
-          </p>
-          <Link href="/trainers" className="btn-primary">
-            Find a Trainer
-          </Link>
-        </div>
+      {isPending || (session?.user && isLoading) ? (
+        <ListSkeleton header={false} count={3} />
+      ) : !session?.user ? (
+        <p className="log-empty text-muted-foreground">
+          Sign in to see your requests.
+        </p>
       ) : (
-        <div className="space-y-4">
-          {requests.map((request) => (
-            <div
-              key={
-                request.relationshipId ||
-                request.trainerId ||
-                request.trainerEmail ||
-                "trainer-request"
-              }
-              className="card p-6"
-            >
-              <div className="flex flex-col sm:flex-row items-center gap-6">
-                <div className="relative shrink-0">
-                  {request.trainerImage ? (
-                    <Image
-                      src={request.trainerImage}
-                      alt={
-                        request.trainerName || request.trainerEmail || "Trainer"
-                      }
-                      width={80}
-                      height={80}
-                      className="w-20 h-20 rounded-2xl object-cover border-4 border-white dark:border-white/10 "
-                    />
-                  ) : (
-                    <div className="w-20 h-20 rounded-2xl bg-emerald-600 flex items-center justify-center border-4 border-white dark:border-white/10 ">
-                      <span className="text-2xl font-bold text-white">
-                        {(request.trainerEmail || "?").charAt(0).toUpperCase()}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex-1 text-center sm:text-left">
-                  <h3 className="text-lg font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100">
-                    {request.trainerName || request.trainerEmail?.split("@")[0]}
-                  </h3>
-                  <p className="text-charcoal-blue-500 dark:text-charcoal-blue-400">
-                    {request.trainerEmail}
-                  </p>
-                  <div className="flex items-center gap-2 mt-2 justify-center sm:justify-start">
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-2xl bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 text-sm font-medium">
-                      Pending
-                    </span>
-                    <span className="text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
-                      Sent{" "}
-                      {request.requestedAt
-                        ? new Date(request.requestedAt).toLocaleDateString()
-                        : "Unknown date"}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex gap-2 shrink-0">
-                  <button
-                    className="btn-secondary"
-                    onClick={() => {
-                      appToast.info("Cancel request is not available yet");
-                    }}
-                  >
-                    Cancel
-                  </button>
-                </div>
+        <div className="space-y-10">
+          <section aria-labelledby="requests-title">
+            <header className="log-section-header">
+              <h2 id="requests-title">Waiting for an answer</h2>
+              <span className="tabular-nums text-sm text-muted-foreground">
+                {requests.length}
+              </span>
+            </header>
+            {requests.length === 0 ? (
+              <div className="log-empty">
+                <p>No requests waiting.</p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Ask a coach from{" "}
+                  <Link href="/trainers" className="text-link">
+                    Find a coach
+                  </Link>
+                  ; the request waits here until they answer.
+                </p>
               </div>
-            </div>
-          ))}
+            ) : (
+              <ul>
+                {requests.map((request) => {
+                  const name =
+                    request.trainerName ||
+                    request.trainerEmail?.split("@")[0] ||
+                    "Coach";
+                  const sent = sentOn(request.requestedAt);
+                  return (
+                    <li key={request.relationshipId} className="ledger-row">
+                      <CoachAvatar image={request.trainerImage} name={name} />
+                      <div className="min-w-0 flex-1">
+                        <h3 className="truncate text-[15px] font-medium">
+                          {name}
+                        </h3>
+                        {request.trainerEmail && (
+                          <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
+                            {request.trainerEmail}
+                          </p>
+                        )}
+                      </div>
+                      <span className="tabular-nums shrink-0 text-right text-[13px] text-muted-foreground">
+                        {sent ? `Sent ${sent}` : "Pending"}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          <section aria-labelledby="next-title">
+            <header className="log-section-header">
+              <h2 id="next-title">What happens next</h2>
+            </header>
+            <ol className="list-decimal space-y-2 pt-4 pl-5 text-sm text-muted-foreground">
+              <li>The coach reads your request and accepts or declines it.</li>
+              <li>
+                Once they accept, you choose what they may see under My coach.
+              </li>
+              <li>You get a notification when they answer.</li>
+            </ol>
+          </section>
         </div>
       )}
-
-      {/* Info Card */}
-      <div className="card p-6">
-        <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-xl bg-blue-600 flex items-center justify-center shrink-0"></div>
-          <div>
-            <h3 className="font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100 mb-2">
-              What happens next?
-            </h3>
-            <ul className="text-sm text-charcoal-blue-600 dark:text-charcoal-blue-400 space-y-2">
-              <li className="flex items-start gap-2">
-                <span>
-                  The trainer will review your request and decide whether to
-                  accept
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span>
-                  If accepted, they will set what data they can access
-                  (nutrition, workouts, etc.)
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span>
-                  You'll be notified when the trainer responds to your request
-                </span>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

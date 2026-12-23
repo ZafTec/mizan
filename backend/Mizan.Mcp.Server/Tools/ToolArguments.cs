@@ -20,6 +20,23 @@ internal static class ToolArguments
         return parsed;
     }
 
+    /// <summary>
+    /// A record named by its id or its slug (#317), ready for a route: the id as it is, or the slug in lower case.
+    /// A slug is letters, digits and dashes, as the web app's addresses show it.
+    /// </summary>
+    public static string ParseKey(string value, string field)
+    {
+        var key = (value ?? string.Empty).Trim();
+        if (Guid.TryParse(key, out var id)) return id.ToString("D");
+
+        key = key.ToLowerInvariant();
+        if (key.Length is 0 or > 80 || !key.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '-'))
+        {
+            throw new ArgumentException($"Invalid {field} '{value}'. Expected an id or a slug, e.g. chipotle-steak-alfredo.");
+        }
+        return key;
+    }
+
     public static Guid? ParseOptionalId(string? value, string field) =>
         string.IsNullOrWhiteSpace(value) ? null : ParseId(value, field);
 

@@ -862,6 +862,7 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.Property(e => e.Price).HasColumnName("price").HasPrecision(12, 2);
             entity.Property(e => e.Quantity).HasColumnName("quantity").HasPrecision(10, 3).HasDefaultValue(1m);
             entity.Property(e => e.Unit).HasColumnName("unit").HasMaxLength(10).IsRequired();
+            entity.Property(e => e.IsPack).HasColumnName("is_pack");
             entity.Property(e => e.Confidence).HasColumnName("confidence").HasConversion<string>().HasMaxLength(20);
             entity.Property(e => e.ObservedAt).HasColumnName("observed_at");
             entity.Property(e => e.SourceUrl).HasColumnName("source_url").HasMaxLength(1024);

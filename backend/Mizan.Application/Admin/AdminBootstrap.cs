@@ -20,9 +20,13 @@ public static class AdminBootstrap
     /// <summary>Long enough to reach a browser on another machine, short enough not to linger in a terminal scrollback.</summary>
     public static readonly TimeSpan LinkLifetime = TimeSpan.FromHours(24);
 
-    /// <summary>Creates the account, or promotes and verifies an existing one, and issues the link.</summary>
+    /// <summary>
+    /// Creates the account, or promotes and verifies an existing one, and issues the link. The account's cached
+    /// access status is dropped afterwards (#237): a promoted account that was signed in would otherwise keep its
+    /// old role until the cache expired and be refused the admin area.
+    /// </summary>
     public static async Task<AdminBootstrapResult> CreateAsync(
-        IMizanDbContext context, IAppUrls urls, string email, CancellationToken cancellationToken)
+        IMizanDbContext context, IAppUrls urls, IUserCacheInvalidator userCache, string email, CancellationToken cancellationToken)
     {
         var normalized = AuthEmailAddress.Normalize(email ?? string.Empty);
         if (!MailAddress.TryCreate(normalized, out var address) || address.Address != normalized)
@@ -46,6 +50,7 @@ public static class AdminBootstrap
 
         var token = await AuthTokens.IssueAsync(context, user.Id, UserTokenPurpose.PasswordReset, LinkLifetime, cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
+        await userCache.InvalidateAsync(user.Id, cancellationToken);
         return new AdminBootstrapResult(user.Id, created, urls.ResetPassword(token));
     }
 }

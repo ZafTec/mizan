@@ -46,7 +46,7 @@ export function CookieConsentBanner({
             ? "transform 200ms var(--ease-out), opacity 200ms var(--ease-out)"
             : "transform 420ms var(--ease-out), opacity 420ms var(--ease-out)",
         }}
-        className="pointer-events-auto mx-auto flex max-w-3xl flex-col gap-4 rounded-xl border border-charcoal-blue-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6 dark:border-white/10 dark:bg-charcoal-blue-900"
+        className="pointer-events-auto mx-auto flex max-w-3xl flex-col gap-4 rounded-md border border-charcoal-blue-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6 dark:border-white/10 dark:bg-charcoal-blue-900"
       >
         <div className="flex items-start gap-3 sm:items-center">
           <div className="text-sm leading-relaxed text-charcoal-blue-700 dark:text-charcoal-blue-200">

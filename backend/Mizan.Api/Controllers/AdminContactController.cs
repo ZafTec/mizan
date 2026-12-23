@@ -1,3 +1,4 @@
+using Mizan.Api.Routing;
 using Mizan.Api.Authorization;
 using MediatR;
 using Mizan.Application.Interfaces;
@@ -31,12 +32,12 @@ public class AdminContactController : ControllerBase
         return Ok(await _mediator.Send(new GetContactSubmissionQuery(id)));
     }
 
-    [HttpPost("{id:guid}/handled")]
-    public async Task<ActionResult<ContactSubmissionDto>> MarkHandled(Guid id)
+    [HttpPost("{id}/handled")]
+    public async Task<ActionResult<ContactSubmissionDto>> MarkHandled([RecordKey<Mizan.Domain.Entities.ContactSubmission>] Guid id)
         => Ok(await _mediator.Send(new MarkContactHandledCommand(id)));
 
     /// <summary>Emails the sender and marks the message handled. One reply per message (409 for a second).</summary>
-    [HttpPost("{id:guid}/reply")]
-    public async Task<ActionResult<ContactSubmissionDto>> Reply(Guid id, [FromBody] ContactReplyRequest request)
+    [HttpPost("{id}/reply")]
+    public async Task<ActionResult<ContactSubmissionDto>> Reply([RecordKey<Mizan.Domain.Entities.ContactSubmission>] Guid id, [FromBody] ContactReplyRequest request)
         => Ok(await _mediator.Send(new ReplyContactCommand(id, request.Body ?? string.Empty)));
 }

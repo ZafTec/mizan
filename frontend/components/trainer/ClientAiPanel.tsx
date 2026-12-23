@@ -87,7 +87,7 @@ export default function ClientAiPanel({ clientId }: { clientId: string }) {
             <li
               key={m.id}
               className={cn(
-                "whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed",
+                "whitespace-pre-wrap rounded-md px-4 py-3 text-sm leading-relaxed",
                 m.fromUser
                   ? "ml-8 bg-verdigris-600 text-white"
                   : "mr-8 bg-white text-charcoal-blue-900 ring-1 ring-charcoal-blue-200 dark:bg-charcoal-blue-950/80 dark:text-charcoal-blue-100 dark:ring-white/10",
@@ -100,7 +100,7 @@ export default function ClientAiPanel({ clientId }: { clientId: string }) {
       )}
 
       {error && (
-        <p className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+        <p className="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
           {error}
         </p>
       )}
@@ -117,13 +117,13 @@ export default function ClientAiPanel({ clientId }: { clientId: string }) {
           onChange={(e) => setInput(e.target.value)}
           disabled={pending}
           placeholder="How has their week been?"
-          className="input flex-1 !rounded-2xl !py-2.5 text-sm"
+          className="input flex-1 !rounded-md !py-2.5 text-sm"
           autoComplete="off"
         />
         <button
           type="submit"
           disabled={pending || !input.trim()}
-          className="btn-primary !rounded-2xl !py-2.5"
+          className="btn-primary !rounded-md !py-2.5"
           aria-label="Ask"
         ></button>
       </form>

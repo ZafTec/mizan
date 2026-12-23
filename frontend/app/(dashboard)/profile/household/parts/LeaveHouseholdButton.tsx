@@ -16,7 +16,7 @@ export function LeaveHouseholdButton({
 
   return (
     <ConfirmButton
-      className="btn-ghost h-9"
+      className="btn-ghost min-h-11"
       disabled={disabled}
       title="Leave this household?"
       description="You lose access to its shared recipes, meal plans and shopping lists. Your own log is not affected."

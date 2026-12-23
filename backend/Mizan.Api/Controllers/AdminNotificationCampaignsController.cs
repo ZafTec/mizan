@@ -1,3 +1,4 @@
+using Mizan.Api.Routing;
 using Mizan.Api.Authorization;
 using MediatR;
 using Mizan.Application.Interfaces;
@@ -38,8 +39,8 @@ public class AdminNotificationCampaignsController : ControllerBase
     public async Task<ActionResult<NotificationCampaignDto>> Create([FromBody] SaveNotificationCampaignRequest request) =>
         Ok(await _mediator.Send(new CreateNotificationCampaignCommand(request)));
 
-    [HttpPut("{id:guid}")]
-    public async Task<ActionResult<NotificationCampaignDto>> Update(Guid id, [FromBody] SaveNotificationCampaignRequest request) =>
+    [HttpPut("{id}")]
+    public async Task<ActionResult<NotificationCampaignDto>> Update([RecordKey<Mizan.Domain.Entities.NotificationSchedule>] Guid id, [FromBody] SaveNotificationCampaignRequest request) =>
         Ok(await _mediator.Send(new UpdateNotificationCampaignCommand(id, request)));
 
     /// <summary>How many people the audience reaches now, in total and on each channel.</summary>
@@ -52,24 +53,24 @@ public class AdminNotificationCampaignsController : ControllerBase
     public async Task<ActionResult<CampaignPreviewDto>> Preview([FromBody] CampaignPreviewRequest request) =>
         Ok(await _mediator.Send(new PreviewCampaignMessageQuery(request)));
 
-    [HttpPost("{id:guid}/test")]
-    public async Task<ActionResult<CampaignTestResultDto>> Test(Guid id) =>
+    [HttpPost("{id}/test")]
+    public async Task<ActionResult<CampaignTestResultDto>> Test([RecordKey<Mizan.Domain.Entities.NotificationSchedule>] Guid id) =>
         Ok(await _mediator.Send(new SendCampaignTestCommand(id)));
 
     /// <summary>Starts the campaign. A 409 when the audience is no longer the size confirmed.</summary>
-    [HttpPost("{id:guid}/activate")]
-    public async Task<ActionResult<NotificationCampaignDto>> Activate(Guid id, [FromBody] ActivateNotificationCampaignRequest request) =>
+    [HttpPost("{id}/activate")]
+    public async Task<ActionResult<NotificationCampaignDto>> Activate([RecordKey<Mizan.Domain.Entities.NotificationSchedule>] Guid id, [FromBody] ActivateNotificationCampaignRequest request) =>
         Ok(await _mediator.Send(new ActivateNotificationCampaignCommand(id, request.AudienceCount)));
 
-    [HttpPost("{id:guid}/pause")]
-    public async Task<ActionResult<NotificationCampaignDto>> Pause(Guid id) =>
+    [HttpPost("{id}/pause")]
+    public async Task<ActionResult<NotificationCampaignDto>> Pause([RecordKey<Mizan.Domain.Entities.NotificationSchedule>] Guid id) =>
         Ok(await _mediator.Send(new PauseNotificationCampaignCommand(id)));
 
-    [HttpPost("{id:guid}/resume")]
-    public async Task<ActionResult<NotificationCampaignDto>> Resume(Guid id) =>
+    [HttpPost("{id}/resume")]
+    public async Task<ActionResult<NotificationCampaignDto>> Resume([RecordKey<Mizan.Domain.Entities.NotificationSchedule>] Guid id) =>
         Ok(await _mediator.Send(new ResumeNotificationCampaignCommand(id)));
 
-    [HttpPost("{id:guid}/cancel")]
-    public async Task<ActionResult<NotificationCampaignDto>> Cancel(Guid id) =>
+    [HttpPost("{id}/cancel")]
+    public async Task<ActionResult<NotificationCampaignDto>> Cancel([RecordKey<Mizan.Domain.Entities.NotificationSchedule>] Guid id) =>
         Ok(await _mediator.Send(new CancelNotificationCampaignCommand(id)));
 }

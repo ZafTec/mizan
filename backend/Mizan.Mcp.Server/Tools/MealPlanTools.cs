@@ -95,10 +95,10 @@ public sealed class MealPlanTools
     [McpAppUi(ResourceUri = Mizan.Mcp.Server.Apps.MizanApps.MealPlan)]
     [Description("Get a meal plan with its days, slots and entries (each with its id, nutrition and whether it is logged), per-day totals, prep sessions, rules, the effective targets the plan is held to, and rule violations.")]
     public async Task<string> GetMealPlan(
-        [Description("Meal plan UUID")] string id,
+        [Description("Meal plan id or slug")] string id,
         CancellationToken ct = default)
     {
-        return await _api.GetAsync($"/api/MealPlans/{ToolArguments.ParseId(id, "id")}", ct);
+        return await _api.GetAsync($"/api/MealPlans/{ToolArguments.ParseKey(id, "id")}", ct);
     }
 
     [McpServerTool(Name = "get_plan_targets", ReadOnly = true, Idempotent = true)]

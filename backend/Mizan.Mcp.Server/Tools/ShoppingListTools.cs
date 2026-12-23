@@ -30,10 +30,10 @@ public sealed class ShoppingListTools
     [McpServerTool(Name = "get_shopping_list", ReadOnly = true, Idempotent = true)]
     [Description("Get a shopping list with its items: amount or grams, category, checked state, needsReview, and the prep session each belongs to. Items are ordered by prep session, then sort order.")]
     public async Task<string> GetShoppingList(
-        [Description("Shopping list UUID")] string id,
+        [Description("Shopping list id or slug")] string id,
         CancellationToken ct = default)
     {
-        return await _api.GetAsync($"/api/ShoppingLists/{ToolArguments.ParseId(id, "id")}", ct);
+        return await _api.GetAsync($"/api/ShoppingLists/{ToolArguments.ParseKey(id, "id")}", ct);
     }
 
     [McpServerTool(Name = "create_shopping_list", Idempotent = false)]

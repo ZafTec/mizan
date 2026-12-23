@@ -15,8 +15,13 @@ namespace Mizan.Mcp.Server.Resources;
 public sealed class MizanResources
 {
     private readonly IBackendApiClient _api;
+    private readonly McpLinks _links;
 
-    public MizanResources(IBackendApiClient api) => _api = api;
+    public MizanResources(IBackendApiClient api, McpLinks links)
+    {
+        _api = api;
+        _links = links;
+    }
 
     [McpServerResource(UriTemplate = "mizan://profile", Name = "profile", Title = "My profile", MimeType = "application/json")]
     [Description("The signed-in person's profile and preferences.")]
@@ -47,8 +52,9 @@ public sealed class MizanResources
     public Task<string> NutritionDay(string date, CancellationToken ct) => new MealTools(_api).GetDailyNutrition(date, ct);
 
     [McpServerResource(UriTemplate = "mizan://recipes/{id}", Name = "recipe", Title = "Recipe", MimeType = "application/json")]
-    [Description("A recipe with ingredients, method and computed nutrition.")]
-    public Task<string> Recipe(string id, CancellationToken ct) => new RecipeTools(_api).GetRecipe(id, ct);
+    [Description("A recipe, named by its slug or its id, with ingredients, method, computed nutrition and its web page (webUrl).")]
+    public async Task<string> Recipe(string id, CancellationToken ct) =>
+        _links.WithWebUrl(await new RecipeTools(_api).GetRecipe(id, ct), McpLinks.RecipePage);
 
     [McpServerResource(UriTemplate = "mizan://workouts/{id}", Name = "workout", Title = "Workout", MimeType = "application/json")]
     [Description("One logged workout with its sets.")]
@@ -59,10 +65,12 @@ public sealed class MizanResources
     public Task<string> MealPlanToday(CancellationToken ct) => new MealPlanTools(_api).GetPlanDay(null, ct);
 
     [McpServerResource(UriTemplate = "mizan://meal-plans/{id}", Name = "meal-plan", Title = "Meal plan", MimeType = "application/json")]
-    [Description("A meal plan with its days, entries, nutrition totals, prep sessions and rule violations.")]
-    public Task<string> MealPlan(string id, CancellationToken ct) => new MealPlanTools(_api).GetMealPlan(id, ct);
+    [Description("A meal plan, named by its slug or its id, with its days, entries, nutrition totals, prep sessions, rule violations and its web page (webUrl).")]
+    public async Task<string> MealPlan(string id, CancellationToken ct) =>
+        _links.WithWebUrl(await new MealPlanTools(_api).GetMealPlan(id, ct), McpLinks.MealPlanPage);
 
     [McpServerResource(UriTemplate = "mizan://shopping-lists/{id}", Name = "shopping-list", Title = "Shopping list", MimeType = "application/json")]
-    [Description("A shopping list with its items and which are bought.")]
-    public Task<string> ShoppingList(string id, CancellationToken ct) => new ShoppingListTools(_api).GetShoppingList(id, ct);
+    [Description("A shopping list, named by its slug or its id, with its items, which are bought and its web page (webUrl).")]
+    public async Task<string> ShoppingList(string id, CancellationToken ct) =>
+        _links.WithWebUrl(await new ShoppingListTools(_api).GetShoppingList(id, ct), McpLinks.ShoppingListPage);
 }
