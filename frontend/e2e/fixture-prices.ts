@@ -47,6 +47,8 @@ export type StoredAlias = {
   quantity: number | null;
   unit: string | null;
   ignored: boolean;
+  /** When Mizan matched it by itself. */
+  autoMatchedAt?: string | null;
   lastSeenPrice: number | null;
   lastSeenAt: string | null;
   lastSeenUrl: string | null;
@@ -85,6 +87,8 @@ export type PricesState = {
   runOutcome: RunOutcome;
   /** Whether the starter foods were imported this session; a second import adds none. */
   starterImported: boolean;
+  /** Foods plans use in the viewer's first region that have no price. */
+  unpriced: { foodId: string; planUses: number; listUses: number }[];
 };
 export type PricesOptions = {
   /** The viewer's region (default `ET-AA`). */
@@ -115,6 +119,9 @@ export const STARTER_FOODS = ["Teff flour", "Red lentils"];
 export const OPEN_REPORT_ID = "f3000000-0000-4000-8000-000000000001";
 const YOGURT_ID = "11111111-1111-4111-8111-111111111111";
 const OATS_ID = "22222222-2222-4222-8222-222222222222";
+/** A food the catalogue fixture lacks: what a plan uses and nobody priced. */
+export const RICE_ID = "44444444-4444-4444-8444-444444444444";
+export const AUTO_ALIAS_ID = "f2000000-0000-4000-8000-000000000003";
 
 function daysAgo(today: string, days: number, time = "06:00:00"): string {
   const date = new Date(`${today}T12:00:00Z`);
@@ -148,6 +155,10 @@ export function initialPrices(
     regionCode: options.regionCode ?? "ET-AA",
     runOutcome: options.runOutcome ?? "started",
     starterImported: false,
+    unpriced: [
+      { foodId: RICE_ID, planUses: 5, listUses: 2 },
+      { foodId: OATS_ID, planUses: 3, listUses: 0 },
+    ],
     aliases: [
       {
         id: OATS_ALIAS_ID,
@@ -205,7 +216,7 @@ export function initialPrices(
         updatedAt: stamp(1),
       },
       {
-        id: "f2000000-0000-4000-8000-000000000003",
+        id: AUTO_ALIAS_ID,
         sourceId: ARADA_ID,
         productName: "Greek yogurt 500g",
         productKey: "SKU-YOG-500",
@@ -216,6 +227,7 @@ export function initialPrices(
         lastSeenPrice: 180,
         lastSeenAt: stamp(1),
         lastSeenUrl: "https://aradamart.net/product-page/greek-yogurt-500g",
+        autoMatchedAt: stamp(1),
         createdAt: stamp(30),
         updatedAt: stamp(1),
       },
@@ -537,7 +549,80 @@ export async function handlePrices(
   const invalid = (error: string) =>
     json({ errorCode: "domain_validation_failed", error }, 400);
   const foodById = (id: string | null | undefined) =>
-    host.foods.find((food) => food.id === id);
+    id === RICE_ID
+      ? { id: RICE_ID, name: "Brown rice" }
+      : host.foods.find((food) => food.id === id);
+  const statusOf = (alias: StoredAlias) =>
+    alias.ignored
+      ? "ignored"
+      : !alias.foodId
+        ? "waiting"
+        : alias.autoMatchedAt
+          ? "auto"
+          : "matched";
+  const aliasDto = (alias: StoredAlias): Schemas["PriceSourceAliasDto"] => {
+    const source = prices.sources.find((item) => item.id === alias.sourceId);
+    const regionCode = source?.regionCode ?? "ET-AA";
+    const suggested = foodById(alias.suggestedFoodId);
+    return {
+      ...alias,
+      status: statusOf(alias),
+      priceSaved: prices.prices.some(
+        (price) =>
+          price.sourceId === alias.sourceId && price.foodId === alias.foodId,
+      ),
+      sourceName: source?.name ?? "Unknown",
+      regionCode,
+      currency: currencyOf(prices, regionCode),
+      foodName: foodById(alias.foodId)?.name ?? null,
+      suggestedFoodId: alias.suggestedFoodId ?? null,
+      suggestedFoodName: suggested?.name ?? null,
+      suggestedQuantity: alias.suggestedQuantity ?? null,
+      suggestedUnit: alias.suggestedUnit ?? null,
+      candidates:
+        suggested && statusOf(alias) === "waiting"
+          ? [{ foodId: suggested.id, foodName: suggested.name }]
+          : [],
+    };
+  };
+  /** PriceMatchSaver: the seen price is stored for the food once the size is known. */
+  const savePrice = (alias: StoredAlias): string => {
+    if (!alias.foodId) return "not_matched";
+    if (alias.lastSeenPrice == null) return "no_price_seen";
+    if (!alias.quantity || !alias.unit) return "needs_size";
+    const source = prices.sources.find((item) => item.id === alias.sourceId)!;
+    prices.prices.push({
+      id: crypto.randomUUID(),
+      foodId: alias.foodId,
+      regionCode: source.regionCode,
+      sourceId: source.id,
+      price: alias.lastSeenPrice,
+      quantity: alias.quantity,
+      unit: alias.unit,
+      confidence: "Observed",
+      observedAt: alias.lastSeenAt ?? now,
+    });
+    return "saved";
+  };
+  const observed = (foodId: string, regionCode: string) =>
+    prices.prices.some(
+      (price) =>
+        price.foodId === foodId &&
+        price.regionCode === regionCode &&
+        price.confidence !== "Estimated",
+    );
+  const estimate = (foodId: string, regionCode: string) =>
+    prices.prices.find(
+      (price) =>
+        price.foodId === foodId &&
+        price.regionCode === regionCode &&
+        price.confidence === "Estimated",
+    );
+  /** The foods in use without an observed price; only Addis Ababa plans anything here. */
+  const missing = (regionCode: string) =>
+    regionCode === "ET-AA"
+      ? prices.unpriced.filter((item) => !observed(item.foodId, regionCode))
+      : [];
 
   const foodPrice = path.match(/^\/api\/Foods\/([^/]+)\/price$/);
   if (foodPrice && method === "GET") {
@@ -582,6 +667,96 @@ export async function handlePrices(
   if (!path.startsWith("/api/admin/prices/")) return null;
   if (host.role !== "admin")
     return json({ errorCode: "forbidden", error: "Administrators only." }, 403);
+
+  if (path === "/api/admin/prices/overview" && method === "GET") {
+    const waiting = prices.aliases.filter(
+      (alias) => statusOf(alias) === "waiting",
+    );
+    const worker = {
+      started: ["ready", "The prices worker is ready."],
+      unconfigured: [
+        "not_configured",
+        "The prices worker is not set up. Set Prices:WorkerUrl on the API to run a source.",
+      ],
+      unreachable: [
+        "unreachable",
+        "The prices worker did not answer. Check that it is running.",
+      ],
+    }[prices.runOutcome];
+    return json({
+      worker: worker[0],
+      workerDetail: worker[1],
+      scrapers: worker[0] === "ready" ? ["aradamart", "asbeza", "target"] : [],
+      waitingProducts: waiting.length,
+      autoMatched: prices.aliases.filter((alias) => statusOf(alias) === "auto")
+        .length,
+      openReports: prices.reports.filter((item) => item.status === "Open")
+        .length,
+      hasSharedFoods: true,
+      regions: prices.regions.map((region) => {
+        const need = missing(region.code);
+        const estimates = need.filter((item) =>
+          estimate(item.foodId, region.code),
+        ).length;
+        return {
+          ...region,
+          people: region.code === "ET-AA" ? 12 : 1,
+          pricedFoods: new Set(
+            prices.prices
+              .filter((price) => price.regionCode === region.code)
+              .map((price) => price.foodId),
+          ).size,
+          foodsInUse: region.code === "ET-AA" ? 3 : 0,
+          unpriced: need.length - estimates,
+          estimateOnly: estimates,
+        };
+      }),
+      missingSources: prices.sources.some(
+        (source) => source.scraperKey === "target",
+      )
+        ? []
+        : [
+            {
+              name: "Target",
+              kind: "Scraper",
+              regionCode: "KE-NBO",
+              url: "https://www.target.com",
+              scraperKey: "target",
+              schedule: "0 6 * * *",
+              enabled: true,
+            },
+          ],
+    } satisfies Schemas["PriceOverviewDto"]);
+  }
+  if (path === "/api/admin/prices/unpriced" && method === "GET") {
+    const regionCode = parameter(url, "regionCode") ?? "ET-AA";
+    const items = missing(regionCode).map(
+      (item): Schemas["UnpricedFoodDto"] => {
+        const food = foodById(item.foodId)!;
+        const rough = estimate(item.foodId, regionCode);
+        return {
+          ...item,
+          foodSlug: item.foodId,
+          foodName: food.name,
+          regionCode,
+          currency: currencyOf(prices, regionCode),
+          estimatePerKg: rough
+            ? perKg(rough.price, rough.quantity, rough.unit, food)
+            : null,
+          products: prices.aliases
+            .filter(
+              (alias) =>
+                statusOf(alias) === "waiting" &&
+                alias.suggestedFoodId === item.foodId,
+            )
+            .map(aliasDto),
+          paidByPeople: item.foodId === RICE_ID ? 3 : 0,
+          paidPerKg: item.foodId === RICE_ID ? 118.5 : null,
+        };
+      },
+    );
+    return json(paged(items, url));
+  }
 
   if (path === "/api/admin/prices/regions" && method === "GET")
     return json(prices.regions);
@@ -714,73 +889,63 @@ export async function handlePrices(
   }
 
   if (path === "/api/admin/prices/aliases" && method === "GET") {
-    const queue = parameter(url, "queue") === "true";
+    const status = parameter(url, "status");
     const sourceId = parameter(url, "sourceId");
     const search = parameter(url, "search")?.toLowerCase();
     const items = prices.aliases
-      .filter((alias) => !queue || (!alias.foodId && !alias.ignored))
+      .filter((alias) => !status || statusOf(alias) === status)
       .filter((alias) => !sourceId || alias.sourceId === sourceId)
       .filter(
         (alias) => !search || alias.productName.toLowerCase().includes(search),
       )
-      .map((alias): Schemas["PriceSourceAliasDto"] => {
-        const source = prices.sources.find(
-          (item) => item.id === alias.sourceId,
-        );
-        const regionCode = source?.regionCode ?? "ET-AA";
-        return {
-          ...alias,
-          sourceName: source?.name ?? "Unknown",
-          regionCode,
-          currency: currencyOf(prices, regionCode),
-          foodName: foodById(alias.foodId)?.name ?? null,
-          suggestedFoodId: alias.suggestedFoodId ?? null,
-          suggestedFoodName: foodById(alias.suggestedFoodId)?.name ?? null,
-          suggestedQuantity: alias.suggestedQuantity ?? null,
-          suggestedUnit: alias.suggestedUnit ?? null,
-        };
-      });
+      .map(aliasDto);
     return json(paged(items, url));
   }
-  if (
-    path === "/api/admin/prices/aliases/accept-suggestions" &&
-    method === "POST"
-  ) {
-    const input = await body<Schemas["AcceptPriceAliasSuggestionsRequest"]>();
-    record(input);
-    const result: Schemas["AcceptPriceAliasSuggestionsResult"] = {
-      accepted: [],
-      skipped: [],
-    };
-    for (const aliasId of input.aliasIds ?? []) {
-      const alias = prices.aliases.find((item) => item.id === aliasId);
-      if (!alias) {
-        result.skipped.push({ aliasId, reason: "not_found" });
-        continue;
-      }
-      if (alias.foodId || alias.ignored) {
-        result.skipped.push({ aliasId, reason: "already_reviewed" });
-        continue;
-      }
-      if (!alias.suggestedFoodId) {
-        result.skipped.push({ aliasId, reason: "no_suggestion" });
-        continue;
-      }
+  if (path === "/api/admin/prices/aliases/accept-clear" && method === "POST") {
+    record({});
+    let pricesSaved = 0;
+    const clear = prices.aliases.filter(
+      (alias) => statusOf(alias) === "waiting" && alias.suggestedFoodId,
+    );
+    for (const alias of clear) {
       Object.assign(alias, {
         foodId: alias.suggestedFoodId,
         quantity: alias.suggestedQuantity ?? null,
         unit: alias.suggestedUnit ?? null,
+        autoMatchedAt: now,
         updatedAt: now,
       });
-      result.accepted.push({
-        aliasId,
-        foodId: alias.suggestedFoodId,
-        foodName: foodById(alias.suggestedFoodId)?.name ?? "",
-        quantity: alias.quantity,
-        unit: alias.unit,
-      });
+      if (savePrice(alias) === "saved") pricesSaved += 1;
     }
-    return json(result);
+    return json({
+      matched: clear.length,
+      pricesSaved,
+      stillWaiting: prices.aliases.filter(
+        (alias) => statusOf(alias) === "waiting",
+      ).length,
+    } satisfies Schemas["AcceptClearPriceMatchesResult"]);
+  }
+  const undo = path.match(/^\/api\/admin\/prices\/aliases\/([^/]+)\/undo$/);
+  if (undo && method === "POST") {
+    record({});
+    const alias = prices.aliases.find((item) => item.id === undo[1]);
+    if (!alias) return json({ errorCode: "not_found", error: "No alias" }, 404);
+    prices.prices = prices.prices.filter(
+      (price) =>
+        !(price.sourceId === alias.sourceId && price.foodId === alias.foodId),
+    );
+    Object.assign(alias, {
+      suggestedFoodId: alias.foodId ?? alias.suggestedFoodId,
+      suggestedQuantity: alias.quantity ?? alias.suggestedQuantity,
+      suggestedUnit: alias.unit ?? alias.suggestedUnit,
+      foodId: null,
+      quantity: null,
+      unit: null,
+      ignored: false,
+      autoMatchedAt: null,
+      updatedAt: now,
+    });
+    return json(null, 204);
   }
   const aliasPath = path.match(/^\/api\/admin\/prices\/aliases\/([^/]+)$/);
   if (aliasPath && method === "PUT") {
@@ -797,8 +962,48 @@ export async function handlePrices(
       quantity: input.quantity ?? null,
       unit: input.unit ?? null,
       ignored: input.ignored,
+      autoMatchedAt: null,
       updatedAt: now,
     });
+    return json({
+      aliasId: alias.id,
+      price: savePrice(alias),
+    } satisfies Schemas["PriceMatchResultDto"]);
+  }
+  if (path === "/api/admin/prices/prices" && method === "GET") {
+    const regionCode = parameter(url, "regionCode");
+    const search = parameter(url, "search")?.toLowerCase();
+    const items = prices.prices
+      .filter((price) => !regionCode || price.regionCode === regionCode)
+      .map((price): Schemas["FoodPriceDto"] => {
+        const food = foodById(price.foodId) ?? {
+          id: price.foodId,
+          name: "Food",
+        };
+        return {
+          ...price,
+          foodSlug: food.id,
+          foodName: food.name,
+          currency: currencyOf(prices, price.regionCode),
+          sourceName:
+            prices.sources.find((source) => source.id === price.sourceId)
+              ?.name ?? null,
+          isPack: false,
+          pricePerKg: perKg(price.price, price.quantity, price.unit, food),
+          inForce: true,
+          createdAt: price.observedAt,
+        };
+      })
+      .filter(
+        (price) => !search || price.foodName?.toLowerCase().includes(search),
+      )
+      .sort((a, b) => b.observedAt.localeCompare(a.observedAt));
+    return json(paged(items, url));
+  }
+  const pricePath = path.match(/^\/api\/admin\/prices\/prices\/([^/]+)$/);
+  if (pricePath && method === "DELETE") {
+    record({});
+    prices.prices = prices.prices.filter((price) => price.id !== pricePath[1]);
     return json(null, 204);
   }
 

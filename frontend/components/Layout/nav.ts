@@ -70,11 +70,12 @@ export type AdminSection = {
 };
 
 /**
- * Every section under /admin, grouped by the job it serves. The admin sidebar
+ * Every section under /admin: what needs an administrator, then the pages by
+ * what they are about (people, food, money, the system). The admin sidebar
  * (and its sheet on a phone) renders these; /more links to /admin once.
  */
 export const ADMIN_GROUPS: { label: string; items: AdminSection[] }[] = [
-  { label: "Today", items: [{ href: "/admin", label: "Overview" }] },
+  { label: "", items: [{ href: "/admin", label: "Needs you" }] },
   {
     label: "People",
     items: [
@@ -82,22 +83,6 @@ export const ADMIN_GROUPS: { label: string; items: AdminSection[] }[] = [
       { href: "/admin/households", label: "Households" },
       { href: "/admin/relationships", label: "Coaching links" },
       { href: "/admin/sessions", label: "Sessions" },
-    ],
-  },
-  {
-    label: "Catalogue",
-    items: [
-      { href: "/admin/ingredients", label: "Foods" },
-      { href: "/admin/recipes", label: "Recipes" },
-      { href: "/admin/exercises", label: "Exercises" },
-      { href: "/admin/achievements", label: "Achievements" },
-      { href: "/admin/meal-plans", label: "Meal plans" },
-      { href: "/admin/prices", label: "Prices", attention: "openPriceReports" },
-    ],
-  },
-  {
-    label: "Inbox",
-    items: [
       {
         href: "/admin/contact",
         label: "Contact",
@@ -108,28 +93,36 @@ export const ADMIN_GROUPS: { label: string; items: AdminSection[] }[] = [
         label: "Moderation",
         attention: "openContentReports",
       },
-      { href: "/admin/mail", label: "Mail", attention: "failedEmails" },
+      { href: "/admin/notifications", label: "Campaigns" },
+      { href: "/admin/achievements", label: "Achievements" },
     ],
   },
   {
-    label: "Outreach",
-    items: [{ href: "/admin/notifications", label: "Campaigns" }],
+    label: "Food",
+    items: [
+      { href: "/admin/ingredients", label: "Foods" },
+      { href: "/admin/recipes", label: "Recipes" },
+      { href: "/admin/meal-plans", label: "Meal plans" },
+      { href: "/admin/prices", label: "Prices", attention: "openPriceReports" },
+      { href: "/admin/exercises", label: "Exercises" },
+    ],
   },
   {
-    label: "Plans and AI",
+    label: "Money",
     items: [
       { href: "/admin/billing", label: "Billing" },
       { href: "/admin/usage", label: "Usage" },
       { href: "/admin/usage-limits", label: "Usage limits" },
-      { href: "/admin/ai", label: "Assistant" },
     ],
   },
   {
     label: "System",
     items: [
       { href: "/admin/settings", label: "Settings" },
+      { href: "/admin/ai", label: "Assistant" },
       { href: "/admin/feature-flags", label: "Feature flags" },
       { href: "/admin/jobs", label: "Jobs", attention: "deadJobs" },
+      { href: "/admin/mail", label: "Mail", attention: "failedEmails" },
       { href: "/admin/audit-logs", label: "Audit log" },
     ],
   },

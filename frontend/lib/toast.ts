@@ -55,6 +55,10 @@ export const appToast = {
   success(message: string, description?: string) {
     toast.success(message, { description });
   },
+  /** A success the person can take back while the message shows. */
+  undoable(message: string, undo: () => void) {
+    toast.success(message, { action: { label: "Undo", onClick: undo } });
+  },
   info(message: string, description?: string) {
     toast.info(message, { description });
   },

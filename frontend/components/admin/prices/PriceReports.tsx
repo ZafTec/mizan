@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -31,15 +31,6 @@ export default function PriceReports({
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
-  const section = useRef<HTMLElement>(null);
-
-  // A notification links to /admin/prices#reports. The page streams in after
-  // its loading state, so the router's own jump to the fragment finds nothing;
-  // the section brings itself into view once it is there.
-  useEffect(() => {
-    if (window.location.hash === "#reports")
-      section.current?.scrollIntoView({ block: "start" });
-  }, []);
 
   const resolve = async (report: PriceReport, accept: boolean) => {
     setBusy(report.id);
@@ -59,7 +50,6 @@ export default function PriceReports({
 
   return (
     <section
-      ref={section}
       id="reports"
       aria-labelledby="reports-title"
       className="scroll-mt-6"
@@ -72,12 +62,12 @@ export default function PriceReports({
               key={value}
               href={
                 value === "Open"
-                  ? "/admin/prices#reports"
-                  : `/admin/prices?reports=${value}#reports`
+                  ? "/admin/prices?view=reports"
+                  : `/admin/prices?view=reports&status=${value}`
               }
               scroll={false}
               aria-current={value === status ? "page" : undefined}
-              className={`flex min-h-9 items-center px-2 ${value === status ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              className={`flex min-h-11 items-center px-2 ${value === status ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"}`}
             >
               {FILTER_LABELS[value]}
             </Link>
@@ -149,7 +139,7 @@ export default function PriceReports({
                   <span className="flex shrink-0 gap-1">
                     <button
                       type="button"
-                      className="btn-primary btn-sm min-h-9"
+                      className="btn-primary btn-sm min-h-11"
                       aria-label={`Accept the report on ${report.foodName ?? "the food"}`}
                       disabled={busy !== null}
                       onClick={() => resolve(report, true)}
@@ -158,7 +148,7 @@ export default function PriceReports({
                     </button>
                     <button
                       type="button"
-                      className="btn-ghost btn-sm min-h-9"
+                      className="btn-ghost btn-sm min-h-11"
                       aria-label={`Reject the report on ${report.foodName ?? "the food"}`}
                       disabled={busy !== null}
                       onClick={() => resolve(report, false)}

@@ -10,7 +10,8 @@ import type { components, paths } from "@/types/api.generated";
 type Schemas = components["schemas"];
 
 export type AdminOverview = Schemas["AdminOverviewDto"];
-export type AdminAttention = Schemas["AdminAttentionDto"];
+export type AdminNeed = Schemas["AdminNeedDto"];
+export type AdminNeeds = Schemas["AdminNeedsDto"];
 export type EmailMessage = Schemas["EmailMessageDto"];
 export type EmailMessagePage = Schemas["EmailMessageDtoPagedResult"];
 export type MailStats = Schemas["MailStatsDto"];

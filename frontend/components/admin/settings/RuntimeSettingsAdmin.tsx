@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -64,6 +64,16 @@ export default function RuntimeSettingsAdmin({
     [settings.groups],
   );
   const active = useSectionInView(ids);
+
+  // Needs you links to a section, such as #email. The page streams in after its
+  // loading state, so the router's own jump finds nothing to jump to.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id && ids.includes(id))
+      document.getElementById(id)?.scrollIntoView({ block: "start" });
+    // Only on arrival: a later save must not move the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:gap-10">

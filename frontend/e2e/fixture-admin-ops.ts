@@ -290,7 +290,11 @@ export function isAdminOps(request: Request, url: URL) {
   const path = url.pathname;
   if (path === "/__fixture/admin-ops") return true;
   if (path === "/api/Contact") return true;
-  if (path === "/api/admin/overview" || path === "/api/admin/overview/health")
+  if (
+    path === "/api/admin/overview" ||
+    path === "/api/admin/overview/health" ||
+    path === "/api/admin/needs"
+  )
     return true;
   if (path === "/api/AuditLogs") return true;
   if (path === "/api/admin/users" && request.method === "GET") return true;
@@ -354,6 +358,55 @@ export async function handleAdminOps(
         openContentReports: 0,
       },
     } satisfies Schemas["AdminOverviewDto"]);
+  if (path === "/api/admin/needs")
+    return json({
+      measuredAt: new Date().toISOString(),
+      items: [
+        {
+          key: "mail",
+          area: "system",
+          level: "broken",
+          title: "Emails did not send",
+          detail:
+            "In the last 24 hours. Each shows what the mail server answered.",
+          count: 1,
+          link: "/admin/mail?status=Failed",
+          linkText: "Retry emails",
+          action: { id: "admin_list_mail", arguments: { status: "Failed" } },
+        },
+        {
+          key: "contact",
+          area: "people",
+          level: "waiting",
+          title: "Contact messages to answer",
+          detail: "People wrote and nobody has answered yet.",
+          count: 1,
+          since: new Date(Date.now() - 3 * 3600_000).toISOString(),
+          link: "/admin/contact?status=New",
+          linkText: "Answer",
+        },
+        {
+          key: "unpriced:ET-AA",
+          area: "food",
+          level: "waiting",
+          title: "Foods without a price in Addis Ababa",
+          detail:
+            "Plans and lists there use 3 foods. Their cost leaves these out.",
+          count: 1,
+          link: "/admin/prices?region=ET-AA",
+          linkText: "Add prices",
+        },
+        {
+          key: "service:email",
+          area: "system",
+          level: "setup",
+          title: "Email is not set up",
+          detail: "Nobody can confirm an address or reset a password.",
+          link: "/admin/settings#email",
+          linkText: "Set up email",
+        },
+      ],
+    } satisfies Schemas["AdminNeedsDto"]);
   if (path === "/api/AuditLogs") return json(paged([], url));
   if (path === "/api/admin/overview/health") {
     const measuredAt = new Date().toISOString();

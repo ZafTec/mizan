@@ -961,7 +961,7 @@ const server = Bun.serve({
             type: "price_report",
             title: "Price report for Greek yogurt",
             body: "200 ETB for 500 g.",
-            linkUrl: "/admin/prices#reports",
+            linkUrl: "/admin/prices?view=reports",
             createdAt: `${today}T08:30:00Z`,
             readAt: null,
             kind: "account",

@@ -146,7 +146,7 @@ public class CreatePriceReportCommandHandler : IRequestHandler<CreatePriceReport
                 "price_report",
                 $"Price report for {food.Name}",
                 $"{Money.Format(request.SuggestedPrice, region.Currency)} for {request.Quantity.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)} {unit}.",
-                "/admin/prices#reports",
+                "/admin/prices?view=reports",
                 cancellationToken);
         }
 

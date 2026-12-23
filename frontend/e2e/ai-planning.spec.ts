@@ -73,7 +73,14 @@ test("a person drafts a week with the assistant and keeps it", async ({
   await openDraftForm(page);
   const section = assistant(page);
   await section.getByLabel("Days").fill("5");
+  await section.getByLabel("People").fill("2");
+  // Whether the budget can cover the targets is said before anything is drafted.
+  const check = section.getByTestId("budget-check");
+  await section.getByLabel("Weekly budget (optional)").fill("900");
+  await expect(check).toContainText("ETB 900.00 a week is not enough");
   await section.getByLabel("Weekly budget (optional)").fill("1500");
+  await expect(check).toContainText("ETB 1,500.00 a week is tight");
+  await section.getByRole("button", { name: "Add a daily limit" }).click();
   await section.getByLabel("Daily budget (optional)").fill("250");
   await section.getByLabel("What you would like (optional)").fill("no pork");
   await section.getByRole("button", { name: "Draft plan" }).click();
@@ -109,6 +116,7 @@ test("a person drafts a week with the assistant and keeps it", async ({
   expect(write.body).toMatchObject({
     startDate: today,
     durationDays: 5,
+    people: 2,
     preference: "no pork",
     budgetCeilings: [1500],
     dailyBudget: 250,

@@ -84,6 +84,8 @@ export type StoredPlan = {
   status: "Draft" | "Active" | "Archived";
   startDate: string | null;
   durationDays: number;
+  /** One when left out, as the API stores it. */
+  people?: number;
   userId: string | null;
   householdId: string | null;
   authoredByUserId: string | null;
@@ -104,6 +106,8 @@ export type StoredList = {
   householdId: string | null;
   mealPlanId: string | null;
   generatedAt: string | null;
+  /** Its own budget; `fromPlan` follows the plan's. */
+  budget?: { amount: number | null; currency: string } | "fromPlan";
   items: ShoppingListItem[];
   createdAt: string;
   updatedAt: string;
@@ -367,7 +371,13 @@ export function initialPlanning(
     authoredByUserId: null,
     authoredByName: null,
     global: true,
-    rules: { ...emptyRules(), macroMode: "HighProtein", targetProtein: 130 },
+    rules: {
+      ...emptyRules(),
+      macroMode: "HighProtein",
+      targetProtein: 130,
+      weeklyBudget: 700,
+      currency: "ETB",
+    },
     prepSessions: [],
     entries: Array.from({ length: 7 }, (_, day) =>
       entry(`e500000${day}-0000-4000-8000-000000000001`, day, {
@@ -387,6 +397,7 @@ export function initialPlanning(
     householdId: null,
     mealPlanId: ACTIVE_PLAN_ID,
     generatedAt: stamp(1),
+    budget: "fromPlan",
     items: [
       {
         id: "i1000000-0000-4000-8000-000000000001",
@@ -399,6 +410,7 @@ export function initialPlanning(
         prepSessionTitle: "Sunday batch",
         sortOrder: 0,
         isChecked: false,
+        haveAtHome: false,
       },
       {
         id: "i1000000-0000-4000-8000-000000000002",
@@ -411,6 +423,7 @@ export function initialPlanning(
         prepSessionTitle: "Sunday batch",
         sortOrder: 1,
         isChecked: true,
+        haveAtHome: false,
       },
       {
         id: "i1000000-0000-4000-8000-000000000003",
@@ -420,6 +433,7 @@ export function initialPlanning(
         needsReview: true,
         sortOrder: 2,
         isChecked: false,
+        haveAtHome: false,
       },
     ],
     createdAt: stamp(1),
@@ -440,6 +454,7 @@ export function initialPlanning(
         needsReview: false,
         sortOrder: 0,
         isChecked: false,
+        haveAtHome: false,
       },
     ],
     createdAt: stamp(9),
@@ -660,8 +675,30 @@ export function detail(plan: StoredPlan, host: PlanningHost): MealPlanDetail {
       : plan.status === "Draft" && plan.authoredByUserId
         ? plan.authoredByUserId === host.userId
         : plan.userId === host.userId || plan.householdId !== null;
+  const amount = budgetOver(plan);
+  const sameCurrency =
+    plan.rules.currency?.toUpperCase() === cost.currency.toUpperCase();
+  const spent = cost.total ?? 0;
   return {
     ...summary(plan),
+    people: plan.people ?? 1,
+    // PlanBudgets.Of: the budget over the plan's days against its cost.
+    ...(amount === null
+      ? {}
+      : {
+          budget: {
+            amount,
+            weekly: plan.rules.weeklyBudget ?? null,
+            daily: plan.rules.dailyBudget ?? null,
+            currency: plan.rules.currency ?? cost.currency,
+            spent: sameCurrency ? spent : null,
+            left: sameCurrency ? round2(amount - spent) : null,
+            share: sameCurrency ? spent / amount : null,
+            over: sameCurrency && spent > amount,
+            otherCurrency: !sameCurrency,
+            unpricedItems: cost.unpriced.length,
+          },
+        }),
     rules: plan.rules,
     effectiveTargets: effectiveTargets(plan.rules),
     days,
@@ -700,6 +737,117 @@ export function detail(plan: StoredPlan, host: PlanningHost): MealPlanDetail {
                 a.generatedAt ?? a.createdAt,
               ),
             )[0]?.id ?? null),
+  };
+}
+
+/** PlanRules.BudgetFor: the smaller of the weekly and the daily budget, over the plan's days. */
+function budgetOver(plan: StoredPlan): number | null {
+  const { weeklyBudget, dailyBudget } = plan.rules;
+  const amounts = [
+    weeklyBudget == null ? null : (weeklyBudget / 7) * plan.durationDays,
+    dailyBudget == null ? null : dailyBudget * plan.durationDays,
+  ].filter((value) => value !== null);
+  return amounts.length === 0 ? null : round2(Math.min(...amounts));
+}
+
+/** What the fixture says the daily targets cost a week for one person. */
+export const LEAST_WEEKLY = 640;
+
+/** GetBudgetCheckQuery's sentences (BudgetVerdict.Say), for the fixture's one goal. */
+function budgetCheck(url: URL, host: PlanningHost): Schemas["BudgetCheckDto"] {
+  const number = (name: string) => {
+    const value = Number(parameter(url, name) || NaN);
+    return Number.isFinite(value) ? value : null;
+  };
+  const from = host.planning.plans.find(
+    (plan) => plan.id === parameter(url, "planId"),
+  );
+  const people = number("people") ?? from?.people ?? 1;
+  const daily = number("dailyBudget");
+  const asked = number("weeklyBudget") ?? (daily === null ? null : daily * 7);
+  const weekly =
+    asked ??
+    (from?.rules.weeklyBudget == null
+      ? null
+      : round2((from.rules.weeklyBudget * people) / (from.people ?? 1)));
+  const currency = regionFor(host.prices).currency;
+  const least = LEAST_WEEKLY * people;
+  const calories = number("targetCalories") ?? 2000;
+  const protein = number("targetProtein") ?? 120;
+  const floor = `${calories.toLocaleString("en-US")} kcal and ${protein} g protein a day${people > 1 ? ` for ${people} people` : ""} costs at least ${formatMoney(least, currency)} a week`;
+  const level =
+    weekly === null
+      ? "unknown"
+      : weekly < least
+        ? "short"
+        : weekly < least * 1.25
+          ? "tight"
+          : "enough";
+  const budget = formatMoney(weekly ?? 0, currency);
+  const message = {
+    unknown: `${floor} with the cheapest foods priced here.`,
+    short: `${budget} a week is not enough: ${floor} with the cheapest foods priced here.`,
+    tight: `${budget} a week is tight: ${floor}, so expect plain meals.`,
+    enough: `${budget} a week covers it: ${floor}.`,
+  }[level];
+  return {
+    level,
+    message,
+    weeklyBudget: weekly,
+    leastWeekly: least,
+    currency,
+    people,
+    pricedItems: host.prices.prices.length,
+    targets: effectiveTargets({
+      ...emptyRules(),
+      targetCalories: calories,
+      targetProtein: protein,
+    }),
+  };
+}
+
+/** GetPlanSwapsQuery for the fixture: each yogurt entry could be the same weight of oats. */
+function swapsFor(
+  plan: StoredPlan,
+  host: PlanningHost,
+): Schemas["PlanSwapsDto"] {
+  const costOf = (entry: StoredEntry) =>
+    costSummary(aggregate(plan, host, [entry]), host).total;
+  const read = detail(plan, host);
+  return {
+    planId: plan.id,
+    currency: read.currency,
+    overBy:
+      read.budget?.over && read.budget.left != null
+        ? Math.abs(read.budget.left)
+        : null,
+    swaps: plan.entries
+      .filter((entry) => entry.foodId === YOGURT_ID && !entry.logged)
+      .flatMap((entry): Schemas["PlanSwapDto"][] => {
+        const cheaper = { ...entry, foodId: OATS_ID };
+        const [now, then] = [costOf(entry), costOf(cheaper)];
+        if (now === null || then === null || then >= now) return [];
+        return [
+          {
+            entryId: entry.id,
+            dayIndex: entry.dayIndex,
+            slot: entry.slot,
+            fromName: "Greek yogurt",
+            toName: "Rolled oats",
+            saving: round2(now - then),
+            entry: {
+              dayIndex: entry.dayIndex,
+              slot: entry.slot,
+              kind: "Food",
+              foodId: OATS_ID,
+              grams: entry.grams,
+              notes: entry.notes,
+              sortOrder: entry.sortOrder,
+              prepSessionId: entry.prepSessionId,
+            },
+          },
+        ];
+      }),
   };
 }
 
@@ -776,6 +924,7 @@ function templateDto(plan: StoredPlan): TemplateDto {
     name: plan.name,
     description: plan.description,
     durationDays: plan.durationDays,
+    people: plan.people ?? 1,
     global: plan.global,
     ownerId: plan.userId,
     entryCount: plan.entries.length,
@@ -896,11 +1045,55 @@ function listSummary(list: StoredList): ShoppingListSummary {
   };
 }
 
-function listDetail(list: StoredList, host: PlanningHost): ShoppingListDetail {
+/** ShoppingMoney.Of: a line at home costs nothing, and a paid one what was paid. */
+function listMoney(list: StoredList, host: PlanningHost) {
   const plan = host.planning.plans.find((item) => item.id === list.mealPlanId);
   const cost = costSummary(list.items, host);
+  let paid = 0;
+  let toBuy = 0;
+  let bought = 0;
+  for (const { item, cost: line } of cost.lines) {
+    if (item.paidPrice != null) paid += item.paidPrice;
+    else if (item.haveAtHome) continue;
+    else if (item.isChecked) bought += line ?? 0;
+    else toBuy += line ?? 0;
+  }
+  const expected = round2(paid + bought + toBuy);
+  const fromPlan = list.budget === "fromPlan";
+  const amount =
+    list.budget === "fromPlan"
+      ? plan
+        ? budgetOver(plan)
+        : null
+      : (list.budget?.amount ?? null);
+  const currency =
+    list.budget === "fromPlan"
+      ? (plan?.rules.currency ?? cost.currency)
+      : (list.budget?.currency ?? cost.currency);
+  const compared = amount !== null && currency === cost.currency;
+  return {
+    cost,
+    fields: {
+      budget: amount,
+      budgetCurrency: amount === null ? null : currency,
+      budgetFromPlan: fromPlan,
+      paidTotal: round2(paid),
+      expectedTotal: cost.total === null && paid === 0 ? null : expected,
+      budgetLeft: compared ? round2(amount - expected) : null,
+      budgetShare: compared ? expected / amount : null,
+      overBudget: compared && expected > amount,
+      atHomeItems: list.items.filter((item) => item.haveAtHome).length,
+      remainingCost: cost.total === null ? null : round2(toBuy),
+    },
+  };
+}
+
+function listDetail(list: StoredList, host: PlanningHost): ShoppingListDetail {
+  const plan = host.planning.plans.find((item) => item.id === list.mealPlanId);
+  const { cost, fields } = listMoney(list, host);
   return {
     ...listSummary(list),
+    ...fields,
     mealPlanName: plan?.name ?? null,
     items: cost.lines.map(({ item, ...line }) => ({
       ...item,
@@ -918,14 +1111,6 @@ function listDetail(list: StoredList, host: PlanningHost): ShoppingListDetail {
     costCoverage: cost.coverage,
     costConfidence: cost.confidence,
     unpricedCount: cost.unpriced.length,
-    remainingCost:
-      cost.total === null
-        ? null
-        : round2(
-            cost.lines
-              .filter(({ item, cost: line }) => !item.isChecked && line != null)
-              .reduce((sum, { cost: line }) => sum + (line ?? 0), 0),
-          ),
     planChangedSince:
       plan != null &&
       list.generatedAt != null &&
@@ -944,7 +1129,10 @@ function aggregate(
     plan.prepSessions.find((session) => session.id === id)?.title ?? null;
   const put = (
     key: string,
-    item: Omit<ShoppingListItem, "id" | "sortOrder" | "isChecked">,
+    item: Omit<
+      ShoppingListItem,
+      "id" | "sortOrder" | "isChecked" | "haveAtHome"
+    >,
   ) => {
     const existing = items.get(key);
     if (existing && existing.grams != null && item.grams != null)
@@ -955,6 +1143,7 @@ function aggregate(
         id: crypto.randomUUID(),
         sortOrder: items.size,
         isChecked: false,
+        haveAtHome: false,
       });
   };
   for (const entry of entries) {
@@ -964,7 +1153,7 @@ function aggregate(
         foodId: entry.foodId,
         foodName: food?.name,
         itemName: food?.name ?? "Food",
-        grams: entry.grams,
+        grams: (entry.grams ?? 0) * (plan.people ?? 1),
         needsReview: false,
         prepSessionId: entry.prepSessionId,
         prepSessionTitle: sessionTitle(entry.prepSessionId),
@@ -972,7 +1161,8 @@ function aggregate(
     } else if (entry.kind === "Recipe" && entry.recipeId) {
       const recipe = host.recipes.find((item) => item.id === entry.recipeId) as
         Recipe | undefined;
-      const scale = (entry.servings ?? 1) / (recipe?.servings ?? 1);
+      const scale =
+        ((entry.servings ?? 1) * (plan.people ?? 1)) / (recipe?.servings ?? 1);
       for (const line of recipe?.ingredients ?? []) {
         const grams =
           line.amount != null && (line.unit === "g" || line.unit === "")
@@ -1063,13 +1253,38 @@ export async function handlePlanning(
     json({ errorCode: "forbidden", error }, 403);
   const editableTemplate = (plan: StoredPlan) =>
     plan.global ? host.role === "admin" : plan.userId === host.userId;
-  const created = (plan: StoredPlan): MealPlanCreatedResult => ({
-    id: plan.id,
-    slug: plan.id,
-    name: plan.name,
-    status: plan.status,
-    entryCount: plan.entries.length,
-  });
+  const created = (plan: StoredPlan): MealPlanCreatedResult => {
+    const list = planning.lists.find((item) => item.mealPlanId === plan.id);
+    return {
+      id: plan.id,
+      slug: plan.id,
+      name: plan.name,
+      status: plan.status,
+      entryCount: plan.entries.length,
+      shoppingListId: list?.id ?? null,
+      shoppingListSlug: list?.id ?? null,
+    };
+  };
+  const addList = (plan: StoredPlan, name?: string | null): StoredList => {
+    const list: StoredList = {
+      id: crypto.randomUUID(),
+      name: name ?? `${plan.name ?? "Plan"} shopping`,
+      userId: host.userId,
+      householdId: plan.householdId,
+      mealPlanId: plan.id,
+      generatedAt: now,
+      budget: "fromPlan",
+      items: aggregate(plan, host),
+      createdAt: now,
+      updatedAt: now,
+    };
+    planning.lists.push(list);
+    return list;
+  };
+  /** PlanShoppingLists.MakeAsync: the list comes with a plan that has something to buy. */
+  const makeList = (plan: StoredPlan, wanted: boolean) => {
+    if (wanted && plan.entries.length > 0) addList(plan);
+  };
   const newPlan = (
     input: CreateMealPlanRequest,
     overrides: Partial<StoredPlan>,
@@ -1082,6 +1297,7 @@ export async function handlePlanning(
       status: "Active",
       startDate: input.startDate ?? today,
       durationDays: input.durationDays,
+      people: input.people,
       userId: host.userId,
       householdId: input.householdId ?? null,
       authoredByUserId: null,
@@ -1112,16 +1328,32 @@ export async function handlePlanning(
       name: string | null;
       startDate: string;
       householdId: string | null;
+      people?: number | null;
+      budget?: Schemas["PlanBudgetRequest"];
     },
   ): StoredPlan => {
+    const people = into.people ?? plan.people ?? 1;
+    const share = (amount?: number | null) =>
+      amount == null ? null : round2((amount * people) / (plan.people ?? 1));
     const copy = newPlan(
       {
         name: into.name,
         description: plan.description,
         startDate: into.startDate,
         durationDays: plan.durationDays,
+        people,
+        makeShoppingList: false,
         householdId: into.householdId,
-        rules: plan.rules,
+        // The template's budget is for its people; one that was asked for wins, and an empty one means none.
+        rules: {
+          ...plan.rules,
+          weeklyBudget: into.budget
+            ? into.budget.weekly
+            : share(plan.rules.weeklyBudget),
+          dailyBudget: into.budget
+            ? into.budget.daily
+            : share(plan.rules.dailyBudget),
+        },
         entries: [],
         prepSessions: plan.prepSessions.map((session) => ({
           dayIndex: session.dayIndex,
@@ -1166,10 +1398,22 @@ export async function handlePlanning(
         400,
       );
     const plan = newPlan(input, {});
+    // PlanBudgets.WithCurrencyAsync: a budget without a currency is in the region's.
+    if (
+      (plan.rules.weeklyBudget != null || plan.rules.dailyBudget != null) &&
+      !plan.rules.currency
+    )
+      plan.rules = {
+        ...plan.rules,
+        currency: regionFor(host.prices).currency,
+      };
     planning.plans.push(plan);
+    makeList(plan, input.makeShoppingList);
     record(input as unknown as Record<string, unknown>);
     return json(created(plan), 201);
   }
+  if (path === "/api/MealPlans/budget-check" && method === "GET")
+    return json(budgetCheck(url, host));
   if (path === "/api/MealPlans/day" && method === "GET") {
     const date = parameter(url, "date") ?? today;
     const plan = personal
@@ -1237,6 +1481,7 @@ export async function handlePlanning(
     const plan = newPlan(
       {
         ...input,
+        makeShoppingList: false,
         startDate: null,
         entries: input.entries,
         prepSessions: input.prepSessions,
@@ -1269,7 +1514,10 @@ export async function handlePlanning(
         name: input.name ?? plan.name,
         startDate: input.startDate,
         householdId: input.householdId ?? null,
+        people: input.people,
+        budget: input.budget,
       });
+      makeList(copy, input.makeShoppingList);
       // PlanAccess.ActivateAsync: the person's other active plan is archived.
       if (!copy.householdId)
         for (const other of personal)
@@ -1290,6 +1538,7 @@ export async function handlePlanning(
         name: input.name,
         description: input.description ?? null,
         durationDays: input.durationDays,
+        people: input.people ?? plan.people,
         rules: input.rules ?? plan.rules,
         updatedAt: now,
       });
@@ -1303,7 +1552,7 @@ export async function handlePlanning(
     }
   }
   const planRoute = path.match(
-    /^\/api\/MealPlans\/([^/]+)(?:\/(status|accept|decline|entries|prep-sessions|shopping-list))?(?:\/([^/]+))?(?:\/(log))?$/,
+    /^\/api\/MealPlans\/([^/]+)(?:\/(status|accept|decline|entries|prep-sessions|shopping-list|swaps))?(?:\/([^/]+))?(?:\/(log))?$/,
   );
   if (planRoute) {
     const plan = planning.plans.find((item) => item.id === planRoute[1]);
@@ -1324,6 +1573,8 @@ export async function handlePlanning(
         return forbidden("Only the template's owner can change it.");
     }
     if (!action && method === "GET") return json(detail(plan, host));
+    if (action === "swaps" && method === "GET")
+      return json(swapsFor(plan, host));
     if (!action && method === "PUT") {
       const input = await body<UpdateMealPlanRequest>();
       if (!(input.durationDays >= 1 && input.durationDays <= 31))
@@ -1345,6 +1596,7 @@ export async function handlePlanning(
         startDate:
           plan.kind === "Template" ? null : (input.startDate ?? plan.startDate),
         durationDays: input.durationDays,
+        people: input.people ?? plan.people,
         rules: input.rules ?? plan.rules,
         updatedAt: now,
       });
@@ -1541,18 +1793,7 @@ export async function handlePlanning(
         list.generatedAt = now;
         list.updatedAt = now;
       } else {
-        list = {
-          id: crypto.randomUUID(),
-          name: input.name ?? `${plan.name ?? "Plan"} shopping`,
-          userId: host.userId,
-          householdId: plan.householdId,
-          mealPlanId: plan.id,
-          generatedAt: now,
-          items,
-          createdAt: now,
-          updatedAt: now,
-        };
-        planning.lists.push(list);
+        list = addList(plan, input.name);
       }
       record(input as unknown as Record<string, unknown>);
       const result: GenerateShoppingListResult = {
@@ -1588,6 +1829,8 @@ export async function handlePlanning(
       name: input.name ?? source.name,
       startDate: input.startDate,
       householdId: null,
+      people: input.people,
+      budget: input.budget,
     });
     Object.assign(copy, {
       status: "Draft",
@@ -1658,7 +1901,7 @@ export async function handlePlanning(
     return json(list.id, 201);
   }
   const itemRoute = path.match(
-    /^\/api\/ShoppingLists\/items\/([^/]+)(\/toggle)?$/,
+    /^\/api\/ShoppingLists\/items\/([^/]+)(\/toggle|\/paid)?$/,
   );
   if (itemRoute) {
     const list = planning.lists.find((candidate) =>
@@ -1666,7 +1909,49 @@ export async function handlePlanning(
     );
     const item = list?.items.find((candidate) => candidate.id === itemRoute[1]);
     if (!list || !item) return notFound(json, "Item");
-    if (itemRoute[2] && method === "PATCH") {
+    if (itemRoute[2] === "/paid" && method === "PUT") {
+      const input = await body<Schemas["PayShoppingListItemRequest"]>();
+      if (!(input.price > 0))
+        return json(
+          {
+            errorCode: "validation",
+            error: "What you paid must be above zero.",
+          },
+          400,
+        );
+      const currency = regionFor(host.prices).currency;
+      Object.assign(item, {
+        paidPrice: input.price,
+        paidCurrency: currency,
+        paidAt: now,
+        isChecked: true,
+        haveAtHome: false,
+      });
+      list.updatedAt = now;
+      record(input as unknown as Record<string, unknown>);
+      return json({
+        price: input.price,
+        currency,
+        pricePerKg:
+          item.foodId && item.grams
+            ? round2((input.price / item.grams) * 1000)
+            : null,
+        message: item.foodId
+          ? null
+          : "The price is on your list. It is not kept for later, because the line is not linked to a food.",
+      } satisfies Schemas["ShoppingItemPaidResult"]);
+    }
+    if (itemRoute[2] === "/paid" && method === "DELETE") {
+      Object.assign(item, {
+        paidPrice: null,
+        paidCurrency: null,
+        paidAt: null,
+      });
+      list.updatedAt = now;
+      record({});
+      return json(null, 204);
+    }
+    if (itemRoute[2] === "/toggle" && method === "PATCH") {
       const input = await body<Schemas["ToggleShoppingListItemRequest"]>();
       item.isChecked = Boolean(input.isChecked);
       list.updatedAt = now;
@@ -1688,6 +1973,7 @@ export async function handlePlanning(
       }
       if (input.category !== undefined) item.category = input.category;
       if (input.isChecked != null) item.isChecked = input.isChecked;
+      if (input.haveAtHome != null) item.haveAtHome = input.haveAtHome;
       if (input.needsReview != null) item.needsReview = input.needsReview;
       if (input.sortOrder != null) item.sortOrder = input.sortOrder;
       list.updatedAt = now;
@@ -1710,14 +1996,22 @@ export async function handlePlanning(
     if (!listRoute[2] && method === "GET") return json(listDetail(list, host));
     if (!listRoute[2] && method === "PUT") {
       const input = await body<Schemas["UpdateShoppingListRequest"]>();
-      if (!input.name?.trim())
+      if (!input.budget && !input.name?.trim())
         return json(
           { errorCode: "validation", error: "A list needs a name." },
           400,
         );
-      list.name = input.name;
+      if (input.name) list.name = input.name;
+      if (input.budget)
+        list.budget = input.budget.fromPlan
+          ? "fromPlan"
+          : {
+              amount: input.budget.amount ?? null,
+              currency:
+                input.budget.currency ?? regionFor(host.prices).currency,
+            };
       list.updatedAt = now;
-      record({ name: input.name });
+      record(input as unknown as Record<string, unknown>);
       return json(null, 204);
     }
     if (!listRoute[2] && method === "DELETE") {
@@ -1742,6 +2036,7 @@ export async function handlePlanning(
         prepSessionId: input.prepSessionId ?? null,
         sortOrder: list.items.length,
         isChecked: false,
+        haveAtHome: false,
       };
       list.items.push(item);
       list.updatedAt = now;
@@ -1750,7 +2045,10 @@ export async function handlePlanning(
     }
     if (listRoute[2] === "clear-checked" && method === "POST") {
       const before = list.items.length;
-      list.items = list.items.filter((item) => !item.isChecked);
+      // A paid line stays, because the budget counts it.
+      list.items = list.items.filter(
+        (item) => !item.isChecked || item.paidPrice != null,
+      );
       list.updatedAt = now;
       record({});
       return json({

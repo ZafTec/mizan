@@ -45,3 +45,30 @@ export function formatPriceDate(iso: string): string {
     timeZone: "UTC",
   });
 }
+
+/** "500 g" from a size's parts, or null when either is missing. */
+export function formatSize(
+  quantity: number | null | undefined,
+  unit: string | null | undefined,
+): string | null {
+  return quantity != null && unit ? `${quantity} ${unit}` : null;
+}
+
+/** What matching a product did to its price, in one sentence (PriceMatchResultDto). */
+export function matchOutcome(
+  price: string,
+  productName: string,
+  foodName: string,
+): string {
+  const matched = `${productName} is ${foodName}.`;
+  switch (price) {
+    case "saved":
+      return `${matched} Its price is saved.`;
+    case "needs_size":
+      return `${matched} Say how much one holds to save its price.`;
+    case "other_currency":
+      return `${matched} The listing uses another currency, so no price is saved.`;
+    default:
+      return `${matched} Its price is saved when the source next shows one.`;
+  }
+}

@@ -2033,6 +2033,85 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/prices/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PriceOverviewDto"];
+                        "application/json": components["schemas"]["PriceOverviewDto"];
+                        "text/json": components["schemas"]["PriceOverviewDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/prices/unpriced": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    regionCode?: string;
+                    includeEstimates?: boolean;
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["UnpricedFoodDtoPagedResult"];
+                        "application/json": components["schemas"]["UnpricedFoodDtoPagedResult"];
+                        "text/json": components["schemas"]["UnpricedFoodDtoPagedResult"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/prices/regions": {
         parameters: {
             query?: never;
@@ -2319,6 +2398,7 @@ export interface paths {
                 query?: {
                     sourceId?: string;
                     queue?: boolean;
+                    status?: string;
                     search?: string;
                     page?: number;
                     pageSize?: number;
@@ -2380,11 +2460,87 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["PriceMatchResultDto"];
+                        "application/json": components["schemas"]["PriceMatchResultDto"];
+                        "text/json": components["schemas"]["PriceMatchResultDto"];
+                    };
                 };
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/prices/aliases/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/prices/aliases/accept-clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AcceptClearPriceMatchesResult"];
+                        "application/json": components["schemas"]["AcceptClearPriceMatchesResult"];
+                        "text/json": components["schemas"]["AcceptClearPriceMatchesResult"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -2441,7 +2597,35 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: {
+            parameters: {
+                query?: {
+                    regionCode?: string;
+                    foodId?: string;
+                    sourceId?: string;
+                    search?: string;
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FoodPriceDtoPagedResult"];
+                        "application/json": components["schemas"]["FoodPriceDtoPagedResult"];
+                        "text/json": components["schemas"]["FoodPriceDtoPagedResult"];
+                    };
+                };
+            };
+        };
         put?: never;
         post: {
             parameters: {
@@ -2472,6 +2656,41 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/prices/prices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -3383,6 +3602,43 @@ export interface paths {
                         "text/plain": components["schemas"]["SystemHealthDto"];
                         "application/json": components["schemas"]["SystemHealthDto"];
                         "text/json": components["schemas"]["SystemHealthDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/needs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AdminNeedsDto"];
+                        "application/json": components["schemas"]["AdminNeedsDto"];
+                        "text/json": components["schemas"]["AdminNeedsDto"];
                     };
                 };
             };
@@ -7713,6 +7969,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/MealPlans/budget-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    PlanId?: string | null;
+                    WeeklyBudget?: number | null;
+                    DailyBudget?: number | null;
+                    Currency?: string | null;
+                    People?: number | null;
+                    MacroMode?: string | null;
+                    TargetCalories?: number | null;
+                    TargetProtein?: number | null;
+                    MaxCarbs?: number | null;
+                    TargetFat?: number | null;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["BudgetCheckDto"];
+                        "application/json": components["schemas"]["BudgetCheckDto"];
+                        "text/json": components["schemas"]["BudgetCheckDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/MealPlans/templates": {
         parameters: {
             query?: never;
@@ -8202,6 +8506,48 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/MealPlans/{id}/swaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dayIndex?: number;
+                };
+                header?: never;
+                path: {
+                    /** @description The mealplan's slug or id. */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PlanSwapsDto"];
+                        "application/json": components["schemas"]["PlanSwapsDto"];
+                        "text/json": components["schemas"]["PlanSwapsDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -10653,6 +10999,70 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/ShoppingLists/items/{itemId}/paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    itemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PayShoppingListItemRequest"];
+                    "text/json": components["schemas"]["PayShoppingListItemRequest"];
+                    "application/*+json": components["schemas"]["PayShoppingListItemRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ShoppingItemPaidResult"];
+                        "application/json": components["schemas"]["ShoppingItemPaidResult"];
+                        "text/json": components["schemas"]["ShoppingItemPaidResult"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    itemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/ShoppingLists/{id}/clear-checked": {
@@ -13342,6 +13752,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AcceptClearPriceMatchesResult: {
+            /** Format: int32 */
+            matched: number;
+            /** Format: int32 */
+            pricesSaved: number;
+            /** Format: int32 */
+            stillWaiting: number;
+        };
         AcceptPriceAliasSuggestionsRequest: {
             aliasIds: string[];
         };
@@ -13358,6 +13776,7 @@ export interface components {
             /** Format: double */
             quantity?: number | null;
             unit?: string | null;
+            price: string;
         };
         AchievementAnalyticsRow: {
             /** Format: uuid */
@@ -13588,6 +14007,31 @@ export interface components {
             /** Format: int32 */
             succeeded: number;
             types: string[];
+        };
+        AdminNeedActionDto: {
+            id: string;
+            arguments: {
+                [key: string]: string;
+            };
+        };
+        AdminNeedDto: {
+            key: string;
+            area: string;
+            level: string;
+            title: string;
+            detail: string;
+            /** Format: int32 */
+            count?: number | null;
+            /** Format: date-time */
+            since?: string | null;
+            link: string;
+            linkText: string;
+            action?: components["schemas"]["AdminNeedActionDto"];
+        };
+        AdminNeedsDto: {
+            items: components["schemas"]["AdminNeedDto"][];
+            /** Format: date-time */
+            measuredAt: string;
         };
         AdminOverviewDto: {
             /** Format: int32 */
@@ -13962,6 +14406,9 @@ export interface components {
             /** Format: date */
             startDate: string;
             name?: string | null;
+            /** Format: int32 */
+            people?: number | null;
+            budget?: components["schemas"]["PlanBudgetRequest"];
         };
         ApplyTemplateRequest: {
             /** Format: date */
@@ -13969,6 +14416,10 @@ export interface components {
             /** Format: uuid */
             householdId?: string | null;
             name?: string | null;
+            /** Format: int32 */
+            people?: number | null;
+            budget?: components["schemas"]["PlanBudgetRequest"];
+            makeShoppingList: boolean;
         };
         AskClientRequest: {
             /** Format: uuid */
@@ -14116,6 +14567,20 @@ export interface components {
             pageSize: number;
             /** Format: int32 */
             readonly totalPages: number;
+        };
+        BudgetCheckDto: {
+            level: string;
+            message: string;
+            /** Format: double */
+            weeklyBudget?: number | null;
+            /** Format: double */
+            leastWeekly?: number | null;
+            currency: string;
+            /** Format: int32 */
+            people: number;
+            /** Format: int32 */
+            pricedItems: number;
+            targets: components["schemas"]["PlanTargetsDto"];
         };
         CampaignAudienceFilter: {
             plans?: string[] | null;
@@ -14535,9 +15000,12 @@ export interface components {
             startDate: string;
             /** Format: int32 */
             durationDays: number;
+            /** Format: int32 */
+            people: number;
             /** Format: uuid */
             householdId?: string | null;
             rules?: components["schemas"]["PlanRulesDto"];
+            makeShoppingList: boolean;
             entries: components["schemas"]["PlanEntryRequest"][];
             prepSessions: components["schemas"]["PrepSessionRequest"][];
         };
@@ -14548,9 +15016,12 @@ export interface components {
             startDate?: string | null;
             /** Format: int32 */
             durationDays: number;
+            /** Format: int32 */
+            people: number;
             /** Format: uuid */
             householdId?: string | null;
             rules?: components["schemas"]["PlanRulesDto"];
+            makeShoppingList: boolean;
             entries: components["schemas"]["PlanEntryRequest"][];
             prepSessions: components["schemas"]["PrepSessionRequest"][];
         };
@@ -14633,6 +15104,8 @@ export interface components {
             /** Format: int32 */
             durationDays: number;
             global: boolean;
+            /** Format: int32 */
+            people: number;
             rules?: components["schemas"]["PlanRulesDto"];
             entries: components["schemas"]["PlanEntryRequest"][];
             prepSessions: components["schemas"]["PrepSessionRequest"][];
@@ -15096,6 +15569,47 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        FoodPriceDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            foodId: string;
+            foodSlug: string;
+            foodName?: string | null;
+            regionCode: string;
+            currency: string;
+            /** Format: uuid */
+            sourceId?: string | null;
+            sourceName?: string | null;
+            /** Format: double */
+            price: number;
+            /** Format: double */
+            quantity: number;
+            unit: string;
+            isPack: boolean;
+            /** Format: double */
+            pricePerKg?: number | null;
+            inForce: boolean;
+            confidence: string;
+            /** Format: date-time */
+            observedAt: string;
+            sourceUrl?: string | null;
+            /** Format: uuid */
+            reportedByUserId?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        FoodPriceDtoPagedResult: {
+            items: components["schemas"]["FoodPriceDto"][];
+            /** Format: int32 */
+            totalCount: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            readonly totalPages: number;
+        };
         FoodPriceQuoteDto: {
             /** Format: uuid */
             foodId: string;
@@ -15124,6 +15638,8 @@ export interface components {
             startDate?: string | null;
             /** Format: int32 */
             durationDays: number;
+            /** Format: int32 */
+            people: number;
             rules?: components["schemas"]["PlanRulesDto"];
             preference?: string | null;
             budgetCeilings: number[];
@@ -15664,6 +16180,9 @@ export interface components {
             /** Format: int32 */
             entryCount: number;
             slug: string;
+            /** Format: uuid */
+            shoppingListId?: string | null;
+            shoppingListSlug?: string | null;
         };
         MealPlanDetailDto: {
             /** Format: uuid */
@@ -15679,6 +16198,8 @@ export interface components {
             endDate?: string | null;
             /** Format: int32 */
             durationDays: number;
+            /** Format: int32 */
+            people: number;
             /** Format: uuid */
             userId?: string | null;
             /** Format: uuid */
@@ -15703,6 +16224,7 @@ export interface components {
             totalCostToBuy?: number | null;
             /** Format: double */
             weeklyCost?: number | null;
+            budget?: components["schemas"]["PlanBudgetDto"];
             overBudget?: boolean | null;
             /** Format: double */
             costCoverage: number;
@@ -16122,6 +16644,13 @@ export interface components {
             /** Format: int32 */
             usedThisMonth: number;
         };
+        PayShoppingListItemRequest: {
+            /** Format: double */
+            price: number;
+            /** Format: double */
+            quantity?: number | null;
+            unit?: string | null;
+        };
         PersonalRecordResult: {
             /** Format: uuid */
             exerciseId: string;
@@ -16131,6 +16660,32 @@ export interface components {
             value: number;
             /** Format: double */
             previousBest?: number | null;
+        };
+        PlanBudgetDto: {
+            /** Format: double */
+            amount: number;
+            /** Format: double */
+            weekly?: number | null;
+            /** Format: double */
+            daily?: number | null;
+            currency: string;
+            /** Format: double */
+            spent?: number | null;
+            /** Format: double */
+            left?: number | null;
+            /** Format: double */
+            share?: number | null;
+            over: boolean;
+            otherCurrency: boolean;
+            /** Format: int32 */
+            unpricedItems: number;
+        };
+        PlanBudgetRequest: {
+            /** Format: double */
+            weekly?: number | null;
+            /** Format: double */
+            daily?: number | null;
+            currency?: string | null;
         };
         PlanChangePreviewDto: {
             /** Format: uuid */
@@ -16345,6 +16900,26 @@ export interface components {
             entries: components["schemas"]["PlanEntryDto"][];
             totals: components["schemas"]["EntryNutritionDto"];
         };
+        PlanSwapDto: {
+            /** Format: uuid */
+            entryId: string;
+            /** Format: int32 */
+            dayIndex: number;
+            slot: string;
+            fromName: string;
+            toName: string;
+            /** Format: double */
+            saving: number;
+            entry: components["schemas"]["PlanEntryRequest"];
+        };
+        PlanSwapsDto: {
+            /** Format: uuid */
+            planId: string;
+            currency: string;
+            /** Format: double */
+            overBy?: number | null;
+            swaps: components["schemas"]["PlanSwapDto"][];
+        };
         PlanTargetDto: {
             /** Format: double */
             value?: number | null;
@@ -16434,6 +17009,16 @@ export interface components {
             /** Format: int32 */
             maxProductsPerRun: number;
         };
+        PriceMatchCandidateDto: {
+            /** Format: uuid */
+            foodId: string;
+            foodName: string;
+        };
+        PriceMatchResultDto: {
+            /** Format: uuid */
+            aliasId: string;
+            price: string;
+        };
         PriceObservation: {
             productName: string;
             productKey?: string | null;
@@ -16461,11 +17046,41 @@ export interface components {
             /** Format: int32 */
             ignored: number;
         };
+        PriceOverviewDto: {
+            worker: string;
+            workerDetail: string;
+            scrapers: string[];
+            /** Format: int32 */
+            waitingProducts: number;
+            /** Format: int32 */
+            autoMatched: number;
+            /** Format: int32 */
+            openReports: number;
+            hasSharedFoods: boolean;
+            regions: components["schemas"]["PriceRegionOverviewDto"][];
+            missingSources: components["schemas"]["SavePriceSourceRequest"][];
+        };
         PriceRegionDto: {
             code: string;
             name: string;
             currency: string;
             enabled: boolean;
+        };
+        PriceRegionOverviewDto: {
+            code: string;
+            name: string;
+            currency: string;
+            enabled: boolean;
+            /** Format: int32 */
+            people: number;
+            /** Format: int32 */
+            pricedFoods: number;
+            /** Format: int32 */
+            foodsInUse: number;
+            /** Format: int32 */
+            unpriced: number;
+            /** Format: int32 */
+            estimateOnly: number;
         };
         PriceReportCreatedResult: {
             /** Format: uuid */
@@ -16531,6 +17146,13 @@ export interface components {
             /** Format: int32 */
             lastObservations: number;
             /** Format: int32 */
+            lastStored?: number | null;
+            /** Format: int32 */
+            lastQueued?: number | null;
+            /** Format: int32 */
+            lastIgnored?: number | null;
+            lastRunSummary?: string | null;
+            /** Format: int32 */
             aliasCount: number;
             /** Format: int32 */
             unresolvedCount: number;
@@ -16558,8 +17180,15 @@ export interface components {
             quantity?: number | null;
             unit?: string | null;
             ignored: boolean;
+            status: string;
+            /** Format: date-time */
+            autoMatchedAt?: string | null;
+            priceSaved: boolean;
             /** Format: double */
             lastSeenPrice?: number | null;
+            /** Format: double */
+            lastSeenQuantity?: number | null;
+            lastSeenUnit?: string | null;
             /** Format: date-time */
             lastSeenAt?: string | null;
             lastSeenUrl?: string | null;
@@ -16573,6 +17202,7 @@ export interface components {
             /** Format: double */
             suggestedQuantity?: number | null;
             suggestedUnit?: string | null;
+            candidates: components["schemas"]["PriceMatchCandidateDto"][];
         };
         PriceSourceAliasDtoPagedResult: {
             items: components["schemas"]["PriceSourceAliasDto"][];
@@ -16609,6 +17239,12 @@ export interface components {
             observations: number;
             /** Format: date-time */
             finishedAt: string;
+            /** Format: int32 */
+            stored?: number | null;
+            /** Format: int32 */
+            queued?: number | null;
+            /** Format: int32 */
+            ignored?: number | null;
         };
         PriceSourceRunStartedDto: {
             /** Format: uuid */
@@ -17142,6 +17778,20 @@ export interface components {
             monthlyCostMicros?: number | null;
             note?: string | null;
         };
+        ShoppingBudgetRequest: {
+            /** Format: double */
+            amount?: number | null;
+            currency?: string | null;
+            fromPlan: boolean;
+        };
+        ShoppingItemPaidResult: {
+            /** Format: double */
+            price: number;
+            currency: string;
+            /** Format: double */
+            pricePerKg?: number | null;
+            message?: string | null;
+        };
         ShoppingListCardData: {
             /** Format: uuid */
             listId: string;
@@ -17188,6 +17838,21 @@ export interface components {
             totalCostToBuy?: number | null;
             /** Format: double */
             remainingCostToBuy?: number | null;
+            /** Format: double */
+            budget?: number | null;
+            budgetCurrency?: string | null;
+            budgetFromPlan: boolean;
+            /** Format: double */
+            paidTotal: number;
+            /** Format: double */
+            expectedTotal?: number | null;
+            /** Format: double */
+            budgetLeft?: number | null;
+            /** Format: double */
+            budgetShare?: number | null;
+            overBudget: boolean;
+            /** Format: int32 */
+            atHomeItems: number;
             planChangedSince: boolean;
             /** Format: date-time */
             createdAt: string;
@@ -17214,6 +17879,12 @@ export interface components {
             /** Format: int32 */
             sortOrder: number;
             isChecked: boolean;
+            haveAtHome: boolean;
+            /** Format: double */
+            paidPrice?: number | null;
+            paidCurrency?: string | null;
+            /** Format: date-time */
+            paidAt?: string | null;
             /** Format: double */
             cost?: number | null;
             costConfidence?: string | null;
@@ -17494,6 +18165,8 @@ export interface components {
             description?: string | null;
             /** Format: int32 */
             durationDays: number;
+            /** Format: int32 */
+            people: number;
             global: boolean;
             /** Format: uuid */
             ownerId?: string | null;
@@ -17658,6 +18331,41 @@ export interface components {
             points: number;
             category?: string | null;
         };
+        UnpricedFoodDto: {
+            /** Format: uuid */
+            foodId: string;
+            foodSlug: string;
+            foodName: string;
+            regionCode: string;
+            currency: string;
+            /** Format: int32 */
+            planUses: number;
+            /** Format: int32 */
+            listUses: number;
+            /** Format: double */
+            estimatePerKg?: number | null;
+            products: components["schemas"]["PriceSourceAliasDto"][];
+            /** Format: int32 */
+            paidByPeople: number;
+            /** Format: double */
+            paidPerKg?: number | null;
+            /** Format: uuid */
+            similarFoodId?: string | null;
+            similarFoodName?: string | null;
+            /** Format: double */
+            similarPerKg?: number | null;
+        };
+        UnpricedFoodDtoPagedResult: {
+            items: components["schemas"]["UnpricedFoodDto"][];
+            /** Format: int32 */
+            totalCount: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            readonly totalPages: number;
+        };
         UnpricedItemDto: {
             name: string;
             /** Format: uuid */
@@ -17804,6 +18512,8 @@ export interface components {
             startDate?: string | null;
             /** Format: int32 */
             durationDays: number;
+            /** Format: int32 */
+            people?: number | null;
             rules?: components["schemas"]["PlanRulesDto"];
         };
         UpdateNotificationPreferencesRequest: {
@@ -17866,12 +18576,14 @@ export interface components {
             grams?: number | null;
             category?: string | null;
             isChecked?: boolean | null;
+            haveAtHome?: boolean | null;
             needsReview?: boolean | null;
             /** Format: int32 */
             sortOrder?: number | null;
         };
         UpdateShoppingListRequest: {
-            name: string;
+            name?: string | null;
+            budget?: components["schemas"]["ShoppingBudgetRequest"];
         };
         UpdateSupportNoteRequest: {
             body: string;
@@ -17881,6 +18593,8 @@ export interface components {
             description?: string | null;
             /** Format: int32 */
             durationDays: number;
+            /** Format: int32 */
+            people?: number | null;
             rules?: components["schemas"]["PlanRulesDto"];
         };
         UpdateUserRequest: {

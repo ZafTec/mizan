@@ -33,6 +33,7 @@ import { appToast } from "@/lib/toast";
 import { useMainButton } from "@/lib/tg/useMainButton";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import DraftActions from "./DraftActions";
+import { BudgetBar, CheaperSwaps } from "./PlanMoney";
 import LogPlanEntryButton from "./LogPlanEntryButton";
 import {
   NAV_BACK,
@@ -161,13 +162,12 @@ export function DayTotals({
 }
 
 /**
- * The week's cost against the budget, how much of the plan has a price and
+ * The week's cost, how much of the plan has a price and
  * how sure that price is. Every number is the API's; nothing shows when the
  * region has no prices (`weeklyCost` is null).
  */
 export function PlanCost({ plan }: { plan: MealPlanDetail }) {
   if (plan.weeklyCost == null) return null;
-  const budget = plan.rules.weeklyBudget;
   return (
     <section aria-label="Plan cost" className="facts-strip">
       <div data-testid="plan-weekly-cost">
@@ -175,12 +175,6 @@ export function PlanCost({ plan }: { plan: MealPlanDetail }) {
         <p className="tabular-nums nutrition-value text-xl! break-words sm:text-2xl!">
           {formatMoney(plan.weeklyCost, plan.currency)}
         </p>
-        {budget != null && (
-          <p className="tabular-nums mt-1 text-sm text-muted-foreground">
-            of {formatMoney(budget, plan.rules.currency ?? plan.currency)}{" "}
-            budget
-          </p>
-        )}
         {plan.totalCostToBuy != null &&
           plan.totalCost != null &&
           plan.totalCostToBuy !== plan.totalCost && (
@@ -189,11 +183,6 @@ export function PlanCost({ plan }: { plan: MealPlanDetail }) {
               plan in whole packs
             </p>
           )}
-        {plan.overBudget === true && (
-          <p className="mt-1 text-sm font-medium text-destructive">
-            Over budget
-          </p>
-        )}
       </div>
       <div data-testid="plan-cost-coverage">
         <p className="text-sm text-muted-foreground">Priced</p>
@@ -297,6 +286,7 @@ export default function PlanDetail({
   const facts = [
     STATUS_LABELS[plan.status] ?? plan.status,
     planDates(plan),
+    plan.people > 1 ? `For ${plan.people} people` : null,
     fromCoach ? `From ${plan.authoredByName ?? "your coach"}` : null,
     plan.householdId ? "Household plan" : null,
     generated ? DRAFTED_BY_ASSISTANT : null,
@@ -388,14 +378,14 @@ export default function PlanDetail({
             <>
               <Link
                 href={`/meal-plan/${slugOf(plan)}/edit`}
-                className="btn-secondary btn-sm min-h-9"
+                className="btn-secondary btn-sm min-h-11"
               >
                 Edit
               </Link>
               {plan.status !== "Draft" && (
                 <button
                   type="button"
-                  className="btn-ghost btn-sm min-h-9"
+                  className="btn-ghost btn-sm min-h-11"
                   disabled={busy !== null}
                   onClick={() =>
                     changeStatus(
@@ -408,7 +398,7 @@ export default function PlanDetail({
               )}
               <button
                 type="button"
-                className="btn-ghost-destructive btn-sm min-h-9"
+                className="btn-ghost-destructive btn-sm min-h-11"
                 disabled={busy !== null}
                 onClick={() => setConfirmDelete(true)}
               >
@@ -420,6 +410,8 @@ export default function PlanDetail({
       </header>
 
       <PlanCost plan={plan} />
+      <BudgetBar plan={plan} />
+      {!embedded && <CheaperSwaps plan={plan} onChanged={router.refresh} />}
 
       <TabsPrimitive.Root value={dayIndex} onValueChange={setDayIndex}>
         <TabsPrimitive.List

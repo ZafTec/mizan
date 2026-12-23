@@ -14,7 +14,7 @@ namespace Mizan.Infrastructure.Ai;
 public sealed class AiProviderIncidents : IAiProviderIncidents
 {
     public const string NotificationType = "ai_misconfigured";
-    public const string LinkUrl = "/admin/settings#ai";
+    public const string LinkUrl = "/admin/settings#ai-provider";
     public static readonly TimeSpan Quiet = TimeSpan.FromHours(1);
 
     private readonly IServiceScopeFactory _scopes;

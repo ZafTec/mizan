@@ -2,6 +2,7 @@ import { serverApi } from "@/lib/api.server";
 import { logger } from "@/lib/logger";
 import type {
   AdminHouseholdDetail,
+  AdminNeeds,
   AdminOverview,
   ContactQuery,
   ContactSubmission,
@@ -74,6 +75,18 @@ export async function getAdminOverviewServer(): Promise<AdminOverview | null> {
     return await serverApi<AdminOverview>("/api/admin/overview");
   } catch (error) {
     log.error("Failed to load the admin overview", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return null;
+  }
+}
+
+/** Everything that waits for an administrator, what is broken first; null when the API cannot be reached. */
+export async function getAdminNeedsServer(): Promise<AdminNeeds | null> {
+  try {
+    return await serverApi<AdminNeeds>("/api/admin/needs");
+  } catch (error) {
+    log.error("Failed to load what needs an administrator", {
       error: error instanceof Error ? error.message : String(error),
     });
     return null;

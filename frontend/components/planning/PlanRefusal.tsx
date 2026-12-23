@@ -27,6 +27,7 @@ export default function PlanRefusal({
   const asked: Array<[string, string]> = [
     ["Start date", request.startDate],
     ["Days", request.durationDays],
+    ["People", request.people],
     ["Weekly budget", request.weeklyBudget],
     ["Daily budget", request.dailyBudget],
     ["What you would like", request.preference],

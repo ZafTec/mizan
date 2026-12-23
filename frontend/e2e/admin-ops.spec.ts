@@ -43,7 +43,7 @@ async function noOverflow(page: Page) {
   ).toBe(true);
 }
 
-test("the overview shows system health, and a check with nothing set up says so and links to its fix", async ({
+test("the console opens on what needs an administrator, each with its fix, then on system health", async ({
   context,
   page,
 }) => {
@@ -67,42 +67,57 @@ test("the overview shows system health, and a check with nothing set up says so 
   ).toHaveAttribute("href", "/admin/jobs");
   await expect(page.getByRole("link", { name: /^People \d+/ })).toBeVisible();
 
-  // What waits is listed with its count and links to the filtered list; nothing else is.
-  const waiting = page.getByRole("region", { name: "Needs you" });
+  // What needs a person comes first, what is broken before what waits, each a link to its fix.
+  const needs = page.getByRole("list", { name: "Needs you" });
+  await expect(needs.getByRole("listitem")).toHaveText([
+    /^Broken.*Emails did not send · 1.*Retry emails$/,
+    /^Waiting.*Contact messages to answer · 1.*Waiting since 3 h ago\..*Answer$/,
+    /^Waiting.*Foods without a price in Addis Ababa · 1.*Add prices$/,
+    /^Not set up.*Email is not set up.*Set up email$/,
+  ]);
   await expect(
-    waiting.getByRole("link", { name: /Emails that failed.*1/ }),
+    needs.getByRole("link", { name: /Emails did not send/ }),
   ).toHaveAttribute("href", "/admin/mail?status=Failed");
-  await expect(
-    waiting.getByRole("link", {
-      name: /New contact messages.*Oldest waiting 3 h.*1/,
-    }),
-  ).toHaveAttribute("href", "/admin/contact?status=New");
-  await expect(waiting.getByRole("link")).toHaveCount(2);
+  await page.screenshot({
+    path: "test-results/admin-needs-you.png",
+    fullPage: true,
+  });
 
-  // The sidebar groups the sections; Mail sits in the inbox beside Contact and shows its count.
+  // The sidebar groups the pages by what they are about, and Mail shows its count.
   const sections = page.getByRole("navigation", { name: "Admin sections" });
   await expect(
-    sections.getByRole("link", { name: "Overview" }),
+    sections.getByRole("link", { name: "Needs you" }),
   ).toHaveAttribute("aria-current", "page");
+  await expect(sections.getByRole("heading")).toHaveText([
+    "People",
+    "Food",
+    "Money",
+    "System",
+  ]);
   await expect(
     sections.getByRole("link", { name: "Mail 1 waiting" }),
   ).toBeVisible();
-  const inbox = await sections
-    .locator("a[href^='/admin/']")
-    .evaluateAll((links) => links.map((a) => a.getAttribute("href")));
-  expect(inbox.indexOf("/admin/mail")).toBe(
-    inbox.indexOf("/admin/moderation") + 1,
-  );
 
   // Go to finds a section from the keyboard.
   await page.keyboard.press("Control+k");
   await page.keyboard.type("flags");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/admin\/feature-flags$/);
+  // A need that a setting fixes opens the settings at that section.
+  await page.goto("/admin");
+  await needs.getByRole("link", { name: /Email is not set up/ }).click();
+  await page.waitForURL(/\/admin\/settings#email$/);
+  await expect(
+    page.getByRole("region", { name: "Email", exact: true }),
+  ).toBeInViewport();
   await page.goto("/admin");
 
   await page.setViewportSize({ width: 390, height: 844 });
   await noOverflow(page);
+  await page.screenshot({
+    path: "test-results/admin-needs-you-phone.png",
+    fullPage: true,
+  });
   await noUnhandled(context);
 });
 

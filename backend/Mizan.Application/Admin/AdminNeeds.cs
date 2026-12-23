@@ -225,7 +225,7 @@ public class GetAdminNeedsQueryHandler : IRequestHandler<GetAdminNeedsQuery, Adm
         ["redis"] = new("Redis", "Rate limits and the cache are kept in each process.", "/admin/settings", "Settings"),
         ["outbox"] = new("Background work", "Email and reminders wait.", "/admin/jobs", "See jobs"),
         ["email"] = new("Email", "Nobody can confirm an address or reset a password.", "/admin/settings#email", "Set up email", "admin_test_smtp"),
-        ["ai"] = new("The AI provider", "The assistant and plan drafts are off. Everything else works.", "/admin/settings#ai", "Set up the provider"),
+        ["ai"] = new("The AI provider", "The assistant and plan drafts are off. Everything else works.", "/admin/settings#ai-provider", "Set up the provider"),
         ["telegram"] = new("The Telegram bot", "People cannot use Mizan from Telegram.", "/admin/settings#telegram", "Set up the bot"),
         ["push"] = new("Push", "Reminders arrive only in the app and by email.", "/admin/settings#push", "Set up push"),
         ["storage"] = new("File storage", "Nobody can upload a photo.", "/admin/settings#storage", "Set up storage"),

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   dayIndexFor,
   emptyRulesForm,
+  parseBudget,
   parsePlanForm,
   parseRules,
   parseTemplateForm,
@@ -84,18 +85,6 @@ describe("the rules form", () => {
       /both a start and an end/,
     ],
     [
-      "a budget without a currency",
-      { weeklyBudget: "100" },
-      "currency",
-      /currency/,
-    ],
-    [
-      "a daily budget without a currency",
-      { dailyBudget: "80" },
-      "currency",
-      /currency/,
-    ],
-    [
       "a bad currency code",
       { weeklyBudget: "100", currency: "birr" },
       "currency",
@@ -120,6 +109,18 @@ describe("the rules form", () => {
     const result = parseRules(form(overrides));
     expect(result.rules).toBeNull();
     expect(result.errors?.[field]).toMatch(message);
+  });
+
+  it("leaves the currency of a budget to the API, and says none without a budget", () => {
+    expect(parseRules(form({ weeklyBudget: "100" })).rules).toMatchObject({
+      weeklyBudget: 100,
+      dailyBudget: null,
+      currency: null,
+    });
+    expect(
+      parseRules(form({ dailyBudget: "80", currency: "usd" })).rules,
+    ).toMatchObject({ dailyBudget: 80, currency: "USD" });
+    expect(parseRules(form({ currency: "USD" })).rules?.currency).toBeNull();
   });
 
   it("drops batch days when cooking is daily", () => {
@@ -184,7 +185,41 @@ describe("the plan form", () => {
         startDate: "2026-10-20",
         durationDays: 7,
       }).plan,
-    ).toEqual({ name: "Week", startDate: "2026-10-20", durationDays: 7 });
+    ).toEqual({
+      name: "Week",
+      startDate: "2026-10-20",
+      durationDays: 7,
+      people: 1,
+    });
+  });
+
+  it.each([
+    ["", 1],
+    ["4", 4],
+  ])("reads %o people as %i", (people, expected) => {
+    expect(
+      parsePlanForm({
+        name: "",
+        startDate: "2026-10-20",
+        durationDays: 7,
+        people,
+      }).plan?.people,
+    ).toBe(expected);
+  });
+
+  it.each([
+    ["0", /at least one person/],
+    ["21", /at most 20/],
+    ["1.5", /whole number/],
+  ])("refuses %s people", (people, message) => {
+    expect(
+      parsePlanForm({
+        name: "",
+        startDate: "2026-10-20",
+        durationDays: 7,
+        people,
+      }).errors?.people,
+    ).toMatch(message);
   });
 });
 
@@ -201,7 +236,28 @@ describe("the template form", () => {
   it("needs no start date", () => {
     expect(
       parseTemplateForm({ name: " Keto week ", durationDays: "5" }).template,
-    ).toEqual({ name: "Keto week", durationDays: 5 });
+    ).toEqual({ name: "Keto week", durationDays: 5, people: 1 });
+  });
+});
+
+describe("the budget of a plan from a template", () => {
+  it("is optional, and either one is enough", () => {
+    expect(parseBudget({ weeklyBudget: "", dailyBudget: "" }).budget).toEqual({
+      weekly: null,
+      daily: null,
+    });
+    expect(
+      parseBudget({ weeklyBudget: " 900 ", dailyBudget: "" }).budget,
+    ).toEqual({ weekly: 900, daily: null });
+  });
+
+  it("must be above zero when there is one", () => {
+    expect(
+      parseBudget({ weeklyBudget: "0", dailyBudget: "-1" }).errors,
+    ).toMatchObject({
+      weeklyBudget: expect.stringMatching(/between 1/),
+      dailyBudget: expect.stringMatching(/between 1/),
+    });
   });
 });
 

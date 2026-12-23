@@ -21,6 +21,9 @@ export type AddShoppingListItemRequest = Schemas["AddShoppingListItemRequest"];
 export type UpdateShoppingListItemRequest =
   Schemas["UpdateShoppingListItemRequest"];
 export type ClearCheckedResult = Schemas["ClearCheckedResult"];
+export type ShoppingBudgetRequest = Schemas["ShoppingBudgetRequest"];
+export type ShoppingItemPaidResult = Schemas["ShoppingItemPaidResult"];
+export type PayShoppingListItemRequest = Schemas["PayShoppingListItemRequest"];
 
 export const listShoppingLists = (pageSize = 50) =>
   clientApi<ShoppingListPage>(`/api/ShoppingLists?PageSize=${pageSize}`);
@@ -42,6 +45,17 @@ export const renameShoppingList = (id: string, name: string) =>
   clientApi<void>(`/api/ShoppingLists/${id}`, {
     method: "PUT",
     body: { name } satisfies Schemas["UpdateShoppingListRequest"],
+    headers: idempotent(),
+  });
+
+/** The list's own budget: an amount, the plan's again (`fromPlan`), or none. */
+export const setShoppingListBudget = (
+  id: string,
+  budget: ShoppingBudgetRequest,
+) =>
+  clientApi<void>(`/api/ShoppingLists/${id}`, {
+    method: "PUT",
+    body: { budget } satisfies Schemas["UpdateShoppingListRequest"],
     headers: idempotent(),
   });
 
@@ -82,6 +96,31 @@ export const toggleShoppingListItem = (itemId: string, isChecked: boolean) =>
   clientApi<void>(`/api/ShoppingLists/items/${itemId}/toggle`, {
     method: "PATCH",
     body: { isChecked } satisfies Schemas["ToggleShoppingListItemRequest"],
+    headers: idempotent(),
+  });
+
+/** An item the kitchen already has: it stays on the list and costs nothing. */
+export const setHaveAtHome = (itemId: string, haveAtHome: boolean) =>
+  clientApi<void>(`/api/ShoppingLists/items/${itemId}`, {
+    method: "PUT",
+    body: { haveAtHome } satisfies Partial<UpdateShoppingListItemRequest>,
+    headers: idempotent(),
+  });
+
+/** What was paid; ticks the item and prices its food for the person's next plans. */
+export const payShoppingListItem = (
+  itemId: string,
+  body: PayShoppingListItemRequest,
+) =>
+  clientApi<ShoppingItemPaidResult>(`/api/ShoppingLists/items/${itemId}/paid`, {
+    method: "PUT",
+    body,
+    headers: idempotent(),
+  });
+
+export const clearShoppingListItemPaid = (itemId: string) =>
+  clientApi<void>(`/api/ShoppingLists/items/${itemId}/paid`, {
+    method: "DELETE",
     headers: idempotent(),
   });
 

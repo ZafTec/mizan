@@ -55,10 +55,10 @@ test("a person creates an empty plan from the form and lands on its detail", asy
   await page.getByRole("radio", { name: "Empty plan" }).check();
   await page.getByLabel("Name").fill("Cut week");
   await page.getByLabel("Start date").fill(today);
-  await page.getByLabel("Length (days)").fill("5");
+  await page.getByLabel("Days", { exact: true }).fill("5");
   await page.getByLabel("Calories (kcal)").fill("1900");
-  await page.getByLabel("Daily budget").fill("150");
-  await page.getByLabel("Currency").fill("etb");
+  await page.getByRole("button", { name: "Add a daily limit" }).click();
+  await page.getByLabel("Daily budget (optional)").fill("150");
   await page.getByRole("button", { name: "Create plan" }).click();
 
   await page.waitForURL(/\/meal-plan\/[0-9a-f-]{36}$/);
@@ -75,12 +75,15 @@ test("a person creates an empty plan from the form and lands on its detail", asy
     name: "Cut week",
     startDate: today,
     durationDays: 5,
+    people: 1,
+    // The currency is the price region's, which the API fills in.
     rules: {
       targetCalories: 1900,
       macroMode: "None",
       prepStyle: "Daily",
+      weeklyBudget: null,
       dailyBudget: 150,
-      currency: "ETB",
+      currency: null,
     },
     entries: [],
   });
@@ -305,6 +308,165 @@ test("a person starts a plan from a template", async ({ page, context }) => {
   expect(s.unhandled).toEqual([]);
 });
 
+test("a template's budget follows the people, can be replaced or left out, and its list comes with the plan", async ({
+  page,
+  context,
+}) => {
+  await signIn(context);
+  await page.goto("/meal-plan/new");
+  // The template's 700 a week is for one person.
+  await expect(
+    page.getByText("The template's budget is used: ETB 700.00 a week."),
+  ).toBeVisible();
+  await page.getByLabel("People").fill("2");
+  await expect(
+    page.getByText("The template's budget is used: ETB 1,400.00 a week."),
+  ).toBeVisible();
+  const check = page.getByTestId("budget-check");
+  await expect(check).toContainText(
+    "for 2 people costs at least ETB 1,280.00 a week",
+  );
+  await page.getByRole("button", { name: "Plan without a budget" }).click();
+  await expect(check).toContainText("with the cheapest foods priced here.");
+  await page.getByRole("button", { name: "Use the template's budget" }).click();
+  await page.getByLabel("Weekly budget (optional)").fill("1000");
+  await expect(check).toContainText("ETB 1,000.00 a week is not enough");
+  await page.getByLabel("Weekly budget (optional)").fill("1800");
+  await expect(check).toContainText("ETB 1,800.00 a week covers it");
+  await page.screenshot({
+    path: "test-results/plan-new.png",
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Create plan" }).click();
+
+  await page.waitForURL(/\/meal-plan\/[0-9a-f-]{36}$/);
+  await expect(page.getByTestId("plan-facts")).toContainText("For 2 people");
+  await expect(page.getByTestId("budget-bar")).toContainText("of ETB 1,800.00");
+  await page.getByRole("link", { name: "Open shopping list" }).click();
+  await expect(page.getByTestId("list-budget")).toContainText(
+    "Budget ETB 1,800.00 from the plan",
+  );
+  const s = await state(context);
+  const [applied] = writesTo(s, /\/templates\/[^/]+\/apply$/);
+  expect(applied.body).toMatchObject({
+    people: 2,
+    budget: { weekly: 1800, daily: null },
+    makeShoppingList: true,
+  });
+  expect(s.unhandled).toEqual([]);
+});
+
+test("a plan over its budget offers cheaper swaps, and a swap can be undone", async ({
+  page,
+  context,
+}) => {
+  await signIn(context);
+  await page.goto(`/meal-plan/${ACTIVE_PLAN_ID}`);
+  const bar = page.getByTestId("budget-bar");
+  await expect(bar).toContainText("ETB 665.50 of ETB 600.00");
+  await expect(bar).toContainText("ETB 65.50 over");
+  const swaps = page.getByRole("region", { name: "Cheaper swaps" });
+  const row = swaps.getByRole("listitem", {
+    name: "Greek yogurt to Rolled oats",
+  });
+  await expect(row).toContainText("saves ETB 16.50");
+  await page.screenshot({
+    path: "test-results/plan-over-budget.png",
+    fullPage: true,
+  });
+  await row
+    .getByRole("button", { name: "Swap Greek yogurt for Rolled oats" })
+    .click();
+  await expect(bar).toContainText("ETB 49.00 over");
+  await expect(row).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(bar).toContainText("ETB 65.50 over");
+  await expect(row).toBeVisible();
+
+  // The same figures stay in view while the plan is edited.
+  await page.goto(`/meal-plan/${ACTIVE_PLAN_ID}/edit`);
+  await expect(page.getByTestId("budget-bar")).toContainText("ETB 65.50 over");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await noOverflow(page);
+  await page.screenshot({
+    path: "test-results/plan-edit-phone.png",
+    fullPage: true,
+  });
+
+  const s = await state(context);
+  expect(
+    writesTo(s, /\/entries\/[^/]+$/).map((w) => [w.body.foodId, w.body.notes]),
+  ).toEqual([
+    ["22222222-2222-4222-8222-222222222222", "With honey."],
+    ["11111111-1111-4111-8111-111111111111", "With honey."],
+  ]);
+  expect(s.unhandled).toEqual([]);
+});
+
+test("a shopping list keeps to a budget: what is at home costs nothing and what was paid counts", async ({
+  page,
+  context,
+}) => {
+  await signIn(context);
+  await page.goto(`/shopping-lists/${LIST_ID}`);
+  await expect(page.locator("[data-hydrated]")).toBeVisible();
+  const cost = page.getByTestId("list-cost");
+  const budget = page.getByTestId("list-budget");
+  await expect(cost).toContainText("To buyETB 558.00");
+  await expect(budget).toHaveText(
+    "Budget ETB 600.00 from the planETB 65.50 over",
+  );
+
+  // One pass through the kitchen, then the list holds only what to buy.
+  await page.getByRole("button", { name: "Tick what is at home" }).click();
+  await page.getByRole("checkbox", { name: /Greek yogurt/ }).click();
+  await expect(budget).toContainText("ETB 492.50 left");
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByTestId("items-left")).toHaveText("1 left of 2");
+  const home = page.getByTestId("at-home");
+  await home.getByText("At home").click();
+  await home
+    .getByRole("button", { name: "Buy Greek yogurt after all" })
+    .click();
+  await expect(home).toHaveCount(0);
+
+  // Entering what was paid ticks nothing twice and counts in place of the estimate.
+  const basket = page.getByTestId("basket");
+  await basket.getByText("In the basket").click();
+  await basket
+    .getByRole("button", { name: "Enter what you paid for Rolled oats" })
+    .click();
+  const paid = page.getByRole("form", { name: "Paid for Rolled oats" });
+  await paid.getByLabel("You paid (ETB)").fill("90");
+  await page.screenshot({
+    path: "test-results/shopping-list-paid.png",
+    fullPage: true,
+  });
+  await paid.getByRole("button", { name: "Save" }).click();
+  await expect(basket.getByTestId("item-paid")).toHaveText("paid ETB 90.00");
+  await expect(cost).toContainText("PaidETB 90.00");
+  await expect(budget).toContainText("ETB 48.00 over");
+
+  await page.getByRole("button", { name: "Change the budget" }).click();
+  const form = page.getByRole("form", { name: "Budget" });
+  await form.getByLabel("Budget in ETB").fill("700");
+  await form.getByRole("button", { name: "Save budget" }).click();
+  await expect(budget).toHaveText("Budget ETB 700.00ETB 52.00 left");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await noOverflow(page);
+  await page.screenshot({
+    path: "test-results/shopping-list-phone.png",
+    fullPage: true,
+  });
+  const s = await state(context);
+  expect(writesTo(s, /\/paid$/).map((w) => w.body)).toEqual([{ price: 90 }]);
+  expect(
+    writesTo(s, new RegExp(`/ShoppingLists/${LIST_ID}$`)).map((w) => w.body),
+  ).toEqual([{ budget: { amount: 700, currency: "ETB", fromPlan: false } }]);
+  expect(s.unhandled).toEqual([]);
+});
+
 test("a coach's draft offers Accept, and accepting makes it the active plan", async ({
   page,
   context,
@@ -468,7 +630,7 @@ test.describe("a coach drafts for a client", () => {
     ).toBeChecked();
     await page.getByRole("radio", { name: "Empty plan" }).check();
     await page.getByLabel("Name").fill("Sam's cut");
-    await page.getByLabel("Length (days)").fill("10");
+    await page.getByLabel("Days", { exact: true }).fill("10");
     await page.getByRole("button", { name: "Send draft" }).click();
     await expect(page.getByRole("status")).toContainText(
       "Draft sent to Sam Rivera",
@@ -526,7 +688,7 @@ test.describe("templates", () => {
     await form.getByRole("button", { name: "Create template" }).click();
     await expect(form.getByText("Give the template a name")).toBeVisible();
     await form.getByLabel("Name").fill("Keto starter");
-    await form.getByLabel("Length (days)").fill("5");
+    await form.getByLabel("Days", { exact: true }).fill("5");
     await form.getByRole("button", { name: "Create template" }).click();
 
     await page.waitForURL(/\/admin\/meal-plans\/[0-9a-f-]{36}$/);
@@ -622,7 +784,7 @@ test.describe("templates", () => {
     await page.getByRole("button", { name: "New template" }).click();
     const form = page.getByRole("form", { name: "New template" });
     await form.getByLabel("Name").fill("Lean three days");
-    await form.getByLabel("Length (days)").fill("3");
+    await form.getByLabel("Days", { exact: true }).fill("3");
     await form.getByLabel("Calories (kcal)").fill("2100");
     await form.getByRole("button", { name: "Create template" }).click();
 

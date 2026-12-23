@@ -153,9 +153,11 @@ function SectionList({
     >
       {ADMIN_GROUPS.map((group) => (
         <div key={group.label} className="flex flex-col gap-0.5">
-          <h2 className="px-2 pb-1 text-[12px] font-semibold text-muted-foreground">
-            {group.label}
-          </h2>
+          {group.label ? (
+            <h2 className="px-2 pb-1 text-[12px] font-semibold text-muted-foreground">
+              {group.label}
+            </h2>
+          ) : null}
           {group.items.map((item) => (
             <SectionLink
               key={item.href}

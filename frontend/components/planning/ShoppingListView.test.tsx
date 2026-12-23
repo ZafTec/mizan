@@ -29,6 +29,7 @@ const item = (overrides: Partial<ShoppingListItem>): ShoppingListItem => ({
   needsReview: false,
   sortOrder: 0,
   isChecked: false,
+  haveAtHome: false,
   ...overrides,
 });
 
@@ -45,6 +46,10 @@ const list: ShoppingListDetail = {
   costCoverage: 0,
   unpricedCount: 0,
   planChangedSince: false,
+  budgetFromPlan: false,
+  paidTotal: 0,
+  overBudget: false,
+  atHomeItems: 0,
   createdAt: "2026-10-20T08:00:00Z",
   updatedAt: "2026-10-20T08:00:00Z",
   items: [
@@ -149,6 +154,84 @@ describe("ticking an item", () => {
       />,
     );
     expect(screen.getByText("4.63 lb")).toBeTruthy();
+  });
+});
+
+describe("what is at home and what was paid", () => {
+  const budgeted: ShoppingListDetail = {
+    ...list,
+    mealPlanId: "plan",
+    totalCost: 60,
+    remainingCost: 60,
+    expectedTotal: 60,
+    budget: 100,
+    budgetCurrency: "ETB",
+    budgetFromPlan: true,
+    budgetLeft: 40,
+    budgetShare: 0.6,
+  };
+
+  it("ticks what is at home, which then needs no buying", async () => {
+    vi.mocked(clientApi).mockResolvedValue(undefined as never);
+    render(<ShoppingListView list={list} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Tick what is at home" }),
+    );
+    fireEvent.click(screen.getByRole("checkbox", { name: /Tomatoes/ }));
+    const [path, options] = vi.mocked(clientApi).mock.calls[0];
+    expect(path).toBe("/api/ShoppingLists/items/tomatoes");
+    expect(options).toMatchObject({
+      method: "PUT",
+      body: { haveAtHome: true },
+    });
+    expect(screen.getByTestId("items-left").textContent).toBe("1 left of 1");
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.getByTestId("at-home").textContent).toContain("Tomatoes");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Buy Tomatoes after all" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("items-left").textContent).toBe("2 left of 2"),
+    );
+  });
+
+  it("shows the budget and what is left of it", () => {
+    render(<ShoppingListView list={budgeted} />);
+    expect(screen.getByTestId("list-budget").textContent).toBe(
+      "Budget ETB 100.00 from the planETB 40.00 left",
+    );
+  });
+
+  it("sends what was paid for a ticked item, and refuses an empty price", async () => {
+    const paid = {
+      ...budgeted,
+      items: [{ ...budgeted.items[0], isChecked: true }],
+    };
+    vi.mocked(clientApi).mockImplementation(
+      async (_, options) =>
+        (options?.method === "PUT"
+          ? { price: 45, currency: "ETB", pricePerKg: 90 }
+          : { ...paid, paidTotal: 45 }) as never,
+    );
+    render(<ShoppingListView list={paid} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Enter what you paid for Tomatoes" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByRole("alert").textContent).toBe("Enter what you paid.");
+    expect(clientApi).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("You paid (ETB)"), {
+      target: { value: "45" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("list-cost").textContent).toContain(
+        "PaidETB 45.00",
+      ),
+    );
+    const [path, options] = vi.mocked(clientApi).mock.calls[0];
+    expect(path).toBe("/api/ShoppingLists/items/tomatoes/paid");
+    expect(options?.body).toEqual({ price: 45 });
   });
 });
 

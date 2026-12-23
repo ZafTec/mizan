@@ -1,14 +1,19 @@
 import { serverApi } from "@/lib/api.server";
 import { logger } from "@/lib/logger";
+import { queryString } from "@/lib/query-string";
 import {
-  aliasQuery,
+  type FoodPricePage,
+  type FoodPriceQuery,
   type FoodPriceQuote,
   type PriceAliasPage,
   type PriceAliasQuery,
+  type PriceOverview,
   type PriceRegion,
   type PriceReportPage,
   type PriceReportStatus,
   type PriceSourceAdmin,
+  type UnpricedFoodPage,
+  type UnpricedFoodQuery,
 } from "./prices";
 
 /**
@@ -33,6 +38,19 @@ export async function getFoodPriceServer(
   }
 }
 
+/** Whether prices are set up, what waits, and each region's price book. */
+export const getPriceOverviewServer = () =>
+  serverApi<PriceOverview>("/api/admin/prices/overview");
+
+/** The foods plans and lists use that have no price, or only an estimate. */
+export const listUnpricedFoodsServer = (query: UnpricedFoodQuery) =>
+  serverApi<UnpricedFoodPage>(
+    `/api/admin/prices/unpriced?${queryString(query)}`,
+  );
+
+export const listFoodPricesServer = (query: FoodPriceQuery) =>
+  serverApi<FoodPricePage>(`/api/admin/prices/prices?${queryString(query)}`);
+
 /** Every region, the disabled ones too. */
 export const listAdminPriceRegionsServer = () =>
   serverApi<PriceRegion[]>("/api/admin/prices/regions");
@@ -41,7 +59,7 @@ export const listPriceSourcesServer = () =>
   serverApi<PriceSourceAdmin[]>("/api/admin/prices/sources");
 
 export const listPriceAliasesServer = (query: PriceAliasQuery) =>
-  serverApi<PriceAliasPage>(`/api/admin/prices/aliases?${aliasQuery(query)}`);
+  serverApi<PriceAliasPage>(`/api/admin/prices/aliases?${queryString(query)}`);
 
 export const listPriceReportsServer = (status: PriceReportStatus = "Open") =>
   serverApi<PriceReportPage>(

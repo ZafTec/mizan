@@ -19,6 +19,7 @@ import {
   type TemplateFormErrors,
 } from "@/lib/planning/rules";
 import { appToast, getErrorMessage } from "@/lib/toast";
+import PlanBasics from "./PlanBasics";
 import RulesFields from "./RulesFields";
 import { slugOf } from "@/lib/slug";
 
@@ -45,6 +46,7 @@ export default function TemplateManager({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [durationDays, setDurationDays] = useState("7");
+  const [people, setPeople] = useState("1");
   const [rules, setRules] = useState<RulesFormValues>(emptyRulesForm);
   const [errors, setErrors] = useState<TemplateFormErrors>({});
   const [rulesErrors, setRulesErrors] = useState<RulesFormErrors>({});
@@ -55,7 +57,7 @@ export default function TemplateManager({
   const create = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
-    const parsed = parseTemplateForm({ name, durationDays });
+    const parsed = parseTemplateForm({ name, durationDays, people });
     const parsedRules = parseRules(rules);
     setErrors(parsed.errors ?? {});
     setRulesErrors(parsedRules.errors ?? {});
@@ -66,6 +68,7 @@ export default function TemplateManager({
         name: parsed.template.name,
         description: description.trim() || null,
         durationDays: parsed.template.durationDays,
+        people: parsed.template.people,
         global,
         rules: parsedRules.rules,
         entries: [],
@@ -181,27 +184,6 @@ export default function TemplateManager({
                 )}
               </div>
               <div>
-                <label htmlFor={`${id}-days`} className="label">
-                  Length (days)
-                </label>
-                <input
-                  id={`${id}-days`}
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={31}
-                  className="input tabular-nums w-full"
-                  value={durationDays}
-                  onChange={(event) => setDurationDays(event.target.value)}
-                  aria-invalid={errors.durationDays ? true : undefined}
-                />
-                {errors.durationDays && (
-                  <p className="input-error mt-1 text-sm">
-                    {errors.durationDays}
-                  </p>
-                )}
-              </div>
-              <div className="sm:col-span-2">
                 <label htmlFor={`${id}-description`} className="label">
                   Description
                 </label>
@@ -214,6 +196,25 @@ export default function TemplateManager({
                 />
               </div>
             </div>
+            <PlanBasics
+              values={{
+                durationDays,
+                people,
+                weeklyBudget: rules.weeklyBudget,
+                dailyBudget: rules.dailyBudget,
+              }}
+              errors={{
+                ...errors,
+                weeklyBudget: rulesErrors.weeklyBudget,
+                dailyBudget: rulesErrors.dailyBudget,
+              }}
+              onChange={(key, value) => {
+                if (key === "durationDays") setDurationDays(value);
+                else if (key === "people") setPeople(value);
+                else setRules((current) => ({ ...current, [key]: value }));
+              }}
+              targets={rules}
+            />
             <RulesFields
               values={rules}
               errors={rulesErrors}

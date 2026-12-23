@@ -3,8 +3,8 @@ import type { components, paths } from "@/types/api.generated";
 
 /**
  * Browser calls for prices: the food price and its report, the viewer's
- * region, and the administrator's regions, sources, review queue, manual
- * prices and reports. Every type comes from the generated OpenAPI document.
+ * region, and the administrator's regions, sources, review matches, price
+ * book and reports. Every type comes from the generated OpenAPI document.
  * Every write carries an Idempotency-Key, like mealPlans.ts
  * (docs/PLANNING.md#api-step-3-as-built). Nothing here does price arithmetic.
  */
@@ -15,12 +15,19 @@ export type PriceRegion = Schemas["PriceRegionDto"];
 export type PriceSourceAdmin = Schemas["PriceSourceAdminDto"];
 export type PriceSourceAlias = Schemas["PriceSourceAliasDto"];
 export type PriceAliasPage = Schemas["PriceSourceAliasDtoPagedResult"];
+export type PriceOverview = Schemas["PriceOverviewDto"];
+export type PriceRegionOverview = Schemas["PriceRegionOverviewDto"];
+export type UnpricedFood = Schemas["UnpricedFoodDto"];
+export type UnpricedFoodPage = Schemas["UnpricedFoodDtoPagedResult"];
+export type FoodPriceRow = Schemas["FoodPriceDto"];
+export type FoodPricePage = Schemas["FoodPriceDtoPagedResult"];
+export type PriceMatchResult = Schemas["PriceMatchResultDto"];
+export type AcceptClearPriceMatchesResult =
+  Schemas["AcceptClearPriceMatchesResult"];
 export type PriceReport = Schemas["PriceReportDto"];
 export type PriceReportPage = Schemas["PriceReportDtoPagedResult"];
 export type PriceSourceRunStarted = Schemas["PriceSourceRunStartedDto"];
 export type SeedStaplePricesResult = Schemas["SeedStaplePricesResult"];
-export type AcceptPriceAliasSuggestionsResult =
-  Schemas["AcceptPriceAliasSuggestionsResult"];
 export type ImportStarterFoodsResult = Schemas["ImportStarterFoodsResult"];
 export type CreatePriceReportRequest = Schemas["CreatePriceReportRequest"];
 export type CreateManualPriceRequest = Schemas["CreateManualPriceRequest"];
@@ -31,23 +38,34 @@ export type UpdatePriceAliasRequest = Schemas["UpdatePriceAliasRequest"];
 export type PriceAliasQuery = NonNullable<
   paths["/api/admin/prices/aliases"]["get"]["parameters"]["query"]
 >;
+export type UnpricedFoodQuery = NonNullable<
+  paths["/api/admin/prices/unpriced"]["get"]["parameters"]["query"]
+>;
+export type FoodPriceQuery = NonNullable<
+  paths["/api/admin/prices/prices"]["get"]["parameters"]["query"]
+>;
 export type PriceReportStatus = "Open" | "Accepted" | "Rejected" | "all";
 
 export const SOURCE_KINDS = ["Manual", "Scraper", "Report"] as const;
+export const PRICE_VIEWS = [
+  "missing",
+  "match",
+  "book",
+  "sources",
+  "reports",
+] as const;
+export type PriceView = (typeof PRICE_VIEWS)[number];
+export const MATCH_STATUSES = [
+  "waiting",
+  "auto",
+  "matched",
+  "ignored",
+] as const;
+export type MatchStatus = (typeof MATCH_STATUSES)[number];
 export const REPORT_STATUSES = ["Open", "Accepted", "Rejected"] as const;
 
 function idempotent(): Record<string, string> {
   return { "Idempotency-Key": crypto.randomUUID() };
-}
-
-export function aliasQuery(query: PriceAliasQuery): string {
-  const params = new URLSearchParams();
-  if (query.queue) params.set("queue", "true");
-  if (query.sourceId) params.set("sourceId", query.sourceId);
-  if (query.search) params.set("search", query.search);
-  if (query.page) params.set("page", String(query.page));
-  if (query.pageSize) params.set("pageSize", String(query.pageSize));
-  return params.toString();
 }
 
 export const getFoodPrice = (foodId: string) =>
@@ -127,11 +145,9 @@ export const runPriceSource = (id: string) =>
     expectedStatuses: [400, 409, 502],
   });
 
-export const listPriceAliases = (query: PriceAliasQuery) =>
-  clientApi<PriceAliasPage>(`/api/admin/prices/aliases?${aliasQuery(query)}`);
-
+/** Matches a product to a food or ignores it; the answer says whether its price is saved. */
 export const updatePriceAlias = (id: string, body: UpdatePriceAliasRequest) =>
-  clientApi<void>(`/api/admin/prices/aliases/${id}`, {
+  clientApi<PriceMatchResult>(`/api/admin/prices/aliases/${id}`, {
     method: "PUT",
     body,
     headers: idempotent(),
@@ -144,12 +160,25 @@ export const createManualPrice = (body: CreateManualPriceRequest) =>
     headers: idempotent(),
   });
 
-/** Maps each product to its suggested food and size; the ones it could not map come back with a reason. */
-export const acceptPriceAliasSuggestions = (aliasIds: string[]) =>
-  clientApi<AcceptPriceAliasSuggestionsResult>(
-    "/api/admin/prices/aliases/accept-suggestions",
-    { method: "POST", body: { aliasIds }, headers: idempotent() },
+/** Back to waiting, with the price the match stored taken out of the price book. */
+export const undoPriceMatch = (id: string) =>
+  clientApi<void>(`/api/admin/prices/aliases/${id}/undo`, {
+    method: "POST",
+    headers: idempotent(),
+  });
+
+/** Matches every waiting product whose name leaves no doubt. */
+export const acceptClearPriceMatches = () =>
+  clientApi<AcceptClearPriceMatchesResult>(
+    "/api/admin/prices/aliases/accept-clear",
+    { method: "POST", headers: idempotent() },
   );
+
+export const deleteFoodPrice = (id: string) =>
+  clientApi<void>(`/api/admin/prices/prices/${id}`, {
+    method: "DELETE",
+    headers: idempotent(),
+  });
 
 /** Adds the starter foods to the shared catalogue; safe to repeat. */
 export const importStarterFoods = () =>

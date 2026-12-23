@@ -37,6 +37,8 @@ import {
 import { appToast, getErrorMessage } from "@/lib/toast";
 import FoodPicker from "@/components/logging/FoodPicker";
 import type { PickerItem } from "@/components/logging/logging";
+import PlanBasics from "./PlanBasics";
+import { BudgetBar, CheaperSwaps } from "./PlanMoney";
 import RulesFields from "./RulesFields";
 import { dayLabel } from "./PlanDetail";
 import { Select } from "@/components/ui/select";
@@ -308,14 +310,14 @@ function EntryForm({
       <div className="flex gap-2">
         <button
           type="submit"
-          className="btn-primary btn-sm min-h-10"
+          className="btn-primary btn-sm min-h-11"
           disabled={busy}
         >
           Save entry
         </button>
         <button
           type="button"
-          className="btn-ghost btn-sm min-h-10"
+          className="btn-ghost btn-sm min-h-11"
           onClick={onCancel}
         >
           Cancel
@@ -417,14 +419,14 @@ function SessionForm({
       <div className="flex gap-2">
         <button
           type="submit"
-          className="btn-primary btn-sm min-h-10"
+          className="btn-primary btn-sm min-h-11"
           disabled={busy}
         >
           Save session
         </button>
         <button
           type="button"
-          className="btn-ghost btn-sm min-h-10"
+          className="btn-ghost btn-sm min-h-11"
           onClick={onCancel}
         >
           Cancel
@@ -460,6 +462,7 @@ export default function PlanEditor({
   const [description, setDescription] = useState(plan.description ?? "");
   const [startDate, setStartDate] = useState(plan.startDate ?? today);
   const [durationDays, setDurationDays] = useState(String(plan.durationDays));
+  const [people, setPeople] = useState(String(plan.people));
   const [rules, setRules] = useState<RulesFormValues>(() =>
     rulesToForm(plan.rules, foodNames),
   );
@@ -497,7 +500,7 @@ export default function PlanEditor({
   };
 
   const saveTemplate = async () => {
-    const parsed = parseTemplateForm({ name, durationDays });
+    const parsed = parseTemplateForm({ name, durationDays, people });
     const parsedRules = parseRules(rules);
     setPlanErrors(parsed.errors ?? {});
     setRulesErrors(parsedRules.errors ?? {});
@@ -509,6 +512,7 @@ export default function PlanEditor({
         name: parsed.template.name,
         description: description.trim() || null,
         durationDays: parsed.template.durationDays,
+        people: parsed.template.people,
         rules: parsedRules.rules,
       });
       appToast.success("Template saved");
@@ -526,7 +530,12 @@ export default function PlanEditor({
       await saveTemplate();
       return;
     }
-    const parsedPlan = parsePlanForm({ name, startDate, durationDays });
+    const parsedPlan = parsePlanForm({
+      name,
+      startDate,
+      durationDays,
+      people,
+    });
     const parsedRules = parseRules(rules);
     setPlanErrors(parsedPlan.errors ?? {});
     setRulesErrors(parsedRules.errors ?? {});
@@ -539,6 +548,7 @@ export default function PlanEditor({
         description: description.trim() || null,
         startDate: parsedPlan.plan.startDate,
         durationDays: parsedPlan.plan.durationDays,
+        people: parsedPlan.plan.people,
         rules: parsedRules.rules,
       });
       appToast.success("Plan saved");
@@ -642,48 +652,29 @@ export default function PlanEditor({
               onChange={(event) => setDescription(event.target.value)}
             />
           </div>
-          {!isTemplate && (
-            <div>
-              <label htmlFor={`${id}-start`} className="label">
-                Start date
-              </label>
-              <input
-                id={`${id}-start`}
-                type="date"
-                className="input w-full"
-                value={startDate}
-                onChange={(event) => setStartDate(event.target.value)}
-                aria-invalid={planErrors.startDate ? true : undefined}
-              />
-              {planErrors.startDate && (
-                <p className="input-error mt-1 text-sm">
-                  {planErrors.startDate}
-                </p>
-              )}
-            </div>
-          )}
-          <div>
-            <label htmlFor={`${id}-days`} className="label">
-              Length (days)
-            </label>
-            <input
-              id={`${id}-days`}
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={31}
-              className="input tabular-nums w-full"
-              value={durationDays}
-              onChange={(event) => setDurationDays(event.target.value)}
-              aria-invalid={planErrors.durationDays ? true : undefined}
-            />
-            {planErrors.durationDays && (
-              <p className="input-error mt-1 text-sm">
-                {planErrors.durationDays}
-              </p>
-            )}
-          </div>
         </div>
+        <PlanBasics
+          values={{
+            startDate: isTemplate ? undefined : startDate,
+            durationDays,
+            people,
+            weeklyBudget: rules.weeklyBudget,
+            dailyBudget: rules.dailyBudget,
+          }}
+          errors={{
+            ...planErrors,
+            weeklyBudget: rulesErrors.weeklyBudget,
+            dailyBudget: rulesErrors.dailyBudget,
+          }}
+          onChange={(key, value) => {
+            if (key === "startDate") setStartDate(value);
+            else if (key === "durationDays") setDurationDays(value);
+            else if (key === "people") setPeople(value);
+            else setRules((current) => ({ ...current, [key]: value }));
+          }}
+          targets={rules}
+          currency={rules.currency}
+        />
         <RulesFields
           values={rules}
           errors={rulesErrors}
@@ -715,6 +706,7 @@ export default function PlanEditor({
             Add entry
           </button>
         </header>
+        <BudgetBar plan={plan} sticky />
         <div
           role="tablist"
           aria-label="Days"
@@ -795,7 +787,7 @@ export default function PlanEditor({
                       </span>
                       <button
                         type="button"
-                        className="btn-ghost btn-sm min-h-9"
+                        className="btn-ghost btn-sm min-h-11"
                         aria-label={`Edit ${entryTitle(entry)}`}
                         onClick={() => setEditing({ kind: "entry", entry })}
                       >
@@ -803,7 +795,7 @@ export default function PlanEditor({
                       </button>
                       <button
                         type="button"
-                        className="btn-ghost-destructive btn-sm min-h-9"
+                        className="btn-ghost-destructive btn-sm min-h-11"
                         aria-label={`Remove ${entryTitle(entry)}`}
                         onClick={() => setRemoving({ kind: "entry", entry })}
                       >
@@ -817,6 +809,8 @@ export default function PlanEditor({
           </div>
         ))}
       </section>
+
+      <CheaperSwaps plan={plan} onChanged={reload} />
 
       <section aria-labelledby="sessions-title">
         <header className="log-section-header">
@@ -878,7 +872,7 @@ export default function PlanEditor({
                 </span>
                 <button
                   type="button"
-                  className="btn-ghost btn-sm min-h-9"
+                  className="btn-ghost btn-sm min-h-11"
                   aria-label={`Edit ${session.title}`}
                   onClick={() =>
                     setSessionEditing({ kind: "session", session })
@@ -888,7 +882,7 @@ export default function PlanEditor({
                 </button>
                 <button
                   type="button"
-                  className="btn-ghost-destructive btn-sm min-h-9"
+                  className="btn-ghost-destructive btn-sm min-h-11"
                   aria-label={`Remove ${session.title}`}
                   onClick={() => setRemoving({ kind: "session", session })}
                 >
