@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.0](https://github.com/ZafTec/mizan/compare/v4.0.0...v4.1.0) (2026-12-23)
+
+
+### Features
+
+* finish the v4 redesign, the mini app meal sheet, slugs in mcp and write routes, whole-pack costs ([#319](https://github.com/ZafTec/mizan/issues/319)) ([49e88de](https://github.com/ZafTec/mizan/commit/49e88de6edb2dcd381388bb93b4fec5591121ede))
+
 ## [4.0.0](https://github.com/ZafTec/mizan/compare/v3.5.0...v4.0.0) (2026-12-19)
 
 
