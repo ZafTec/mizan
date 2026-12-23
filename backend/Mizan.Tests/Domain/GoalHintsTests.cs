@@ -274,9 +274,9 @@ public class GoalHintsTests
     }
 
     [Theory]
-    [InlineData(2000, "150", "200", "66.7", "30", "40", "30", false)]
+    [InlineData(2000, "150", "200", "66.7", "30", "40", "30.02", false)]
     [InlineData(2000, "200", "300", "100", "40", "60", "45", true)]
-    [InlineData(2200, "140", null, "80.5", "25.5", null, "32.9", false)]
+    [InlineData(2200, "140", null, "80.5", "25.45", null, "32.93", false)]
     [InlineData(null, "140", "200", "60", null, null, null, false)]
     [InlineData(0, "140", "200", "60", null, null, null, false)]
     public void Split_GivesEachMacrosShareOfTheCalories(

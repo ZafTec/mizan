@@ -90,7 +90,7 @@ Dialogs use a dimmed backdrop and a defined border. Interaction feedback changes
 
 Motion explains a change; it never decorates. A surface moves only when it would otherwise appear, vanish or swap without a bridge, and data the person is reading (totals, charts, tabs) changes in place.
 
-- **Values:** `transform` and `opacity` only, 120–250ms, `--ease-out` on entering, a few pixels of travel and never from `scale(0)`. The phone sheets use `--ease-drawer` (280ms in, 200ms out). The keyframes and `animate-*` tokens live in [the stylesheet](frontend/app/globals.css).
+- **Values:** `transform` and `opacity` only (a bar grows by `scaleX` from the left, never by width), durations from the tokens `duration-instant` (120ms, press and hover), `duration-fast` (160ms, controls; a bare `transition` takes it), `duration-medium` (220ms, things that enter) and `duration-slow` (300ms, progress), never a number in a class; [design-guard.test.ts](frontend/lib/design-guard.test.ts) fails on one, `--ease-out` on entering, a few pixels of travel and never from `scale(0)`. The phone sheets use `--ease-drawer` (280ms in, 200ms out). The keyframes and `animate-*` tokens live in [the stylesheet](frontend/app/globals.css).
 - **Where:** the Select list and popovers grow from their trigger; dialogs and the log sheet fade in centered on a wide screen and rise from the bottom on a phone; a docked side panel fades in from its edge and closes at once; a phone panel sheet rises and falls; messages, the permission card, a plan refusal, a price accept report, a Mini App **logged** line, the bell's count and **Saved** fade in; the bell and **Ask Mizan** take the press scale; a ticked shopping item fades to muted. Prefer `@starting-style` (`starting:`) transitions for things that enter, so a repeated action retargets instead of restarting.
 - **View transitions:** React `<ViewTransition>` only. The root is never snapshotted, so the shell and the side panels stay live while a boundary animates.
   - [DirectionalTransition](frontend/components/motion/DirectionalTransition.tsx) wraps a page and its `loading.tsx` where a list leads to one item (recipes, meal plans, the Telegram Mini App); links into the item carry `NAV_FORWARD`, links back up carry `NAV_BACK` (in the Mini App, Telegram's back arrow too), and every other navigation swaps without motion. A `loading.tsx` skeleton fades out under the content that replaces it.
@@ -98,6 +98,12 @@ Motion explains a change; it never decorates. A surface moves only when it would
   - Rows the person adds, removes or clears (Today's entries, shopping list items, plan entries, arriving notifications, price review rows) fade in or out and the rows around them move, through `rowMotion` and `changeList` in [list.ts](frontend/components/motion/list.ts). A new day, a refresh or a navigation changes the same list in place.
   - The assistant's conversation and its list of conversations replace each other with a short fade.
 - **Reduced motion:** the system setting and the **Reduce animations** appearance setting both end every animation, transition and view transition at once.
+
+- **Frequency of use:** what a person does many times a day (a tick, a tab, a log, a page change) answers at once; expressive motion is kept for rare moments.
+
+## Public pages
+
+The root layout draws no chrome. Public routes (the landing page, signed-out recipes, sign-in, contact, OAuth consent, public profiles) wrap their pages in [PublicChrome](frontend/components/Navbar/PublicChrome.tsx): a header over a hairline rule (Recipes, Pricing, **Connected apps**, sign in or **Open app**), and a footer under an ink rule. The app and the admin console have their own shells, and the Telegram Mini App none.
 
 ## Shapes
 

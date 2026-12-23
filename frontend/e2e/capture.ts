@@ -48,6 +48,32 @@ const captures: Capture[] = matrix
       { route: "/exercises", name: "exercises-mobile", mobile: true },
       { route: "/achievements", name: "achievements-mobile", mobile: true },
       { route: "/profile", name: "profile-mobile", mobile: true },
+      // v4 screens (#311)
+      { route: "/", name: "landing-mobile", mobile: true },
+      { route: "/login", name: "login-desktop" },
+      { route: "/login", name: "login-mobile-dark", mobile: true, dark: true },
+      { route: "/goal", name: "goal-desktop" },
+      { route: "/goal", name: "goal-mobile", mobile: true },
+      { route: "/body-measurements", name: "body-desktop" },
+      { route: "/meal-plan", name: "meal-plans-desktop" },
+      { route: "/shopping-lists", name: "shopping-lists-mobile", mobile: true },
+      { route: "/profile/settings", name: "settings-mobile", mobile: true },
+      { route: "/profile/settings", name: "settings-desktop-dark", dark: true },
+      { route: "/trainers", name: "coaching-mobile", mobile: true },
+      { route: "/billing", name: "billing-desktop" },
+      { route: "/achievements", name: "achievements-desktop-dark", dark: true },
+      {
+        route: "/history",
+        name: "history-mobile-empty",
+        mobile: true,
+        empty: true,
+      },
+      {
+        route: "/progress",
+        name: "progress-mobile-dark",
+        mobile: true,
+        dark: true,
+      },
       { route: "/today", name: "meal-desktop", dialog: "meal" },
       { route: "/today", name: "meal-mobile", mobile: true, dialog: "meal" },
       {
@@ -82,6 +108,7 @@ const output = resolve(
 if (!(await stat(output).catch(() => null))?.isDirectory()) {
   await mkdir(output, { recursive: true });
 }
+const failures: string[] = [];
 for (const capture of captures) {
   const viewport = capture.mobile
     ? { width: 390, height: 844 }
@@ -161,7 +188,7 @@ for (const capture of captures) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > innerWidth,
   );
-  if (!capture.dialog) {
+  if (!capture.dialog && (await page.locator("#app-content").count()) > 0) {
     const extra = await page
       .locator("#app-content")
       .evaluate((element) =>
@@ -180,6 +207,7 @@ for (const capture of captures) {
     }
   }
   const state = await context.request.get(`${apiURL}/__fixture/state`);
+  const unhandled = (await state.json()).unhandled;
   console.log(
     JSON.stringify({
       file,
@@ -187,9 +215,19 @@ for (const capture of captures) {
       overflow,
       headings: await page.locator("h1, h2").allTextContents(),
       errors,
-      unhandled: (await state.json()).unhandled,
+      unhandled,
     }),
   );
+  // The matrix is a gate: a screen that scrolls sideways, throws, or calls the
+  // API for something the fixture does not know fails the run.
+  if (overflow || errors.length || unhandled?.length)
+    failures.push(
+      `${name}: ${JSON.stringify({ overflow, errors, unhandled })}`,
+    );
   await context.close();
 }
 await browser.close();
+if (failures.length) {
+  console.error(`The capture matrix found problems:\n${failures.join("\n")}`);
+  process.exit(1);
+}

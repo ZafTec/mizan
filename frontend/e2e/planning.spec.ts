@@ -214,12 +214,14 @@ test("a person makes a shopping list from the plan and ticks an item", async ({
   const box = page
     .getByRole("region", { name: "Any time" })
     .getByRole("checkbox", { name: /Greek yogurt/ });
+  const progress = page.getByRole("progressbar");
+  const checkedBefore = Number(await progress.getAttribute("aria-valuenow"));
   await box.click();
   await expect(page.getByTestId("basket")).toContainText("Greek yogurt");
   await expect(left).not.toHaveText(before ?? "");
   // The sticky progress counts the tick in place.
-  await expect(page.getByRole("progressbar")).toHaveAccessibleName(
-    /^1 of \d+ checked$/,
+  await expect(progress).toHaveAccessibleName(
+    new RegExp(`^${checkedBefore + 1} of \\d+ checked$`),
   );
 
   const s = await state(context);

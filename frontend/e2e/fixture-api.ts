@@ -1846,7 +1846,7 @@ const server = Bun.serve({
       const calories = number("calories");
       const share = (grams: number | null, factor: number) =>
         calories && calories > 0 && grams !== null && grams >= 0
-          ? Math.round(((grams * factor) / calories) * 1000) / 10
+          ? Math.round(((grams * factor) / calories) * 10000) / 100
           : null;
       const proteinPercent = share(number("protein"), 4);
       const carbsPercent = share(number("carbs"), 4);

@@ -21,13 +21,13 @@ public static class GoalHints
 
     /// <summary>
     /// The share of <paramref name="calories"/> each macro target takes (protein, carbs, fat at 4, 4 and 9 kcal
-    /// per gram), as percent rounded to one decimal; a share is null without calories or that target. The goal
+    /// per gram), as percent to two decimals; a share is null without calories or that target. The goal
     /// page draws it as the split bar while the person types, so the factors stay here and nowhere else.
     /// </summary>
     public static MacroSplit Split(int? calories, decimal? proteinGrams, decimal? carbsGrams, decimal? fatGrams)
     {
         decimal? Share(decimal? grams, decimal factor) =>
-            calories is > 0 && grams is >= 0 ? Math.Round(grams.Value * factor / calories.Value * 100m, 1) : null;
+            calories is > 0 && grams is >= 0 ? Math.Round(grams.Value * factor / calories.Value * 100m, 2) : null;
 
         var protein = Share(proteinGrams, ProteinKcalPerGram);
         var carbs = Share(carbsGrams, CarbsKcalPerGram);

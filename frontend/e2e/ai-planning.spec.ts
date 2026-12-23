@@ -363,7 +363,7 @@ test("the usage panel shows the free meal estimates apart from chat", async ({
   await page.goto("/profile/settings#assistant");
   const line = page.getByTestId("ai-usage-estimates");
   await expect(line).toContainText("Meals estimated");
-  await expect(line).toContainText("1 / 3");
+  await expect(line).toContainText("1 of 3");
   expect((await state(context)).unhandled).toEqual([]);
 });
 
@@ -375,7 +375,7 @@ test("the usage panel shows the planning allowance", async ({
   await page.goto("/profile/settings#assistant");
   const line = page.getByTestId("ai-usage-planning");
   await expect(line).toContainText("Meal plans drafted");
-  await expect(line).toContainText("1 / 1");
+  await expect(line).toContainText("Used up · 1 of 1");
   expect((await state(context)).unhandled).toEqual([]);
 });
 
