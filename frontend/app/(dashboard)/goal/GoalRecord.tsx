@@ -6,14 +6,14 @@ import { clientApi } from "@/lib/api.client";
 import { appToast } from "@/lib/toast";
 import type { components } from "@/types/api.generated";
 
-type Goal = components["schemas"]["UserGoalDto"];
+export type Goal = components["schemas"]["UserGoalDto"];
 type CheckIn = components["schemas"]["GoalProgressEntryDto"];
 type History = components["schemas"]["GoalProgressHistoryDto"];
 
 type Pending =
   { kind: "goal"; id: string } | { kind: "check-in"; id: string; date: string };
 
-const dateLabel = (iso: string) =>
+export const dateLabel = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, {
     weekday: "short",
     day: "numeric",
@@ -21,41 +21,55 @@ const dateLabel = (iso: string) =>
   });
 
 /**
- * The active goal and its recent check-ins, each with a delete action. The
- * check-in values are shown as the API stored them.
+ * The active goal and its recent check-ins, read again whenever `refreshKey`
+ * changes (each save). The page's summary strip, its form and the record
+ * below share it. The two reads are independent: a failed check-in history
+ * still leaves the goal. `loaded` turns true once the goal read has answered.
  */
-export default function GoalRecord({
-  refreshKey,
-  onGoalDeleted,
-}: {
-  refreshKey: unknown;
-  onGoalDeleted: () => void;
-}) {
+export function useGoalRecord(refreshKey: unknown) {
   const [goal, setGoal] = useState<Goal | null>(null);
   const [checkIns, setCheckIns] = useState<CheckIn[]>([]);
-  const [pending, setPending] = useState<Pending | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
   const load = useCallback(
     () =>
       Promise.all([
-        clientApi<Goal | null>("/api/Goals"),
-        clientApi<History>("/api/Goals/progress?days=90"),
-      ]).then(
-        ([current, history]) => {
-          setGoal(current ?? null);
-          setCheckIns([...(history?.progressEntries ?? [])].reverse());
-        },
-        () => {
-          setGoal(null);
-          setCheckIns([]);
-        },
-      ),
+        clientApi<Goal | null>("/api/Goals").then(
+          (current) => setGoal(current ?? null),
+          () => setGoal(null),
+        ),
+        clientApi<History>("/api/Goals/progress?days=90").then(
+          (history) =>
+            setCheckIns([...(history?.progressEntries ?? [])].reverse()),
+          () => setCheckIns([]),
+        ),
+      ]).then(() => setLoaded(true)),
     [],
   );
 
   useEffect(() => {
     void load();
   }, [load, refreshKey]);
+
+  return { goal, checkIns, loaded, load };
+}
+
+/**
+ * The active goal and its check-ins, each with a delete behind a
+ * confirmation. The check-in values are shown as the API stored them.
+ */
+export default function GoalRecord({
+  goal,
+  checkIns,
+  reload,
+  onGoalDeleted,
+}: {
+  goal: Goal | null;
+  checkIns: CheckIn[];
+  reload: () => Promise<void>;
+  onGoalDeleted: () => void;
+}) {
+  const [pending, setPending] = useState<Pending | null>(null);
 
   const confirm = async () => {
     if (!pending) return;
@@ -69,53 +83,40 @@ export default function GoalRecord({
       });
       appToast.success("Check-in deleted");
     }
-    await load();
+    await reload();
   };
 
   if (!goal) return null;
 
   return (
-    <section
-      aria-labelledby="goal-record-title"
-      className="card space-y-4 p-4 sm:p-6"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section aria-labelledby="goal-record-title" className="space-y-1">
+      <header className="log-section-header">
         <div>
-          <h2
-            id="goal-record-title"
-            className="font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100"
-          >
-            Current goal and check-ins
-          </h2>
-          <p className="text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+          <h2 id="goal-record-title">Current goal and check-ins</h2>
+          <p className="text-[13px] text-muted-foreground">
             Set {dateLabel(goal.createdAt.slice(0, 10))}
           </p>
         </div>
         <button
           type="button"
-          className="btn-secondary-destructive"
+          className="btn-ghost-destructive btn-sm min-h-11"
           onClick={() => setPending({ kind: "goal", id: goal.id })}
         >
           Delete goal
         </button>
-      </div>
+      </header>
 
       {checkIns.length === 0 ? (
-        <p className="text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+        <p className="log-empty text-sm text-muted-foreground">
           No check-ins yet.
         </p>
       ) : (
-        <ul className="divide-y divide-charcoal-blue-100 dark:divide-charcoal-blue-800">
+        <ul>
           {checkIns.map((entry) => (
-            <li
-              key={entry.id}
-              className="flex items-center justify-between gap-3 py-2"
-            >
+            <li key={entry.id} className="ledger-row justify-between">
               <div className="min-w-0 text-sm">
-                <p className="font-medium text-charcoal-blue-900 dark:text-charcoal-blue-100">
-                  {dateLabel(entry.date)}
-                </p>
-                <p className="truncate text-charcoal-blue-500 dark:text-charcoal-blue-400">
+                <p className="font-medium">{dateLabel(entry.date)}</p>
+                <p className="truncate tabular-nums text-muted-foreground">
                   {entry.actualCalories} kcal
                   {entry.actualWeight != null && ` · ${entry.actualWeight} kg`}
                   {entry.notes && ` · ${entry.notes}`}
@@ -123,7 +124,7 @@ export default function GoalRecord({
               </div>
               <button
                 type="button"
-                className="btn-ghost-destructive btn-sm shrink-0"
+                className="btn-ghost-destructive btn-sm min-h-11 shrink-0"
                 aria-label={`Delete check-in for ${dateLabel(entry.date)}`}
                 onClick={() =>
                   setPending({

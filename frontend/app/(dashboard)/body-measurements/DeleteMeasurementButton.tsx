@@ -7,7 +7,15 @@ import { clientApi } from "@/lib/api.client";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { appToast } from "@/lib/toast";
 
-export default function DeleteMeasurementButton({ id }: { id: string }) {
+/** The bin on a measurement row; the delete waits behind a confirmation. */
+export default function DeleteMeasurementButton({
+  id,
+  dateLabel,
+}: {
+  id: string;
+  /** Names the row for a screen reader, e.g. "21 Dec 2026". */
+  dateLabel?: string;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
 
@@ -16,7 +24,11 @@ export default function DeleteMeasurementButton({ id }: { id: string }) {
       <button
         type="button"
         className="icon-button-destructive"
-        aria-label="Delete measurement"
+        aria-label={
+          dateLabel
+            ? `Delete measurement from ${dateLabel}`
+            : "Delete measurement"
+        }
         onClick={() => setOpen(true)}
       >
         <Trash2 size={15} aria-hidden="true" />

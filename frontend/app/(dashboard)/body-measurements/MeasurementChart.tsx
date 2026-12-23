@@ -21,7 +21,7 @@ import type { BodyMeasurement } from "@/data/bodyMeasurement";
 import type { UserGoal } from "@/data/goal";
 
 type TimeRange = "1M" | "3M" | "6M" | "1Y" | "ALL";
-type Tab = "composition" | "circumference";
+type Tab = "composition" | "bodyFat" | "circumference";
 
 const TIME_RANGES: { label: string; value: TimeRange }[] = [
   { label: "1M", value: "1M" },
@@ -76,9 +76,8 @@ const chartStyle = {
     backgroundColor: "var(--popover)",
     border: "1px solid var(--border)",
     color: "var(--popover-foreground)",
-    borderRadius: "0.75rem",
+    borderRadius: "3px",
     fontSize: "0.8125rem",
-    boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
   },
 };
 
@@ -152,23 +151,22 @@ function TimeRangePicker({
   );
 }
 
+/** Weight and muscle on one kilogram axis; a dashed line is a goal. */
 function CompositionChart({ data }: { data: ReturnType<typeof buildData> }) {
   const hasWeight = data.some((d) => d.weight !== null);
   const hasMuscle = data.some((d) => d.muscle !== null);
-  const hasBodyFat = data.some((d) => d.bodyFat !== null);
   const hasGoalWeight = data.some((d) => d.goalWeight !== null);
-  const hasGoalBodyFat = data.some((d) => d.goalBodyFat !== null);
   const hasGoalMuscle = data.some((d) => d.goalMuscle !== null);
 
-  if (!hasWeight && !hasMuscle && !hasBodyFat) {
-    return <EmptyChart message="No body composition data in this period." />;
+  if (!hasWeight && !hasMuscle) {
+    return <EmptyChart message="No weight or muscle data in this period." />;
   }
 
   return (
     <ResponsiveContainer width="100%" height={280}>
       <ComposedChart
         data={data}
-        margin={{ top: 5, right: 30, left: 0, bottom: 5 }}
+        margin={{ top: 5, right: 20, left: 0, bottom: 5 }}
       >
         <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
         <XAxis
@@ -177,60 +175,37 @@ function CompositionChart({ data }: { data: ReturnType<typeof buildData> }) {
           stroke="var(--muted-foreground)"
         />
         <YAxis
-          yAxisId="kg"
           domain={["dataMin - 1", "dataMax + 1"]}
           tick={{ fontSize: 11 }}
           stroke="var(--muted-foreground)"
           tickFormatter={(v) => `${v}kg`}
         />
-        <YAxis
-          yAxisId="pct"
-          orientation="right"
-          tick={{ fontSize: 11 }}
-          stroke="var(--muted-foreground)"
-          tickFormatter={(v) => `${v}%`}
-        />
         <Tooltip {...chartStyle} formatter={formatCompositionTooltip} />
         <Legend formatter={legendFormatter} />
         {hasWeight && (
           <Line
-            yAxisId="kg"
             type="monotone"
             dataKey="weight"
             name="Weight"
             stroke="var(--foreground)"
-            strokeWidth={2.5}
-            dot={{ r: 3, fill: "var(--foreground)" }}
+            strokeWidth={2}
+            dot={{ r: 2.5, fill: "var(--foreground)" }}
             connectNulls
           />
         )}
         {hasMuscle && (
           <Line
-            yAxisId="kg"
             type="monotone"
             dataKey="muscle"
             name="Muscle"
             stroke="var(--chart-1)"
-            strokeWidth={2.5}
-            dot={{ r: 3, fill: "var(--chart-1)" }}
-            connectNulls
-          />
-        )}
-        {hasBodyFat && (
-          <Line
-            yAxisId="pct"
-            type="monotone"
-            dataKey="bodyFat"
-            name="Body Fat"
-            stroke="var(--chart-4)"
-            strokeWidth={2.5}
-            dot={{ r: 3, fill: "var(--chart-4)" }}
+            strokeWidth={2}
+            dot={{ r: 2.5, fill: "var(--chart-1)" }}
             connectNulls
           />
         )}
         {hasGoalWeight && (
           <Line
-            yAxisId="kg"
             type="stepAfter"
             dataKey="goalWeight"
             name="Weight Goal"
@@ -243,7 +218,6 @@ function CompositionChart({ data }: { data: ReturnType<typeof buildData> }) {
         )}
         {hasGoalMuscle && (
           <Line
-            yAxisId="kg"
             type="stepAfter"
             dataKey="goalMuscle"
             name="Muscle Goal"
@@ -254,9 +228,48 @@ function CompositionChart({ data }: { data: ReturnType<typeof buildData> }) {
             connectNulls
           />
         )}
+      </ComposedChart>
+    </ResponsiveContainer>
+  );
+}
+
+/** Body fat on its own percent axis, with its goal dashed. */
+function BodyFatChart({ data }: { data: ReturnType<typeof buildData> }) {
+  const hasBodyFat = data.some((d) => d.bodyFat !== null);
+  const hasGoalBodyFat = data.some((d) => d.goalBodyFat !== null);
+
+  if (!hasBodyFat) {
+    return <EmptyChart message="No body fat data in this period." />;
+  }
+
+  return (
+    <ResponsiveContainer width="100%" height={280}>
+      <LineChart data={data} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+        <XAxis
+          dataKey="date"
+          tick={{ fontSize: 11 }}
+          stroke="var(--muted-foreground)"
+        />
+        <YAxis
+          domain={["dataMin - 1", "dataMax + 1"]}
+          tick={{ fontSize: 11 }}
+          stroke="var(--muted-foreground)"
+          tickFormatter={(v) => `${v}%`}
+        />
+        <Tooltip {...chartStyle} formatter={formatCompositionTooltip} />
+        <Legend formatter={legendFormatter} />
+        <Line
+          type="monotone"
+          dataKey="bodyFat"
+          name="Body Fat"
+          stroke="var(--chart-4)"
+          strokeWidth={2}
+          dot={{ r: 2.5, fill: "var(--chart-4)" }}
+          connectNulls
+        />
         {hasGoalBodyFat && (
           <Line
-            yAxisId="pct"
             type="stepAfter"
             dataKey="goalBodyFat"
             name="BF Goal"
@@ -267,7 +280,7 @@ function CompositionChart({ data }: { data: ReturnType<typeof buildData> }) {
             connectNulls
           />
         )}
-      </ComposedChart>
+      </LineChart>
     </ResponsiveContainer>
   );
 }
@@ -493,10 +506,15 @@ export default function MeasurementChart({
   return (
     <section aria-labelledby="trend-title" className="space-y-4">
       <header className="log-section-header">
-        <div role="tablist" aria-label="Measurement" className="flex gap-5">
+        <div
+          role="tablist"
+          aria-label="Measurement"
+          className="flex flex-wrap gap-x-4 sm:gap-x-5"
+        >
           {(
             [
-              { id: "composition", label: "Composition" },
+              { id: "composition", label: "Weight" },
+              { id: "bodyFat", label: "Body fat" },
               { id: "circumference", label: "Circumference" },
             ] as const
           ).map((item) => (
@@ -507,7 +525,7 @@ export default function MeasurementChart({
               aria-selected={tab === item.id}
               onClick={() => setTab(item.id)}
               id={item.id === "composition" ? "trend-title" : undefined}
-              className={`min-h-11 text-xl font-semibold transition-colors ${tab === item.id ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              className={`min-h-11 text-lg font-semibold transition-colors sm:text-xl ${tab === item.id ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
             >
               {item.label}
             </button>
@@ -516,15 +534,18 @@ export default function MeasurementChart({
       </header>
       <TimeRangePicker range={range} onChange={setRange} />
 
-      {tab === "composition" && (
-        <p className="text-xs text-muted-foreground">
-          Weight and muscle on the left axis in kg, body fat on the right in
-          percent. A dashed line is a goal.
-        </p>
-      )}
+      <p className="text-xs text-muted-foreground">
+        {tab === "composition"
+          ? "Weight and muscle in kilograms. A dashed line is a goal."
+          : tab === "bodyFat"
+            ? "Body fat in percent. A dashed line is a goal."
+            : "Circumferences in centimetres."}
+      </p>
 
       {tab === "composition" ? (
         <CompositionChart data={data} />
+      ) : tab === "bodyFat" ? (
+        <BodyFatChart data={data} />
       ) : (
         <CircumferenceChart
           data={data}
