@@ -31,19 +31,22 @@ export function toSplit(
   grams: Grams,
   shares: ApiSplit | null,
 ): MacroSplit {
+  const usable = calories !== null && calories > 0 ? calories : null;
+  // Without calories there is nothing to share; an answer from before is stale.
+  const shown = usable === null ? null : shares;
   const percent: Record<MacroKey, number | null> = {
-    protein: shares?.proteinPercent ?? null,
-    carbs: shares?.carbsPercent ?? null,
-    fat: shares?.fatPercent ?? null,
+    protein: shown?.proteinPercent ?? null,
+    carbs: shown?.carbsPercent ?? null,
+    fat: shown?.fatPercent ?? null,
   };
   return {
-    calories: calories !== null && calories > 0 ? calories : null,
+    calories: usable,
     segments: MACRO_ORDER.map((key) => ({
       key,
       grams: grams[key],
       percent: percent[key],
     })),
-    over: shares?.over ?? false,
+    over: shown?.over ?? false,
   };
 }
 
@@ -58,10 +61,7 @@ export function useMacroSplit(calories: number | null, grams: Grams) {
   const { protein, carbs, fat } = grams;
 
   useEffect(() => {
-    if (calories === null || calories <= 0) {
-      setShares(null);
-      return;
-    }
+    if (calories === null || calories <= 0) return;
     const query = new URLSearchParams({
       calories: String(Math.round(calories)),
     });
