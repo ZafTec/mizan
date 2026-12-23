@@ -1,3 +1,4 @@
+using Mizan.Api.Routing;
 using Mizan.Api.Authorization;
 using MediatR;
 using Mizan.Application.Interfaces;
@@ -39,8 +40,8 @@ public class AdminMailController : ControllerBase
     }
 
     /// <summary>Queues a message that did not go out once more. Refused (409) for one that was sent.</summary>
-    [HttpPost("{id:guid}/retry")]
-    public async Task<ActionResult<EmailMessageDto>> Retry(Guid id)
+    [HttpPost("{id}/retry")]
+    public async Task<ActionResult<EmailMessageDto>> Retry([RecordKey<Mizan.Domain.Entities.EmailMessage>] Guid id)
         => Ok(await _mediator.Send(new RetryEmailMessageCommand(id)));
 
     /// <summary>How many people an audience reaches, for the confirmation step before sending.</summary>

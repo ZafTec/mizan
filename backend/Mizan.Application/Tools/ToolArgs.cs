@@ -17,36 +17,68 @@ public sealed class ToolArgs
     public static readonly JsonSerializerOptions Json = Create();
 
     /// <summary>
-    /// A tool's reply: <see cref="Json"/> without the slugs. A slug names a record in a page address (#279); a
-    /// tool names it by id, so the slugs would only lengthen the reply.
+    /// A tool's reply with no web addresses. A record keeps its own <c>slug</c> (#317), but the slugs of the records it
+    /// refers to (<c>recipeSlug</c>, <c>foodSlug</c>, ...) are left out: they only lengthen a reply, which a host may cut
+    /// (docs/MCP.md#reply-size). Use <see cref="ReplyFor"/> where the app's origin is known, so records carry their page too.
     /// </summary>
-    public static readonly JsonSerializerOptions Reply = Create(withoutSlugs: true);
+    public static readonly JsonSerializerOptions Reply = Create(reply: true);
 
-    private static JsonSerializerOptions Create(bool withoutSlugs = false)
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, JsonSerializerOptions> Replies = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// A tool's reply: <see cref="Json"/>, where a record whose type names a <see cref="Mizan.Contracts.WebPageAttribute"/>
+    /// also carries <c>webUrl</c>, its page on the web app at <paramref name="appOrigin"/> (#317). A tool names a
+    /// record by id or slug; the address is for the person.
+    /// </summary>
+    public static JsonSerializerOptions ReplyFor(string appOrigin) =>
+        Replies.GetOrAdd(appOrigin.TrimEnd('/'), origin => Create(reply: true, origin));
+
+    private static JsonSerializerOptions Create(bool reply = false, string? appOrigin = null)
     {
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
         {
             NumberHandling = JsonNumberHandling.AllowReadingFromString,
         };
         options.Converters.Add(new JsonStringEnumConverter());
-        if (withoutSlugs)
+        if (reply)
         {
             options.TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver
             {
                 Modifiers =
                 {
+                    WithoutReferenceSlugs,
                     info =>
                     {
-                        if (info.Kind != System.Text.Json.Serialization.Metadata.JsonTypeInfoKind.Object) return;
-                        foreach (var property in info.Properties.Where(p => p.Name == "slug" || p.Name.EndsWith("Slug", StringComparison.Ordinal)).ToList())
-                        {
-                            info.Properties.Remove(property);
-                        }
+                        if (appOrigin is not null) AddWebUrl(info, appOrigin);
                     },
                 },
             };
         }
         return options;
+    }
+
+    private static void WithoutReferenceSlugs(System.Text.Json.Serialization.Metadata.JsonTypeInfo info)
+    {
+        if (info.Kind != System.Text.Json.Serialization.Metadata.JsonTypeInfoKind.Object) return;
+        foreach (var property in info.Properties.Where(p => p.Name.EndsWith("Slug", StringComparison.Ordinal)).ToList())
+        {
+            info.Properties.Remove(property);
+        }
+    }
+
+    private static void AddWebUrl(System.Text.Json.Serialization.Metadata.JsonTypeInfo info, string appOrigin)
+    {
+        if (info.Kind != System.Text.Json.Serialization.Metadata.JsonTypeInfoKind.Object) return;
+        if (info.Type.GetCustomAttributes(typeof(Mizan.Contracts.WebPageAttribute), inherit: true).FirstOrDefault()
+            is not Mizan.Contracts.WebPageAttribute page) return;
+        if (info.Type.GetProperty("Slug") is not { } slug || slug.PropertyType != typeof(string)) return;
+        if (info.Properties.Any(p => p.Name == "webUrl")) return;
+
+        var webUrl = info.CreateJsonPropertyInfo(typeof(string), "webUrl");
+        webUrl.Get = record => slug.GetValue(record) is string { Length: > 0 } value
+            ? appOrigin + page.Path + Uri.EscapeDataString(value)
+            : null;
+        info.Properties.Add(webUrl);
     }
 
     private static readonly JsonElement EmptyObject = JsonElement.Parse("{}");

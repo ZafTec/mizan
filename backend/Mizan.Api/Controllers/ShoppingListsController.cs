@@ -1,3 +1,4 @@
+using Mizan.Api.Routing;
 using Mizan.Api.Authorization;
 using MediatR;
 using Mizan.Application.Interfaces;
@@ -45,23 +46,23 @@ public class ShoppingListsController : ControllerBase
         return CreatedAtAction(nameof(GetShoppingList), new { key = id }, id);
     }
 
-    [HttpPut("{id:guid}")]
-    public async Task<IActionResult> UpdateShoppingList(Guid id, [FromBody] UpdateShoppingListRequest request)
+    [HttpPut("{id}")]
+    public async Task<IActionResult> UpdateShoppingList([RecordKey<Mizan.Domain.Entities.ShoppingList>] Guid id, [FromBody] UpdateShoppingListRequest request)
     {
         await _mediator.Send(new UpdateShoppingListCommand(id, request.Name));
         return NoContent();
     }
 
-    [HttpDelete("{id:guid}")]
-    public async Task<IActionResult> DeleteShoppingList(Guid id)
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> DeleteShoppingList([RecordKey<Mizan.Domain.Entities.ShoppingList>] Guid id)
     {
         await _mediator.Send(new DeleteShoppingListCommand(id));
         return NoContent();
     }
 
     /// <summary>Answers with the new item's id.</summary>
-    [HttpPost("{id:guid}/items")]
-    public async Task<ActionResult<Guid>> AddItem(Guid id, [FromBody] AddShoppingListItemRequest request)
+    [HttpPost("{id}/items")]
+    public async Task<ActionResult<Guid>> AddItem([RecordKey<Mizan.Domain.Entities.ShoppingList>] Guid id, [FromBody] AddShoppingListItemRequest request)
         => Ok(await _mediator.Send(new AddShoppingListItemCommand(id, request)));
 
     [HttpPut("items/{itemId:guid}")]
@@ -85,7 +86,7 @@ public class ShoppingListsController : ControllerBase
         return NoContent();
     }
 
-    [HttpPost("{id:guid}/clear-checked")]
-    public async Task<ActionResult<ClearCheckedResult>> ClearChecked(Guid id)
+    [HttpPost("{id}/clear-checked")]
+    public async Task<ActionResult<ClearCheckedResult>> ClearChecked([RecordKey<Mizan.Domain.Entities.ShoppingList>] Guid id)
         => Ok(await _mediator.Send(new ClearCheckedShoppingListItemsCommand(id)));
 }

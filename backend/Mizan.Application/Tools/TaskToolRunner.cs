@@ -49,13 +49,15 @@ public sealed class TaskToolRunner : ITaskToolRunner
     private readonly IMizanDbContext _context;
     private readonly ILogger<TaskToolRunner> _logger;
     private readonly IUserClock _clock;
+    private readonly IAppUrls _urls;
 
-    public TaskToolRunner(ISender sender, IMizanDbContext context, ILogger<TaskToolRunner> logger, IUserClock clock)
+    public TaskToolRunner(ISender sender, IMizanDbContext context, ILogger<TaskToolRunner> logger, IUserClock clock, IAppUrls urls)
     {
         _sender = sender;
         _context = context;
         _logger = logger;
         _clock = clock;
+        _urls = urls;
     }
 
     public async Task<ToolRunResult> RunAsync(string name, ToolArgs args, ToolCallContext context, CancellationToken cancellationToken = default)
@@ -109,7 +111,7 @@ public sealed class TaskToolRunner : ITaskToolRunner
 
         if (mode.Window is not null) result = mode.Window(result, args);
         var data = mode.Shape is null ? result : mode.Shape(result);
-        var text = mode.Describe?.Invoke(result) ?? Serialize(data);
+        var text = mode.Describe?.Invoke(result) ?? (data is null ? "null" : JsonSerializer.Serialize(data, ToolArgs.ReplyFor(_urls.Home())));
         return new ToolRunResult(tool.Name, mode.Name, false, text, data, Cards: mode.Cards?.Invoke(result));
     }
 

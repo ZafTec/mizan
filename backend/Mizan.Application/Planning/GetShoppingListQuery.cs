@@ -120,6 +120,11 @@ public class GetShoppingListQueryHandler : IRequestHandler<GetShoppingListQuery,
                 Cost = cost.Items[index].Cost,
                 CostConfidence = cost.Items[index].Confidence?.ToString(),
                 UnpricedReason = cost.Items[index].Reason,
+                CostToBuy = cost.Items[index].CostToBuy,
+                Packs = cost.Items[index].Packs,
+                PackGrams = cost.Items[index].PackGrams,
+                PackPrice = cost.Items[index].PackPrice,
+                CostBasis = cost.Items[index].CostBasis,
                 AmountText = ShoppingAmounts.Text(i.Grams, i.Amount, i.Unit, usUnits),
                 ReviewReason = ShoppingAmounts.ReviewReason(i.NeedsReview, i.FoodId, i.Grams, i.Amount),
             })
@@ -149,6 +154,10 @@ public class GetShoppingListQueryHandler : IRequestHandler<GetShoppingListQuery,
             RemainingCost = cost.PricedItems == 0
                 ? null
                 : Math.Round(items.Where(i => !i.IsChecked && i.Cost.HasValue).Sum(i => i.Cost!.Value), 2),
+            TotalCostToBuy = cost.PricedItems == 0 ? null : cost.TotalToBuy,
+            RemainingCostToBuy = cost.PricedItems == 0
+                ? null
+                : Math.Round(items.Where(i => !i.IsChecked && i.CostToBuy.HasValue).Sum(i => i.CostToBuy!.Value), 2),
             CreatedAt = list.CreatedAt,
             UpdatedAt = list.UpdatedAt,
         };

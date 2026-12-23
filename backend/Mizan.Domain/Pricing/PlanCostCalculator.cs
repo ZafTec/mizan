@@ -2,14 +2,22 @@ using Mizan.Domain.Planning;
 
 namespace Mizan.Domain.Pricing;
 
-/// <summary>The cost of one shopping line, or why it has none.</summary>
+/// <summary>
+/// The cost of one shopping line, or why it has none. <see cref="Cost"/> is what the amount used costs;
+/// <see cref="CostToBuy"/> what the shopper spends, in whole packs when the food comes in packs (#231).
+/// </summary>
 public sealed record ItemCost(
     string Name,
     Guid? FoodId,
     decimal? Grams,
     decimal? Cost,
     PriceConfidence? Confidence,
-    string? Reason);
+    string? Reason,
+    decimal? CostToBuy = null,
+    int? Packs = null,
+    decimal? PackGrams = null,
+    decimal? PackPrice = null,
+    string? CostBasis = null);
 
 /// <summary>What a plan or a list costs, with how much of it is actually priced.</summary>
 public sealed record CostSummary(
@@ -24,10 +32,17 @@ public sealed record CostSummary(
     public decimal Coverage => TotalItems == 0 ? 0m : Math.Round((decimal)PricedItems / TotalItems, 2);
 
     public IEnumerable<ItemCost> Unpriced => Items.Where(i => i.Cost is null);
+
+    /// <summary>What the priced lines cost to buy, whole packs where a pack size is known; <see cref="Total"/> is what is used.</summary>
+    public decimal TotalToBuy => Math.Round(Items.Sum(i => i.CostToBuy ?? 0m), 2);
+
+    /// <summary>Priced lines costed at the exact amount, because no pack size is known for them.</summary>
+    public int AmountBasedItems => Items.Count(i => i.CostBasis == Pricing.CostBasis.Amount);
 }
 
 /// <summary>
-/// Multiplies aggregated grams by the price per gram. Pure, and never guesses:
+/// Multiplies aggregated grams by the price per gram, and rounds a line up to whole packs to buy when its price is
+/// for a pack (<see cref="PackCost"/>). Pure, and never guesses:
 /// a line without a weight or without a quote is listed as unpriced, and the
 /// total says how many lines it covers.
 /// </summary>
@@ -61,11 +76,13 @@ public static class PlanCostCalculator
                 continue;
             }
 
-            var cost = Math.Round(grams * quote.PricePerGram, 2);
-            total += cost;
+            var line = PackCost.For(grams, quote.PricePerGram, quote.PackGrams, quote.PackPrice);
+            total += line.Used;
             priced++;
             lowest = lowest is null || quote.Confidence < lowest ? quote.Confidence : lowest;
-            costs.Add(new ItemCost(item.Name, foodId, grams, cost, quote.Confidence, null));
+            costs.Add(new ItemCost(
+                item.Name, foodId, grams, line.Used, quote.Confidence, null,
+                line.ToBuy, line.Packs, quote.PackGrams is { } size ? Math.Round(size, 1) : null, quote.PackPrice, line.Basis));
         }
 
         return new CostSummary(currency, Math.Round(total, 2), priced, costs.Count, lowest, costs);

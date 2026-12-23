@@ -1,3 +1,4 @@
+using Mizan.Api.Routing;
 using Mizan.Api.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -61,10 +62,12 @@ public class RecipesController : ControllerBase
 
     [HttpPut("{id}")]
     [Authorize(Policy = AuthPolicies.UserOrMcp)]
-    public async Task<ActionResult<UpdateRecipeResult>> UpdateRecipe(Guid id, [FromBody] UpdateRecipeCommand command)
+    public async Task<ActionResult<UpdateRecipeResult>> UpdateRecipe([RecordKey<Mizan.Domain.Entities.Recipe>] Guid id, [FromBody] UpdateRecipeCommand command)
     {
-        if (id != command.Id)
+        // The route may name the record by slug, so a body may leave its id out (#317).
+        if (command.Id != Guid.Empty && id != command.Id)
             return BadRequest(new { errorCode = "id_mismatch", error = "Route and body IDs must match" });
+        command = command with { Id = id };
 
         var result = await _mediator.Send(command);
         if (!result.Success)
@@ -74,7 +77,7 @@ public class RecipesController : ControllerBase
 
     [HttpDelete("{id}")]
     [Authorize(Policy = AuthPolicies.UserOrMcp)]
-    public async Task<ActionResult<DeleteRecipeResult>> DeleteRecipe(Guid id)
+    public async Task<ActionResult<DeleteRecipeResult>> DeleteRecipe([RecordKey<Mizan.Domain.Entities.Recipe>] Guid id)
     {
         var result = await _mediator.Send(new DeleteRecipeCommand { Id = id });
         if (!result.Success)
@@ -99,9 +102,9 @@ public class RecipesController : ControllerBase
     /// Mark a recipe as a preparation and derive a food from it, so it can be
     /// used as an ingredient elsewhere and logged on its own. See §4.
     /// </summary>
-    [HttpPost("{id:guid}/preparation")]
+    [HttpPost("{id}/preparation")]
     [Authorize(Policy = AuthPolicies.UserOrMcp)]
-    public async Task<ActionResult<object>> PromoteToPreparation(Guid id, [FromBody] PromoteToPreparationRequest? request)
+    public async Task<ActionResult<object>> PromoteToPreparation([RecordKey<Mizan.Domain.Entities.Recipe>] Guid id, [FromBody] PromoteToPreparationRequest? request)
     {
         var foodId = await _mediator.Send(
             new PromoteRecipeToPreparationCommand(id, request?.YieldGrams));
@@ -110,7 +113,7 @@ public class RecipesController : ControllerBase
 
     [HttpPost("{id}/favorite")]
     [Authorize(Policy = AuthPolicies.UserOrMcp)]
-    public async Task<ActionResult<ToggleFavoriteRecipeResult>> ToggleFavorite(Guid id)
+    public async Task<ActionResult<ToggleFavoriteRecipeResult>> ToggleFavorite([RecordKey<Mizan.Domain.Entities.Recipe>] Guid id)
     {
         var result = await _mediator.Send(new ToggleFavoriteRecipeCommand { RecipeId = id });
         return Ok(result);

@@ -33,6 +33,7 @@ public record UpdateShoppingListItemRequest
 public record ToggleShoppingListItemRequest(bool IsChecked);
 
 /// <summary>A row of GET /api/ShoppingLists.</summary>
+[Mizan.Contracts.WebPage(Mizan.Contracts.WebPageAttribute.ShoppingList)]
 public record ShoppingListSummaryDto
 {
     public Guid Id { get; init; }
@@ -52,7 +53,10 @@ public record ShoppingListSummaryDto
     public DateTime UpdatedAt { get; init; }
 }
 
-/// <summary>One line of a list. <c>Cost</c> is its grams at the region's price; null when the line is unpriced, and <c>UnpricedReason</c> says why.</summary>
+/// <summary>
+/// One line of a list. <c>Cost</c> is its grams at the region's price; null when the line is unpriced, and <c>UnpricedReason</c>
+/// says why. When the food is sold in packs, <c>CostToBuy</c> is what whole packs cost (#231).
+/// </summary>
 public record ShoppingListItemDto
 {
     public Guid Id { get; init; }
@@ -74,6 +78,21 @@ public record ShoppingListItemDto
     public string? CostConfidence { get; init; }
     public string? UnpricedReason { get; init; }
 
+    /// <summary>What the line costs to buy: whole packs when <c>CostBasis</c> is <c>pack</c>, else the same as <c>Cost</c>. Null when unpriced.</summary>
+    public decimal? CostToBuy { get; init; }
+
+    /// <summary>Whole packs to buy; null when no pack size is known.</summary>
+    public int? Packs { get; init; }
+
+    /// <summary>Grams in one pack; null when no pack size is known.</summary>
+    public decimal? PackGrams { get; init; }
+
+    /// <summary>What one pack costs; null when no pack size is known.</summary>
+    public decimal? PackPrice { get; init; }
+
+    /// <summary><c>pack</c> when the cost rounds up to whole packs, <c>amount</c> when it is the exact grams because no pack size is known; null when unpriced.</summary>
+    public string? CostBasis { get; init; }
+
     /// <summary>The amount as a person reads it: "850 g", "1.4 kg", or ounces and pounds in a US region. Null without an amount.</summary>
     public string? AmountText { get; init; }
 
@@ -82,6 +101,7 @@ public record ShoppingListItemDto
 }
 
 /// <summary>GET /api/ShoppingLists/{id}. Items are ordered by prep session, then by their sort order.</summary>
+[Mizan.Contracts.WebPage(Mizan.Contracts.WebPageAttribute.ShoppingList)]
 public record ShoppingListDetailDto
 {
     public Guid Id { get; init; }
@@ -118,6 +138,12 @@ public record ShoppingListDetailDto
 
     /// <summary>The priced lines not yet ticked, added up: what is left to spend. Null when nothing is priced.</summary>
     public decimal? RemainingCost { get; init; }
+
+    /// <summary>What the priced lines cost to buy, in whole packs where a pack size is known (#231); null when nothing is priced.</summary>
+    public decimal? TotalCostToBuy { get; init; }
+
+    /// <summary>What the priced lines not yet ticked cost to buy; null when nothing is priced.</summary>
+    public decimal? RemainingCostToBuy { get; init; }
 
     /// <summary>True when the plan's entries changed after the list was made from it, so the list may be out of date.</summary>
     public bool PlanChangedSince { get; init; }

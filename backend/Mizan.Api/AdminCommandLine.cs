@@ -45,6 +45,7 @@ public static class AdminCommandLine
             var result = await AdminBootstrap.CreateAsync(
                 provider.GetRequiredService<MizanDbContext>(),
                 provider.GetRequiredService<IAppUrls>(),
+                provider.GetRequiredService<IUserCacheInvalidator>(),
                 email,
                 CancellationToken.None);
 

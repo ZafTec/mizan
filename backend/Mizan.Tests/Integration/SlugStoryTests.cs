@@ -52,6 +52,81 @@ public class SlugStoryTests(ApiTestFixture fixture)
     }
 
     [Fact]
+    public async Task ARecipeIsEditedFavouritedAndRemovedByItsSlug_AndAnOldIdCallStillWorks()
+    {
+        await fixture.ResetDatabaseAsync();
+        var userId = Guid.NewGuid();
+        var email = $"slug-write-{userId:N}@example.com";
+        await fixture.SeedUserAsync(userId, email);
+        using var client = fixture.CreateAuthenticatedClient(userId, email);
+        var recipe = await CreateRecipeAsync(client, "Chipotle Steak Alfredo");
+
+        // #317: a write route names the record as a page does, and the body need not repeat the id.
+        var bySlug = await client.PutAsJsonAsync($"/api/Recipes/{recipe.Slug}", new
+        {
+            title = "Smoky steak pasta",
+            servings = 10,
+            ingredients = new object[] { new { ingredientText = "1700 g lean top round" } },
+        });
+        bySlug.StatusCode.Should().Be(HttpStatusCode.OK, await bySlug.Content.ReadAsStringAsync());
+        (await client.GetFromJsonAsync<RecipeDetailDto>($"/api/Recipes/{recipe.Slug}"))!.Title.Should().Be("Smoky steak pasta");
+
+        (await client.PutAsJsonAsync($"/api/Recipes/{recipe.Id}", new
+        {
+            id = recipe.Id,
+            title = "Smoky steak pasta, by id",
+            servings = 10,
+            ingredients = new object[] { new { ingredientText = "1700 g lean top round" } },
+        })).StatusCode.Should().Be(HttpStatusCode.OK, "a call made with the id keeps working");
+
+        (await client.PutAsJsonAsync($"/api/Recipes/{recipe.Slug}", new
+        {
+            id = Guid.NewGuid(),
+            title = "Someone else",
+            servings = 1,
+            ingredients = new object[] { new { ingredientText = "salt" } },
+        })).StatusCode.Should().Be(HttpStatusCode.BadRequest, "a body that names another record is refused");
+
+        (await client.PostAsync($"/api/Recipes/{recipe.Slug}/favorite", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.PutAsJsonAsync("/api/Recipes/no-such-recipe", new { title = "x", servings = 1, ingredients = new object[] { new { ingredientText = "salt" } } }))
+            .StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        (await client.DeleteAsync($"/api/Recipes/{recipe.Slug}")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetAsync($"/api/Recipes/{recipe.Id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task APlanAndItsListAreChangedByTheirSlugs()
+    {
+        await fixture.ResetDatabaseAsync();
+        var userId = Guid.NewGuid();
+        var email = $"slug-plan-{userId:N}@example.com";
+        await fixture.SeedUserAsync(userId, email);
+        using var client = fixture.CreateAuthenticatedClient(userId, email);
+
+        var plan = await (await client.PostAsJsonAsync("/api/MealPlans", new
+        {
+            name = "Cut week",
+            startDate = DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd"),
+            durationDays = 7,
+            entries = Array.Empty<object>(),
+            prepSessions = Array.Empty<object>(),
+        })).Content.ReadFromJsonAsync<JsonElement>();
+        var planSlug = plan.GetProperty("slug").GetString();
+        (await client.PostAsJsonAsync($"/api/MealPlans/{planSlug}/status", new { status = "Active" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var listId = await (await client.PostAsJsonAsync("/api/ShoppingLists", new { name = "Saturday market" }))
+            .Content.ReadFromJsonAsync<Guid>();
+        (await client.PostAsJsonAsync("/api/ShoppingLists/saturday-market/items", new { itemName = "Lemons", amount = 3 }))
+            .IsSuccessStatusCode.Should().BeTrue();
+        var list = await client.GetFromJsonAsync<JsonElement>($"/api/ShoppingLists/{listId}");
+        list.GetProperty("items").GetArrayLength().Should().Be(1);
+        (await client.DeleteAsync("/api/ShoppingLists/saturday-market")).IsSuccessStatusCode.Should().BeTrue();
+        (await client.GetAsync($"/api/ShoppingLists/{listId}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task ASlugGrantsNothing_SomeoneElsesPrivateRecipeStaysClosed()
     {
         await fixture.ResetDatabaseAsync();

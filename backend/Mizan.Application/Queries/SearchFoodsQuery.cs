@@ -18,6 +18,7 @@ public record SearchFoodsQuery : IRequest<PagedResult<FoodDto>>, IPagedQuery, IS
     public string? SortOrder { get; init; }
 }
 
+[Mizan.Contracts.WebPage(Mizan.Contracts.WebPageAttribute.Food)]
 public record FoodDto
 {
     public Guid Id { get; init; }

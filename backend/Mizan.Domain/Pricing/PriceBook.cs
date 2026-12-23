@@ -18,8 +18,12 @@ public sealed record FoodPriceQuote(
     string? SourceName,
     decimal Price = 0,
     decimal Quantity = 1,
-    string Unit = PriceUnits.Kilogram)
+    string Unit = PriceUnits.Kilogram,
+    decimal? PackGrams = null)
 {
+    /// <summary>What one pack costs, when the price is for a whole pack: the quoted <see cref="Price"/>.</summary>
+    public decimal? PackPrice => PackGrams is null ? null : Price;
+
     /// <summary>The same price per kilogram, to two places, so every surface compares like with like.</summary>
     public decimal PricePerKg => PriceBook.PerKg(PricePerGram);
 }
@@ -58,7 +62,7 @@ public static class PriceBook
         if (best.SourceId is { } sid && sourceNames is not null) sourceNames.TryGetValue(sid, out name);
         return new FoodPriceQuote(
             food.Id, regionCode, currency, perGram, best.Confidence, best.ObservedAt, best.SourceId, name,
-            best.Price, best.Quantity, PriceUnits.Normalize(best.Unit));
+            best.Price, best.Quantity, PriceUnits.Normalize(best.Unit), best.IsPack ? Grams(best, food) : null);
     }
 
     /// <summary>Quotes for many foods at once, keyed by food id. Foods without a usable price are absent.</summary>
@@ -87,7 +91,11 @@ public static class PriceBook
     public static decimal? PerGram(FoodPrice price, Food food)
     {
         if (price.Price < 0) return null;
-        var grams = PriceUnits.Grams(price.Quantity, price.Unit, PriceUnits.Normalize(price.Unit) is PriceUnits.Piece or PriceUnits.Dozen ? food.ServingSize : null);
+        var grams = Grams(price, food);
         return grams is > 0 ? price.Price / grams.Value : null;
     }
+
+    /// <summary>The grams a row's <see cref="FoodPrice.Quantity"/> <see cref="FoodPrice.Unit"/> stands for, or null when it cannot be converted.</summary>
+    private static decimal? Grams(FoodPrice price, Food food) =>
+        PriceUnits.Grams(price.Quantity, price.Unit, PriceUnits.Normalize(price.Unit) is PriceUnits.Piece or PriceUnits.Dozen ? food.ServingSize : null);
 }

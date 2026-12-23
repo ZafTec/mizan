@@ -43,7 +43,7 @@ A list made by hand works the same: `create_shopping_list`, `add_shopping_list_i
 
 ## Costs
 
-`get_meal_plan` and `get_shopping_list` carry costs in the person's price region: per entry, per day, per week, per item, and the lines that have no price. Quote those numbers; do not compute your own. Say how much of the list is priced and the lowest confidence (Estimated means a rough guess). `get_food_price` gives one food's price and source. When the person says a price is wrong, `report_food_price` with what they paid.
+`get_meal_plan` and `get_shopping_list` carry costs in the person's price region: per entry, per day, per week, per item, and the lines that have no price. Quote those numbers; do not compute your own. A line sold in packs gives `packs` and `costToBuy`, what the whole packs cost, beside `cost`, what the amount used costs; `costBasis` `amount` means no pack size is known and the cost is the exact grams. `totalCostToBuy` is what the shopping costs; budgets compare with the amount used. Say how much of the list is priced and the lowest confidence (Estimated means a rough guess). `get_food_price` gives one food's price and source. When the person says a price is wrong, `report_food_price` with what they paid.
 
 ## Households and coaching
 

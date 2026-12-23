@@ -158,7 +158,9 @@ public sealed partial class AradaMartScraper : IPriceScraper
                             Quantity: quantity?.Quantity,
                             Unit: quantity?.Unit,
                             ObservedAt: observedAtUtc,
-                            Url: offerUrl);
+                            Url: offerUrl,
+                            // A shop listing is one product as it is sold: a 1 kg bag is bought whole (#231).
+                            Pack: true);
                     }
                 }
             }
@@ -187,7 +189,8 @@ public sealed partial class AradaMartScraper : IPriceScraper
             Quantity: quantity?.Quantity,
             Unit: quantity?.Unit,
             ObservedAt: observedAtUtc,
-            Url: pageUrl);
+            Url: pageUrl,
+            Pack: true);
     }
 
     /// <summary>Wix titles read "Buy Azzy Hand Wash 5l | Arada Mart Addis Ababa" and the og:title appends the description.</summary>

@@ -1,3 +1,4 @@
+using Mizan.Api.Routing;
 using Mizan.Api.Authorization;
 using MediatR;
 using Mizan.Application.Interfaces;
@@ -110,91 +111,91 @@ public class MealPlansController : ControllerBase
         return CreatedAtAction(nameof(GetMealPlanById), new { key = result.Id }, result);
     }
 
-    [HttpPut("{id:guid}")]
-    public async Task<IActionResult> UpdateMealPlan(Guid id, [FromBody] UpdateMealPlanRequest request)
+    [HttpPut("{id}")]
+    public async Task<IActionResult> UpdateMealPlan([RecordKey<Mizan.Domain.Entities.MealPlan>] Guid id, [FromBody] UpdateMealPlanRequest request)
     {
         await _mediator.Send(new UpdateMealPlanCommand(id, request));
         return NoContent();
     }
 
-    [HttpDelete("{id:guid}")]
-    public async Task<IActionResult> DeleteMealPlan(Guid id)
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> DeleteMealPlan([RecordKey<Mizan.Domain.Entities.MealPlan>] Guid id)
     {
         await _mediator.Send(new DeleteMealPlanCommand(id));
         return NoContent();
     }
 
-    [HttpPost("{id:guid}/status")]
-    public async Task<IActionResult> SetStatus(Guid id, [FromBody] SetMealPlanStatusRequest request)
+    [HttpPost("{id}/status")]
+    public async Task<IActionResult> SetStatus([RecordKey<Mizan.Domain.Entities.MealPlan>] Guid id, [FromBody] SetMealPlanStatusRequest request)
     {
         await _mediator.Send(new SetMealPlanStatusCommand(id, request.Status));
         return NoContent();
     }
 
-    [HttpPost("{id:guid}/accept")]
-    public async Task<IActionResult> Accept(Guid id)
+    [HttpPost("{id}/accept")]
+    public async Task<IActionResult> Accept([RecordKey<Mizan.Domain.Entities.MealPlan>] Guid id)
     {
         await _mediator.Send(new AcceptPlanCommand(id));
         return NoContent();
     }
 
-    [HttpPost("{id:guid}/decline")]
-    public async Task<IActionResult> Decline(Guid id)
+    [HttpPost("{id}/decline")]
+    public async Task<IActionResult> Decline([RecordKey<Mizan.Domain.Entities.MealPlan>] Guid id)
     {
         await _mediator.Send(new DeclinePlanCommand(id));
         return NoContent();
     }
 
-    [HttpPost("{id:guid}/entries")]
-    public async Task<ActionResult<PlanEntryCreatedResult>> AddEntry(Guid id, [FromBody] PlanEntryRequest request)
+    [HttpPost("{id}/entries")]
+    public async Task<ActionResult<PlanEntryCreatedResult>> AddEntry([RecordKey<Mizan.Domain.Entities.MealPlan>] Guid id, [FromBody] PlanEntryRequest request)
     {
         var result = await _mediator.Send(new AddPlanEntryCommand(id, request));
         return CreatedAtAction(nameof(GetMealPlanById), new { key = id }, result);
     }
 
-    [HttpPut("{id:guid}/entries/{entryId:guid}")]
-    public async Task<IActionResult> UpdateEntry(Guid id, Guid entryId, [FromBody] PlanEntryRequest request)
+    [HttpPut("{id}/entries/{entryId:guid}")]
+    public async Task<IActionResult> UpdateEntry([RecordKey<Mizan.Domain.Entities.MealPlan>] Guid id, Guid entryId, [FromBody] PlanEntryRequest request)
     {
         await _mediator.Send(new UpdatePlanEntryCommand(id, entryId, request));
         return NoContent();
     }
 
-    [HttpDelete("{id:guid}/entries/{entryId:guid}")]
-    public async Task<IActionResult> RemoveEntry(Guid id, Guid entryId)
+    [HttpDelete("{id}/entries/{entryId:guid}")]
+    public async Task<IActionResult> RemoveEntry([RecordKey<Mizan.Domain.Entities.MealPlan>] Guid id, Guid entryId)
     {
         await _mediator.Send(new RemovePlanEntryCommand(id, entryId));
         return NoContent();
     }
 
     /// <summary>Writes the entry to the diary on its date and slot unless the body says otherwise.</summary>
-    [HttpPost("{id:guid}/entries/{entryId:guid}/log")]
-    public async Task<ActionResult<LogPlanEntryResult>> LogEntry(Guid id, Guid entryId, [FromBody] LogPlanEntryRequest? request)
+    [HttpPost("{id}/entries/{entryId:guid}/log")]
+    public async Task<ActionResult<LogPlanEntryResult>> LogEntry([RecordKey<Mizan.Domain.Entities.MealPlan>] Guid id, Guid entryId, [FromBody] LogPlanEntryRequest? request)
         => Ok(await _mediator.Send(new LogPlanEntryCommand(id, entryId, request?.Date, request?.MealType)));
 
-    [HttpPost("{id:guid}/prep-sessions")]
-    public async Task<ActionResult<PrepSessionCreatedResult>> AddPrepSession(Guid id, [FromBody] PrepSessionRequest request)
+    [HttpPost("{id}/prep-sessions")]
+    public async Task<ActionResult<PrepSessionCreatedResult>> AddPrepSession([RecordKey<Mizan.Domain.Entities.MealPlan>] Guid id, [FromBody] PrepSessionRequest request)
     {
         var result = await _mediator.Send(new AddPrepSessionCommand(id, request));
         return CreatedAtAction(nameof(GetMealPlanById), new { key = id }, result);
     }
 
-    [HttpPut("{id:guid}/prep-sessions/{sessionId:guid}")]
-    public async Task<IActionResult> UpdatePrepSession(Guid id, Guid sessionId, [FromBody] PrepSessionRequest request)
+    [HttpPut("{id}/prep-sessions/{sessionId:guid}")]
+    public async Task<IActionResult> UpdatePrepSession([RecordKey<Mizan.Domain.Entities.MealPlan>] Guid id, Guid sessionId, [FromBody] PrepSessionRequest request)
     {
         await _mediator.Send(new UpdatePrepSessionCommand(id, sessionId, request));
         return NoContent();
     }
 
-    [HttpDelete("{id:guid}/prep-sessions/{sessionId:guid}")]
-    public async Task<IActionResult> RemovePrepSession(Guid id, Guid sessionId)
+    [HttpDelete("{id}/prep-sessions/{sessionId:guid}")]
+    public async Task<IActionResult> RemovePrepSession([RecordKey<Mizan.Domain.Entities.MealPlan>] Guid id, Guid sessionId)
     {
         await _mediator.Send(new RemovePrepSessionCommand(id, sessionId));
         return NoContent();
     }
 
     /// <summary>Aggregates the plan into a shopping list: a new one, or the items of an existing one replaced.</summary>
-    [HttpPost("{id:guid}/shopping-list")]
-    public async Task<ActionResult<GenerateShoppingListResult>> GenerateShoppingList(Guid id, [FromBody] GenerateShoppingListRequest? request)
+    [HttpPost("{id}/shopping-list")]
+    public async Task<ActionResult<GenerateShoppingListResult>> GenerateShoppingList([RecordKey<Mizan.Domain.Entities.MealPlan>] Guid id, [FromBody] GenerateShoppingListRequest? request)
     {
         var result = await _mediator.Send(new GenerateShoppingListCommand(id, request?.Name, request?.ReplaceListId));
         return Created($"/api/ShoppingLists/{result.ListId}", result);

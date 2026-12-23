@@ -23,7 +23,7 @@ public static class NutritionTools
     private static readonly string[] MealSlots = MealTypes.All;
 
     /// <summary>The most foods one search returns, so a page stays well under a host's reply limit (docs/MCP.md#reply-size).</summary>
-    public const int MaxSearchPage = 40;
+    public const int MaxSearchPage = 30;
 
     public static IReadOnlyList<TaskTool> All { get; } =
     [

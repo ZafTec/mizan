@@ -8,6 +8,7 @@ namespace Mizan.Application.Queries;
 
 public record GetRecipeByIdQuery(Guid Id) : IRequest<RecipeDetailDto?>;
 
+[Mizan.Contracts.WebPage(Mizan.Contracts.WebPageAttribute.Recipe)]
 public record RecipeDetailDto
 {
     public Guid Id { get; init; }

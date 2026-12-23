@@ -17,6 +17,12 @@ public class FoodPrice
     /// <summary>A <see cref="PriceUnits"/> value.</summary>
     public string Unit { get; set; } = PriceUnits.Kilogram;
 
+    /// <summary>
+    /// The price is for one whole pack of <see cref="Quantity"/> <see cref="Unit"/>, as a shop sells it, so a shopping
+    /// line buys whole packs (#231). False when the source quotes a rate (per kg, per lb) or a rough estimate.
+    /// </summary>
+    public bool IsPack { get; set; }
+
     public PriceConfidence Confidence { get; set; } = PriceConfidence.Observed;
     public DateTime ObservedAt { get; set; }
 

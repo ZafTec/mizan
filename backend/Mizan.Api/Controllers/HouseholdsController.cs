@@ -1,3 +1,4 @@
+using Mizan.Api.Routing;
 using Mizan.Api.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -64,8 +65,8 @@ public class HouseholdsController : ControllerBase
 
     // ---------- Invitations ----------
 
-    [HttpGet("{id:guid}/invitations")]
-    public async Task<ActionResult<List<HouseholdInvitationAdminDto>>> GetInvitations(Guid id)
+    [HttpGet("{id}/invitations")]
+    public async Task<ActionResult<List<HouseholdInvitationAdminDto>>> GetInvitations([RecordKey<Mizan.Domain.Entities.Household>] Guid id)
     {
         if (!_currentUser.UserId.HasValue) return Unauthorized();
         var result = await _mediator.Send(new GetHouseholdInvitationsQuery(id, _currentUser.UserId.Value));
@@ -73,8 +74,8 @@ public class HouseholdsController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPost("{id:guid}/invitations")]
-    public async Task<ActionResult<InviteHouseholdMemberResult>> Invite(Guid id, [FromBody] InviteMemberRequest request)
+    [HttpPost("{id}/invitations")]
+    public async Task<ActionResult<InviteHouseholdMemberResult>> Invite([RecordKey<Mizan.Domain.Entities.Household>] Guid id, [FromBody] InviteMemberRequest request)
     {
         if (!_currentUser.UserId.HasValue) return Unauthorized();
         var result = await _mediator.Send(new InviteHouseholdMemberCommand(
@@ -100,8 +101,8 @@ public class HouseholdsController : ControllerBase
 
     // ---------- Member management ----------
 
-    [HttpDelete("{id:guid}/members/{userId:guid}")]
-    public async Task<ActionResult<RemoveHouseholdMemberResult>> RemoveMember(Guid id, Guid userId)
+    [HttpDelete("{id}/members/{userId}")]
+    public async Task<ActionResult<RemoveHouseholdMemberResult>> RemoveMember([RecordKey<Mizan.Domain.Entities.Household>] Guid id, [RecordKey<Mizan.Domain.Entities.User>] Guid userId)
     {
         if (!_currentUser.UserId.HasValue) return Unauthorized();
         var result = await _mediator.Send(new RemoveHouseholdMemberCommand(id, userId, _currentUser.UserId.Value));
@@ -109,8 +110,8 @@ public class HouseholdsController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPost("{id:guid}/leave")]
-    public async Task<ActionResult<LeaveHouseholdResult>> Leave(Guid id)
+    [HttpPost("{id}/leave")]
+    public async Task<ActionResult<LeaveHouseholdResult>> Leave([RecordKey<Mizan.Domain.Entities.Household>] Guid id)
     {
         if (!_currentUser.UserId.HasValue) return Unauthorized();
         var result = await _mediator.Send(new LeaveHouseholdCommand(id, _currentUser.UserId.Value));
@@ -120,15 +121,15 @@ public class HouseholdsController : ControllerBase
 
     // ---------- Owner deletion ----------
 
-    [HttpGet("{id:guid}/deletion")]
-    public async Task<ActionResult<HouseholdDeletionResult>> GetDeletionPreview(Guid id)
+    [HttpGet("{id}/deletion")]
+    public async Task<ActionResult<HouseholdDeletionResult>> GetDeletionPreview([RecordKey<Mizan.Domain.Entities.Household>] Guid id)
     {
         if (!_currentUser.UserId.HasValue) return Unauthorized();
         return DeletionResponse(await _mediator.Send(new GetHouseholdDeletionPreviewQuery(id, _currentUser.UserId.Value)));
     }
 
-    [HttpDelete("{id:guid}")]
-    public async Task<ActionResult<HouseholdDeletionResult>> Delete(Guid id, [FromBody] DeleteHouseholdRequest request)
+    [HttpDelete("{id}")]
+    public async Task<ActionResult<HouseholdDeletionResult>> Delete([RecordKey<Mizan.Domain.Entities.Household>] Guid id, [FromBody] DeleteHouseholdRequest request)
     {
         if (!_currentUser.UserId.HasValue) return Unauthorized();
         return DeletionResponse(await _mediator.Send(
@@ -164,18 +165,18 @@ public class HouseholdsController : ControllerBase
         return Ok(await _mediator.Send(new GetAdminHouseholdQuery(id)));
     }
 
-    [HttpDelete("admin/{id:guid}")]
+    [HttpDelete("admin/{id}")]
     [Authorize(Policy = AuthPolicies.RequireAdmin)]
-    public async Task<ActionResult<AdminDeleteHouseholdResult>> AdminDelete(Guid id)
+    public async Task<ActionResult<AdminDeleteHouseholdResult>> AdminDelete([RecordKey<Mizan.Domain.Entities.Household>] Guid id)
     {
         var result = await _mediator.Send(new AdminDeleteHouseholdCommand(id));
         if (!result.Success) return NotFound(result);
         return Ok(result);
     }
 
-    [HttpDelete("admin/{id:guid}/members/{userId:guid}")]
+    [HttpDelete("admin/{id}/members/{userId}")]
     [Authorize(Policy = AuthPolicies.RequireAdmin)]
-    public async Task<ActionResult<RemoveHouseholdMemberResult>> AdminRemoveMember(Guid id, Guid userId)
+    public async Task<ActionResult<RemoveHouseholdMemberResult>> AdminRemoveMember([RecordKey<Mizan.Domain.Entities.Household>] Guid id, [RecordKey<Mizan.Domain.Entities.User>] Guid userId)
     {
         if (!_currentUser.UserId.HasValue) return Unauthorized();
         // Admins implicitly have remove rights even when not a household member;

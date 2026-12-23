@@ -1,3 +1,4 @@
+using Mizan.Api.Routing;
 using Mizan.Api.Authorization;
 using MediatR;
 using Mizan.Application.Interfaces;
@@ -50,8 +51,8 @@ public class AdminUsersController : ControllerBase
         return CreatedAtAction(nameof(GetUser), new { key = id }, new { id });
     }
 
-    [HttpPatch("users/{userId:guid}")]
-    public async Task<IActionResult> UpdateUser(Guid userId, [FromBody] UpdateAdminUserRequest request)
+    [HttpPatch("users/{userId}")]
+    public async Task<IActionResult> UpdateUser([RecordKey<Mizan.Domain.Entities.User>] Guid userId, [FromBody] UpdateAdminUserRequest request)
     {
         await _mediator.Send(new UpdateAdminUserCommand(
             userId, request.Role, request.Banned, request.BanReason,
@@ -59,8 +60,8 @@ public class AdminUsersController : ControllerBase
         return NoContent();
     }
 
-    [HttpDelete("users/{userId:guid}")]
-    public async Task<IActionResult> DeleteUser(Guid userId)
+    [HttpDelete("users/{userId}")]
+    public async Task<IActionResult> DeleteUser([RecordKey<Mizan.Domain.Entities.User>] Guid userId)
     {
         await _mediator.Send(new DeleteAdminUserCommand(userId));
         return NoContent();
@@ -70,9 +71,9 @@ public class AdminUsersController : ControllerBase
     /// Opens a one-hour session as the user. The administrator's own session is kept aside and comes back when they
     /// leave. The page that called this should load the app afresh.
     /// </summary>
-    [HttpPost("users/{userId:guid}/impersonate")]
+    [HttpPost("users/{userId}/impersonate")]
     public async Task<ActionResult<Mizan.Application.Auth.AuthUserDto>> Impersonate(
-        Guid userId, [FromServices] Mizan.Api.Authentication.SessionCookie cookie)
+        [RecordKey<Mizan.Domain.Entities.User>] Guid userId, [FromServices] Mizan.Api.Authentication.SessionCookie cookie)
     {
         Request.Cookies.TryGetValue(Mizan.Api.Authentication.SessionCookie.Name, out var ownToken);
         var result = await _mediator.Send(new Mizan.Application.Auth.StartImpersonationCommand(
@@ -84,8 +85,8 @@ public class AdminUsersController : ControllerBase
         return Ok(result.User);
     }
 
-    [HttpDelete("users/{userId:guid}/sessions")]
-    public async Task<IActionResult> RevokeUserSessions(Guid userId)
+    [HttpDelete("users/{userId}/sessions")]
+    public async Task<IActionResult> RevokeUserSessions([RecordKey<Mizan.Domain.Entities.User>] Guid userId)
     {
         await _mediator.Send(new RevokeUserSessionsCommand(userId));
         return NoContent();

@@ -86,6 +86,29 @@ public class McpTaskToolsetTests : IClassFixture<WebApplicationFactory<McpServer
         logs.Should().ContainSingle(l => l.ToolName == "get_nutrition" && l.Success && l.GrantId == access.GrantId);
     }
 
+    [Fact]
+    public async Task A_recipe_result_carries_its_slug_and_its_web_page()
+    {
+        var userId = Guid.NewGuid();
+        const string email = "mcp-slug@example.com";
+        await _apiFixture.SeedUserAsync(userId, email, emailVerified: true);
+        using (var web = _apiFixture.CreateAuthenticatedClient(userId, email))
+        {
+            (await web.PostAsJsonAsync("/api/Recipes", new { title = "Chipotle Steak Alfredo", servings = 10, ingredients = new object[] { new { ingredientText = "salt to taste" } } }))
+                .IsSuccessStatusCode.Should().BeTrue();
+        }
+        var access = await _apiFixture.CreateMcpAccessAsync(userId, ["nutrition:read"]);
+        _mcpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", access.Token);
+
+        var called = await SendAsync("tools/call", new { name = "find_food", arguments = new { kind = "recipe", query = "chipotle" } });
+        (called.TryGetProperty("isError", out var isError) && isError.GetBoolean()).Should().BeFalse(called.ToString());
+
+        // #317: the model links the person to the page rather than naming an id.
+        var recipe = called.GetProperty("structuredContent").GetProperty("items")[0];
+        recipe.GetProperty("slug").GetString().Should().Be("chipotle-steak-alfredo");
+        recipe.GetProperty("webUrl").GetString().Should().Be("http://localhost:3000/recipes/chipotle-steak-alfredo");
+    }
+
     private async Task<JsonElement> SendAsync(string method, object parameters)
     {
         var response = await _mcpClient.PostMcpAsync(new { jsonrpc = "2.0", id = Guid.NewGuid().ToString("N"), method, @params = parameters });

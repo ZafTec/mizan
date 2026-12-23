@@ -3,6 +3,7 @@ using System.Text.Json;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Mizan.Application.Interfaces;
 using Mizan.Application.Tools;
 using Mizan.Contracts.Tools;
 
@@ -31,7 +32,8 @@ public class ToolsController : ControllerBase
     }
 
     [HttpPost("{name}/call")]
-    public async Task<ActionResult<ToolCallResultDto>> Call(string name, [FromBody] ToolCallRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<ToolCallResultDto>> Call(
+        string name, [FromBody] ToolCallRequest request, [FromServices] IAppUrls urls, CancellationToken cancellationToken)
     {
         if (ToolFilter.ParseSurface(request.Surface) is not { } surface)
             return BadRequest(new { errorCode = "unknown_surface", error = "surface is mcp or assistant." });
@@ -43,7 +45,7 @@ public class ToolsController : ControllerBase
             result.Mode,
             result.IsError,
             result.Text,
-            result.Data is null ? null : JsonSerializer.SerializeToElement(result.Data, ToolArgs.Reply),
+            result.Data is null ? null : JsonSerializer.SerializeToElement(result.Data, ToolArgs.ReplyFor(urls.Home())),
             result.ErrorCode,
             result.Needs,
             result.Confirmation));
