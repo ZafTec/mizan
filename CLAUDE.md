@@ -24,7 +24,7 @@ Read [README](README.md) for setup and verification, and [architecture](docs/ARC
 
 ## Verification and delivery
 
-- Test observable behavior and public contracts. Write one integration test per user story, named for the story, through the API. Unit-test Domain rules with tables of cases. Do not write a test that restates an implementation, and delete a test when a story test covers its behavior. Use PostgreSQL for SQL, migrations, locking, and transactions; an InMemory provider cannot verify them.
+- Test observable behavior and public contracts. Write one integration test per user story, named for the story, through the API. Unit-test Domain rules with tables of cases, and with a law over generated cases when the rule holds for every input (README, "Laws"). Do not write a test that restates an implementation, and delete a test when a story test covers its behavior. Use PostgreSQL for SQL, migrations, locking, and transactions; an InMemory provider cannot verify them.
 - Security defaults fail safe. A command with a secret-bearing property is redacted in the audit log unless a test proves it is not, and every controller is classified for impersonation. Tests enforce both by reflection.
 - Backend integration tests truncate tables. `TEST_DB_CONNECTION` must point to a disposable database with `test` in its name. Prefer the isolated Compose test service.
 - Frontend fixture tests run real Next.js against a synthetic API typed from `types/api.generated.ts`. Every spec asserts the fixture saw no unhandled call. They verify browser behavior; backend and live external-service checks remain separate. Use a browser for UI changes, including keyboard and narrow-screen behavior.

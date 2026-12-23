@@ -119,6 +119,10 @@ docker compose --profile test run --rm test
 
 The integration fixture truncates its database between tests. Use only a disposable database whose name contains `test`; `TEST_DB_CONNECTION` can select one for a host run. With no connection configured, the fixture creates a PostgreSQL Testcontainer. Never target a development or production database.
 
+### Laws
+
+`backend/Mizan.Tests/Domain/Oracles` states laws of the Domain rules, such as "logging every day never shortens the streak", and checks each one on thousands of generated cases with [CsCheck](https://github.com/AnthonyLloyd/CsCheck). They run with the backend tests. A failure prints the smallest failing case and a seed; set `CsCheck_Seed` to that seed to repeat it. Add a law when a rule holds for every input (totals, rounding, unit conversion, dates, matching), and compute the expected answer the simple way, not with the code under test. Use a table of cases when a person picks the answer.
+
 After API contract changes, run the API and `bun run codegen` in `frontend` to regenerate `types/api.generated.ts`. Zod form validation is maintained separately; there is no `codegen:zod` script. CI regenerates the types from the built API's `/swagger/v1/swagger.json` and fails when the result differs from the committed file. Commit the regenerated `types/api.generated.ts` with every contract change.
 
 ## Maintain the database
