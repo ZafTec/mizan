@@ -1,4 +1,6 @@
 using Mizan.Domain.Entities;
+using Mizan.Domain.Planning;
+using Mizan.Domain.Pricing;
 
 namespace Mizan.Domain.Recipes;
 
@@ -134,12 +136,11 @@ public static class RecipeNutritionCalculator
     public static decimal? Grams(RecipeIngredient ingredient, Food food)
     {
         if (ingredient.Amount is null or <= 0) return null;
+        // A weight is read by the price book's rule, so a recipe, a list and a price agree on "lbs" (#339).
+        if (ingredient.Unit is { } unit && ShoppingAmounts.IsWeight(unit)) return PriceUnits.Grams(ingredient.Amount.Value, unit, null);
         var factor = ingredient.Unit?.Trim().ToLowerInvariant() switch
         {
-            null or "" or "g" or "gram" or "grams" => 1m,
-            "kg" or "kilogram" or "kilograms" => 1000m,
-            "oz" or "ounce" or "ounces" => 28.349523125m,
-            "lb" or "pound" or "pounds" => 453.59237m,
+            null or "" => 1m,
             "serving" or "servings" => food.ServingSize,
             _ => 0m
         };

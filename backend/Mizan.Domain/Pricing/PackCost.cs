@@ -36,7 +36,8 @@ public static class PackCost
         }
 
         // A sum of fractions can land a hair over a whole number of packs; three places is far below any real pack.
-        var packs = (int)Math.Ceiling(Math.Round(grams / size, 3));
+        // A pinch from a big bag still buys the bag (#336).
+        var packs = Math.Max(1, (int)Math.Ceiling(Math.Round(grams / size, 3)));
         var each = packPrice is { } quoted && quoted >= 0 ? quoted : size * pricePerGram;
         return new LineCost(used, Math.Round(packs * each, 2), packs, CostBasis.Pack);
     }
