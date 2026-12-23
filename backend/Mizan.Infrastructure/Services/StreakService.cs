@@ -49,8 +49,7 @@ public class StreakService : IStreakService
         // activity, so a day too far from today to count is no error: the
         // streak is left as it is and the caller reports no streak change.
         var localToday = await _clock.TodayAsync(userId, cancellationToken);
-        var today = activityDate ?? localToday;
-        if (!StreakClock.Counts(today, localToday)) return null;
+        if (StreakClock.CountedDay(activityDate ?? localToday, localToday) is not { } today) return null;
 
         var streak = await _context.Streaks
             .FirstOrDefaultAsync(s => s.UserId == userId && s.StreakType == streakType, cancellationToken);
@@ -82,7 +81,7 @@ public class StreakService : IStreakService
                 streak.LongestCount,
                 false,
                 false,
-                today,
+                streak.LastActivityDate ?? today,
                 false,
                 streak.FreezesAvailable);
         }
