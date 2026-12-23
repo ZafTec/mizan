@@ -62,7 +62,9 @@ public class PriceFailureStoryTests
         {
             db.ShoppingLists.Add(new ShoppingList
             {
-                Id = Guid.NewGuid(), UserId = userId, Name = "Week",
+                Id = Guid.NewGuid(),
+                UserId = userId,
+                Name = "Week",
                 Items = [new ShoppingListItem { Id = Guid.NewGuid(), FoodId = teff.Id, ItemName = "Teff" }],
             });
             return await db.SaveChangesAsync();
