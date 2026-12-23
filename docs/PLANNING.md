@@ -62,7 +62,7 @@ Entries use a day index, not a date. `Date = StartDate + DayIndex`. A template c
 
 `MacroTargets.Resolve` in Domain turns the rules and the owner's goal into the effective targets. Each has a value and a source: `typed`, `mode`, `goal` or `derived`.
 
-- `Keto`: carbs at most 30 g (`mode`); calories, protein and fat from the goal.
+- `Keto`: carbs at most the goal's, when the goal sets 50 g or less (`goal`), else 30 g (`mode`); calories, protein and fat from the goal.
 - `HighProtein`: calories from the goal; protein is the larger of the goal's protein and 30% of the calories at 4 kcal a gram, rounded to whole grams (`derived` when the share wins).
 - `goalMissing` is true when the mode reads a goal and there is none the viewer may read.
 
