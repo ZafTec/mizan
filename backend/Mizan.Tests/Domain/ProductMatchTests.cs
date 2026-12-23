@@ -21,8 +21,28 @@ public class ProductMatchTests
     [InlineData("Chicken breast, boneless", null)]       // two chicken breasts
     [InlineData("Butter cookies 200g", null)]
     [InlineData("Lemon", null)]                          // not in the catalogue
+    [InlineData("Egg እንቁላል", "Eggs")]                  // the same name twice, in two scripts
     public void Clear_NamesOneFoodOrNone(string product, string? food) =>
         ProductMatch.Clear(product, Catalogue, f => f).Should().Be(food);
+
+    [Theory]
+    [InlineData("Alema Farms chicken breast", "Chicken breast")]
+    [InlineData("Fortune Basmati rice 5kg", "Rice")]
+    [InlineData("Tesfaye peanut butter 500gm", "Peanut butter")]
+    [InlineData("Red onion (elfora)", "Onion")]
+    [InlineData("Ottima Rice Magna 500gm", "Rice")]
+    [InlineData("Ginger 1kg ዝንጅብል", "Ginger")]
+    [InlineData("Lemon", "Lemons (raw)")]
+    [InlineData("Azzy Caring Hand Wash Orange 5l", null)]
+    [InlineData("Sunsilk Conditioner Avocado 350ml", null)]
+    [InlineData("Queen Elizabeth Cocoa butter 250ml", null)]
+    [InlineData("Yeshareg Rice Spices 50gm", null)]
+    [InlineData("Nib Honey Candy 400gm", null)]
+    [InlineData("Holland yoghurt Banana 425gm", null)]     // yogurt, which this catalogue lacks
+    [InlineData("Guada Kulate with berbere 250g", null)]
+    public void Suggest_OffersAFoodOnlyWhenTheProductMayBeIt(string product, string? food) =>
+        ProductMatch.Suggest(product, ["Rice", "Chicken breast", "Butter", "Peanut butter", "Onion", "Ginger", "Lemons (raw)",
+            "Orange", "Avocado", "Honey", "Banana", "Berbere"], f => f).Should().Be(food);
 
     [Theory]
     [InlineData(0.10, null, true)]

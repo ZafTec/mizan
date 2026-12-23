@@ -24,7 +24,9 @@ export default function FoodPriceBlock({
         { name: "Source", value: quote.sourceName ?? "" },
         {
           name: "Seen",
-          value: quote.observedAt ? formatPriceDate(quote.observedAt) : "",
+          value: quote.observedAt
+            ? `${formatPriceDate(quote.observedAt)}${quote.outOfDate ? " · out of date" : ""}`
+            : "",
         },
       ].filter((fact) => fact.value)
     : [];

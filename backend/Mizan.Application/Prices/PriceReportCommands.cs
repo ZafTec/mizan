@@ -52,6 +52,7 @@ public class GetFoodPriceQueryHandler : IRequestHandler<GetFoodPriceQuery, FoodP
             Unit = quote.Unit,
             Confidence = quote.Confidence.ToString(),
             ObservedAt = quote.ObservedAt,
+            OutOfDate = PriceBook.IsOutOfDate(quote.Confidence, quote.ObservedAt, DateTime.UtcNow),
             SourceId = quote.SourceId,
             SourceName = quote.SourceName,
         };

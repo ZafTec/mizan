@@ -208,16 +208,18 @@ public sealed class PriceTools
     [Description("Admin only. Adds a price source. kind is Manual, Scraper or Report; a Scraper names its scraperKey and may have a cron schedule.")]
     public Task<string> AdminCreateSource(
         string name, string kind, [Description("Region code such as ET-AA")] string regionCode,
-        string? url = null, string? scraperKey = null, string? schedule = null, bool enabled = true, CancellationToken ct = default) =>
-        _api.PostAsync("/api/admin/prices/sources", new SavePriceSourceRequest(name, kind, regionCode, url, scraperKey, schedule, enabled), ct);
+        string? url = null, string? scraperKey = null, string? schedule = null, bool enabled = true,
+        [Description("Fetch without reading robots.txt")] bool? ignoreRobots = null, CancellationToken ct = default) =>
+        _api.PostAsync("/api/admin/prices/sources", new SavePriceSourceRequest(name, kind, regionCode, url, scraperKey, schedule, enabled, ignoreRobots), ct);
 
     [McpServerTool(Name = "admin_update_price_source", Idempotent = true)]
     [Description("Admin only. Changes a price source. Send every field, as admin_list_price_sources shows them.")]
     public Task<string> AdminUpdateSource(
         [Description("Price source UUID")] string sourceId, string name, string kind, string regionCode,
-        string? url = null, string? scraperKey = null, string? schedule = null, bool enabled = true, CancellationToken ct = default) =>
+        string? url = null, string? scraperKey = null, string? schedule = null, bool enabled = true,
+        [Description("Fetch without reading robots.txt; leave out to keep")] bool? ignoreRobots = null, CancellationToken ct = default) =>
         _api.PutAsync($"/api/admin/prices/sources/{ToolArguments.ParseId(sourceId, nameof(sourceId))}",
-            new SavePriceSourceRequest(name, kind, regionCode, url, scraperKey, schedule, enabled), ct);
+            new SavePriceSourceRequest(name, kind, regionCode, url, scraperKey, schedule, enabled, ignoreRobots), ct);
 
     [McpServerTool(Name = "admin_delete_price_source", Destructive = true)]
     [Description("Admin only. Deletes a price source. Confirm first; admin_update_price_source with enabled false stops it without deleting it.")]

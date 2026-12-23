@@ -30,6 +30,7 @@ export type StoredSource = {
   scraperKey: string | null;
   regionCode: string;
   enabled: boolean;
+  ignoreRobots?: boolean;
   schedule: string | null;
   lastRunAt: string | null;
   lastStatus: string | null;
@@ -457,6 +458,7 @@ function quoteDto(
       observedAt: null,
       sourceId: null,
       sourceName: null,
+      outOfDate: false,
     };
   return {
     foodId: food.id,
@@ -472,6 +474,7 @@ function quoteDto(
     observedAt: quote.price.observedAt,
     sourceId: quote.price.sourceId,
     sourceName: quote.sourceName,
+    outOfDate: false,
   };
 }
 
@@ -711,6 +714,7 @@ export async function handlePrices(
           foodsInUse: region.code === "ET-AA" ? 3 : 0,
           unpriced: need.length - estimates,
           estimateOnly: estimates,
+          outOfDate: 0,
         };
       }),
       missingSources: prices.sources.some(
@@ -800,6 +804,7 @@ export async function handlePrices(
     return json(
       prices.sources.map((source): Schemas["PriceSourceAdminDto"] => ({
         ...source,
+        ignoreRobots: source.ignoreRobots ?? false,
         currency: currencyOf(prices, source.regionCode),
         aliasCount: prices.aliases.filter(
           (alias) => alias.sourceId === source.id,
@@ -821,6 +826,7 @@ export async function handlePrices(
     scraperKey: input.scraperKey ?? null,
     schedule: input.schedule ?? null,
     enabled: input.enabled,
+    ignoreRobots: input.ignoreRobots ?? false,
     updatedAt: now,
   });
   if (path === "/api/admin/prices/sources" && method === "POST") {
@@ -997,6 +1003,7 @@ export async function handlePrices(
           isPack: false,
           pricePerKg: perKg(price.price, price.quantity, price.unit, food),
           inForce: true,
+          outOfDate: false,
           createdAt: price.observedAt,
         };
       })

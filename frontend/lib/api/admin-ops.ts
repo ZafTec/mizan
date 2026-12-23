@@ -44,6 +44,13 @@ function idempotent(): Record<string, string> {
   return { "Idempotency-Key": crypto.randomUUID() };
 }
 
+export const dismissAdminNeed = (needKey: string) =>
+  clientApi<void>("/api/admin/needs/dismiss", {
+    method: "POST",
+    body: { needKey } satisfies Schemas["DismissAdminNeedRequest"],
+    headers: idempotent(),
+  });
+
 export const retryEmail = (id: string) =>
   clientApi<EmailMessage>(`/api/admin/mail/${id}/retry`, {
     method: "POST",

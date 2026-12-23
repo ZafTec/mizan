@@ -14,7 +14,9 @@ namespace Mizan.Prices.Scraping;
 /// per dozen, in Midwest urban areas. The area comes from the source URL's
 /// <c>area</c> query value (<c>0200</c>, Midwest urban, when absent), so one
 /// scraper serves any US region. The figures are area averages in USD, not
-/// shop prices; the source name says so (docs/PLANNING.md#prices).
+/// shop prices; the source name says so (docs/PLANNING.md#prices). The survey
+/// has stopped pricing many items in single areas, so the US city average
+/// stands in for an item the area no longer prices.
 /// </summary>
 public sealed class BlsScraper : IPriceScraper
 {
@@ -27,6 +29,12 @@ public sealed class BlsScraper : IPriceScraper
     public const string DefaultArea = "0200";
 
     public const int SeriesPerRequest = 25;
+
+    /// <summary>The area code of the US city average.</summary>
+    public const string NationalArea = "0000";
+
+    /// <summary>The area's figure stands while the national one is not newer than it by more than this.</summary>
+    private static readonly TimeSpan AreaLag = TimeSpan.FromDays(120);
 
     /// <summary>
     /// One BLS item: its code, the name a person would search for, and the amount one price buys. <c>Pack</c> marks an
@@ -56,15 +64,12 @@ public sealed class BlsScraper : IPriceScraper
         new("706111", "Chicken, whole, fresh", 1, "lb"),
         new("FF1101", "Chicken breast, boneless", 1, "lb"),
         new("706212", "Chicken legs, bone-in", 1, "lb"),
-        new("706311", "Turkey, whole, frozen", 1, "lb"),
-        new("707111", "Tuna, light, chunk", 1, "lb"),
         new("708111", "Eggs, grade A, large, dozen", 600, "g", Pack: true),
         new("709112", "Whole milk, gallon", 1, "gal", Pack: true),
         new("FS1101", "Butter, stick", 1, "lb", Pack: true),
         new("710212", "Cheddar cheese", 1, "lb"),
         new("FJ4101", "Yoghurt", 8, "oz", Pack: true),
         new("710411", "Ice cream", 0.5m, "gal", Pack: true),
-        new("711111", "Apple, Red Delicious", 1, "lb"),
         new("711211", "Banana", 1, "lb"),
         new("711311", "Orange, navel", 1, "lb"),
         new("711412", "Lemon", 1, "lb"),
@@ -72,13 +77,7 @@ public sealed class BlsScraper : IPriceScraper
         new("712112", "Potato, white", 1, "lb"),
         new("712211", "Lettuce, iceberg", 1, "lb"),
         new("712311", "Tomato, field grown", 1, "lb"),
-        new("712404", "Onion, dry yellow", 1, "lb"),
-        new("712403", "Carrot", 1, "lb"),
-        new("712412", "Broccoli", 1, "lb"),
-        new("712406", "Sweet pepper", 1, "lb"),
-        new("712401", "Cabbage", 1, "lb"),
         new("714233", "Beans, dried", 1, "lb"),
-        new("716141", "Peanut butter, creamy", 1, "lb"),
         new("715211", "Sugar, white", 1, "lb"),
         new("717311", "Coffee, ground roast", 1, "lb"),
         new("718311", "Potato chips", 16, "oz"),
@@ -101,7 +100,10 @@ public sealed class BlsScraper : IPriceScraper
         [EnumeratorCancellation] CancellationToken ct)
     {
         var (endpoint, area) = EndpointFor(source.Url);
-        var byId = Items.ToDictionary(i => SeriesId(area, i.Code), StringComparer.OrdinalIgnoreCase);
+        var byId = new[] { area, NationalArea }.Distinct()
+            .SelectMany(a => Items.Select(i => (Id: SeriesId(a, i.Code), Item: i)))
+            .ToDictionary(x => x.Id, x => x.Item, StringComparer.OrdinalIgnoreCase);
+        var read = new List<PriceObservation>();
         var thisYear = DateTime.UtcNow.Year;
 
         foreach (var chunk in byId.Keys.Chunk(SeriesPerRequest))
@@ -116,10 +118,30 @@ public sealed class BlsScraper : IPriceScraper
             var answer = await ctx.PostJsonAsync(endpoint, body, ct)
                 ?? throw new InvalidOperationException($"robots.txt forbids {endpoint}");
 
-            foreach (var observation in Read(answer, byId, source.Currency))
-            {
-                yield return observation;
-            }
+            read.AddRange(Read(answer, byId, source.Currency));
+        }
+
+        foreach (var observation in Choose(read, area))
+        {
+            yield return observation;
+        }
+    }
+
+    /// <summary>
+    /// One observation per item: the area's, unless it has none or the national average is much newer.
+    /// A national figure keeps the area's product key, so the item stays one product with one match.
+    /// </summary>
+    public static IEnumerable<PriceObservation> Choose(IEnumerable<PriceObservation> read, string area)
+    {
+        foreach (var item in read.GroupBy(o => o.ProductName))
+        {
+            var key = SeriesId(area, item.First().ProductKey![7..]);
+            var local = item.FirstOrDefault(o => string.Equals(o.ProductKey, key, StringComparison.OrdinalIgnoreCase));
+            var national = item.FirstOrDefault(o => o.ProductKey!.StartsWith("APU" + NationalArea, StringComparison.OrdinalIgnoreCase));
+            var chosen = local is not null && (national is null || national.ObservedAt - local.ObservedAt <= AreaLag)
+                ? local
+                : national ?? local;
+            if (chosen is not null) yield return chosen with { ProductKey = key };
         }
     }
 

@@ -71,6 +71,7 @@ test("the console opens on what needs an administrator, each with its fix, then 
   const needs = page.getByRole("list", { name: "Needs you" });
   await expect(needs.getByRole("listitem")).toHaveText([
     /^Broken.*Emails did not send · 1.*Retry emails$/,
+    /^Broken.*Asbeza did not run.*See the sourceIgnore robots\.txt and run.*Turn source off.*Dismiss$/,
     /^Waiting.*Contact messages to answer · 1.*Waiting since 3 h ago\..*Answer$/,
     /^Waiting.*Foods without a price in Addis Ababa · 1.*Add prices$/,
     /^Not set up.*Email is not set up.*Set up email$/,
@@ -82,6 +83,27 @@ test("the console opens on what needs an administrator, each with its fix, then 
     path: "test-results/admin-needs-you.png",
     fullPage: true,
   });
+
+  // A failure is acted on where it is listed: the refused shop is allowed and run, or set aside.
+  await needs
+    .getByRole("button", {
+      name: "Ignore robots.txt and run: Asbeza did not run",
+    })
+    .click();
+  await expect(page.getByText("Run started").first()).toBeVisible();
+  const sent = (await (
+    await page.request.get(`${apiURL}/__fixture/state`)
+  ).json()) as {
+    writes: { path: string; body?: { ignoreRobots?: boolean } }[];
+  };
+  expect(
+    sent.writes.find((w) => /\/sources\/[^/]+$/.test(w.path))?.body
+      ?.ignoreRobots,
+  ).toBe(true);
+  await needs
+    .getByRole("button", { name: "Dismiss: Asbeza did not run" })
+    .click();
+  await expect(needs.getByRole("listitem")).toHaveCount(4);
 
   // The sidebar groups the pages by what they are about, and Mail shows its count.
   const sections = page.getByRole("navigation", { name: "Admin sections" });

@@ -89,7 +89,7 @@ public class TaskToolCatalogueTests
         AdminActionRegistry.All.GroupBy(a => a.Kind).ToDictionary(g => g.Key, g => g.Count()).Should().BeEquivalentTo(new Dictionary<AdminActionKind, int>
         {
             [AdminActionKind.ReadOnly] = 44,
-            [AdminActionKind.RunsAtOnce] = 27,
+            [AdminActionKind.RunsAtOnce] = 28,
             [AdminActionKind.Destructive] = 29,
             [AdminActionKind.SafetyStop] = 3,
         });

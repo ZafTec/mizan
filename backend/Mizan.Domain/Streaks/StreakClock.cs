@@ -71,7 +71,10 @@ public static class StreakClock
         var midnight = local.Date.AddDays(1);
         // A clock set back at midnight has two midnights (Havana): the new day begins at the first.
         var offset = zone.IsAmbiguousTime(midnight) ? zone.GetAmbiguousTimeOffsets(midnight).Max() : zone.GetUtcOffset(midnight);
-        return new DateTimeOffset(midnight, offset);
+        var reset = new DateTimeOffset(midnight, offset);
+        // Windows puts some changes at 23:59:59.999, so the new day begins a millisecond before its midnight.
+        var earlier = reset.AddMilliseconds(-1);
+        return Today(timeZoneId, earlier) > DateOnly.FromDateTime(local.DateTime) ? earlier : reset;
     }
 
     public static StreakState Evaluate(

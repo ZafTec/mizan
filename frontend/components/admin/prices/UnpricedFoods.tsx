@@ -12,6 +12,7 @@ import {
 } from "@/lib/api/prices";
 import {
   formatMoney,
+  formatPriceDate,
   formatSize,
   itemCount,
   matchOutcome,
@@ -143,6 +144,9 @@ export default function UnpricedFoods({
                       uses(food),
                       food.estimatePerKg != null
                         ? `rough estimate ${formatMoney(food.estimatePerKg, food.currency)} per kg`
+                        : null,
+                      food.outOfDatePerKg != null && food.outOfDateSince
+                        ? `out of date: ${formatMoney(food.outOfDatePerKg, food.currency)} per kg from ${formatPriceDate(food.outOfDateSince)}`
                         : null,
                     ]
                       .filter(Boolean)

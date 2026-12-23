@@ -14,6 +14,13 @@ The other pages are grouped as **People**, **Food**, **Money** and **System** (`
 | Waiting | Contact messages, reported content, price reports, products to match, foods in use without a price in a region people use |
 | Not set up | Email, AI provider, Telegram, push, storage or the prices worker without its settings |
 
+A failed run or mail row quotes the latest error. Failures are acted on in the list:
+
+- A price source: **Run again** and **Turn source off**. When the shop's `robots.txt` refused the run, **Ignore robots.txt and run** replaces Run again.
+- A failure with a time (jobs, mail, price runs): **Dismiss** hides the row until it fails again (`POST /api/admin/needs/dismiss`, MCP `admin_dismiss_need`). What waits on a person cannot be dismissed.
+
+Telegram has no admin commands.
+
 Each row also carries `action`: the admin action and arguments a connected app would run. MCP reads the same list with `admin_list_needs`, or `admin_inbox` queue `needs`.
 
 ## Overview and health

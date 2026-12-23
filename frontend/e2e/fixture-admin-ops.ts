@@ -1,3 +1,4 @@
+import { ASBEZA_ID } from "./fixture-prices";
 import type { components } from "../types/api.generated";
 
 /**
@@ -40,6 +41,7 @@ type OpsState = {
   contact: Contact[];
   notes: Note[];
   announcements: string[];
+  dismissedNeeds: string[];
   writes: { method: string; path: string; body: unknown }[];
 };
 
@@ -165,6 +167,7 @@ function initial(): OpsState {
       },
     ],
     announcements: [],
+    dismissedNeeds: [] as string[],
     writes: [],
   };
 }
@@ -293,7 +296,8 @@ export function isAdminOps(request: Request, url: URL) {
   if (
     path === "/api/admin/overview" ||
     path === "/api/admin/overview/health" ||
-    path === "/api/admin/needs"
+    path === "/api/admin/needs" ||
+    path === "/api/admin/needs/dismiss"
   )
     return true;
   if (path === "/api/AuditLogs") return true;
@@ -358,11 +362,16 @@ export async function handleAdminOps(
         openContentReports: 0,
       },
     } satisfies Schemas["AdminOverviewDto"]);
+  if (path === "/api/admin/needs/dismiss") {
+    state.dismissedNeeds.push(String(body?.needKey));
+    return json(null, 204);
+  }
   if (path === "/api/admin/needs")
     return json({
       measuredAt: new Date().toISOString(),
       items: [
         {
+          robotsBlocked: false,
           key: "mail",
           area: "system",
           level: "broken",
@@ -375,6 +384,19 @@ export async function handleAdminOps(
           action: { id: "admin_list_mail", arguments: { status: "Failed" } },
         },
         {
+          robotsBlocked: true,
+          key: "price_run:asbeza",
+          area: "food",
+          level: "broken",
+          title: "Asbeza did not run",
+          detail: "robots.txt forbids reading the products.",
+          failedAt: new Date(Date.now() - 3600_000).toISOString(),
+          sourceId: ASBEZA_ID,
+          link: "/admin/prices?view=sources",
+          linkText: "See the source",
+        },
+        {
+          robotsBlocked: false,
           key: "contact",
           area: "people",
           level: "waiting",
@@ -386,6 +408,7 @@ export async function handleAdminOps(
           linkText: "Answer",
         },
         {
+          robotsBlocked: false,
           key: "unpriced:ET-AA",
           area: "food",
           level: "waiting",
@@ -397,6 +420,7 @@ export async function handleAdminOps(
           linkText: "Add prices",
         },
         {
+          robotsBlocked: false,
           key: "service:email",
           area: "system",
           level: "setup",
@@ -405,7 +429,7 @@ export async function handleAdminOps(
           link: "/admin/settings#email",
           linkText: "Set up email",
         },
-      ],
+      ].filter((item) => !state.dismissedNeeds.includes(item.key)),
     } satisfies Schemas["AdminNeedsDto"]);
   if (path === "/api/AuditLogs") return json(paged([], url));
   if (path === "/api/admin/overview/health") {

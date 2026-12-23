@@ -169,5 +169,5 @@ public sealed class AdminPricesController : ControllerBase
 
     private static SavePriceSourceCommand ToCommand(Guid? id, SavePriceSourceRequest request) => new(
         id, request.Name ?? string.Empty, request.Kind ?? string.Empty, request.RegionCode ?? string.Empty,
-        request.Url, request.ScraperKey, request.Schedule, request.Enabled);
+        request.Url, request.ScraperKey, request.Schedule, request.Enabled, request.IgnoreRobots);
 }

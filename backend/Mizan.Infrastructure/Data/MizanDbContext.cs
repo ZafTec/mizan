@@ -112,6 +112,7 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
     public DbSet<FoodPrice> FoodPrices => Set<FoodPrice>();
     public DbSet<FoodPurchase> FoodPurchases => Set<FoodPurchase>();
     public DbSet<PriceReport> PriceReports => Set<PriceReport>();
+    public DbSet<AdminNeedDismissal> AdminNeedDismissals => Set<AdminNeedDismissal>();
 
     // Billing
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
@@ -795,6 +796,16 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
                 new PriceRegion { Code = PriceRegionDefaults.Springfield, Name = "Springfield, Missouri", Currency = "USD", Enabled = true, CreatedAt = new DateTime(2026, 12, 16, 0, 0, 0, DateTimeKind.Utc) });
         });
 
+        modelBuilder.Entity<AdminNeedDismissal>(entity =>
+        {
+            entity.ToTable("admin_need_dismissals");
+            entity.HasKey(e => e.NeedKey);
+            entity.Property(e => e.NeedKey).HasColumnName("need_key").HasMaxLength(200);
+            entity.Property(e => e.FailedAt).HasColumnName("failed_at");
+            entity.Property(e => e.DismissedByUserId).HasColumnName("dismissed_by_user_id");
+            entity.Property(e => e.DismissedAt).HasColumnName("dismissed_at").HasDefaultValueSql("NOW()");
+        });
+
         modelBuilder.Entity<PriceSource>(entity =>
         {
             entity.ToTable("price_sources");
@@ -807,6 +818,7 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.Property(e => e.RegionCode).HasColumnName("region_code").HasMaxLength(16).IsRequired();
             entity.Property(e => e.Enabled).HasColumnName("enabled").HasDefaultValue(true);
             entity.Property(e => e.Schedule).HasColumnName("schedule").HasMaxLength(100);
+            entity.Property(e => e.IgnoreRobots).HasColumnName("ignore_robots").HasDefaultValue(false);
             entity.Property(e => e.LastRunAt).HasColumnName("last_run_at");
             entity.Property(e => e.LastStatus).HasColumnName("last_status").HasMaxLength(50);
             entity.Property(e => e.LastError).HasColumnName("last_error").HasMaxLength(2000);
@@ -829,6 +841,7 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
                 RegionCode = PriceRegionDefaults.Springfield,
                 Enabled = true,
                 Schedule = "0 15 20 * *",
+                IgnoreRobots = true,
                 CreatedAt = new DateTime(2026, 12, 16, 0, 0, 0, DateTimeKind.Utc),
                 UpdatedAt = new DateTime(2026, 12, 16, 0, 0, 0, DateTimeKind.Utc),
             });

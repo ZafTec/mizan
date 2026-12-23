@@ -64,6 +64,7 @@ public static class PriceBook
         }
 
         if (best is null) return null;
+        if (best.AliasId is not null) best = Middle(food, best, candidates, asOf);
         var perGram = PerGram(best, food)!.Value;
         string? name = null;
         if (best.SourceId is { } sid && sourceNames is not null) sourceNames.TryGetValue(sid, out name);
@@ -72,11 +73,32 @@ public static class PriceBook
             best.Price, best.Quantity, PriceUnits.Normalize(best.Unit), best.IsPack ? Grams(best, food) : null);
     }
 
+    /// <summary>
+    /// A shop sells one food under several brands, read seconds apart, and which was read last says nothing. Of those
+    /// seen the same day as <paramref name="newest"/>, the one in the middle per gram prices the food; of two, the cheaper.
+    /// </summary>
+    private static FoodPrice Middle(Food food, FoodPrice newest, IEnumerable<FoodPrice> candidates, DateTime? asOf)
+    {
+        var shelf = candidates
+            .Where(p => p.AliasId != null && p.FoodId == newest.FoodId && p.SourceId == newest.SourceId
+                && string.Equals(p.RegionCode, newest.RegionCode, StringComparison.OrdinalIgnoreCase)
+                && p.ObservedAt.Date == newest.ObservedAt.Date && Rank(p, asOf) == Rank(newest, asOf) && PerGram(p, food) is not null)
+            .GroupBy(p => p.AliasId)
+            .Select(g => g.MaxBy(p => p.ObservedAt)!)
+            .OrderBy(p => PerGram(p, food)).ThenBy(p => p.AliasId)
+            .ToList();
+        return shelf[(shelf.Count - 1) / 2];
+    }
+
     /// <summary>0 for an estimate, 1 for a real price that is no longer fresh, then higher with the confidence. Without a date every price is fresh.</summary>
     private static int Rank(FoodPrice price, DateTime? asOf) =>
         price.Confidence == PriceConfidence.Estimated ? 0
-        : asOf is { } now && now - price.ObservedAt > FreshFor ? 1
+        : asOf is { } now && IsOutOfDate(price.Confidence, price.ObservedAt, now) ? 1
         : 1 + (int)price.Confidence;
+
+    /// <summary>Whether a price is older than <see cref="FreshFor"/>. An estimate was never seen, so it does not age.</summary>
+    public static bool IsOutOfDate(PriceConfidence confidence, DateTime observedAt, DateTime asOf) =>
+        confidence != PriceConfidence.Estimated && asOf - observedAt > FreshFor;
 
     /// <summary>Quotes for many foods at once, keyed by food id. Foods without a usable price are absent.</summary>
     public static IReadOnlyDictionary<Guid, FoodPriceQuote> QuoteAll(

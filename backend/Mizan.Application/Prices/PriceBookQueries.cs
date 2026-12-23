@@ -101,8 +101,10 @@ public class GetUnpricedFoodsQueryHandler : IRequestHandler<GetUnpricedFoodsQuer
         var ids = uses.Select(u => u.FoodId).ToList();
         var foods = await _context.Foods.AsNoTracking().Where(f => ids.Contains(f.Id)).ToDictionaryAsync(f => f.Id, cancellationToken);
         var quotes = await _prices.QuotesAsync(foods.Values, info, cancellationToken);
+        var now = DateTime.UtcNow;
+        bool Old(FoodPriceQuote q) => PriceBook.IsOutOfDate(q.Confidence, q.ObservedAt, now);
         var missing = uses
-            .Where(u => !quotes.TryGetValue(u.FoodId, out var q) || (request.IncludeEstimates && q.Confidence == PriceConfidence.Estimated))
+            .Where(u => !quotes.TryGetValue(u.FoodId, out var q) || (request.IncludeEstimates && (q.Confidence == PriceConfidence.Estimated || Old(q))))
             .OrderBy(u => quotes.ContainsKey(u.FoodId) ? 1 : 0).ThenByDescending(u => u.Total).ThenBy(u => foods[u.FoodId].Name)
             .ToList();
         var shown = missing.Skip((page - 1) * pageSize).Take(pageSize).ToList();
@@ -126,7 +128,9 @@ public class GetUnpricedFoodsQueryHandler : IRequestHandler<GetUnpricedFoodsQuer
                 Currency = region.Currency,
                 PlanUses = u.PlanUses,
                 ListUses = u.ListUses,
-                EstimatePerKg = quotes.GetValueOrDefault(food.Id)?.PricePerKg,
+                EstimatePerKg = quotes.GetValueOrDefault(food.Id) is { Confidence: PriceConfidence.Estimated } estimate ? estimate.PricePerKg : null,
+                OutOfDatePerKg = quotes.GetValueOrDefault(food.Id) is { } old && Old(old) ? old.PricePerKg : null,
+                OutOfDateSince = quotes.GetValueOrDefault(food.Id) is { } seen && Old(seen) ? seen.ObservedAt : null,
                 Products = products.GetValueOrDefault(food.Id) ?? [],
                 PaidByPeople = spent.People,
                 PaidPerKg = spent.PerKg,
@@ -253,7 +257,8 @@ public class GetPriceOverviewQueryHandler : IRequestHandler<GetPriceOverviewQuer
                 await _context.FoodPrices.Where(p => p.RegionCode == region.Code).Select(p => p.FoodId).Distinct().CountAsync(cancellationToken),
                 foods.Count,
                 foods.Count(f => !quotes.ContainsKey(f.Id)),
-                quotes.Values.Count(q => q.Confidence == PriceConfidence.Estimated)));
+                quotes.Values.Count(q => q.Confidence == PriceConfidence.Estimated),
+                quotes.Values.Count(q => PriceBook.IsOutOfDate(q.Confidence, q.ObservedAt, DateTime.UtcNow))));
         }
         return result;
     }
@@ -323,6 +328,7 @@ public class GetFoodPricesQueryHandler : IRequestHandler<GetFoodPricesQuery, Pag
             IsPack = r.Price.IsPack,
             PricePerKg = PriceBook.PerGram(r.Price, r.Food) is { } perGram ? PriceBook.PerKg(perGram) : null,
             InForce = inForce.Contains((r.Price.RegionCode, r.Price.FoodId, r.Price.ObservedAt, r.Price.Price, r.Price.SourceId)),
+            OutOfDate = PriceBook.IsOutOfDate(r.Price.Confidence, r.Price.ObservedAt, DateTime.UtcNow),
             Confidence = r.Price.Confidence.ToString(),
             ObservedAt = r.Price.ObservedAt,
             SourceUrl = r.Price.SourceUrl,

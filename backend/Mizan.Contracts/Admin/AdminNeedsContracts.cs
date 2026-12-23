@@ -28,7 +28,19 @@ public record AdminNeedDto
     public string Link { get; init; } = string.Empty;
     public string LinkText { get; init; } = string.Empty;
     public AdminNeedActionDto? Action { get; init; }
+
+    /// <summary>When the failure happened. Set only for a failure that can be dismissed until it happens again.</summary>
+    public DateTime? FailedAt { get; init; }
+
+    /// <summary>The price source that failed, when the need is about one.</summary>
+    public Guid? SourceId { get; init; }
+
+    /// <summary>The source failed because robots.txt forbids it, which an administrator may override.</summary>
+    public bool RobotsBlocked { get; init; }
 }
+
+/// <summary>Body of POST /api/admin/needs/dismiss.</summary>
+public record DismissAdminNeedRequest(string NeedKey);
 
 /// <summary>GET /api/admin/needs: everything that waits for an administrator, what is broken first.</summary>
 public record AdminNeedsDto(IReadOnlyList<AdminNeedDto> Items, DateTime MeasuredAt);

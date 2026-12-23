@@ -1,6 +1,8 @@
 using System.Globalization;
+using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
 using Mizan.Application.Prices;
 using Mizan.Contracts.Admin;
@@ -38,6 +40,9 @@ public class GetAdminNeedsQueryHandler : IRequestHandler<GetAdminNeedsQuery, Adm
         needs.AddRange(await QueuesAsync(cancellationToken));
         needs.AddRange(await PricesAsync(cancellationToken));
         needs.AddRange(await ServicesAsync(cancellationToken));
+        var dismissed = await _context.AdminNeedDismissals.AsNoTracking()
+            .ToDictionaryAsync(d => d.NeedKey, d => d.FailedAt, cancellationToken);
+        needs.RemoveAll(n => n.FailedAt is { } failed && dismissed.TryGetValue(n.Key, out var seen) && failed <= seen);
         var order = new[] { Broken, Waiting, Setup };
         return new AdminNeedsDto(
             needs.OrderBy(n => Array.IndexOf(order, n.Level)).ThenBy(n => n.Since ?? DateTime.MaxValue).ToList(), DateTime.UtcNow);
@@ -47,6 +52,11 @@ public class GetAdminNeedsQueryHandler : IRequestHandler<GetAdminNeedsQuery, Adm
     {
         var needs = new List<AdminNeedDto>();
         var waiting = (await _mediator.Send(new GetAdminOverviewQuery(), ct)).Attention;
+        var deadJob = waiting.DeadJobs == 0 ? null : await _context.OutboxJobs.AsNoTracking()
+            .Where(j => j.Status == OutboxJobStatus.DeadLettered)
+            .OrderByDescending(j => j.CompletedAt ?? j.CreatedAt)
+            .Select(j => new { At = j.CompletedAt ?? j.CreatedAt, j.LastError })
+            .FirstOrDefaultAsync(ct);
         if (waiting.DeadJobs > 0)
             needs.Add(new AdminNeedDto
             {
@@ -56,11 +66,18 @@ public class GetAdminNeedsQueryHandler : IRequestHandler<GetAdminNeedsQuery, Adm
                 Count = waiting.DeadJobs,
                 Since = waiting.OldestDeadJobAt,
                 Title = "Background jobs gave up",
-                Detail = "They used every attempt. Read the error, then retry or delete each.",
+                Detail = "They used every attempt. Retry or delete each." + Latest(deadJob?.LastError),
+                FailedAt = deadJob?.At,
                 Link = "/admin/jobs?status=DeadLettered",
                 LinkText = "Retry jobs",
                 Action = Act("admin_list_jobs", ("status", "DeadLettered")),
             });
+        var dayAgo = DateTime.UtcNow.AddDays(-1);
+        var failedMail = waiting.FailedEmails == 0 ? null : await _context.EmailMessages.AsNoTracking()
+            .Where(m => m.Status == EmailMessageStatus.Failed && m.CreatedAt >= dayAgo)
+            .OrderByDescending(m => m.CreatedAt)
+            .Select(m => new { At = m.CreatedAt, m.LastError })
+            .FirstOrDefaultAsync(ct);
         if (waiting.FailedEmails > 0)
             needs.Add(new AdminNeedDto
             {
@@ -69,7 +86,8 @@ public class GetAdminNeedsQueryHandler : IRequestHandler<GetAdminNeedsQuery, Adm
                 Level = Broken,
                 Count = waiting.FailedEmails,
                 Title = "Emails did not send",
-                Detail = "In the last 24 hours. Each shows what the mail server answered.",
+                Detail = "In the last 24 hours." + Latest(failedMail?.LastError),
+                FailedAt = failedMail?.At,
                 Link = "/admin/mail?status=Failed",
                 LinkText = "Retry emails",
                 Action = Act("admin_list_mail", ("status", "Failed")),
@@ -135,8 +153,11 @@ public class GetAdminNeedsQueryHandler : IRequestHandler<GetAdminNeedsQuery, Adm
                 Since = source.LastRunAt,
                 Title = $"{source.Name} did not run",
                 Detail = PriceRunSummary.Of(source)!,
+                FailedAt = source.LastRunAt,
+                SourceId = source.Id,
+                RobotsBlocked = !source.IgnoreRobots && source.LastError?.Contains("robots.txt forbids", StringComparison.Ordinal) == true,
                 Link = "/admin/prices?view=sources",
-                LinkText = "Run again",
+                LinkText = "See the source",
                 Action = Act("admin_run_price_source", ("id", source.Id.ToString())),
             });
         foreach (var source in scrapers.Where(s => s.LastStatus == PriceRunStatus.Succeeded && s.LastStored == 0))
@@ -148,6 +169,8 @@ public class GetAdminNeedsQueryHandler : IRequestHandler<GetAdminNeedsQuery, Adm
                 Since = source.LastRunAt,
                 Title = $"{source.Name} saved no price",
                 Detail = PriceRunSummary.Of(source)!,
+                FailedAt = source.LastRunAt,
+                SourceId = source.Id,
                 Link = source.LastObservations > 0 ? "/admin/prices?view=match" : "/admin/prices?view=sources",
                 LinkText = source.LastObservations > 0 ? "Match products" : "Check the source",
                 Action = source.LastObservations > 0 ? Act("admin_accept_clear_price_matches") : Act("admin_run_price_source", ("id", source.Id.ToString())),
@@ -231,6 +254,51 @@ public class GetAdminNeedsQueryHandler : IRequestHandler<GetAdminNeedsQuery, Adm
         ["storage"] = new("File storage", "Nobody can upload a photo.", "/admin/settings#storage", "Set up storage"),
     };
 
+    private static string Latest(string? error) =>
+        string.IsNullOrWhiteSpace(error) ? string.Empty : $" The latest said: {(error.Length <= 200 ? error : error[..200] + "…")}";
+
     private static AdminNeedActionDto Act(string id, params (string Name, string Value)[] arguments) =>
         new(id, arguments.ToDictionary(a => a.Name, a => a.Value));
+}
+
+/// <summary>Sets a failure aside until it happens again. Only a failure with a time of its own can be.</summary>
+public record DismissAdminNeedCommand(string NeedKey) : IRequest, IRedactedAudit
+{
+    /// <summary>The key names a row of the admin list; it is not a credential.</summary>
+    object IRedactedAudit.AuditDetails => new { NeedKey };
+}
+
+public class DismissAdminNeedCommandValidator : AbstractValidator<DismissAdminNeedCommand>
+{
+    public DismissAdminNeedCommandValidator() => RuleFor(x => x.NeedKey).NotEmpty().MaximumLength(200);
+}
+
+public class DismissAdminNeedCommandHandler : IRequestHandler<DismissAdminNeedCommand>
+{
+    private readonly IMizanDbContext _context;
+    private readonly ICurrentUserService _currentUser;
+    private readonly IMediator _mediator;
+
+    public DismissAdminNeedCommandHandler(IMizanDbContext context, ICurrentUserService currentUser, IMediator mediator)
+    {
+        _context = context;
+        _currentUser = currentUser;
+        _mediator = mediator;
+    }
+
+    public async Task Handle(DismissAdminNeedCommand request, CancellationToken cancellationToken)
+    {
+        if (!_currentUser.IsInRole("admin")) throw new ForbiddenAccessException("Only an administrator can dismiss a failure.");
+        var need = (await _mediator.Send(new GetAdminNeedsQuery(), cancellationToken)).Items.FirstOrDefault(n => n.Key == request.NeedKey)
+            ?? throw new EntityNotFoundException("AdminNeed", request.NeedKey);
+        if (need.FailedAt is not { } failedAt)
+            throw new DomainValidationException("Only a failure can be dismissed. This one stays until it is fixed.");
+
+        var row = await _context.AdminNeedDismissals.FirstOrDefaultAsync(d => d.NeedKey == need.Key, cancellationToken);
+        if (row is null) _context.AdminNeedDismissals.Add(row = new AdminNeedDismissal { NeedKey = need.Key });
+        row.FailedAt = failedAt;
+        row.DismissedByUserId = _currentUser.UserId ?? throw new UnauthorizedAccessException("User must be authenticated");
+        row.DismissedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync(cancellationToken);
+    }
 }

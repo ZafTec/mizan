@@ -11,7 +11,8 @@ public sealed record KnownProduct(string ProductName, IReadOnlyList<string> Food
 /// <summary>
 /// The products of the BLS survey that a catalogue food names plainly. Its item names ("Rice, white,
 /// long grain, uncooked") never equal a food's, and what they mean does not change, so they are
-/// written down once instead of being matched by a person on every install (#329).
+/// written down once instead of being matched by a person on every install (#329). Only names no shop would
+/// write are listed: a plain one such as "Carrot" is matched by its own name and takes no size from here.
 /// </summary>
 public static class KnownProducts
 {
@@ -29,19 +30,11 @@ public static class KnownProducts
         new("Eggs, grade A, large, dozen", ["Eggs"], new(600, PriceUnits.Gram, true)),
         new("Whole milk, gallon", ["Whole milk"], new(1, PriceUnits.Gallon, true)),
         new("Butter, stick", ["Butter"], new(1, PriceUnits.Pound, true)),
-        new("Cheddar cheese", ["Cheddar cheese"], Pound),
-        new("Yoghurt", ["Yoghurt"], new(8, PriceUnits.Ounce, true)),
-        new("Banana", ["Banana"], Pound),
         new("Orange, navel", ["Orange"], Pound),
-        new("Lemon", ["Lemon"], Pound),
-        new("Strawberries", ["Strawberries"], new(12, PriceUnits.Ounce, true)),
         new("Potato, white", ["Potato"], Pound),
         new("Lettuce, iceberg", ["Iceberg lettuce", "Lettuce"], Pound),
         new("Tomato, field grown", ["Tomato"], Pound),
         new("Onion, dry yellow", ["Yellow onion", "Onion"], Pound),
-        new("Carrot", ["Carrot"], Pound),
-        new("Broccoli", ["Broccoli"], Pound),
-        new("Cabbage", ["Cabbage"], Pound),
         new("Peanut butter, creamy", ["Peanut butter"], Pound),
         new("Sugar, white", ["White sugar", "Sugar"], Pound),
     ];
@@ -108,8 +101,47 @@ public static class ProductMatch
     public static bool SameState(string a, string b) =>
         (FoodNameMatch.WithoutPreparation(a) is null) == (FoodNameMatch.WithoutPreparation(b) is null);
 
-    /// <summary>The product name without its package size.</summary>
-    public static string WithoutSize(string productName) => PackageSize.Parse(productName)?.Name ?? productName;
+    /// <summary>The product name without its package size, and without the Ethiopic copy of a name also written in Latin script.</summary>
+    public static string WithoutSize(string productName) => Latin(PackageSize.Parse(productName)?.Name ?? productName);
+
+    /// <summary>Words that say a product is not eaten, however it is scented.</summary>
+    private static readonly HashSet<string> NotFoodWords = new(StringComparer.Ordinal)
+    {
+        "wash", "handwash", "dishwash", "shampoo", "conditioner", "soap", "lotion", "vaseline", "creme", "detergent",
+        "cleaner", "toothpaste", "sanitary", "pad", "tissue", "towel", "sop",
+    };
+
+    /// <summary>Words that name what a product is made into. "Rice spices" and "honey candy" are not rice and honey.</summary>
+    private static readonly HashSet<string> KindWords = new[]
+    {
+        "spice", "candy", "biscuit", "cookie", "wafer", "chocolate", "chip", "puff", "tea", "juice", "yogurt", "sauce", "paste",
+        "oil", "butter", "powder", "vinaigrette",
+    }.Select(FoodNameMatch.Canonical).ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The food a shop's product may be, for a person to confirm: null for a toiletry or a cleaning product, and a food
+    /// has to share every word that says what the product was made into. A product "with" something is not that thing.
+    /// </summary>
+    public static T? Suggest<T>(string productName, IEnumerable<T> foods, Func<T, string> name) where T : class
+    {
+        var written = WithoutSize(productName);
+        var words = FoodNameMatch.CanonicalWords(written);
+        if (words.Any(NotFoodWords.Contains) || string.Join(' ', words).Contains("cocoa butter", StringComparison.Ordinal)) return null;
+
+        var kinds = words.Where(KindWords.Contains).ToList();
+        var allowed = foods.Where(f => kinds.All(FoodNameMatch.CanonicalWords(name(f)).Contains));
+        return FoodNameMatch.Pick(written, allowed, name, allowContained: !words.Contains("with") && !words.Contains("without"));
+    }
+
+    private static string Latin(string name)
+    {
+        var rest = string.Concat(name.Where(c => !IsEthiopic(c)));
+        return rest.Any(char.IsAsciiLetter)
+            ? string.Join(' ', rest.Replace("()", " ").Replace("( )", " ").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+            : name;
+    }
+
+    private static bool IsEthiopic(char c) => c is >= '\u1200' and <= '\u139F' or >= '\u2D80' and <= '\u2DDF';
 
     /// <summary>Whether a price per gram is close enough to the one in force. True when there is none to compare with.</summary>
     public static bool PlausiblePrice(decimal pricePerGram, decimal? currentPerGram) =>

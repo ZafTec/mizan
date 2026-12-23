@@ -89,7 +89,7 @@ public sealed class SourceRunner
             try
             {
                 _logger.LogInformation("{Source}: run started with scraper {Key}", source.Name, scraper.Key);
-                var ctx = _contexts.Create(settings ?? await _api.GetCrawlSettingsAsync(ct));
+                var ctx = _contexts.Create(settings ?? await _api.GetCrawlSettingsAsync(ct), source.IgnoreRobots);
 
                 await foreach (var observation in scraper.ScrapeAsync(source, ctx, ct).WithCancellation(ct))
                 {

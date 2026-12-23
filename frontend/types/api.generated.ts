@@ -3651,6 +3651,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/needs/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DismissAdminNeedRequest"];
+                    "text/json": components["schemas"]["DismissAdminNeedRequest"];
+                    "application/*+json": components["schemas"]["DismissAdminNeedRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/users": {
         parameters: {
             query?: never;
@@ -14027,6 +14066,11 @@ export interface components {
             link: string;
             linkText: string;
             action?: components["schemas"]["AdminNeedActionDto"];
+            /** Format: date-time */
+            failedAt?: string | null;
+            /** Format: uuid */
+            sourceId?: string | null;
+            robotsBlocked: boolean;
         };
         AdminNeedsDto: {
             items: components["schemas"]["AdminNeedDto"][];
@@ -15260,6 +15304,9 @@ export interface components {
             mealType: string;
             totals: components["schemas"]["DailyTotalsDto"];
         };
+        DismissAdminNeedRequest: {
+            needKey: string;
+        };
         EffectiveUsageLimitDto: {
             line: string;
             dailyRequests: components["schemas"]["SourcedLimitDto"];
@@ -15590,6 +15637,7 @@ export interface components {
             /** Format: double */
             pricePerKg?: number | null;
             inForce: boolean;
+            outOfDate: boolean;
             confidence: string;
             /** Format: date-time */
             observedAt: string;
@@ -15628,6 +15676,7 @@ export interface components {
             confidence?: string | null;
             /** Format: date-time */
             observedAt?: string | null;
+            outOfDate: boolean;
             /** Format: uuid */
             sourceId?: string | null;
             sourceName?: string | null;
@@ -17081,6 +17130,8 @@ export interface components {
             unpriced: number;
             /** Format: int32 */
             estimateOnly: number;
+            /** Format: int32 */
+            outOfDate: number;
         };
         PriceReportCreatedResult: {
             /** Format: uuid */
@@ -17138,6 +17189,7 @@ export interface components {
             regionCode: string;
             currency: string;
             enabled: boolean;
+            ignoreRobots: boolean;
             schedule?: string | null;
             /** Format: date-time */
             lastRunAt?: string | null;
@@ -17231,6 +17283,7 @@ export interface components {
             schedule?: string | null;
             /** Format: date-time */
             lastRunAt?: string | null;
+            ignoreRobots: boolean;
         };
         PriceSourceRunResult: {
             status: string;
@@ -17668,6 +17721,7 @@ export interface components {
             scraperKey?: string | null;
             schedule?: string | null;
             enabled: boolean;
+            ignoreRobots?: boolean | null;
         };
         SaveSocialProfileCommand: {
             displayName: string;
@@ -18344,6 +18398,10 @@ export interface components {
             listUses: number;
             /** Format: double */
             estimatePerKg?: number | null;
+            /** Format: double */
+            outOfDatePerKg?: number | null;
+            /** Format: date-time */
+            outOfDateSince?: string | null;
             products: components["schemas"]["PriceSourceAliasDto"][];
             /** Format: int32 */
             paidByPeople: number;

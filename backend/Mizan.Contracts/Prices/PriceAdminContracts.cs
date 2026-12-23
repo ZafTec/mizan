@@ -20,6 +20,7 @@ public record PriceSourceAdminDto
     public string RegionCode { get; init; } = string.Empty;
     public string Currency { get; init; } = string.Empty;
     public bool Enabled { get; init; }
+    public bool IgnoreRobots { get; init; }
     public string? Schedule { get; init; }
     public DateTime? LastRunAt { get; init; }
     public string? LastStatus { get; init; }
@@ -50,7 +51,9 @@ public record SavePriceSourceRequest(
     string? Url = null,
     string? ScraperKey = null,
     string? Schedule = null,
-    bool Enabled = true);
+    bool Enabled = true,
+    /// <summary>Null keeps what the source has; a new source starts by honouring robots.txt.</summary>
+    bool? IgnoreRobots = null);
 
 public record PriceSourceCreatedResult(Guid Id);
 
@@ -154,6 +157,9 @@ public record FoodPriceDto
 
     /// <summary>Whether this is the price people see for the food now.</summary>
     public bool InForce { get; init; }
+
+    /// <summary>Seen, reported or paid so long ago that any newer price replaces it.</summary>
+    public bool OutOfDate { get; init; }
     public string Confidence { get; init; } = "Observed";
     public DateTime ObservedAt { get; init; }
     public string? SourceUrl { get; init; }
@@ -200,7 +206,7 @@ public record PriceOverviewDto
 
 /// <summary>One region's price book: how many people see it, the foods they use, and how many of those have no price or only an estimate.</summary>
 public record PriceRegionOverviewDto(
-    string Code, string Name, string Currency, bool Enabled, int People, int PricedFoods, int FoodsInUse, int Unpriced, int EstimateOnly);
+    string Code, string Name, string Currency, bool Enabled, int People, int PricedFoods, int FoodsInUse, int Unpriced, int EstimateOnly, int OutOfDate);
 
 /// <summary>
 /// GET /api/admin/prices/unpriced: a shared food that plans or shopping lists in the region use, with no price or only an
@@ -222,6 +228,10 @@ public record UnpricedFoodDto
 
     /// <summary>The estimate in force, per kilogram, when there is one.</summary>
     public decimal? EstimatePerKg { get; init; }
+
+    /// <summary>The out-of-date price in force, per kilogram, and when it was seen.</summary>
+    public decimal? OutOfDatePerKg { get; init; }
+    public DateTime? OutOfDateSince { get; init; }
     public List<PriceSourceAliasDto> Products { get; init; } = [];
 
     /// <summary>How many people entered what they paid for the food, and the middle price per kilogram.</summary>

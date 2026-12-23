@@ -102,6 +102,7 @@ public static class AdminActionRegistry
         [
             // ---- Overview and usage -----------------------------------------------------------
             ReadNone<GetAdminNeedsQuery>("admin_list_needs", "Everything that waits for an administrator: what broke, what waits and what is not set up, each with the page and the action that fixes it."),
+            Change<DismissAdminNeedCommand>("admin_dismiss_need", Now, "Set a failure from admin_list_needs aside until it happens again, by needKey."),
             ReadNone<GetAdminOverviewQuery>("admin_get_overview", "Users, trainers, bans, active sessions and the newest sign-ups."),
             ReadNone<GetSystemHealthQuery>("admin_get_system_health", "The database, cache, storage, mail, AI provider and background jobs, each healthy or not."),
             Read<GetPlatformUsageQuery>("admin_get_platform_usage",

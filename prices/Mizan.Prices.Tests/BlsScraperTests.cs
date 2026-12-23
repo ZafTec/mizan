@@ -87,11 +87,30 @@ public class BlsScraperTests
 
         var observations = await new BlsScraper(NullLogger<BlsScraper>.Instance).ScrapeAsync(Source, ctx, CancellationToken.None).ToListAsync();
 
-        bodies.Should().HaveCount(2);
+        bodies.Should().HaveCount(3);
         var asked = bodies.SelectMany(b => JsonDocument.Parse(b).RootElement.GetProperty("seriesid").EnumerateArray().Select(e => e.GetString())).ToList();
-        asked.Should().HaveCount(BlsScraper.Items.Count).And.OnlyHaveUniqueItems().And.OnlyContain(id => id!.StartsWith("APU0200"));
+        asked.Should().HaveCount(BlsScraper.Items.Count * 2, "the area and the US city average").And.OnlyHaveUniqueItems();
         http.Requests.Where(r => r.Method == HttpMethod.Post).Should().OnlyContain(r => r.Content!.Headers.ContentType!.MediaType == "application/json");
-        // The same fixture answers both requests, so each series is read twice.
-        observations.Should().HaveCount(14).And.OnlyContain(o => o.Currency == "USD");
+        // The same fixture answers every request: each item still comes out once.
+        observations.Should().HaveCount(7).And.OnlyContain(o => o.Currency == "USD");
+    }
+
+    [Theory]
+    [InlineData("2026-11", "2026-11", "0200")]   // both current: the area's
+    [InlineData("2026-09", "2026-11", "0200")]   // a short lag
+    [InlineData("2025-09", "2026-11", "0000")]   // the area stopped pricing it
+    [InlineData(null, "2026-11", "0000")]
+    [InlineData("2025-09", null, "0200")]
+    public void TheNationalAverage_StandsInForAnItemTheAreaNoLongerPrices(string? local, string? national, string area)
+    {
+        var read = new[] { ("0200", local), ("0000", national) }
+            .Where(x => x.Item2 is not null)
+            .Select(x => new PriceObservation("Eggs", $"APU{x.Item1}708111", 3, "USD", 600, "g",
+                DateTime.Parse(x.Item2 + "-15", System.Globalization.CultureInfo.InvariantCulture), $"https://data.bls.gov/timeseries/APU{x.Item1}708111"));
+
+        var chosen = BlsScraper.Choose(read, "0200").Single();
+
+        chosen.ProductKey.Should().Be("APU0200708111", "the item stays one product");
+        chosen.Url.Should().EndWith($"APU{area}708111");
     }
 }

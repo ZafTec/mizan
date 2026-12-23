@@ -43,7 +43,7 @@ public sealed class PriceAliasSuggester
                 var known = KnownProducts.Find(p.ProductName);
                 var size = known is null ? PackageSize.Parse(p.ProductName) : null;
                 var listing = known?.Size ?? (size is null ? null : new ListingSize(size.Quantity, size.Unit, false));
-                return (Product: p.ProductName, Known: known, Size: listing, Name: size?.Name ?? p.ProductName);
+                return (Product: p.ProductName, Known: known, Size: listing, Name: ProductMatch.WithoutSize(p.ProductName));
             });
 
         var words = parsed.Values
@@ -71,9 +71,9 @@ public sealed class PriceAliasSuggester
             var clear = ProductMatch.Clear(product.Product, candidates, f => f.Name);
             var food = clear
                 ?? product.Known?.FoodNames.Select(n => candidates.FirstOrDefault(f => FoodNameMatch.SameName(n, f.Name))).FirstOrDefault(f => f is not null)
-                ?? FoodNameMatch.Pick(product.Name, candidates, f => f.Name);
+                ?? ProductMatch.Suggest(product.Product, candidates, f => f.Name);
             suggestions[id] = new PriceAliasSuggestion(
-                food?.Id, food?.Name, product.Size?.Quantity, product.Size?.Unit, clear is not null, Shown(product.Name, food, candidates));
+                food?.Id, food?.Name, product.Size?.Quantity, product.Size?.Unit, clear is not null, Shown(product.Product, food, candidates));
         }
         return suggestions;
     }
@@ -88,7 +88,7 @@ public sealed class PriceAliasSuggester
             shown.AddRange(ProductMatch.Twins(suggested.Name, candidates, f => f.Name).Where(f => f.Id != suggested.Id).Take(ShownCandidates - 1));
         }
         while (shown.Count < ShownCandidates
-            && FoodNameMatch.Pick(name, candidates.Where(c => shown.All(s => s.Id != c.Id)), f => f.Name) is { } next)
+            && ProductMatch.Suggest(name, candidates.Where(c => shown.All(s => s.Id != c.Id)), f => f.Name) is { } next)
         {
             shown.Add(next);
         }

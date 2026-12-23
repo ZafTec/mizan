@@ -17,7 +17,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223090327_AddBudgetsAndPriceMatches";
+    public override string LastMigrationId => "20261223134033_AddSourceRobotsAndNeedDismissals";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -337,6 +337,32 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                         Slug = "gold-badge",
                         Threshold = 1500
                     });
+            });
+
+        modelBuilder.Entity("Mizan.Domain.Entities.AdminNeedDismissal", b =>
+            {
+                b.Property<string>("NeedKey")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("need_key");
+
+                b.Property<DateTime>("DismissedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("dismissed_at")
+                    .HasDefaultValueSql("NOW()");
+
+                b.Property<Guid>("DismissedByUserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("dismissed_by_user_id");
+
+                b.Property<DateTime>("FailedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("failed_at");
+
+                b.HasKey("NeedKey");
+
+                b.ToTable("admin_need_dismissals");
             });
 
         modelBuilder.Entity("Mizan.Domain.Entities.AiChatMessage", b =>
@@ -3787,6 +3813,12 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue(true)
                     .HasColumnName("enabled");
 
+                b.Property<bool>("IgnoreRobots")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("ignore_robots");
+
                 b.Property<string>("Kind")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -3872,6 +3904,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                         Id = new Guid("6b1c9d3e-5f0a-4c62-9b7e-0d4a2e8f1c51"),
                         CreatedAt = new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Utc),
                         Enabled = true,
+                        IgnoreRobots = true,
                         Kind = "Scraper",
                         LastObservations = 0,
                         Name = "BLS average prices, Midwest cities",

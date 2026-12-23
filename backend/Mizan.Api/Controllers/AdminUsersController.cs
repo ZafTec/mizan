@@ -37,6 +37,14 @@ public class AdminUsersController : ControllerBase
     public async Task<ActionResult<Mizan.Contracts.Admin.AdminNeedsDto>> Needs()
         => Ok(await _mediator.Send(new GetAdminNeedsQuery()));
 
+    /// <summary>Sets a failure aside until it happens again.</summary>
+    [HttpPost("needs/dismiss")]
+    public async Task<IActionResult> DismissNeed([FromBody] Mizan.Contracts.Admin.DismissAdminNeedRequest request)
+    {
+        await _mediator.Send(new DismissAdminNeedCommand(request.NeedKey ?? string.Empty));
+        return NoContent();
+    }
+
     [HttpGet("users")]
     public async Task<ActionResult<PagedResult<AdminUserDto>>> ListUsers([FromQuery] ListAdminUsersQuery query)
         => Ok(await _mediator.Send(query));
