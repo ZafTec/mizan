@@ -159,7 +159,7 @@ export default function ActiveWorkout({
           </div>
         </div>
         <details className="border-b border-border pb-3">
-          <summary className="min-h-8 text-sm text-muted-foreground">
+          <summary className="min-h-11 content-center text-sm text-muted-foreground">
             Bodyweight (optional)
           </summary>
           <div className="mt-3 grid items-end gap-3 sm:grid-cols-3">

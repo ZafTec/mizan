@@ -94,7 +94,7 @@ export default function HouseholdSwitcher() {
         disabled={switching}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex min-h-9 items-center gap-2 rounded-[3px] border border-border bg-card px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-muted disabled:opacity-60"
+        className="flex min-h-11 items-center gap-2 rounded-[3px] border border-border bg-card px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-muted disabled:opacity-60"
       >
         <span className="max-w-32 truncate font-medium">{active.name}</span>
         <ChevronDown
@@ -116,7 +116,7 @@ export default function HouseholdSwitcher() {
               type="button"
               role="menuitem"
               onClick={() => select(household.id)}
-              className="flex w-full items-center gap-2 rounded-[3px] px-3 py-2 text-left text-sm text-foreground hover:bg-muted"
+              className="flex min-h-11 w-full items-center gap-2 rounded-[3px] px-3 py-2 text-left text-sm text-foreground hover:bg-muted"
             >
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">

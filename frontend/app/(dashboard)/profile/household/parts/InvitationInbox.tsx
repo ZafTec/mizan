@@ -55,7 +55,7 @@ export function InvitationInbox({
               <button
                 type="button"
                 onClick={() => respond(inv.id, "decline")}
-                className="btn-ghost h-9"
+                className="btn-ghost min-h-11"
                 disabled={pending}
               >
                 Decline
@@ -63,7 +63,7 @@ export function InvitationInbox({
               <button
                 type="button"
                 onClick={() => respond(inv.id, "accept")}
-                className="btn-primary h-9"
+                className="btn-primary min-h-11"
                 disabled={pending}
               >
                 Accept

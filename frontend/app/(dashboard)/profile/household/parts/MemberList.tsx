@@ -58,7 +58,7 @@ export function MemberList({
             </div>
             {canManage && m.role !== "owner" && (
               <ConfirmButton
-                className="btn-ghost-destructive h-8"
+                className="btn-ghost-destructive min-h-11"
                 title={`Remove ${m.name ?? m.email ?? "this member"} from the household?`}
                 description="They lose access to the household's shared recipes, meal plans and shopping lists. Their own log is not affected."
                 confirmLabel="Remove member"
@@ -95,7 +95,7 @@ export function MemberList({
                 </div>
                 {canManage && (
                   <ConfirmButton
-                    className="btn-ghost-destructive h-8"
+                    className="btn-ghost-destructive min-h-11"
                     title={`Revoke the invitation to ${inv.invitedName ?? inv.invitedEmail}?`}
                     description="The invitation link stops working. You can invite them again later."
                     confirmLabel="Revoke invitation"
