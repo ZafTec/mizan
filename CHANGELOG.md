@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.1](https://github.com/ZafTec/mizan/compare/v4.1.0...v4.1.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **mcp:** hold the caller for the whole tool call, so a background task still acts for them ([#324](https://github.com/ZafTec/mizan/issues/324)) ([ff0688b](https://github.com/ZafTec/mizan/commit/ff0688b5f05dea4cd45190bf2df94a748f0dca65))
+
 ## [4.1.0](https://github.com/ZafTec/mizan/compare/v4.0.0...v4.1.0) (2026-12-23)
 
 
