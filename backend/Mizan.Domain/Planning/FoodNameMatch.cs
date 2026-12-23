@@ -138,6 +138,11 @@ public static class FoodNameMatch
                 || w.EndsWith("sses", StringComparison.Ordinal)) w = w[..^2];
             else if (w.EndsWith('s') && !w.EndsWith("ss", StringComparison.Ordinal)
                 && !w.EndsWith("us", StringComparison.Ordinal) && !w.EndsWith("is", StringComparison.Ordinal)) w = w[..^1];
+
+            // The singular of a plural the rules above shorten past it: "cookies" is "cooky" and "quiches" is "quich",
+            // so "cookie" and "quiche" take the same form (#337).
+            if (w.EndsWith("ie", StringComparison.Ordinal) && w.Length > 3) w = string.Concat(w.AsSpan(0, w.Length - 2), "y");
+            else if (w.EndsWith("che", StringComparison.Ordinal)) w = w[..^1];
         }
         return Synonyms.GetValueOrDefault(w, w);
     }
