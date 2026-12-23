@@ -437,8 +437,11 @@ mcpServer
             var verifier = context.Server.Services?.GetService<GatewayTokenVerifier>()
                 ?? throw GatewayTokenVerifier.Refuse(GatewayRefusals.Missing, "The gateway path is not configured.");
             caller = GatewayPrincipals.User(await verifier.VerifyAsync(context.Params?.Meta, cancellationToken));
-            McpCallIdentity.Current = caller;
         }
+
+        // A task's tool can run after its request is over, and then the request's HttpContext is gone. The caller is
+        // held for the rest of this call, so the API client still acts for them (#323).
+        McpCallIdentity.Current = caller;
 
         if (caller?.Identity?.IsAuthenticated != true)
         {
