@@ -833,29 +833,3 @@ html.reduce-motion *::after {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
-
-/* The AppShell is exactly viewport-tall and its <main> owns the scroll, so the
-   root layout's navigation, footer and page padding step aside. */
-body:has(.shell-fullbleed) {
-  height: 100dvh;
-  min-height: 0 !important;
-  overflow: hidden;
-  padding-bottom: 0 !important;
-}
-body:has(.shell-fullbleed) > :is(nav, footer) {
-  display: none !important;
-}
-body:has(.shell-fullbleed) > main {
-  flex: 1 1 auto;
-  padding: 0 !important;
-  margin: 0 !important;
-  max-width: none !important;
-  width: 100% !important;
-  min-height: 0 !important;
-}
-body:has(.shell-fullbleed) > main > div {
-  padding: 0 !important;
-  margin: 0 !important;
-  max-width: none !important;
-  height: 100%;
-}

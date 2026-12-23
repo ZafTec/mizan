@@ -1,10 +1,6 @@
-import Link from "next/link";
 import type { Metadata } from "next";
-import Image from "next/image";
 import { cookies } from "next/headers";
 import "./globals.css";
-import Navbar from "@/components/Navbar";
-import { Icon } from "@/components/ui/icon";
 import { Toaster } from "@/components/ui/sonner";
 import { AppearanceSync } from "@/components/appearance/AppearanceSync";
 import { SessionProvider } from "@/components/SessionProvider";
@@ -19,9 +15,6 @@ import {
   parseAppearanceCookie,
 } from "@/lib/appearance-cookie";
 import { APPEARANCE_SCRIPT } from "@/lib/appearance-script";
-import { Globe } from "lucide-react";
-import { YouTubeIcon } from "@/components/ui/brand-icons";
-import logoTransparent from "@/public/logo_transparent.png";
 
 export const dynamic = "force-dynamic";
 
@@ -65,142 +58,16 @@ async function LayoutContent({
 					apply to the first paint. No flash. */}
         <script dangerouslySetInnerHTML={{ __html: APPEARANCE_SCRIPT }} />
       </head>
-      <body className="min-h-screen antialiased flex flex-col selection:bg-brand-500/15 selection:text-charcoal-blue-900 dark:selection:text-charcoal-blue-50">
+      {/* Only the document and its providers. Each frame sizes itself: the
+          AppShell and the admin console are exactly the viewport's height and
+          scroll inside, PublicChrome (components/Navbar) is at least that tall
+          and the Telegram Mini App has neither. */}
+      <body className="min-h-0 antialiased selection:bg-brand-500/15 selection:text-charcoal-blue-900 dark:selection:text-charcoal-blue-50">
         <SessionProvider user={user}>
           <AppearanceSync />
           <Toaster position="top-right" />
           <ConsentGate gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
-          <Navbar />
-          <main className="grow pb-8">
-            <div className="animate-page-enter max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-10">
-              {children}
-            </div>
-          </main>
-
-          <footer className="px-4 pb-6 pt-8 sm:px-6 lg:px-8">
-            <div className="max-w-7xl mx-auto border-t border-border pt-6 pb-2">
-              <div className="grid grid-cols-1 gap-6 text-center sm:grid-cols-3 sm:text-left">
-                <div className="flex items-center justify-center gap-3 sm:justify-start">
-                  <div className="relative h-8 w-8 overflow-hidden rounded-[3px] border border-border">
-                    <Image
-                      src={logoTransparent}
-                      alt="Mizan"
-                      fill
-                      sizes="32px"
-                      className="object-cover"
-                      priority
-                    />
-                  </div>
-                  <div>
-                    <p className="text-[15px] font-semibold text-foreground">
-                      Mizan
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      ሚዛን · Nutrition, training, coaching.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-col items-center justify-center gap-2 text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400 sm:flex-row sm:flex-wrap sm:gap-x-4 sm:gap-y-2">
-                  <p>
-                    &copy; {new Date().getFullYear()} Mizan, a{" "}
-                    <a
-                      href="https://zaftech.co"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sm text-charcoal-blue-600 transition-[color] duration-fast ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100 font-medium"
-                    >
-                      Zaftech
-                    </a>{" "}
-                    product
-                  </p>
-                  <span className="hidden text-charcoal-blue-300 dark:text-charcoal-blue-600 sm:inline">
-                    |
-                  </span>
-                  <a
-                    href="https://zaftech.co/privacy"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sm text-charcoal-blue-600 transition-[color] duration-fast ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100"
-                  >
-                    Privacy
-                  </a>
-                  <span className="hidden text-charcoal-blue-300 dark:text-charcoal-blue-600 sm:inline">
-                    |
-                  </span>
-                  <a
-                    href="https://zaftech.co/terms"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sm text-charcoal-blue-600 transition-[color] duration-fast ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100"
-                  >
-                    Terms
-                  </a>
-                  <span className="hidden text-charcoal-blue-300 dark:text-charcoal-blue-600 sm:inline">
-                    |
-                  </span>
-                  <a
-                    href="https://zaftech.co/refunds"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sm text-charcoal-blue-600 transition-[color] duration-fast ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100"
-                  >
-                    Refunds
-                  </a>
-                  <span className="hidden text-charcoal-blue-300 dark:text-charcoal-blue-600 sm:inline">
-                    |
-                  </span>
-                  <Link
-                    href="/contact"
-                    className="text-sm text-charcoal-blue-600 transition-[color] duration-fast ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100"
-                  >
-                    Contact
-                  </Link>
-                  <span className="hidden text-charcoal-blue-300 dark:text-charcoal-blue-600 sm:inline">
-                    |
-                  </span>
-                  <a
-                    href="https://github.com/ZafTec/mizan"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sm text-charcoal-blue-600 transition-[color] duration-fast ease-out hover:text-charcoal-blue-900 dark:text-charcoal-blue-500 dark:hover:text-charcoal-blue-100"
-                  >
-                    Source
-                  </a>
-                </div>
-
-                <div className="flex items-center justify-center gap-3 sm:justify-end">
-                  <a
-                    href="https://www.youtube.com/@Zaftec"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center text-charcoal-blue-700 dark:text-charcoal-blue-300 h-11 w-11"
-                    aria-label="Zaftech on YouTube"
-                  >
-                    <YouTubeIcon className="size-[18px]" />
-                  </a>
-                  <a
-                    href="https://x.com/ZaftechS"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center text-charcoal-blue-700 dark:text-charcoal-blue-300 h-11 w-11"
-                    aria-label="Zaftech on X"
-                  >
-                    <Icon name="twitter" size={18} aria-hidden="true" />
-                  </a>
-                  <a
-                    href="https://zaftech.co"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center text-charcoal-blue-700 dark:text-charcoal-blue-300 h-11 w-11"
-                    aria-label="Zaftech website"
-                  >
-                    <Globe className="size-[18px]" aria-hidden="true" />
-                  </a>
-                </div>
-              </div>
-            </div>
-          </footer>
+          {children}
         </SessionProvider>
       </body>
     </html>

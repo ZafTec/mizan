@@ -192,7 +192,7 @@ export default function AppShell({ user, children }: AppShellProps) {
     <ShellPanels userId={user.id}>
       <div
         className={cn(
-          "shell-fullbleed group/shell flex h-dvh bg-background text-foreground",
+          "group/shell flex h-dvh bg-background text-foreground",
           activeSession && "active-session-shell",
         )}
       >

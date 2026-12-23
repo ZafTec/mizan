@@ -9,6 +9,7 @@ import { CTASection } from "@/components/Landing/CTASection";
 import { getUserOptionalServer } from "@/helper/session";
 import { getBillingPlans } from "@/data/subscription";
 import { pickPlans } from "@/lib/billing";
+import { PublicChrome } from "@/components/Navbar";
 
 // Authed users never see this page, they land on /dashboard. Keeping this as
 // a purely marketing route lets us keep metadata, structured data, and hero
@@ -94,7 +95,7 @@ export default async function Home() {
   const proPrice = monthly ? (monthly.amountCents / 100).toFixed(2) : "2.99";
 
   return (
-    <>
+    <PublicChrome>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -109,6 +110,6 @@ export default async function Home() {
         <PricingSection plans={plans} />
         <CTASection />
       </div>
-    </>
+    </PublicChrome>
   );
 }

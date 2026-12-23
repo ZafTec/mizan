@@ -2,17 +2,36 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { PublicChrome } from "@/components/Navbar";
 import { logger } from "@/lib/logger";
 
 const errorLogger = logger.createModuleLogger("error-boundary");
 
-export default function Error({
-  error,
-  reset,
-}: {
+type ErrorProps = {
   error: Error & { digest?: string };
   reset: () => void;
-}) {
+};
+
+// The app and the admin console catch their own errors inside their shells
+// (their error.tsx). This boundary covers the public pages, so it brings the
+// public frame; the Telegram Mini App keeps none.
+export default function RootError(props: ErrorProps) {
+  const pathname = usePathname();
+  if (pathname?.startsWith("/tg"))
+    return (
+      <div className="px-4 py-6">
+        <ErrorContent {...props} />
+      </div>
+    );
+  return (
+    <PublicChrome>
+      <ErrorContent {...props} />
+    </PublicChrome>
+  );
+}
+
+function ErrorContent({ error, reset }: ErrorProps) {
   useEffect(() => {
     errorLogger.error("Application error caught by boundary", {
       message: error.message,
@@ -22,37 +41,33 @@ export default function Error({
   }, [error]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
-      <div className="max-w-md w-full mx-4">
-        <div className="bg-card rounded-lg border p-8 text-center">
-          <div className="w-16 h-16 bg-red-100 dark:bg-red-900/20 rounded-md flex items-center justify-center mx-auto mb-4">
-            <span className="text-3xl">⚠️</span>
-          </div>
-          <h2 className="text-2xl font-bold mb-2">Something went wrong</h2>
-          <p className="text-muted-foreground mb-6">
-            An unexpected error occurred.
+    <div className="flex min-h-[60vh] items-center">
+      <div className="w-full max-w-[520px]">
+        <p className="eyebrow mb-3">Error</p>
+        <h1 className="border-b border-foreground pb-4 text-[34px] leading-[1.15] font-semibold tracking-[-0.02em] text-foreground max-sm:text-[30px]">
+          Something went wrong
+        </h1>
+        <p className="mt-4 text-sm text-muted-foreground">
+          This page couldn&apos;t load. Nothing you saved was lost. Try again,
+          or start from the home page.
+        </p>
+        {error.digest ? (
+          <p className="mt-3 text-xs text-muted-foreground">
+            Reference{" "}
+            <span className="font-mono text-foreground">{error.digest}</span>
           </p>
-          {error.message && (
-            <div className="mb-6 p-4 bg-muted rounded-lg">
-              <p className="text-sm text-left font-mono break-all">
-                {error.message}
-              </p>
-            </div>
-          )}
-          <div className="flex flex-col sm:flex-row gap-3">
-            <button
-              onClick={reset}
-              className="flex-1 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
-            >
-              Try Again
-            </button>
-            <Link
-              href="/"
-              className="flex-1 px-4 py-2 border rounded-lg hover:bg-accent transition-colors text-center"
-            >
-              Go Home
-            </Link>
-          </div>
+        ) : null}
+        <div className="mt-7 flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={reset}
+            className="btn-primary min-h-12"
+          >
+            Try again
+          </button>
+          <Link href="/" className="btn-secondary min-h-12">
+            Go to the home page
+          </Link>
         </div>
       </div>
     </div>

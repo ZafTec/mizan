@@ -46,7 +46,7 @@ export default function AdminShell({
       ?.label ?? "Admin";
 
   return (
-    <div className="shell-fullbleed flex h-dvh bg-background text-foreground">
+    <div className="flex h-dvh bg-background text-foreground">
       <a
         className="fixed -top-20 left-4 z-[200] bg-foreground px-[18px] py-3 whitespace-nowrap text-background focus:top-3"
         href="#admin-content"
