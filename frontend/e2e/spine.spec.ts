@@ -559,14 +559,15 @@ test("recipes are searched, sorted and filtered by macros, protein share and tim
 }) => {
   await signIn(context);
   await page.goto("/recipes");
-  await page.getByText("Sort and filter").click();
   await page.getByLabel("Search recipes").fill("oats");
-  await choose(page.getByLabel("Sort by"), "Most protein per calorie");
+  // The macro, time and date filters wait behind one disclosure.
+  await page.getByText("Filters", { exact: true }).click();
   await page.getByLabel("Protein at least (g)").fill("20");
   await page.getByLabel("Calories at most (kcal)").fill("600");
   await page.getByLabel("Time at most (min)").fill("30");
   await page.getByLabel("Added from").fill("2026-09-01");
-  await page.getByRole("button", { name: "Apply" }).click();
+  // Picking a sort applies the whole form at once, with no Apply.
+  await choose(page.getByLabel("Sort by"), "Most protein per calorie");
 
   await page.waitForURL(/maxMinutes=30/);
   const url = new URL(page.url());
@@ -596,7 +597,7 @@ test("recipes are searched, sorted and filtered by macros, protein share and tim
       MaxTotalMinutes: "30",
       AddedFrom: "2026-09-01",
     });
-  await expect(page.getByText("Sort and filter · 4 on")).toBeVisible();
+  await expect(page.getByText("Filters · 4 active")).toBeVisible();
   await page.getByRole("link", { name: "Clear all" }).click();
   await expect(page).toHaveURL(/\/recipes$/);
 });
@@ -611,9 +612,7 @@ test("a recipe says when it was added and when it was last edited", async ({
     "Added Sep 1, 2026 · Edited Nov 20, 2026",
   );
   await page.goto("/recipes");
-  await page.getByText("Sort and filter").click();
   await choose(page.getByLabel("Sort by"), "Recently edited");
-  await page.getByRole("button", { name: "Apply" }).click();
   await page.waitForURL(/sort=updatedAt/);
   await expect
     .poll(async () => {
@@ -649,6 +648,14 @@ test("recipe detail preselects the recipe and saves quantities inline", async ({
   await expect(
     page.getByRole("heading", { name: "Yogurt and oats", exact: true }),
   ).toBeVisible();
+  // Log and Edit sit in the header, beside the title.
+  const header = page.locator("header.log-page-header");
+  await expect(
+    header.getByRole("button", { name: "Log this recipe", exact: true }),
+  ).toBeVisible();
+  await expect(
+    header.getByRole("link", { name: "Edit", exact: true }),
+  ).toHaveAttribute("href", "#ingredients");
   await page.getByRole("button", { name: "Adjust quantities" }).click();
   await page.getByLabel("Greek yogurt", { exact: true }).fill("250");
   await page
@@ -847,6 +854,10 @@ test("pricing and billing show the plans on sale, with the yearly deal", async (
   await expect(page.getByText("$18", { exact: true })).toBeVisible();
   await expect(page.getByText(/7-day free trial/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Go Pro" })).toBeEnabled();
+  // Each daily allowance says used against the limit in words.
+  const allowance = page.getByRole("region", { name: "Today's allowance" });
+  await expect(allowance).toContainText("Assistant requests");
+  await expect(allowance).toContainText("0 of 20");
   await noOverflow(page);
 });
 

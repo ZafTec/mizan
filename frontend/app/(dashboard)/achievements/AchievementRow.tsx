@@ -2,8 +2,10 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { Modal } from "@/components/ui/dialog";
 import type { AchievementDto } from "@/types/api-contracts";
+import { cn } from "@/lib/utils";
 
 function earnedOn(value: string | null | undefined) {
   return value
@@ -23,61 +25,144 @@ function largeBadge(iconUrl: string) {
   return iconUrl.replace("/badges/128/", "/badges/512/");
 }
 
-function RowContent({
-  achievement,
-  detail,
+/**
+ * The badge on a row. An earned one is shown in its colours. One not yet
+ * earned is its shape in muted ink, solid rather than faded colour, so it
+ * reads on light and dark paper alike: the filter blacks the shape out and
+ * lifts it to the muted ink's lightness. A filter, not a mask, so a badge
+ * from the media host needs no CORS.
+ */
+function BadgeMark({
+  iconUrl,
   earned,
 }: {
-  achievement: AchievementDto;
-  detail: (string | null | undefined)[];
+  iconUrl: string | null | undefined;
   earned: boolean;
+}) {
+  if (!iconUrl) return <span aria-hidden="true" className="size-7 shrink-0" />;
+  return (
+    <Image
+      src={iconUrl}
+      alt=""
+      width={28}
+      height={28}
+      unoptimized
+      data-locked={earned ? undefined : ""}
+      className={cn(
+        "size-7 shrink-0",
+        !earned && "brightness-0 invert-[36%] dark:invert-[74%]",
+      )}
+    />
+  );
+}
+
+function Points({ points, muted }: { points: number; muted?: boolean }) {
+  return (
+    <span className="tabular-nums shrink-0 text-right text-sm whitespace-nowrap text-muted-foreground">
+      <span
+        className={cn(
+          "text-base font-semibold",
+          muted ? "text-muted-foreground" : "text-foreground",
+        )}
+      >
+        {points}
+      </span>{" "}
+      pts
+    </span>
+  );
+}
+
+function Text({
+  name,
+  detail,
+  muted,
+}: {
+  name: string;
+  detail: (string | null | undefined)[];
+  muted?: boolean;
 }) {
   return (
     <>
-      {achievement.iconUrl && (
-        <Image
-          src={achievement.iconUrl}
-          alt=""
-          width={28}
-          height={28}
-          unoptimized
-          className={`h-7 w-7 shrink-0 ${earned ? "" : "opacity-50 grayscale"}`}
-        />
-      )}
-      <span className="min-w-0 flex-1">
-        <span className="block font-medium">
-          {achievement.name || "Achievement"}
-        </span>
-        <span className="tabular-nums mt-0.5 block text-sm text-muted-foreground">
-          {detail.filter(Boolean).join(" · ")}
-        </span>
+      <span
+        className={cn(
+          "block text-[15px] font-medium",
+          muted && "text-muted-foreground",
+        )}
+      >
+        {name}
       </span>
-      <span className="tabular-nums whitespace-nowrap text-sm text-muted-foreground">
-        <span className="text-base font-semibold text-foreground">
-          {achievement.points}
-        </span>{" "}
-        pts
+      <span className="tabular-nums mt-0.5 block text-[13px] text-muted-foreground">
+        {detail.filter(Boolean).join(" · ")}
       </span>
     </>
   );
 }
 
-/** A row still to earn: what it takes and how far along it is. */
-export function LockedAchievementRow({
+/**
+ * Started but not earned: what it takes, the count so far in words and a
+ * thin bar under it. The bar is a 3px track with one mark drawn by scaleX
+ * from the left; it repeats the count, so it is hidden from screen readers.
+ */
+export function ProgressAchievementRow({
   achievement,
-  detail,
+  requirement,
 }: {
   achievement: AchievementDto;
-  detail: (string | null | undefined)[];
+  requirement: string;
 }) {
+  const threshold = Math.max(achievement.threshold, 0);
+  const progress = Math.min(Math.max(achievement.progress, 0), threshold);
+  const share = threshold > 0 ? progress / threshold : 0;
   return (
     <li className="ledger-row">
-      <RowContent achievement={achievement} detail={detail} earned={false} />
+      <BadgeMark iconUrl={achievement.iconUrl} earned={false} />
+      <span className="min-w-0 flex-1">
+        <Text
+          name={achievement.name || "Achievement"}
+          detail={[requirement, `${progress} / ${threshold}`]}
+        />
+        <span
+          aria-hidden="true"
+          className="mt-2 block h-[3px] max-w-[320px] overflow-hidden bg-border"
+        >
+          <span
+            className="block h-full origin-left rounded-r-[2px] bg-foreground"
+            style={{ transform: `scaleX(${share})` }}
+          />
+        </span>
+      </span>
+      <Points points={achievement.points} />
     </li>
   );
 }
 
-/** An earned row opens the badge at full size with what it was for. */
+/** Not started: what it takes, in muted ink. */
+export function LockedAchievementRow({
+  achievement,
+  requirement,
+}: {
+  achievement: AchievementDto;
+  requirement: string;
+}) {
+  return (
+    <li className="ledger-row">
+      <BadgeMark iconUrl={achievement.iconUrl} earned={false} />
+      <span className="min-w-0 flex-1">
+        <Text
+          name={achievement.name || "Achievement"}
+          detail={[requirement]}
+          muted
+        />
+      </span>
+      <Points points={achievement.points} muted />
+    </li>
+  );
+}
+
+/**
+ * An earned row opens the badge at full size with what it was for. The badge
+ * fades in once the dialog is there; nothing else on the page moves.
+ */
 export function EarnedAchievementRow({
   achievement,
 }: {
@@ -95,10 +180,19 @@ export function EarnedAchievementRow({
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        <RowContent
-          achievement={achievement}
-          detail={[achievement.category, date ? `Earned ${date}` : null]}
-          earned
+        <BadgeMark iconUrl={achievement.iconUrl} earned />
+        <span className="min-w-0 flex-1">
+          <Text
+            name={name}
+            detail={[achievement.category, date ? `Earned ${date}` : null]}
+          />
+        </span>
+        <Points points={achievement.points} />
+        <ChevronRight
+          aria-hidden="true"
+          size={18}
+          strokeWidth={1.6}
+          className="shrink-0 text-muted-foreground"
         />
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title={name} size="md">
@@ -111,14 +205,10 @@ export function EarnedAchievementRow({
               height={512}
               unoptimized
               data-testid="achievement-badge"
-              className="animate-badge-in aspect-square w-full max-w-[min(18rem,60dvh)] object-contain"
+              className="aspect-square w-full max-w-[min(18rem,60dvh)] object-contain transition-opacity duration-medium ease-out starting:opacity-0"
             />
           )}
-          {achievement.description && (
-            <p className="text-charcoal-blue-700 dark:text-charcoal-blue-300">
-              {achievement.description}
-            </p>
-          )}
+          {achievement.description && <p>{achievement.description}</p>}
           <dl className="grid w-full grid-cols-3 gap-3 border-t border-border pt-4 text-sm">
             <div>
               <dt className="text-muted-foreground">Earned</dt>

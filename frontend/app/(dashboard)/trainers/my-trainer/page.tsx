@@ -2,63 +2,96 @@
 
 import { useSession } from "@/lib/auth-client";
 import { clientApi } from "@/lib/api.client";
-import Image from "next/image";
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import Loading from "@/components/Loading";
 import { ApiError } from "@/lib/api";
-import { CoachingTabs } from "@/components/trainer/CoachingTabs";
 import { ConfirmButton } from "@/components/ConfirmDialog";
+import { ListSkeleton } from "@/components/ui/skeletons";
+import { ToggleRow } from "@/components/ui/toggle-row";
+import { useSaveStatus } from "@/lib/hooks/useSaveStatus";
+import { appToast } from "@/lib/toast";
+import type { MyTrainerDto } from "@/types/api-contracts";
+import { CoachingHeader } from "../CoachingHeader";
+import { CoachAvatar } from "../CoachAvatar";
 
-interface MyTrainerDto {
-  relationshipId: string;
-  trainerId: string;
-  trainerSlug: string;
-  trainerName: string | null;
-  trainerEmail: string | null;
-  trainerImage: string | null;
-  status: string;
-  canViewNutrition: boolean;
-  canViewWorkouts: boolean;
-  canViewMeasurements: boolean;
-  canMessage: boolean;
-  canPlanMeals: boolean;
-  startedAt: string;
-  endedAt: string | null;
+type GrantKey =
+  | "canViewNutrition"
+  | "canViewWorkouts"
+  | "canViewMeasurements"
+  | "canMessage"
+  | "canPlanMeals";
+
+/** What a coach may see or do; the client switches each one. */
+const GRANTS: { key: GrantKey; label: string; description: string }[] = [
+  {
+    key: "canViewNutrition",
+    label: "Meals and nutrition",
+    description: "Your food log, totals and targets.",
+  },
+  {
+    key: "canViewWorkouts",
+    label: "Workouts and training",
+    description: "Sessions, sets and templates.",
+  },
+  {
+    key: "canViewMeasurements",
+    label: "Body measurements",
+    description: "Weight and circumference history.",
+  },
+  {
+    key: "canMessage",
+    label: "Messages",
+    description: "Your coach can write to you in the app.",
+  },
+  {
+    key: "canPlanMeals",
+    label: "Meal plan drafts",
+    description: "Your coach drafts plans; you accept or decline each one.",
+  },
+];
+
+function since(value: string | null | undefined) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? null
+    : date.toLocaleDateString(undefined, {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
 }
 
 export default function MyTrainerPage() {
   const { data: session, isPending } = useSession();
   const [trainer, setTrainer] = useState<MyTrainerDto | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [ending, setEnding] = useState(false);
+  const status = useSaveStatus();
 
   // The client owns these flags - the trainer cannot change what they see.
-  async function updateGrants(patch: Record<string, boolean>) {
+  // The switch moves at once and goes back if the save fails.
+  async function updateGrant(key: GrantKey, checked: boolean) {
     if (!trainer) return;
-    setSaving(true);
-    const previous = trainer;
-    setTrainer({ ...trainer, ...patch });
+    const relationshipId = trainer.relationshipId;
+    setTrainer((current) => current && { ...current, [key]: checked });
     try {
-      await clientApi(
-        `/api/Trainers/relationships/${trainer.relationshipId}/grants`,
-        {
+      await status.track(() =>
+        clientApi(`/api/Trainers/relationships/${relationshipId}/grants`, {
           method: "PATCH",
-          body: patch,
-        },
+          body: { [key]: checked },
+        }),
       );
     } catch (error) {
-      setTrainer(previous);
-      console.error("Failed to update sharing:", error);
-    } finally {
-      setSaving(false);
+      setTrainer((current) => current && { ...current, [key]: !checked });
+      appToast.error(error, "Could not change what you share");
     }
   }
 
   // The confirmation dialog shows a failure itself and stays open.
   async function endRelationship() {
     if (!trainer) return;
-    setSaving(true);
+    setEnding(true);
     try {
       await clientApi(
         `/api/Trainers/relationships/${trainer.relationshipId}/grants`,
@@ -69,7 +102,7 @@ export default function MyTrainerPage() {
       );
       setTrainer(null);
     } finally {
-      setSaving(false);
+      setEnding(false);
     }
   }
 
@@ -94,246 +127,123 @@ export default function MyTrainerPage() {
     }
   }, [session]);
 
-  if (isPending || isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Loading />
-      </div>
-    );
-  }
-
-  if (!session?.user) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <p className="text-charcoal-blue-500 dark:text-charcoal-blue-400">
-          Not authenticated
-        </p>
-      </div>
-    );
-  }
-
-  if (!trainer) {
-    return (
-      <div className="log-page space-y-6">
-        <header className="log-page-header">
-          <div>
-            <h1>Coaching</h1>
-            <p className="mt-1.5 text-muted-foreground">
-              No active coach relationship yet.
-            </p>
-          </div>
-        </header>
-
-        <CoachingTabs />
-
-        <div className="card p-12 text-center">
-          <h3 className="text-lg font-semibold text-foreground mb-2">
-            No Active Trainer
-          </h3>
-          <p className="text-muted-foreground mb-6">
-            No active trainer relationship.
-          </p>
-          <Link href="/trainers" className="btn-primary">
-            Find a trainer
-          </Link>
-        </div>
-      </div>
-    );
-  }
+  const loading = isPending || (session?.user && isLoading);
+  const name =
+    trainer?.trainerName ||
+    trainer?.trainerEmail?.split("@")[0] ||
+    "Your coach";
+  const started = since(trainer?.startedAt);
 
   return (
-    <div className="log-page space-y-6">
-      {/* Header */}
-      <header className="log-page-header">
-        <div>
-          <h1>Coaching</h1>
-          <p className="mt-1.5 text-muted-foreground">
-            Manage what your coach can see and do.
-          </p>
-        </div>
-      </header>
+    <div className="log-page" data-testid="my-trainer-page">
+      <CoachingHeader
+        lead={
+          trainer
+            ? "Your coach, and what they may see and do."
+            : "Your coach, once one accepts your request."
+        }
+      />
 
-      <CoachingTabs />
-
-      {/* Trainer Card */}
-      <div className="card p-6">
-        <div className="flex flex-col sm:flex-row items-center gap-6 mb-6">
-          <div className="relative">
-            {trainer.trainerImage ? (
-              <Image
-                src={trainer.trainerImage}
-                alt={trainer.trainerName || trainer.trainerEmail || "Trainer"}
-                width={96}
-                height={96}
-                className="w-24 h-24 rounded-full object-cover border border-border"
-              />
-            ) : (
-              <div className="w-24 h-24 rounded-full bg-muted border border-border flex items-center justify-center">
-                <span className="text-3xl font-semibold text-foreground">
-                  {trainer.trainerEmail?.charAt(0).toUpperCase()}
-                </span>
-              </div>
-            )}
-          </div>
-          <div className="text-center sm:text-left flex-1">
-            <h2 className="text-xl font-bold text-charcoal-blue-900">
-              {trainer.trainerName || trainer.trainerEmail?.split("@")[0]}
-            </h2>
-            <p className="text-charcoal-blue-500">{trainer.trainerEmail}</p>
-            <div className="flex items-center gap-2 mt-2 justify-center sm:justify-start">
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-sm font-medium">
-                Active
-              </span>
-              <span className="text-sm text-charcoal-blue-500">
-                Since{" "}
-                {trainer.startedAt
-                  ? new Date(trainer.startedAt).toLocaleDateString()
-                  : "Unknown date"}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Permissions */}
-        <div className="border-t border-charcoal-blue-100 pt-6">
-          <h3 className="font-semibold text-charcoal-blue-900 mb-4">Access</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="flex items-center gap-3 p-3 rounded-md bg-charcoal-blue-50">
-              <div
-                className={`w-10 h-10 rounded-md flex items-center justify-center ${
-                  trainer.canViewNutrition
-                    ? "bg-emerald-100 text-emerald-600"
-                    : "bg-charcoal-blue-200 text-charcoal-blue-400"
-                }`}
-              ></div>
-              <div>
-                <p className="font-medium text-charcoal-blue-900">
-                  Nutrition Data
-                </p>
-                <p className="text-xs text-charcoal-blue-500">
-                  {trainer.canViewNutrition ? "Allowed" : "Not allowed"}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 p-3 rounded-md bg-charcoal-blue-50">
-              <div
-                className={`w-10 h-10 rounded-md flex items-center justify-center ${
-                  trainer.canViewWorkouts
-                    ? "bg-emerald-100 text-emerald-600"
-                    : "bg-charcoal-blue-200 text-charcoal-blue-400"
-                }`}
-              ></div>
-              <div>
-                <p className="font-medium text-charcoal-blue-900">
-                  Workout Data
-                </p>
-                <p className="text-xs text-charcoal-blue-500">
-                  {trainer.canViewWorkouts ? "Allowed" : "Not allowed"}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 p-3 rounded-md bg-charcoal-blue-50">
-              <div
-                className={`w-10 h-10 rounded-md flex items-center justify-center ${
-                  trainer.canViewMeasurements
-                    ? "bg-emerald-100 text-emerald-600"
-                    : "bg-charcoal-blue-200 text-charcoal-blue-400"
-                }`}
-              ></div>
-              <div>
-                <p className="font-medium text-charcoal-blue-900">
-                  Body Measurements
-                </p>
-                <p className="text-xs text-charcoal-blue-500">
-                  {trainer.canViewMeasurements ? "Allowed" : "Not allowed"}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 p-3 rounded-md bg-charcoal-blue-50">
-              <div
-                className={`w-10 h-10 rounded-md flex items-center justify-center ${
-                  trainer.canMessage
-                    ? "bg-emerald-100 text-emerald-600"
-                    : "bg-charcoal-blue-200 text-charcoal-blue-400"
-                }`}
-              ></div>
-              <div>
-                <p className="font-medium text-charcoal-blue-900">
-                  Direct Messaging
-                </p>
-                <p className="text-xs text-charcoal-blue-500">
-                  {trainer.canMessage ? "Allowed" : "Not allowed"}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* What this trainer can see. The client decides, and can change it
-				at any time - see docs/AI.md#consent. */}
-      <div className="card p-6">
-        <h2 className="mb-1 text-lg font-semibold">What you share</h2>
-        <p className="mb-4 text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
-          Only you can change this. Turning something off takes effect
-          immediately.
+      {loading ? (
+        <ListSkeleton header={false} count={3} />
+      ) : !session?.user ? (
+        <p className="log-empty text-muted-foreground">
+          Sign in to see your coach.
         </p>
-        <div className="space-y-3">
-          {(
-            [
-              ["canViewNutrition", "Meals and nutrition"],
-              ["canViewWorkouts", "Workouts and training"],
-              ["canViewMeasurements", "Body measurements"],
-              ["canMessage", "Send you messages"],
-              ["canPlanMeals", "Draft meal plans for you to accept"],
-            ] as const
-          ).map(([key, label]) => (
-            <label
-              key={key}
-              className="flex items-center justify-between gap-4"
-            >
-              <span className="text-sm">{label}</span>
-              <input
-                type="checkbox"
-                className="h-5 w-5 accent-brand-600"
-                checked={trainer[key]}
-                disabled={saving}
-                onChange={(e) => updateGrants({ [key]: e.target.checked })}
-              />
-            </label>
-          ))}
+      ) : !trainer ? (
+        <div className="log-empty border-t border-foreground">
+          <p>No coach yet.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Ask a coach to work with you; they appear here once they accept.
+          </p>
+          <Link href="/trainers" className="btn-primary mt-5 min-h-11">
+            Find a coach
+          </Link>
         </div>
-      </div>
+      ) : (
+        <div className="space-y-10">
+          <section aria-labelledby="coach-title">
+            <header className="log-section-header">
+              <h2 id="coach-title">Your coach</h2>
+            </header>
+            <div className="ledger-row">
+              <CoachAvatar image={trainer.trainerImage} name={name} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[15px] font-medium">{name}</p>
+                <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
+                  {[trainer.trainerEmail, started ? `Since ${started}` : null]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </div>
+              {trainer.canMessage && (
+                <Link
+                  href={`/messaging?with=${trainer.trainerSlug || trainer.trainerId}`}
+                  className="btn-primary btn-sm min-h-11 shrink-0"
+                >
+                  Message
+                </Link>
+              )}
+            </div>
+          </section>
 
-      {/* Actions */}
-      <div className="card p-6">
-        <div className="space-y-3">
-          {trainer.canMessage &&
-            (trainer.trainerId ? (
-              <Link
-                href={`/messaging?with=${trainer.trainerSlug || trainer.trainerId}`}
-                className="btn-primary w-full"
+          <section aria-labelledby="share-title">
+            <header className="log-section-header">
+              <h2 id="share-title">What you share</h2>
+              <span
+                role="status"
+                className="text-xs text-brand-700 dark:text-brand-300"
               >
-                Send Message
-              </Link>
-            ) : null)}
-          <ConfirmButton
-            className="btn-secondary-destructive w-full"
-            disabled={saving}
-            title={`End coaching with ${trainer.trainerName ?? "your trainer"}?`}
-            description="Your trainer immediately loses access to everything you shared. To work together again, one of you sends a new request."
-            confirmLabel="End relationship"
-            pendingLabel="Ending…"
-            errorFallback="Could not end the relationship"
-            onConfirm={endRelationship}
-          >
-            End Relationship
-          </ConfirmButton>
+                <span
+                  key={status.text}
+                  className="inline-block transition-opacity duration-fast ease-out starting:opacity-0"
+                >
+                  {status.text}
+                </span>
+              </span>
+            </header>
+            <p className="pt-3 pb-1 text-sm text-muted-foreground">
+              Only you can change this. Turning something off takes effect at
+              once.
+            </p>
+            <div className="border-b border-border">
+              {GRANTS.map((grant) => (
+                <ToggleRow
+                  key={grant.key}
+                  label={grant.label}
+                  description={grant.description}
+                  checked={trainer[grant.key]}
+                  onChange={(checked) => void updateGrant(grant.key, checked)}
+                />
+              ))}
+            </div>
+          </section>
+
+          <section aria-labelledby="end-title" className="pt-2">
+            <h2 id="end-title" className="sr-only">
+              End coaching
+            </h2>
+            <div className="ledger-row flex-wrap">
+              <p className="min-w-0 flex-1 text-sm text-muted-foreground">
+                Ending stops your coach seeing anything at once. Either of you
+                can send a new request later.
+              </p>
+              <ConfirmButton
+                className="btn-ghost-destructive min-h-11"
+                disabled={ending}
+                title={`End coaching with ${name}?`}
+                description="Your coach immediately loses access to everything you shared. To work together again, one of you sends a new request."
+                confirmLabel="End coaching"
+                pendingLabel="Ending…"
+                errorFallback="Could not end coaching"
+                onConfirm={endRelationship}
+              >
+                End coaching
+              </ConfirmButton>
+            </div>
+          </section>
         </div>
-      </div>
+      )}
     </div>
   );
 }

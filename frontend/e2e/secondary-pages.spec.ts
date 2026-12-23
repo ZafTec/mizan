@@ -17,7 +17,11 @@ test.describe("the pages under More read like the daily log", () => {
     await page.goto("/body-measurements");
     const facts = page.getByRole("region", { name: "Latest measurements" });
     await expect(facts).toContainText("74.2");
-    await expect(facts).toContainText("kg since last");
+    // The weight's change over the measurements shown, signed in words.
+    await expect(facts).toContainText("Change");
+    await expect(facts).toContainText("−1.4");
+    await expect(facts).toContainText("Since");
+    await expect(facts).toContainText("No change since last");
     await expect(page.getByTestId("body-measurements-page")).not.toContainText(
       "74.6000000000000",
     );
@@ -28,6 +32,34 @@ test.describe("the pages under More read like the daily log", () => {
     await expect(
       page.getByRole("dialog", { name: "Log a measurement" }),
     ).toBeVisible();
+  });
+
+  test("Body on a phone lists each measurement as a row, not the wide table", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/body-measurements");
+    const history = page.getByRole("region", { name: "History" });
+    await expect(history.getByRole("table")).toBeHidden();
+    const rows = history.getByRole("listitem");
+    await expect(rows).toHaveCount(8);
+    await expect(rows.first()).toContainText("74.2 kg");
+    await expect(rows.first()).toContainText("waist 80.5 cm");
+    await rows
+      .first()
+      .getByRole("button", { name: /^Delete measurement from / })
+      .click();
+    const dialog = page.getByRole("alertdialog", {
+      name: "Delete this measurement?",
+    });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(rows).toHaveCount(8);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBeTruthy();
   });
 
   test("Exercises filter as you type, without a search button", async ({
@@ -48,9 +80,12 @@ test.describe("the pages under More read like the daily log", () => {
     page,
   }) => {
     await page.goto("/achievements");
-    const facts = page.getByRole("region", { name: "Streak and level" });
+    const facts = page.getByRole("region", {
+      name: "Streak, earned and level",
+    });
     await expect(facts).toContainText("Streak");
     await expect(facts).toContainText("Longest");
+    await expect(facts).toContainText("1 / 2");
     await expect(page.getByRole("heading", { name: "Earned" })).toBeVisible();
     await expect(facts).toContainText("Bronze");
     await expect(facts.locator("img")).toHaveAttribute(
@@ -63,9 +98,13 @@ test.describe("the pages under More read like the daily log", () => {
       /achievement-first-meal\.png/,
     );
     await expect(first.locator("img")).toHaveJSProperty("naturalWidth", 128);
+    const started = page.getByRole("region", { name: "In progress" });
     await expect(
-      page.locator("li", { hasText: "Getting Started" }),
+      started.locator("li", { hasText: "Getting Started" }),
     ).toContainText("3 / 10");
+    // A badge not yet earned is its shape in muted ink, not faded colour.
+    await expect(started.locator("img")).toHaveAttribute("data-locked", "");
+    await expect(started.locator("img")).not.toHaveCSS("opacity", "0.5");
   });
 
   test("Profile is the account, not a second More", async ({ page }) => {
@@ -84,6 +123,29 @@ test.describe("the pages under More read like the daily log", () => {
     ).toBeVisible();
     await expect(page.getByText("Current read")).toHaveCount(0);
     await expect(page.getByRole("link", { name: /Food diary/ })).toHaveCount(0);
+  });
+
+  test("Settings sections are one strip on a phone that follows the reader", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/profile/settings");
+    const strip = page.getByRole("navigation", { name: "Settings sections" });
+    const links = strip.getByRole("link");
+    // One row: every link starts at the same height, and the strip scrolls.
+    const tops = await links.evaluateAll((items) =>
+      items.map((item) => Math.round(item.getBoundingClientRect().top)),
+    );
+    expect(new Set(tops).size).toBe(1);
+    expect(
+      await strip.evaluate((nav) => nav.scrollWidth > nav.clientWidth),
+    ).toBe(true);
+    const box = await links.first().boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+    await strip.getByRole("link", { name: "Your data" }).click();
+    await expect(
+      strip.getByRole("link", { name: "Your data" }),
+    ).toHaveAttribute("aria-current", "location");
   });
 
   test("Meal plans say what to do when there are none", async ({ page }) => {
