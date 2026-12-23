@@ -381,6 +381,72 @@ describe("the logging sheet", () => {
   });
 });
 
+describe("the sheet as a page (the Telegram Mini App, #308)", () => {
+  function page(onLogged = vi.fn()) {
+    render(
+      <MealSheet
+        standalone
+        userId="me"
+        initialDate={today}
+        initialMealType="LUNCH"
+        timeZone="UTC"
+        onLogged={onLogged}
+        onBusyChange={() => {}}
+      />,
+    );
+    return onLogged;
+  }
+
+  it("needs no dialog around it and names the meal in a heading", async () => {
+    page();
+    expect(
+      await screen.findByRole("heading", { name: "Logging Lunch" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Log meal" })).toBeTruthy();
+  });
+
+  it("keeps only what did not save after a partial failure, so a retry logs nothing twice", async () => {
+    let failOats = true;
+    vi.mocked(clientApi).mockImplementation(((path: string, options = {}) => {
+      const body = (options as { body?: { foodId?: string } }).body;
+      if (
+        path === "/api/Nutrition/log" &&
+        body?.foodId === "food-oats" &&
+        failOats
+      ) {
+        calls.push({ path, body });
+        return Promise.reject(new Error("Connection lost. Try again."));
+      }
+      return api(path, options as never);
+    }) as typeof clientApi);
+    const onLogged = page();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Add Greek yogurt" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Add Rolled oats, 40 g" }),
+    );
+    await screen.findByLabelText("Rolled oats amount in grams");
+
+    fireEvent.click(screen.getByRole("button", { name: "Log meal" }));
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "1 item was saved",
+    );
+    expect(screen.queryByLabelText("Greek yogurt amount in grams")).toBeNull();
+    expect(screen.getByLabelText("Rolled oats amount in grams")).toBeTruthy();
+
+    failOats = false;
+    fireEvent.click(screen.getByRole("button", { name: "Log meal" }));
+    await waitFor(() => expect(onLogged).toHaveBeenCalledOnce());
+    const yogurtWrites = calls.filter(
+      (call) =>
+        call.path === "/api/Nutrition/log" &&
+        (call.body as { foodId?: string })?.foodId === "food-yogurt",
+    );
+    expect(yogurtWrites).toHaveLength(1);
+  });
+});
+
 describe("what goes to the assistant", () => {
   it.each([
     ["greek yogurt", false],

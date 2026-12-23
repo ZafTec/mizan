@@ -115,9 +115,10 @@ export default function MealSheet({
   onLogged,
   onBusyChange,
   onExpand,
+  standalone = false,
 }: {
   userId: string;
-  titleRef: RefObject<HTMLHeadingElement | null>;
+  titleRef?: RefObject<HTMLHeadingElement | null>;
   initialDate?: string;
   initialMealType?: string;
   initialRecipe?: RecipeResult;
@@ -126,6 +127,11 @@ export default function MealSheet({
   onBusyChange: (busy: boolean) => void;
   /** The sheet wants its full height: the person started adding food. */
   onExpand?: () => void;
+  /**
+   * A page of its own, not inside a dialog (the Telegram Mini App, #308): the title is a heading, the page
+   * scrolls, and Log meal stays at the bottom of the screen within the thumb's reach.
+   */
+  standalone?: boolean;
 }) {
   const id = useId();
   const router = useRouter();
@@ -526,24 +532,27 @@ export default function MealSheet({
     </p>
   );
 
+  const Title = standalone ? "h2" : Dialog.Title;
+  const Description = standalone ? "p" : Dialog.Description;
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="shrink-0 border-b border-border pb-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <Dialog.Title
+            <Title
               ref={titleRef}
               tabIndex={-1}
               className="text-xl font-semibold tracking-tight outline-none"
             >
               Logging {formatMealType(mealType)}
-            </Dialog.Title>
-            <Dialog.Description
+            </Title>
+            <Description
               className="mt-1 text-sm text-muted-foreground tabular-nums"
               data-testid="sheet-day"
             >
               {headerLine(preview, date, today)}
-            </Dialog.Description>
+            </Description>
           </div>
           <button
             type="button"
@@ -603,7 +612,13 @@ export default function MealSheet({
         )}
       </header>
 
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain py-4">
+      <div
+        className={
+          standalone
+            ? "space-y-5 py-4"
+            : "min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain py-4"
+        }
+      >
         {resumed &&
           draftItemCount({
             date,
@@ -679,7 +694,7 @@ export default function MealSheet({
 
       <form
         onSubmit={submit}
-        className="shrink-0 space-y-3 border-t border-border bg-background pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-6"
+        className={`shrink-0 space-y-3 border-t border-border bg-background pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-6 ${standalone ? "sticky bottom-0 z-10" : ""}`}
       >
         {error && (
           <p

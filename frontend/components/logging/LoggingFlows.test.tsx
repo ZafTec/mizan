@@ -9,7 +9,6 @@ import {
 } from "@testing-library/react";
 import { ApiError } from "@/lib/api";
 import { clientApi } from "@/lib/api.client";
-import MealLogForm from "./MealLogForm";
 import MeasurementLogForm from "./MeasurementLogForm";
 import SaveMealAsRecipe from "./SaveMealAsRecipe";
 
@@ -22,28 +21,7 @@ vi.mock("@/lib/toast", () => ({
     error instanceof Error ? error.message : fallback,
 }));
 
-const rice = {
-  id: "rice",
-  name: "Brown rice",
-  servingSize: 100,
-  servingUnit: "g",
-  caloriesPer100g: 120,
-  proteinPer100g: 3,
-};
-const bowl = {
-  id: "bowl",
-  title: "Chicken bowl",
-  nutrition: { caloriesPerServing: 400, proteinGrams: 30 },
-};
-
-function searchResponse(path: string) {
-  if (path.startsWith("/api/Foods/search")) return { items: [rice] };
-  if (path.includes("FavoritesOnly")) return { items: [bowl] };
-  if (path.startsWith("/api/Recipes?")) return { items: [bowl] };
-  if (path.startsWith("/api/Meals?")) return { entries: [] };
-  // The preview is the server's arithmetic; these stories only need it answered.
-  if (path === "/api/Meals/preview")
-    return { lines: [], calories: 0, proteinGrams: 0, complete: true };
+function searchResponse(_path: string) {
   return { id: "saved" };
 }
 
@@ -56,109 +34,6 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("in-place logging", () => {
-  it("logs foods by grams and recipes by servings on the chosen day", async () => {
-    const onSaved = vi.fn();
-    render(
-      <MealLogForm
-        initialDate="2026-09-05"
-        initialMealType="DINNER"
-        onSaved={onSaved}
-        onBusyChange={vi.fn()}
-      />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Search foods" }));
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Add Brown rice" }),
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Add Chicken bowl" }));
-    fireEvent.change(screen.getByLabelText("Brown rice quantity in grams"), {
-      target: { value: "150" },
-    });
-    fireEvent.change(
-      screen.getByLabelText("Chicken bowl quantity in servings"),
-      { target: { value: "0.5" } },
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Log meal" }));
-    await waitFor(() => expect(onSaved).toHaveBeenCalledWith("Dinner logged"));
-    const writes = vi
-      .mocked(clientApi)
-      .mock.calls.filter(
-        ([path, options]) =>
-          options?.method === "POST" && path !== "/api/Meals/preview",
-      );
-    expect(writes).toEqual([
-      [
-        "/api/Nutrition/log",
-        {
-          method: "POST",
-          body: {
-            foodId: "rice",
-            amountGrams: 150,
-            entryDate: "2026-09-05",
-            mealType: "DINNER",
-          },
-        },
-      ],
-      [
-        "/api/Nutrition/log",
-        {
-          method: "POST",
-          body: {
-            recipeId: "bowl",
-            entryDate: "2026-09-05",
-            mealType: "DINNER",
-            servings: 0.5,
-          },
-        },
-      ],
-    ]);
-  });
-
-  it("retains only unsaved items after a partial failure so retry cannot duplicate entries", async () => {
-    let failRecipe = true;
-    vi.mocked(clientApi).mockImplementation(async (path, options) => {
-      if (
-        options?.method === "POST" &&
-        (options.body as { recipeId?: string })?.recipeId &&
-        failRecipe
-      )
-        throw new Error("Connection lost. Please try again.");
-      return searchResponse(path) as never;
-    });
-    const onSaved = vi.fn();
-    render(
-      <MealLogForm
-        initialDate="2026-09-05"
-        onSaved={onSaved}
-        onBusyChange={vi.fn()}
-      />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Search foods" }));
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Add Brown rice" }),
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Add Chicken bowl" }));
-    fireEvent.click(screen.getByRole("button", { name: "Log meal" }));
-    expect((await screen.findByRole("alert")).textContent).toContain(
-      "1 item was saved",
-    );
-    const cart = screen.getByRole("region", { name: "Items in this meal" });
-    expect(within(cart).queryByText("Brown rice")).toBeNull();
-    expect(within(cart).getByText("Chicken bowl")).toBeTruthy();
-    expect(refresh).toHaveBeenCalledOnce();
-    failRecipe = false;
-    fireEvent.click(screen.getByRole("button", { name: "Log meal" }));
-    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
-    const foodWrites = vi
-      .mocked(clientApi)
-      .mock.calls.filter(
-        ([, options]) =>
-          options?.method === "POST" &&
-          (options.body as { foodId?: string })?.foodId,
-      );
-    expect(foodWrites).toHaveLength(1);
-  });
-
   it("rejects an empty measurement and saves an entered weight without replacing the date", async () => {
     const onSaved = vi.fn();
     render(
