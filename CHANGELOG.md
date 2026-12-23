@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.2.0](https://github.com/ZafTec/mizan/compare/v4.1.1...v4.2.0) (2026-12-23)
+
+
+### Features
+
+* plan to a budget, shop with it, prices that save themselves, and an admin that opens on what needs you ([#343](https://github.com/ZafTec/mizan/issues/343)) ([5a73972](https://github.com/ZafTec/mizan/commit/5a739729d4384fdd4038be53cfc5ed19146540d7))
+
 ## [4.1.1](https://github.com/ZafTec/mizan/compare/v4.1.0...v4.1.1) (2026-12-23)
 
 
