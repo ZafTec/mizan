@@ -91,6 +91,60 @@ public class ShoppingOracle
         }, iter: 3_000);
     }
 
+    /// <summary>A plan for three buys what three copies of it for one person would, line by line.</summary>
+    [Fact]
+    public void APlanForMore_BuysAsManyTimesAsMuch()
+    {
+        Food[] foods = [Food("Teff"), Food("Lentils"), Food("Berbere")];
+        var use = Gen.Select(Gen.Int[0, foods.Length - 1], Amount(1, 900, 1), Gen.Int[1, 8], Gen.Int[1, 16], Gen.Bool);
+        Gen.Select(use.Array[1, 8], Gen.Int[1, 6]).Sample((uses, people) =>
+        {
+            var recipes = new List<Recipe>();
+            var entries = uses.Select(u =>
+            {
+                if (!u.Item5) return FoodEntry(foods[u.Item1], u.Item2);
+                recipes.Add(Recipe($"R{recipes.Count}", u.Item3, Line(foods[u.Item1], u.Item2, "g")));
+                return RecipeEntry(recipes[^1], u.Item4 / 4m);
+            }).ToList();
+
+            var together = ShoppingAggregator.Aggregate(entries, Recipes([.. recipes]), Foods(foods), people);
+            var apart = ShoppingAggregator.Aggregate(Enumerable.Repeat(entries, people).SelectMany(e => e), Recipes([.. recipes]), Foods(foods));
+
+            together.Select(i => i.FoodId).Should().Equal(apart.Select(i => i.FoodId));
+            // A sum of thirds can fall a hair either side of a half gram, so the whole grams may differ by one.
+            foreach (var (one, copies) in together.Zip(apart)) one.Grams!.Value.Should().BeApproximately(copies.Grams!.Value, 1);
+        }, iter: 2_000);
+    }
+
+    /// <summary>
+    /// Whatever is ticked, paid or at home, the list comes to what was paid plus what the rest costs. A line counts once,
+    /// having it at home never makes the list dearer, and the budget's spent and left always add up to the budget.
+    /// </summary>
+    [Fact]
+    public void TheListsMoney_CountsEachLineOnce()
+    {
+        var line = Gen.Select(Amount(0, 500, 2), Gen.Bool, Amount(0, 700, 2), Gen.Bool, Gen.Bool, Gen.Bool,
+            (cost, priced, paid, entered, ticked, home) => new ShoppingMoneyLine(priced ? cost : null, entered ? paid : null, ticked, home));
+        Gen.Select(line.Array[0, 12], Amount(0, 3000, 2)).Sample((lines, budget) =>
+        {
+            var money = ShoppingMoney.Of(lines);
+
+            money.Expected.Should().Be(lines.Sum(l => l.Paid ?? (l.AtHome ? 0 : l.CostToBuy ?? 0)));
+            money.Paid.Should().Be(lines.Sum(l => l.Paid ?? 0));
+            (money.Paid + money.ToBuy).Should().BeLessThanOrEqualTo(money.Expected);
+            for (var i = 0; i < lines.Length; i++)
+            {
+                var athome = lines.ToArray();
+                athome[i] = athome[i] with { AtHome = true };
+                ShoppingMoney.Of(athome).Expected.Should().BeLessThanOrEqualTo(money.Expected);
+            }
+
+            var standing = BudgetStanding.Of(budget, money.Expected);
+            (standing.Spent + standing.Left).Should().Be(budget);
+            standing.Over.Should().Be(standing.Left < 0);
+        }, iter: 5_000);
+    }
+
     /// <summary>One weight is one weight: every spelling the price book reads as a weight means the same grams in a recipe.</summary>
     [Fact]
     public void ARecipe_ReadsEveryWeightThePriceBookReads()

@@ -49,14 +49,15 @@ public static class McpToolScopes
             "delete_recipe", "toggle_favorite_recipe", "upload_image");
 
         // Meal plans and shopping
-        Add(McpScopes.PlanningRead, "list_meal_plans", "get_meal_plan", "get_plan_day", "get_plan_targets", "list_templates",
+        Add(McpScopes.PlanningRead, "list_meal_plans", "get_meal_plan", "get_plan_day", "get_plan_targets", "list_templates", "check_budget", "list_plan_swaps",
             "list_shopping_lists", "get_shopping_list");
         Add(McpScopes.PlanningWrite, "create_meal_plan", "update_meal_plan", "delete_meal_plan", "set_meal_plan_status",
             "accept_meal_plan", "decline_meal_plan", "add_plan_entry", "update_plan_entry", "remove_plan_entry",
             "log_plan_entry", "add_prep_session", "update_prep_session", "remove_prep_session",
             "generate_shopping_list", "apply_template", "generate_meal_plan",
             "create_shopping_list", "update_shopping_list", "delete_shopping_list", "add_shopping_list_item",
-            "update_shopping_list_item", "delete_shopping_list_item", "toggle_shopping_list_item", "clear_checked_items");
+            "update_shopping_list_item", "delete_shopping_list_item", "toggle_shopping_list_item", "clear_checked_items",
+            "pay_shopping_list_item", "clear_shopping_list_item_paid");
 
         // Households
         Add(McpScopes.HouseholdsRead, "list_my_households", "get_household", "list_household_invitations");

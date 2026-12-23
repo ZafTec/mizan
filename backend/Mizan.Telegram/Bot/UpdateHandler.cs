@@ -1396,7 +1396,7 @@ public sealed class UpdateHandler
     }
 
     internal static List<ShoppingListItemDto> Unchecked(ShoppingListDetailDto list) =>
-        list.Items.Where(i => !i.IsChecked).ToList();
+        list.Items.Where(i => !i.IsChecked && !i.HaveAtHome).ToList();
 
     /// <summary>The page's items, with the page number clamped to what is left, so a card pressed after ticking still lands somewhere.</summary>
     internal static (List<ShoppingListItemDto> Shown, int Page, int Left, bool More) ShopPage(ShoppingListDetailDto list, int page)

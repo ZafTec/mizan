@@ -86,7 +86,17 @@ public sealed class PriceBookReader
             sourceNames[OwnPurchases] = "What you paid";
         }
 
-        return PriceBook.QuoteAll(foods, region.Code, region.Currency, rows, sourceNames, DateTime.UtcNow);
+        var now = DateTime.UtcNow;
+        var quotes = PriceBook.QuoteAll(foods, region.Code, region.Currency, rows, sourceNames, now);
+        var own = quotes.Values.Where(q => q.Confidence == PriceConfidence.Paid).Select(q => q.FoodId).ToHashSet();
+        if (own.Count == 0) return quotes;
+
+        // What a person paid says nothing about how the food is sold, so the shop's pack size still rounds the line up.
+        var shelf = PriceBook.QuoteAll(
+            foods.Where(f => own.Contains(f.Id)), region.Code, region.Currency, rows.Where(r => r.Confidence != PriceConfidence.Paid), sourceNames, now);
+        return quotes.ToDictionary(q => q.Key, q => own.Contains(q.Key) && shelf.TryGetValue(q.Key, out var sold) && sold.PackGrams is { } pack
+            ? q.Value with { PackGrams = pack, Price = Math.Round(q.Value.PricePerGram * pack, 2), Quantity = pack, Unit = PriceUnits.Gram }
+            : q.Value);
     }
 
     /// <summary>Stands in for a source on a person's own purchases, which no source holds.</summary>

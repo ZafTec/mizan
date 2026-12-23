@@ -4,13 +4,15 @@ namespace Mizan.Contracts.Planning;
 /// One change in a batch edit of a plan. <c>Action</c> is add_entry, update_entry, add_prep or
 /// update_prep: an entry change carries <see cref="Entry"/> (and <see cref="EntryId"/> to update),
 /// a prep change carries <see cref="Session"/> (and <see cref="SessionId"/> to update).
+/// <c>Given</c> names the entry's fields that an update changes; the rest stay as they are. Null replaces the whole entry.
 /// </summary>
 public sealed record MealPlanChange(
     string Action,
     Guid? EntryId = null,
     Guid? SessionId = null,
     PlanEntryRequest? Entry = null,
-    PrepSessionRequest? Session = null);
+    PrepSessionRequest? Session = null,
+    IReadOnlyList<string>? Given = null);
 
 /// <summary>
 /// What a batch of planning changes (a plan's entries, a list's items) came to. The changes are

@@ -3,8 +3,23 @@ namespace Mizan.Contracts.Planning;
 /// <summary>Body of POST /api/ShoppingLists.</summary>
 public record CreateShoppingListRequest(string Name, Guid? HouseholdId = null);
 
-/// <summary>Body of PUT /api/ShoppingLists/{id}.</summary>
-public record UpdateShoppingListRequest(string Name);
+/// <summary>Body of PUT /api/ShoppingLists/{id}. Only what is sent changes.</summary>
+public record UpdateShoppingListRequest(string? Name = null, ShoppingBudgetRequest? Budget = null);
+
+/// <summary>
+/// The list's budget. An amount sets the list's own, in <c>Currency</c> or the price region's; no amount takes it off;
+/// <c>FromPlan</c> keeps the budget of the plan the list was made from.
+/// </summary>
+public record ShoppingBudgetRequest(decimal? Amount = null, string? Currency = null, bool FromPlan = false);
+
+/// <summary>
+/// Body of PUT /api/ShoppingLists/items/{itemId}/paid. <c>Price</c> is what the person paid in all, in the price region's currency.
+/// <c>Quantity</c> and <c>Unit</c> (g, kg, ml, l, piece and the like) say what they got for it; left out, it is the line's amount, or its whole packs.
+/// </summary>
+public record PayShoppingListItemRequest(decimal Price, decimal? Quantity = null, string? Unit = null);
+
+/// <summary><c>PricePerKg</c> is null when the amount is not known in grams, so the person's prices did not learn from it; <c>Message</c> then says why.</summary>
+public record ShoppingItemPaidResult(decimal Price, string Currency, decimal? PricePerKg, string? Message = null);
 
 /// <summary>Body of POST /api/ShoppingLists/{id}/items. <c>Grams</c> is the weight when it is known; <c>Amount</c> and <c>Unit</c> otherwise.</summary>
 public record AddShoppingListItemRequest(
@@ -25,6 +40,9 @@ public record UpdateShoppingListItemRequest
     public decimal? Grams { get; init; }
     public string? Category { get; init; }
     public bool? IsChecked { get; init; }
+
+    /// <summary>True when the person has it already, so it is not bought and costs nothing.</summary>
+    public bool? HaveAtHome { get; init; }
     public bool? NeedsReview { get; init; }
     public int? SortOrder { get; init; }
 }
@@ -72,6 +90,14 @@ public record ShoppingListItemDto
     public string? PrepSessionTitle { get; init; }
     public int SortOrder { get; init; }
     public bool IsChecked { get; init; }
+
+    /// <summary>The person has it at home: it stays on the list and counts for nothing in the costs.</summary>
+    public bool HaveAtHome { get; init; }
+
+    /// <summary>What was paid for the line, in <c>PaidCurrency</c>; null until it is entered.</summary>
+    public decimal? PaidPrice { get; init; }
+    public string? PaidCurrency { get; init; }
+    public DateTime? PaidAt { get; init; }
     public decimal? Cost { get; init; }
 
     /// <summary>The confidence of the price behind <see cref="Cost"/>: Observed, Reported or Estimated.</summary>
@@ -126,7 +152,7 @@ public record ShoppingListDetailDto
     /// <summary>The region's currency the costs are in.</summary>
     public string Currency { get; init; } = string.Empty;
 
-    /// <summary>The priced lines added up; null when nothing is priced.</summary>
+    /// <summary>The priced lines to buy added up, without those at home; null when nothing is priced.</summary>
     public decimal? TotalCost { get; init; }
 
     /// <summary>Share of lines that carry a price, 0 to 1.</summary>
@@ -144,6 +170,29 @@ public record ShoppingListDetailDto
 
     /// <summary>What the priced lines not yet ticked cost to buy; null when nothing is priced.</summary>
     public decimal? RemainingCostToBuy { get; init; }
+
+    /// <summary>The list's budget; null when it has none.</summary>
+    public decimal? Budget { get; init; }
+    public string? BudgetCurrency { get; init; }
+
+    /// <summary>True when the budget is the plan's and changes with it.</summary>
+    public bool BudgetFromPlan { get; init; }
+
+    /// <summary>What was entered as paid so far.</summary>
+    public decimal PaidTotal { get; init; }
+
+    /// <summary>What the whole list comes to: what was paid, and the expected cost of the rest. Null when nothing is priced or paid.</summary>
+    public decimal? ExpectedTotal { get; init; }
+
+    /// <summary>The budget less <c>ExpectedTotal</c>, below zero when over; null without a budget in the list's currency.</summary>
+    public decimal? BudgetLeft { get; init; }
+
+    /// <summary><c>ExpectedTotal</c> as a share of the budget, 1 when all of it is used.</summary>
+    public decimal? BudgetShare { get; init; }
+    public bool OverBudget { get; init; }
+
+    /// <summary>How many lines are at home already.</summary>
+    public int AtHomeItems { get; init; }
 
     /// <summary>True when the plan's entries changed after the list was made from it, so the list may be out of date.</summary>
     public bool PlanChangedSince { get; init; }

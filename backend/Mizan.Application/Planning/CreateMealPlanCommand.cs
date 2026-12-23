@@ -20,6 +20,7 @@ public class CreateMealPlanCommandValidator : AbstractValidator<CreateMealPlanCo
         RuleFor(x => x.Description).MaximumLength(2000);
         RuleFor(x => x.StartDate).NotNull().WithMessage("A plan needs a start date.");
         RuleFor(x => x.DurationDays).InclusiveBetween(1, 31).WithMessage("A plan runs for 1 to 31 days.");
+        RuleFor(x => x.People).ForAPlan();
         RuleFor(x => x.Rules!).SetValidator(new PlanRulesDtoValidator()).When(x => x.Rules is not null);
         RuleForEach(x => x.Entries).SetValidator(new PlanEntryRequestValidator());
         RuleForEach(x => x.PrepSessions).SetValidator(new PrepSessionRequestValidator());
@@ -36,14 +37,19 @@ public class CreateMealPlanCommandHandler : IRequestHandler<CreateMealPlanComman
     private readonly IResourceAccess _resources;
     private readonly PlanAccess _access;
     private readonly PlanEntryBuilder _entries;
+    private readonly PlanBudgets _budgets;
+    private readonly PlanShoppingLists _lists;
     private readonly HybridCache _cache;
 
-    public CreateMealPlanCommandHandler(IMizanDbContext context, IResourceAccess resources, PlanAccess access, PlanEntryBuilder entries, HybridCache cache)
+    public CreateMealPlanCommandHandler(
+        IMizanDbContext context, IResourceAccess resources, PlanAccess access, PlanEntryBuilder entries, PlanBudgets budgets, PlanShoppingLists lists, HybridCache cache)
     {
         _context = context;
         _resources = resources;
         _access = access;
         _entries = entries;
+        _budgets = budgets;
+        _lists = lists;
         _cache = cache;
     }
 
@@ -54,13 +60,16 @@ public class CreateMealPlanCommandHandler : IRequestHandler<CreateMealPlanComman
         // Without this a plan could be filed under someone else's household.
         await _resources.EnsureHouseholdAsync(request.HouseholdId, "You are not a member of this household", cancellationToken);
 
-        var plan = await PlanFactory.BuildAsync(_entries, request, userId, request.HouseholdId, authoredBy: null, PlanStatus.Active, cancellationToken);
+        var priced = request with { Rules = await _budgets.WithCurrencyAsync(request.Rules, userId, cancellationToken) };
+        var plan = await PlanFactory.BuildAsync(_entries, priced, userId, request.HouseholdId, authoredBy: null, PlanStatus.Active, cancellationToken);
         _context.MealPlans.Add(plan);
         await _access.ActivateAsync(_cache, plan, cancellationToken);
+        var list = request.MakeShoppingList ? await _lists.MakeWithPlanAsync(plan, userId, cancellationToken) : null;
         await _context.SaveChangesAsync(cancellationToken);
         await PlanAccess.InvalidateAsync(_cache, plan, cancellationToken);
+        if (list is not null) await ShoppingListAccess.InvalidateAsync(_cache, list, cancellationToken);
 
-        return new MealPlanCreatedResult(plan.Id, plan.Name, plan.Status.ToString(), plan.Entries.Count, plan.Slug);
+        return new MealPlanCreatedResult(plan.Id, plan.Name, plan.Status.ToString(), plan.Entries.Count, plan.Slug, list?.Id, list?.Slug);
     }
 }
 
@@ -90,6 +99,7 @@ public static class PlanFactory
             Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
             StartDate = kind == PlanKind.Template ? null : request.StartDate,
             DurationDays = request.DurationDays,
+            People = request.People,
             Rules = PlanRulesMapping.ToDomain(request.Rules),
             CreatedAt = now,
             UpdatedAt = now,

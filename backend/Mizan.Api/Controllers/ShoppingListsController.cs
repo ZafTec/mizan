@@ -49,7 +49,7 @@ public class ShoppingListsController : ControllerBase
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateShoppingList([RecordKey<Mizan.Domain.Entities.ShoppingList>] Guid id, [FromBody] UpdateShoppingListRequest request)
     {
-        await _mediator.Send(new UpdateShoppingListCommand(id, request.Name));
+        await _mediator.Send(new UpdateShoppingListCommand(id, request.Name, request.Budget));
         return NoContent();
     }
 
@@ -86,6 +86,19 @@ public class ShoppingListsController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>What was paid for the line. It ticks the line, counts against the list's budget and prices the person's next plans.</summary>
+    [HttpPut("items/{itemId:guid}/paid")]
+    public async Task<ActionResult<ShoppingItemPaidResult>> PayItem(Guid itemId, [FromBody] PayShoppingListItemRequest request)
+        => Ok(await _mediator.Send(new PayShoppingListItemCommand(itemId, request.Price, request.Quantity, request.Unit)));
+
+    [HttpDelete("items/{itemId:guid}/paid")]
+    public async Task<IActionResult> ClearPaid(Guid itemId)
+    {
+        await _mediator.Send(new ClearPaidShoppingListItemCommand(itemId));
+        return NoContent();
+    }
+
+    /// <summary>Removes the ticked lines. A line with a paid price stays, because the budget is counted from it.</summary>
     [HttpPost("{id}/clear-checked")]
     public async Task<ActionResult<ClearCheckedResult>> ClearChecked([RecordKey<Mizan.Domain.Entities.ShoppingList>] Guid id)
         => Ok(await _mediator.Send(new ClearCheckedShoppingListItemsCommand(id)));

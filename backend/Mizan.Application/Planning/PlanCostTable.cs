@@ -41,7 +41,7 @@ public sealed class PlanCostTable
             ? new Dictionary<Guid, Food>()
             : await _context.Foods.AsNoTracking().Where(f => foodIds.Contains(f.Id)).ToDictionaryAsync(f => f.Id, cancellationToken);
 
-        var lines = ShoppingAggregator.Aggregate(plan.Entries, recipes, foods);
+        var lines = ShoppingAggregator.Aggregate(plan.Entries, recipes, foods, plan.People);
         var quotes = await _prices.QuotesAsync(foods.Values.ToList(), region, cancellationToken);
         var summary = PlanCostCalculator.Cost(lines, quotes, region.Currency);
         return new PlanCostDto(

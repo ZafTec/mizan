@@ -10,6 +10,9 @@ public record GenerateMealPlanRequest
     public string? Name { get; init; }
     public DateOnly? StartDate { get; init; }
     public int DurationDays { get; init; } = 7;
+
+    /// <summary>How many people eat the plan, 1 to 20. Budgets cover all of them.</summary>
+    public int People { get; init; } = 1;
     public PlanRulesDto? Rules { get; init; }
     public string? Preference { get; init; }
 

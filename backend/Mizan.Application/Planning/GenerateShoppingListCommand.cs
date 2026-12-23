@@ -32,13 +32,16 @@ public class GenerateShoppingListCommandHandler : IRequestHandler<GenerateShoppi
     private readonly IMizanDbContext _context;
     private readonly PlanAccess _plans;
     private readonly ShoppingListAccess _lists;
+    private readonly PlanShoppingLists _planLists;
     private readonly HybridCache _cache;
 
-    public GenerateShoppingListCommandHandler(IMizanDbContext context, PlanAccess plans, ShoppingListAccess lists, HybridCache cache)
+    public GenerateShoppingListCommandHandler(
+        IMizanDbContext context, PlanAccess plans, ShoppingListAccess lists, PlanShoppingLists planLists, HybridCache cache)
     {
         _context = context;
         _plans = plans;
         _lists = lists;
+        _planLists = planLists;
         _cache = cache;
     }
 
@@ -49,79 +52,20 @@ public class GenerateShoppingListCommandHandler : IRequestHandler<GenerateShoppi
         if (plan.Kind == PlanKind.Template)
             throw new DomainValidationException("Apply the template first, then make the list from the plan.");
 
-        var recipeIds = plan.Entries.Where(e => e.RecipeId.HasValue).Select(e => e.RecipeId!.Value).Distinct().ToList();
-        var recipes = recipeIds.Count == 0
-            ? new Dictionary<Guid, Recipe>()
-            : await _context.Recipes.AsNoTracking().Include(r => r.Ingredients)
-                .Where(r => recipeIds.Contains(r.Id)).ToDictionaryAsync(r => r.Id, cancellationToken);
-        var foodIds = plan.Entries.Where(e => e.FoodId.HasValue).Select(e => e.FoodId!.Value)
-            .Concat(recipes.Values.SelectMany(r => r.Ingredients).Where(i => i.FoodId.HasValue).Select(i => i.FoodId!.Value))
-            .Distinct().ToList();
-        var foods = foodIds.Count == 0
-            ? new Dictionary<Guid, Food>()
-            : await _context.Foods.AsNoTracking().Where(f => foodIds.Contains(f.Id)).ToDictionaryAsync(f => f.Id, cancellationToken);
-
-        var draft = ShoppingAggregator.Aggregate(plan.Entries, recipes, foods);
-        var now = DateTime.UtcNow;
-
         ShoppingList list;
-        var ticked = new HashSet<string>(StringComparer.Ordinal);
+        IReadOnlyList<ShoppingDraftItem> items;
         if (request.ReplaceListId is { } replaceId)
         {
             list = await _lists.LoadEditableAsync(replaceId, cancellationToken);
-            // An item still on the list after the update keeps its tick (#222).
-            foreach (var old in list.Items.Where(i => i.IsChecked)) ticked.Add(TickKey(old.FoodId, old.ItemName, old.PrepSessionId));
-            // What the person typed in stays, unless the plan now brings the same item.
-            var planKeys = draft.Select(d => TickKey(d.FoodId, d.Name, d.PrepSessionId)).ToHashSet(StringComparer.Ordinal);
-            _context.ShoppingListItems.RemoveRange(list.Items
-                .Where(i => !i.AddedByHand || planKeys.Contains(TickKey(i.FoodId, i.ItemName, i.PrepSessionId)))
-                .ToList());
-            if (!string.IsNullOrWhiteSpace(request.Name)) list.Name = request.Name.Trim();
+            items = await _planLists.UpdateAsync(list, plan, request.Name, cancellationToken);
         }
         else
         {
-            list = new ShoppingList
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                HouseholdId = plan.HouseholdId,
-                Name = string.IsNullOrWhiteSpace(request.Name)
-                    ? (string.IsNullOrWhiteSpace(plan.Name) ? "Shopping list" : $"{plan.Name} shopping list")
-                    : request.Name.Trim(),
-                CreatedAt = now,
-            };
-            _context.ShoppingLists.Add(list);
-        }
-
-        list.MealPlanId = plan.Id;
-        list.GeneratedAt = now;
-        list.UpdatedAt = now;
-
-        var order = request.ReplaceListId is null ? 0 : list.Items.Where(i => i.AddedByHand).Select(i => i.SortOrder + 1).DefaultIfEmpty(0).Max();
-        foreach (var item in draft)
-        {
-            _context.ShoppingListItems.Add(new ShoppingListItem
-            {
-                Id = Guid.NewGuid(),
-                ShoppingListId = list.Id,
-                FoodId = item.FoodId,
-                ItemName = item.Name,
-                Grams = item.Grams,
-                Amount = item.Amount,
-                Unit = item.Unit,
-                NeedsReview = item.NeedsReview,
-                PrepSessionId = item.PrepSessionId,
-                SortOrder = order++,
-                IsChecked = ticked.Contains(TickKey(item.FoodId, item.Name, item.PrepSessionId)),
-            });
+            (list, items) = await _planLists.MakeAsync(plan, userId, request.Name, cancellationToken);
         }
 
         await _context.SaveChangesAsync(cancellationToken);
         await ShoppingListAccess.InvalidateAsync(_cache, list, cancellationToken);
-
-        return new GenerateShoppingListResult(list.Id, draft.Count, draft.Count(i => i.NeedsReview), list.Slug);
+        return new GenerateShoppingListResult(list.Id, items.Count, items.Count(i => i.NeedsReview), list.Slug);
     }
-
-    private static string TickKey(Guid? foodId, string name, Guid? session) =>
-        (foodId?.ToString() ?? "text:" + ShoppingAggregator.NormalizeName(name)) + "|" + session;
 }

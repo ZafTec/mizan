@@ -28,25 +28,30 @@ public static class PlanningTools
             Name = "get_meal_plan",
             Title = "Meal plans",
             Description = "The person's meal plans: the list, one plan with its days, entries (each with its entry id), prep sessions and violations, "
-                + "one day of a plan, the targets a macro mode gives, or the templates a plan can start from. The plan and day views render the meal-plan view in hosts that show apps.",
+                + "one day of a plan, whether a budget can cover the targets, cheaper swaps for a plan, the targets a macro mode gives, or the templates a plan can start from. The plan and day views render the meal-plan view in hosts that show apps.",
             Kind = ToolKind.Read,
             ModeArgument = "view",
             DefaultMode = "list",
             App = "ui://mizan/meal-plan.html",
             Properties = new JsonObject
             {
-                ["planId"] = ToolSchema.Id("plan: the plan. day: a plan (a draft too); without it, the active plan on that date."),
+                ["planId"] = ToolSchema.Id("plan, swaps: the plan. day: a plan (a draft too); without it, the active plan on that date. budget_check: a plan or template to check; optional."),
                 ["fromDay"] = ToolSchema.Integer($"plan: the first day to return, from 0; {PlanWindowDays} days come back at a time."),
                 ["date"] = ToolSchema.Date("day: YYYY-MM-DD, today by default (with planId, the plan's first day)."),
                 ["status"] = ToolSchema.Enum("list: only plans in this status.", ["Draft", "Active", "Archived", "Declined"]),
                 ["householdId"] = ToolSchema.Id("list: only the plans shared in this household (get_household view mine)."),
                 ["page"] = ToolSchema.Integer("list: page, from 1."),
                 ["pageSize"] = ToolSchema.Integer("list: plans per page, 20 by default."),
-                ["macroMode"] = ToolSchema.Enum("targets: the macro mode to preview.", ["None", "Keto", "HighProtein", "Custom"]),
-                ["targetCalories"] = ToolSchema.Number("targets: daily calories, if chosen."),
-                ["targetProtein"] = ToolSchema.Number("targets: daily protein in g, if chosen."),
-                ["maxCarbs"] = ToolSchema.Number("targets: daily carb ceiling in g, if chosen."),
-                ["targetFat"] = ToolSchema.Number("targets: daily fat in g, if chosen."),
+                ["dayIndex"] = ToolSchema.Integer("swaps: only this day, from 0."),
+                ["people"] = ToolSchema.Integer("budget_check: how many people eat, 1 by default."),
+                ["weeklyBudget"] = ToolSchema.Number("budget_check: what everyone's food may cost in a week. Without a budget it says the least the targets cost."),
+                ["dailyBudget"] = ToolSchema.Number("budget_check: what a day may cost."),
+                ["currency"] = ToolSchema.String("budget_check: the budget's currency, the person's price region's by default."),
+                ["macroMode"] = ToolSchema.Enum("targets, budget_check: the macro mode.", ["None", "Keto", "HighProtein", "Custom"]),
+                ["targetCalories"] = ToolSchema.Number("targets, budget_check: daily calories, if chosen; the person's goal by default."),
+                ["targetProtein"] = ToolSchema.Number("targets, budget_check: daily protein in g, if chosen."),
+                ["maxCarbs"] = ToolSchema.Number("targets, budget_check: daily carb ceiling in g, if chosen."),
+                ["targetFat"] = ToolSchema.Number("targets, budget_check: daily fat in g, if chosen."),
             },
             Modes =
             [
@@ -96,6 +101,40 @@ public static class PlanningTools
                 },
                 new ToolMode
                 {
+                    Name = "budget_check",
+                    Summary = "Whether a budget can cover the daily targets with the foods priced in the person's region, and the least a week costs: short, tight, enough or unknown. Ask it before planning to a budget.",
+                    Area = McpScopes.PlanningRead,
+                    Surfaces = ToolSurface.Both,
+                    Requests = [typeof(GetBudgetCheckQuery)],
+                    Replaces = ["check_budget"],
+                    Build = (args, _) => new GetBudgetCheckQuery
+                    {
+                        PlanId = args.OptionalGuid("planId"),
+                        WeeklyBudget = AiToolArgs.Planning.Budget(args.Root, "weeklyBudget"),
+                        DailyBudget = AiToolArgs.Planning.Budget(args.Root, "dailyBudget"),
+                        Currency = args.OptionalString("currency"),
+                        People = AiToolArgs.Planning.People(args.Root),
+                        MacroMode = args.OptionalString("macroMode"),
+                        TargetCalories = args.OptionalDecimal("targetCalories"),
+                        TargetProtein = args.OptionalDecimal("targetProtein"),
+                        MaxCarbs = args.OptionalDecimal("maxCarbs"),
+                        TargetFat = args.OptionalDecimal("targetFat"),
+                    },
+                    Describe = result => result is BudgetCheckDto check ? check.Message : "The budget could not be checked.",
+                },
+                new ToolMode
+                {
+                    Name = "swaps",
+                    Summary = "What planId's entries could be swapped for to cost less and keep each day's targets, with the saving on each. Make one with edit_meal_plan update_entry.",
+                    Area = McpScopes.PlanningRead,
+                    Surfaces = ToolSurface.Both,
+                    Requests = [typeof(GetPlanSwapsQuery)],
+                    Replaces = ["list_plan_swaps"],
+                    Build = (args, _) => new GetPlanSwapsQuery(args.RequiredGuid("planId"), args.OptionalInt("dayIndex")),
+                    Describe = result => result is PlanSwapsDto swaps ? AiPlanningTools.DescribeSwaps(swaps) : "No cheaper swap was found.",
+                },
+                new ToolMode
+                {
                     Name = "targets",
                     Summary = "The daily targets a macro mode gives the person, each with its source; goalMissing says the mode needs a goal.",
                     Area = McpScopes.PlanningRead,
@@ -124,7 +163,8 @@ public static class PlanningTools
             Name = "plan_meals",
             Title = "Make or change a meal plan",
             Description = "Make a meal plan (drafted by Mizan's AI against rules and budgets, empty, or from a template), change its details, "
-                + "make it active or archive it, accept or decline a coach's draft, or suggest meals for the rest of today. Nutrition and cost are computed by Mizan. "
+                + "make it active or archive it, accept or decline a coach's draft, or suggest meals for the rest of today. A plan can be for several people and "
+                + "have a budget; it never needs one. Nutrition and cost are computed by Mizan, and a plan made with entries gets its shopping list. "
                 + "A drafted plan is not followed until the person accepts it. Entries are changed with edit_meal_plan.",
             Kind = ToolKind.Write,
             ModeArgument = "action",
@@ -135,17 +175,19 @@ public static class PlanningTools
                 ["description"] = ToolSchema.String("create, update: a description."),
                 ["startDate"] = ToolSchema.Date("generate, create, update: the first day, YYYY-MM-DD. Ask the person which day the plan starts when they have not said; never assume one."),
                 ["durationDays"] = ToolSchema.Integer("generate: 1 to 14 days; create, update: 1 to 31. 7 by default."),
+                ["people"] = ToolSchema.Integer("generate, create, update: how many people eat it, 1 to 20; 1 by default, or the template's. Entries and targets are one person's; costs and shopping are for all."),
                 ["preference"] = ToolSchema.String("generate: what the person asked for, in their words."),
                 ["budgetCeilings"] = ToolSchema.Array("generate: weekly budgets, at most three; one draft each.", new JsonObject { ["type"] = "number" }),
-                ["dailyBudget"] = ToolSchema.Number("generate: a ceiling for each day's cost, in the budgets' currency."),
+                ["dailyBudget"] = ToolSchema.Number("generate, create, update: what a day may cost. update: 0 takes it off."),
                 ["macroMode"] = ToolSchema.Enum("generate: the macro mode.", ["None", "Keto", "HighProtein", "Custom"]),
                 ["targetCalories"] = ToolSchema.Number("generate: daily calories."),
                 ["targetProtein"] = ToolSchema.Number("generate: daily protein in g."),
                 ["maxCarbs"] = ToolSchema.Number("generate: daily carb ceiling in g."),
                 ["targetFat"] = ToolSchema.Number("generate: daily fat in g."),
-                ["weeklyBudget"] = ToolSchema.Number("generate: the weekly budget."),
-                ["currency"] = ToolSchema.String("generate: three letters, such as ETB; the person's price region's by default."),
-                ["prepStyle"] = ToolSchema.Enum("generate: cook daily or in batch.", ["Daily", "Batch"]),
+                ["weeklyBudget"] = ToolSchema.Number("generate, create, update: what a week's food may cost for everyone who eats. Optional: leave it out for no budget. update, or create from templateId: 0 takes it off."),
+                ["currency"] = ToolSchema.String("generate, create, update: the budget's currency, three letters, such as ETB; the person's price region's by default."),
+                ["prepStyle"] = ToolSchema.Enum("generate: cook daily or in batch. Batch needs batchDays.", ["Daily", "Batch"]),
+                ["batchDays"] = ToolSchema.Array("generate: the days to cook on, from 0, for prepStyle Batch.", new JsonObject { ["type"] = "integer" }),
                 ["rules"] = ToolSchema.Object("generate, create, update: the plan's whole rules (macroMode, targetCalories, targetProtein, maxCarbs, targetFat, "
                     + "eatingWindowStart, eatingWindowEnd, allowedFoodIds, forbiddenFoodIds, weeklyBudget, dailyBudget, currency, prepStyle, batchDays). "
                     + "On update it replaces the current rules."),
@@ -154,6 +196,7 @@ public static class PlanningTools
                 ["prepSessions"] = ToolSchema.Array("create: cooking sessions (dayIndex, title, notes).", new JsonObject { ["type"] = "object" }),
                 ["templateId"] = ToolSchema.Id("create: start from this template (get_meal_plan view templates), copying its entries, prep sessions and rules."),
                 ["householdId"] = ToolSchema.Id("create: share the plan with this household. Optional."),
+                ["makeShoppingList"] = ToolSchema.Boolean("create: false to make no shopping list with the plan."),
             },
             Modes =
             [
@@ -169,11 +212,12 @@ public static class PlanningTools
                     {
                         StartDate = args.RequiredDate("startDate"),
                         DurationDays = args.OptionalInt("durationDays") ?? 7,
+                        People = AiToolArgs.Planning.People(args.Root) ?? 1,
                         Preference = args.OptionalString("preference"),
                         Name = args.OptionalString("name"),
-                        Rules = args.As<PlanRulesDto>("rules") ?? AiToolArgs.Planning.Rules(args.Root),
+                        Rules = args.As<PlanRulesDto>("rules") is { } rules ? AiToolArgs.Planning.WithBudget(rules, args.Root) : AiToolArgs.Planning.Rules(args.Root),
                         BudgetCeilings = AiToolArgs.DecimalList(args.Root, "budgetCeilings"),
-                        DailyBudget = args.OptionalDecimal("dailyBudget"),
+                        DailyBudget = AiToolArgs.Planning.Budget(args.Root, "dailyBudget"),
                     },
                     Describe = result => result is GenerateMealPlanResult generated ? AiPlanningTools.DescribeGenerated(generated) : "Drafted a plan.",
                     Cards = result => result is GenerateMealPlanResult generated
@@ -195,24 +239,31 @@ public static class PlanningTools
                     Replaces = ["create_meal_plan", "apply_template"],
                     Build = CreatePlan,
                     Describe = result => result is MealPlanCreatedResult plan && !string.IsNullOrWhiteSpace(plan.Name)
-                        ? $"Created the plan \"{plan.Name}\" (plan {plan.Id})."
+                        ? $"Created the plan \"{plan.Name}\" (plan {plan.Id})." + (plan.ShoppingListId is { } listId ? $" Its shopping list is {listId}." : "")
                         : "Created your meal plan.",
                 },
                 new ToolMode
                 {
                     Name = "update",
-                    Summary = "Change planId's name, description, start, duration or rules; what is left out keeps its value.",
+                    Summary = "Change planId's name, description, start, duration, people, budget or rules; what is left out keeps its value. The assistant changes the name, the people and the budget.",
                     Area = McpScopes.PlanningWrite,
+                    Surfaces = ToolSurface.Both,
                     Requests = [typeof(PatchMealPlanCommand)],
                     Replaces = ["update_meal_plan"],
-                    Build = (args, _) => new PatchMealPlanCommand(
+                    Build = (args, context) => new PatchMealPlanCommand(
                         args.RequiredGuid("planId"),
                         args.OptionalString("name"),
-                        args.OptionalString("description"),
-                        args.OptionalDate("startDate"),
-                        args.OptionalInt("durationDays"),
-                        args.As<PlanRulesDto>("rules")),
+                        // When a plan runs and what it is held to is the person's to change, so the assistant leaves it.
+                        context.Surface == ToolSurface.Mcp ? args.OptionalString("description") : null,
+                        context.Surface == ToolSurface.Mcp ? args.OptionalDate("startDate") : null,
+                        context.Surface == ToolSurface.Mcp ? args.OptionalInt("durationDays") : null,
+                        context.Surface == ToolSurface.Mcp ? args.As<PlanRulesDto>("rules") : null,
+                        AiToolArgs.Planning.People(args.Root),
+                        args.OptionalDecimal("weeklyBudget"),
+                        args.OptionalDecimal("dailyBudget"),
+                        args.OptionalString("currency")),
                     Shape = _ => new { updated = true },
+                    Describe = _ => "Changed the plan.",
                 },
                 StatusMode("activate", "Make planId the plan the person follows; their other active personal plan is archived.", "Active"),
                 StatusMode("archive", "Archive planId.", "Archived"),
@@ -252,7 +303,7 @@ public static class PlanningTools
             Name = "edit_meal_plan",
             Title = "Edit a meal plan",
             Description = "Add or rewrite a plan's entries and prep sessions in one call. Changes are made in order and are not one transaction: "
-                + "the receipt says what completed, what failed and what remains, so send only what remains. An entry is a recipe (recipeId, servings), "
+                + "the receipt says what completed, what failed and what remains, so send only what remains. update_entry changes only the fields given. An entry is a recipe (recipeId, servings), "
                 + "a catalogue food (foodId, grams) or a plain text line. Remove one with delete.",
             Kind = ToolKind.Write,
             Required = ["planId", "changes"],
@@ -300,7 +351,7 @@ public static class PlanningTools
             Name = "get_shopping_list",
             Title = "Shopping lists",
             Description = "The person's shopping lists with their counts and the plan each came from, or one list with its items: "
-                + "amount or grams, category, ticked, needsReview, and the prep session each belongs to.",
+                + "amount or grams, category, ticked, at home, what it costs and what was paid, needsReview, and the prep session each belongs to, with the list's budget, what is spent and what is left.",
             Kind = ToolKind.Read,
             ModeArgument = "view",
             DefaultMode = "lists",
@@ -318,6 +369,8 @@ public static class PlanningTools
                     Name = "lists",
                     Summary = "Every list the person can see, with item, ticked and needs-review counts.",
                     Area = McpScopes.PlanningRead,
+                    Surfaces = ToolSurface.Both,
+                    Describe = result => result is Common.PagedResult<ShoppingListSummaryDto> lists ? AiPlanningTools.DescribeLists(lists.Items) : "There are no lists.",
                     Requests = [typeof(GetShoppingListsQuery)],
                     Replaces = ["list_shopping_lists"],
                     Build = (args, context) => new GetShoppingListsQuery
@@ -330,8 +383,10 @@ public static class PlanningTools
                 new ToolMode
                 {
                     Name = "list",
-                    Summary = "One list, listId, with its items in prep-session and sort order.",
+                    Summary = "One list, listId, with its items in prep-session and sort order, its budget and what is spent.",
                     Area = McpScopes.PlanningRead,
+                    Surfaces = ToolSurface.Both,
+                    Describe = result => result is ShoppingListDetailDto list ? AiPlanningTools.DescribeList(list) : "There is no such list.",
                     Requests = [typeof(GetShoppingListQuery)],
                     Replaces = ["get_shopping_list"],
                     Build = (args, _) => new GetShoppingListQuery(args.RequiredGuid("listId")),
@@ -344,12 +399,12 @@ public static class PlanningTools
             Name = "update_shopping_list",
             Title = "Change a shopping list",
             Description = "Start a shopping list, make one from a meal plan (Mizan adds up the amounts and marks lines it cannot weigh for review), "
-                + "rename it, add items, change an item, or tick one off. Remove items or a list with delete.",
+                + "rename it, give it a budget, add items, change an item, tick one off, mark one as at home, or enter what was paid. Remove items or a list with delete.",
             Kind = ToolKind.Write,
             ModeArgument = "action",
             Properties = new JsonObject
             {
-                ["listId"] = ToolSchema.Id("rename, add_items: the list."),
+                ["listId"] = ToolSchema.Id("rename, set_budget, add_items: the list."),
                 ["name"] = ToolSchema.String("create, rename: the list's name. from_plan: optional, the plan's name by default."),
                 ["planId"] = ToolSchema.Id("from_plan: the meal plan."),
                 ["replaceListId"] = ToolSchema.Id("from_plan: a list whose items are replaced instead of making a new list. Optional."),
@@ -364,10 +419,15 @@ public static class PlanningTools
                     ["foodId"] = ToolSchema.Id("The catalogue food the line is for. Optional."),
                     ["prepSessionId"] = ToolSchema.Id("The plan's prep session the line belongs to. Optional."),
                 }, "itemName")),
-                ["itemId"] = ToolSchema.Id("update_item, check: the item."),
+                ["budget"] = ToolSchema.Number("set_budget: what the list may cost; 0 for no budget. Leave it out to keep the plan's budget."),
+                ["currency"] = ToolSchema.String("set_budget: the budget's currency, the person's price region's by default."),
+                ["price"] = ToolSchema.Number("paid: what the person paid for the whole line, in their region's currency; 0 takes it back."),
+                ["quantity"] = ToolSchema.Number("paid: how much they got for it, with unit. The line's amount or whole packs by default."),
+                ["haveAtHome"] = ToolSchema.Boolean("update_item: true when the person has it already, so it is not bought and costs nothing."),
+                ["itemId"] = ToolSchema.Id("update_item, check, paid: the item."),
                 ["itemName"] = ToolSchema.String("update_item: a new name."),
                 ["amount"] = ToolSchema.Number("update_item: a new amount."),
-                ["unit"] = ToolSchema.String("update_item: a new unit."),
+                ["unit"] = ToolSchema.String("update_item: a new unit. paid: the unit of quantity: g, kg, ml, l, lb, oz, piece or dozen."),
                 ["grams"] = ToolSchema.Number("update_item: a new weight in grams."),
                 ["category"] = ToolSchema.String("update_item: a new category."),
                 ["needsReview"] = ToolSchema.Boolean("update_item: false once the amount has been checked."),
@@ -423,6 +483,20 @@ public static class PlanningTools
                 },
                 new ToolMode
                 {
+                    Name = "set_budget",
+                    Summary = "Give listId its own budget, take it off with 0, or leave budget out to follow the plan's.",
+                    Area = McpScopes.PlanningWrite,
+                    Surfaces = ToolSurface.Both,
+                    Requests = [typeof(UpdateShoppingListCommand)],
+                    Replaces = ["update_shopping_list"],
+                    Build = (args, _) => new UpdateShoppingListCommand(args.RequiredGuid("listId"), Budget: args.OptionalDecimal("budget") is { } amount
+                        ? new ShoppingBudgetRequest(amount == 0 ? null : amount, args.OptionalString("currency"))
+                        : new ShoppingBudgetRequest(FromPlan: true)),
+                    Shape = _ => new { updated = true },
+                    Describe = _ => "Changed the list's budget.",
+                },
+                new ToolMode
+                {
                     Name = "add_items",
                     Summary = "Add the items to listId; returns what was added and what remains.",
                     Area = McpScopes.PlanningWrite,
@@ -438,8 +512,10 @@ public static class PlanningTools
                 new ToolMode
                 {
                     Name = "update_item",
-                    Summary = "Change itemId; only the fields given change.",
+                    Summary = "Change itemId; only the fields given change. haveAtHome marks one that is not to be bought.",
                     Area = McpScopes.PlanningWrite,
+                    Surfaces = ToolSurface.Both,
+                    Describe = _ => "Changed that item.",
                     Requests = [typeof(UpdateShoppingListItemCommand)],
                     Replaces = ["update_shopping_list_item"],
                     Build = (args, _) => new UpdateShoppingListItemCommand(args.RequiredGuid("itemId"), new UpdateShoppingListItemRequest
@@ -450,6 +526,7 @@ public static class PlanningTools
                         Grams = args.OptionalDecimal("grams"),
                         Category = args.OptionalString("category"),
                         IsChecked = args.OptionalBool("isChecked"),
+                        HaveAtHome = args.OptionalBool("haveAtHome"),
                         NeedsReview = args.OptionalBool("needsReview"),
                         SortOrder = args.OptionalInt("sortOrder"),
                     }),
@@ -460,10 +537,33 @@ public static class PlanningTools
                     Name = "check",
                     Summary = "Tick itemId as bought, or untick it with isChecked false.",
                     Area = McpScopes.PlanningWrite,
+                    Surfaces = ToolSurface.Both,
+                    Describe = _ => "Changed the tick.",
                     Requests = [typeof(ToggleShoppingListItemCommand)],
                     Replaces = ["toggle_shopping_list_item"],
                     Build = (args, _) => new ToggleShoppingListItemCommand(args.RequiredGuid("itemId"), args.OptionalBool("isChecked") ?? true),
                     Shape = _ => new { updated = true },
+                },
+                new ToolMode
+                {
+                    Name = "paid",
+                    Summary = "Enter what the person paid for itemId. It ticks the item, counts against the list's budget, and prices their next plans. price 0 takes it back.",
+                    Area = McpScopes.PlanningWrite,
+                    Surfaces = ToolSurface.Both,
+                    Requests = [typeof(PayShoppingListItemCommand), typeof(ClearPaidShoppingListItemCommand)],
+                    Replaces = ["pay_shopping_list_item", "clear_shopping_list_item_paid"],
+                    Build = (args, _) => args.OptionalDecimal("price") is 0m
+                        ? new ClearPaidShoppingListItemCommand(args.RequiredGuid("itemId"))
+                        : new PayShoppingListItemCommand(
+                            args.RequiredGuid("itemId"),
+                            args.OptionalDecimal("price") ?? throw new DomainValidationException("'price' is required: what the person paid for the whole line."),
+                            AiToolArgs.Planning.Budget(args.Root, "quantity"),
+                            args.OptionalString("unit")),
+                    Shape = result => result is ShoppingItemPaidResult ? result : new { cleared = true },
+                    Describe = result => result is ShoppingItemPaidResult paid
+                        ? $"Entered {Domain.Pricing.Money.Format(paid.Price, paid.Currency)} as paid."
+                            + (paid.PricePerKg is { } perKg ? $" That is {Domain.Pricing.Money.Format(perKg, paid.Currency)} a kg, and the person's plans use it from now on." : $" {paid.Message}")
+                        : "Took back what was paid.",
                 },
             ],
         },
@@ -641,7 +741,7 @@ public static class PlanningTools
         new ToolMode
         {
             Name = "checked_items",
-            Summary = "Every ticked item of listId. Previews first: the list and the ticked items.",
+            Summary = "Every ticked item of listId without a paid price. Previews first: the list and the ticked items.",
             Area = McpScopes.PlanningWrite,
             Requests = [typeof(ClearCheckedShoppingListItemsCommand)],
             Replaces = ["clear_checked_items"],
@@ -690,13 +790,17 @@ public static class PlanningTools
                 Name = args.OptionalString("name"),
                 StartDate = startDate,
                 DurationDays = args.OptionalInt("durationDays") ?? 7,
+                People = AiToolArgs.Planning.People(args.Root) ?? 1,
                 HouseholdId = null,
+                Rules = AiToolArgs.Planning.WithBudget(null, args.Root),
             };
         }
 
         var householdId = args.OptionalGuid("householdId");
         if (args.OptionalGuid("templateId") is { } templateId)
-            return new ApplyTemplateCommand(templateId, startDate, householdId, args.OptionalString("name"));
+            return new ApplyTemplateCommand(
+                templateId, startDate, householdId, args.OptionalString("name"),
+                AiToolArgs.Planning.People(args.Root), AiToolArgs.Planning.BudgetRequest(args.Root), args.OptionalBool("makeShoppingList") ?? true);
 
         return new CreateMealPlanCommand
         {
@@ -704,8 +808,10 @@ public static class PlanningTools
             Description = args.OptionalString("description"),
             StartDate = startDate,
             DurationDays = args.OptionalInt("durationDays") ?? 7,
+            People = AiToolArgs.Planning.People(args.Root) ?? 1,
             HouseholdId = householdId,
-            Rules = args.As<PlanRulesDto>("rules"),
+            MakeShoppingList = args.OptionalBool("makeShoppingList") ?? true,
+            Rules = AiToolArgs.Planning.WithBudget(args.As<PlanRulesDto>("rules"), args.Root),
             Entries = args.As<List<PlanEntryRequest>>("entries") ?? [],
             PrepSessions = args.As<List<PrepSessionRequest>>("prepSessions") ?? [],
         };
@@ -721,14 +827,23 @@ public static class PlanningTools
             action,
             change.OptionalGuid("entryId"),
             change.OptionalGuid("sessionId"),
-            entry ? AiToolArgs.Planning.Entry(change.Root) with { PrepSessionId = change.OptionalGuid("prepSessionId") } : null,
+            entry ? AiToolArgs.Planning.Entry(change.Root) with
+            {
+                PrepSessionId = change.OptionalGuid("prepSessionId"),
+                // An update may give an amount alone, for the food or recipe the entry already is.
+                Servings = change.OptionalDecimal("servings") ?? (change.OptionalGuid("recipeId") is null ? null : 1),
+                Grams = change.OptionalDecimal("grams"),
+            } : null,
             entry ? null : new PrepSessionRequest
             {
                 DayIndex = change.OptionalInt("dayIndex") ?? 0,
                 Title = change.OptionalString("title") ?? string.Empty,
                 Notes = change.OptionalString("notes"),
-            });
+            },
+            Given: action == EditMealPlanCommand.UpdateEntry ? EntryFields.Where(change.Has).ToList() : null);
     }
+
+    private static readonly string[] EntryFields = ["dayIndex", "slot", "recipeId", "servings", "foodId", "grams", "text", "notes", "prepSessionId"];
 
     /// <summary>The flat schedule fields read by the create reader, which needs a kind it does not use for the schedule.</summary>
     private static System.Text.Json.JsonElement WithKind(ToolArgs args)
@@ -767,7 +882,8 @@ public static class PlanningTools
     {
         var text = new StringBuilder();
         text.Append(CultureInfo.InvariantCulture,
-            $"\"{plan.Name}\" (plan {plan.Id}, {plan.Status}): from {plan.StartDate:yyyy-MM-dd}, {plan.DurationDays} days, {plan.EntryCount} entries.\n");
+            $"\"{plan.Name}\" (plan {plan.Id}, {plan.Status}): from {plan.StartDate:yyyy-MM-dd}, {plan.DurationDays} days, for {plan.People} {(plan.People == 1 ? "person" : "people")}, {plan.EntryCount} entries.\n");
+        if (AiPlanningTools.DescribeMoney(plan) is { } money) text.Append(money).Append('\n');
         if (plan.Days.Count > 0 && (plan.Days[0].DayIndex > 0 || plan.Days[^1].DayIndex < plan.DurationDays - 1))
         {
             var (first, last) = (plan.Days[0].DayIndex, plan.Days[^1].DayIndex);

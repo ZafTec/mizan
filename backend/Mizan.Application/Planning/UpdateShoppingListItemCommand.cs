@@ -75,6 +75,7 @@ public class UpdateShoppingListItemCommandHandler : IRequestHandler<UpdateShoppi
         }
         if (change.Category is not null) item.Category = string.IsNullOrWhiteSpace(change.Category) ? null : change.Category.Trim();
         if (change.IsChecked.HasValue) item.IsChecked = change.IsChecked.Value;
+        if (change.HaveAtHome.HasValue) item.HaveAtHome = change.HaveAtHome.Value;
         if (change.SortOrder.HasValue) item.SortOrder = change.SortOrder.Value;
         if (change.NeedsReview.HasValue) item.NeedsReview = change.NeedsReview.Value;
 

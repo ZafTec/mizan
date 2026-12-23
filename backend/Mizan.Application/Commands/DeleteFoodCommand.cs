@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.Caching.Hybrid;
@@ -54,6 +55,11 @@ public class DeleteFoodCommandHandler : IRequestHandler<DeleteFoodCommand, Delet
         // A user may maintain the foods they created; the shared catalogue stays
         // admin-only. Without this an owned food would be uneditable by its owner.
         _access.EnsureOwnerOrAdmin(food.UserId, "This food belongs to someone else");
+
+        // A plan keeps the foods it is made of, so the database refuses this delete (#200). It says so in words.
+        var plans = await _context.PlanEntries.Where(e => e.FoodId == food.Id).Select(e => e.MealPlanId).Distinct().CountAsync(cancellationToken);
+        if (plans > 0)
+            throw new ConflictException($"This food is in {plans} meal plan{(plans == 1 ? "" : "s")}. Remove it from {(plans == 1 ? "that plan" : "them")} first.");
 
         _context.Foods.Remove(food);
         await _context.SaveChangesAsync(cancellationToken);

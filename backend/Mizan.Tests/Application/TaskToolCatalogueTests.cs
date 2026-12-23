@@ -112,13 +112,13 @@ public class TaskToolCatalogueTests
     }
 
     [Fact]
-    public void ThePeopleWhoUseTheConnector_SeeTwentySevenTools_AndTheAssistantSixteen()
+    public void ThePeopleWhoUseTheConnector_SeeTwentySevenTools_AndTheAssistantSeventeen()
     {
         var user = new ToolCallContext(Guid.NewGuid(), ToolSurface.Mcp, "user", null);
         Visible(user).Should().Be(27);
 
         var assistant = user with { Surface = ToolSurface.Assistant };
-        Visible(assistant).Should().Be(16);
+        Visible(assistant).Should().Be(17);
     }
 
     /// <summary>

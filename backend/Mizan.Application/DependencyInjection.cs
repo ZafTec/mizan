@@ -46,6 +46,9 @@ public static class DependencyInjection
         services.AddScoped<Notifications.ReminderBook>();
         services.AddScoped<Ai.AiConversations>();
         services.AddScoped<Planning.PlanCostTable>();
+        services.AddScoped<Planning.PlanBudgets>();
+        services.AddScoped<Planning.PlanShoppingLists>();
+        services.AddScoped<Planning.PricedOptionsReader>();
         services.AddScoped<Planning.MealPlanContextBuilder>();
         services.AddScoped<Services.FoodAnalysisCatalogue>();
         services.AddScoped<Ai.AnalysisPhotos>();

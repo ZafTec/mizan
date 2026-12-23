@@ -42,7 +42,8 @@ public sealed record PlanTargets(
 /// the rules always wins. Then, by mode:
 /// <list type="bullet">
 /// <item>None and Custom: only the typed values.</item>
-/// <item>Keto: carbs at most <see cref="PlanRules.KetoMaxCarbsGrams"/> g; calories, protein and fat from the goal.</item>
+/// <item>Keto: carbs at most the goal's when that is low enough for keto (<see cref="KetoGoalCarbs"/>), else
+/// <see cref="PlanRules.KetoMaxCarbsGrams"/> g; calories, protein and fat from the goal.</item>
 /// <item>HighProtein: calories from the goal; protein the larger of the goal's protein and
 /// <see cref="HighProteinShare"/> of the calories at 4 kcal a gram, rounded to whole grams.</item>
 /// </list>
@@ -55,6 +56,9 @@ public static class MacroTargets
 
     public const decimal KcalPerGramProtein = 4m;
 
+    /// <summary>The most carbs a goal may set and still be the ceiling of a Keto plan (#181). A goal of 200 g is not a keto goal.</summary>
+    public const decimal KetoGoalCarbs = 50m;
+
     public static PlanTargets Resolve(PlanRules rules, GoalTargets? goal)
     {
         var mode = rules.MacroMode;
@@ -62,6 +66,7 @@ public static class MacroTargets
 
         var calories = Typed(rules.TargetCalories) ?? (usesGoal ? FromGoal(goal?.Calories) : null) ?? EffectiveTarget.None;
         var carbs = Typed(rules.MaxCarbs)
+            ?? (mode == MacroMode.Keto && goal?.Carbs is > 0 and <= KetoGoalCarbs ? FromGoal(goal.Carbs) : null)
             ?? (mode == MacroMode.Keto ? new EffectiveTarget(PlanRules.KetoMaxCarbsGrams, TargetSources.Mode) : null)
             ?? EffectiveTarget.None;
         var fat = Typed(rules.TargetFat) ?? (mode == MacroMode.Keto ? FromGoal(goal?.Fat) : null) ?? EffectiveTarget.None;

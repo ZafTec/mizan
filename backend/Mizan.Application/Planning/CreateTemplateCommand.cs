@@ -22,6 +22,7 @@ public class CreateTemplateCommandValidator : AbstractValidator<CreateTemplateCo
         RuleFor(x => x.Name).NotEmpty().MaximumLength(255);
         RuleFor(x => x.Description).MaximumLength(2000);
         RuleFor(x => x.DurationDays).InclusiveBetween(1, 31).WithMessage("A template runs for 1 to 31 days.");
+        RuleFor(x => x.People).ForAPlan();
         RuleFor(x => x.Rules!).SetValidator(new PlanRulesDtoValidator()).When(x => x.Rules is not null);
         RuleForEach(x => x.Entries).SetValidator(new PlanEntryRequestValidator());
         RuleForEach(x => x.PrepSessions).SetValidator(new PrepSessionRequestValidator());
@@ -36,14 +37,16 @@ public class CreateTemplateCommandHandler : IRequestHandler<CreateTemplateComman
     private readonly ICurrentUserService _currentUser;
     private readonly PlanAccess _access;
     private readonly PlanEntryBuilder _entries;
+    private readonly PlanBudgets _budgets;
     private readonly HybridCache _cache;
 
-    public CreateTemplateCommandHandler(IMizanDbContext context, ICurrentUserService currentUser, PlanAccess access, PlanEntryBuilder entries, HybridCache cache)
+    public CreateTemplateCommandHandler(IMizanDbContext context, ICurrentUserService currentUser, PlanAccess access, PlanEntryBuilder entries, PlanBudgets budgets, HybridCache cache)
     {
         _context = context;
         _currentUser = currentUser;
         _access = access;
         _entries = entries;
+        _budgets = budgets;
         _cache = cache;
     }
 
@@ -60,7 +63,8 @@ public class CreateTemplateCommandHandler : IRequestHandler<CreateTemplateComman
             Name = request.Name,
             Description = request.Description,
             DurationDays = request.DurationDays,
-            Rules = request.Rules,
+            People = request.People,
+            Rules = await _budgets.WithCurrencyAsync(request.Rules, userId, cancellationToken),
             Entries = request.Entries,
             PrepSessions = request.PrepSessions,
         };

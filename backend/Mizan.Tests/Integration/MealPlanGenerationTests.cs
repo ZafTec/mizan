@@ -458,7 +458,7 @@ public class MealPlanGenerationTests
         draft.Plan.Status.Should().Be("Draft");
         Entries(draft.Plan).Select(e => e.Grams).Should().Equal(190m, 190m);
         draft.Unmet.Should().Equal("Budget not met: ETB 266.00 a week against ETB 100.00. "
-            + "Meeting the 300 kcal target with the priced foods and your recipes costs at least ETB 264.34 a week. "
+            + "Meeting the daily targets with the priced foods and your recipes costs at least ETB 264.34 a week. "
             + "Most of the cost: Eggs (ETB 266.00 a week).");
         draft.Note.Should().Be("1 rule is not met; the draft is saved for review. Portions on days 1, 2 were scaled to the calorie target. "
             + "2 costly lines were swapped or cut to lower the cost.");
@@ -526,14 +526,14 @@ public class MealPlanGenerationTests
         met.Unmet.Should().BeEmpty();
         met.Note.Should().Be("Meets every rule of the plan. 3 costly lines were swapped or cut to lower the cost.");
 
-        // ETB 200.00 cannot be met: even the cheapest kcal offered (soy chunks) costs more than that
-        // for 90% of 2,100 kcal a day. The draft is still saved, flagged, with the cost drivers.
+        // ETB 200.00 cannot be met: the cheapest day is 500 g of soy chunks, the most anyone eats of one food, and
+        // lentils for the rest of 90% of 2,100 kcal. The draft is still saved, flagged, with the cost drivers.
         var tight = drafts[1];
         tight.Plan.Status.Should().Be("Draft");
         tight.Violations.Select(v => v.Rule).Should().Contain(PlanRuleNames.BudgetOver);
         tight.Unmet.Should().ContainSingle(l => l.StartsWith("Budget not met: ")).Which.Should()
             .Contain("against ETB 200.00.")
-            .And.Contain("Meeting the 2100 kcal target with the priced foods and your recipes costs at least ETB 230.09 a week.")
+            .And.Contain("Meeting the daily targets with the priced foods and your recipes costs at least ETB 309.57 a week.")
             .And.Contain("Most of the cost: Lentils (");
 
         // The model read each recipe's cost per serving, worked out as the plan's cost table works it out.

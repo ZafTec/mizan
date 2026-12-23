@@ -50,41 +50,68 @@ public class GetAdminNeedsQueryHandler : IRequestHandler<GetAdminNeedsQuery, Adm
         if (waiting.DeadJobs > 0)
             needs.Add(new AdminNeedDto
             {
-                Key = "jobs", Area = "system", Level = Broken, Count = waiting.DeadJobs, Since = waiting.OldestDeadJobAt,
-                Title = "Background jobs gave up", Detail = "They used every attempt. Read the error, then retry or delete each.",
-                Link = "/admin/jobs?status=DeadLettered", LinkText = "Retry jobs",
+                Key = "jobs",
+                Area = "system",
+                Level = Broken,
+                Count = waiting.DeadJobs,
+                Since = waiting.OldestDeadJobAt,
+                Title = "Background jobs gave up",
+                Detail = "They used every attempt. Read the error, then retry or delete each.",
+                Link = "/admin/jobs?status=DeadLettered",
+                LinkText = "Retry jobs",
                 Action = Act("admin_list_jobs", ("status", "DeadLettered")),
             });
         if (waiting.FailedEmails > 0)
             needs.Add(new AdminNeedDto
             {
-                Key = "mail", Area = "system", Level = Broken, Count = waiting.FailedEmails,
-                Title = "Emails did not send", Detail = "In the last 24 hours. Each shows what the mail server answered.",
-                Link = "/admin/mail?status=Failed", LinkText = "Retry emails",
+                Key = "mail",
+                Area = "system",
+                Level = Broken,
+                Count = waiting.FailedEmails,
+                Title = "Emails did not send",
+                Detail = "In the last 24 hours. Each shows what the mail server answered.",
+                Link = "/admin/mail?status=Failed",
+                LinkText = "Retry emails",
                 Action = Act("admin_list_mail", ("status", "Failed")),
             });
         if (waiting.NewContactMessages > 0)
             needs.Add(new AdminNeedDto
             {
-                Key = "contact", Area = "people", Level = Waiting, Count = waiting.NewContactMessages, Since = waiting.OldestContactMessageAt,
-                Title = "Contact messages to answer", Detail = "People wrote and nobody has answered yet.",
-                Link = "/admin/contact?status=New", LinkText = "Answer",
+                Key = "contact",
+                Area = "people",
+                Level = Waiting,
+                Count = waiting.NewContactMessages,
+                Since = waiting.OldestContactMessageAt,
+                Title = "Contact messages to answer",
+                Detail = "People wrote and nobody has answered yet.",
+                Link = "/admin/contact?status=New",
+                LinkText = "Answer",
                 Action = Act("admin_list_contact", ("status", "New")),
             });
         if (waiting.OpenContentReports > 0)
             needs.Add(new AdminNeedDto
             {
-                Key = "content_reports", Area = "people", Level = Waiting, Count = waiting.OpenContentReports,
-                Title = "Reported posts and comments", Detail = "Hide each one or dismiss the report.",
-                Link = "/admin/moderation", LinkText = "Review reports",
+                Key = "content_reports",
+                Area = "people",
+                Level = Waiting,
+                Count = waiting.OpenContentReports,
+                Title = "Reported posts and comments",
+                Detail = "Hide each one or dismiss the report.",
+                Link = "/admin/moderation",
+                LinkText = "Review reports",
                 Action = Act("admin_list_content_reports"),
             });
         if (waiting.OpenPriceReports > 0)
             needs.Add(new AdminNeedDto
             {
-                Key = "price_reports", Area = "food", Level = Waiting, Count = waiting.OpenPriceReports,
-                Title = "Price reports to review", Detail = "People say a price is wrong. Accepting one makes it the price.",
-                Link = "/admin/prices?view=reports", LinkText = "Review reports",
+                Key = "price_reports",
+                Area = "food",
+                Level = Waiting,
+                Count = waiting.OpenPriceReports,
+                Title = "Price reports to review",
+                Detail = "People say a price is wrong. Accepting one makes it the price.",
+                Link = "/admin/prices?view=reports",
+                LinkText = "Review reports",
                 Action = Act("admin_list_price_reports"),
             });
         return needs;
@@ -102,16 +129,25 @@ public class GetAdminNeedsQueryHandler : IRequestHandler<GetAdminNeedsQuery, Adm
         foreach (var source in scrapers.Where(s => s.LastStatus == PriceRunStatus.Failed))
             needs.Add(new AdminNeedDto
             {
-                Key = $"price_run:{source.Id}", Area = "food", Level = Broken, Since = source.LastRunAt,
-                Title = $"{source.Name} did not run", Detail = PriceRunSummary.Of(source)!,
-                Link = "/admin/prices?view=sources", LinkText = "Run again",
+                Key = $"price_run:{source.Id}",
+                Area = "food",
+                Level = Broken,
+                Since = source.LastRunAt,
+                Title = $"{source.Name} did not run",
+                Detail = PriceRunSummary.Of(source)!,
+                Link = "/admin/prices?view=sources",
+                LinkText = "Run again",
                 Action = Act("admin_run_price_source", ("id", source.Id.ToString())),
             });
         foreach (var source in scrapers.Where(s => s.LastStatus == PriceRunStatus.Succeeded && s.LastStored == 0))
             needs.Add(new AdminNeedDto
             {
-                Key = $"price_empty:{source.Id}", Area = "food", Level = Broken, Since = source.LastRunAt,
-                Title = $"{source.Name} saved no price", Detail = PriceRunSummary.Of(source)!,
+                Key = $"price_empty:{source.Id}",
+                Area = "food",
+                Level = Broken,
+                Since = source.LastRunAt,
+                Title = $"{source.Name} saved no price",
+                Detail = PriceRunSummary.Of(source)!,
                 Link = source.LastObservations > 0 ? "/admin/prices?view=match" : "/admin/prices?view=sources",
                 LinkText = source.LastObservations > 0 ? "Match products" : "Check the source",
                 Action = source.LastObservations > 0 ? Act("admin_accept_clear_price_matches") : Act("admin_run_price_source", ("id", source.Id.ToString())),
@@ -119,25 +155,38 @@ public class GetAdminNeedsQueryHandler : IRequestHandler<GetAdminNeedsQuery, Adm
         if (scrapers.Count > 0 && overview.Worker != PricesWorkerStatus.Ready)
             needs.Add(new AdminNeedDto
             {
-                Key = "prices_worker", Area = "food", Level = overview.Worker == PricesWorkerStatus.Unreachable ? Broken : Setup,
-                Title = "No price source can run", Detail = overview.WorkerDetail,
-                Link = "/admin/prices?view=sources", LinkText = "See the sources",
+                Key = "prices_worker",
+                Area = "food",
+                Level = overview.Worker == PricesWorkerStatus.Unreachable ? Broken : Setup,
+                Title = "No price source can run",
+                Detail = overview.WorkerDetail,
+                Link = "/admin/prices?view=sources",
+                LinkText = "See the sources",
             });
         if (overview.WaitingProducts > 0)
             needs.Add(new AdminNeedDto
             {
-                Key = "price_products", Area = "food", Level = Waiting, Count = overview.WaitingProducts,
-                Title = "Products to match", Detail = "Shops sell them and Mizan is not sure which food each is. Accepting one saves its price.",
-                Link = "/admin/prices?view=match", LinkText = "Match products",
+                Key = "price_products",
+                Area = "food",
+                Level = Waiting,
+                Count = overview.WaitingProducts,
+                Title = "Products to match",
+                Detail = "Shops sell them and Mizan is not sure which food each is. Accepting one saves its price.",
+                Link = "/admin/prices?view=match",
+                LinkText = "Match products",
                 Action = Act("admin_list_price_review_queue"),
             });
         foreach (var region in overview.Regions.Where(r => r.Enabled && r.People > 0 && r.Unpriced > 0))
             needs.Add(new AdminNeedDto
             {
-                Key = $"unpriced:{region.Code}", Area = "food", Level = Waiting, Count = region.Unpriced,
+                Key = $"unpriced:{region.Code}",
+                Area = "food",
+                Level = Waiting,
+                Count = region.Unpriced,
                 Title = $"Foods without a price in {region.Name}",
                 Detail = string.Create(CultureInfo.InvariantCulture, $"Plans and lists there use {region.FoodsInUse} foods. Their cost leaves these out."),
-                Link = $"/admin/prices?region={region.Code}", LinkText = "Add prices",
+                Link = $"/admin/prices?region={region.Code}",
+                LinkText = "Add prices",
                 Action = Act("admin_list_unpriced_foods", ("regionCode", region.Code)),
             });
         return needs;
@@ -155,10 +204,13 @@ public class GetAdminNeedsQueryHandler : IRequestHandler<GetAdminNeedsQuery, Adm
             var unset = check.Status == "notConfigured";
             needs.Add(new AdminNeedDto
             {
-                Key = $"service:{check.Name}", Area = "system", Level = unset ? Setup : Broken,
+                Key = $"service:{check.Name}",
+                Area = "system",
+                Level = unset ? Setup : Broken,
                 Title = unset ? $"{service.Name} is not set up" : check.Status == "down" ? $"{service.Name} is down" : $"{service.Name} needs a look",
                 Detail = unset ? service.Without : check.Detail,
-                Link = service.Link, LinkText = service.LinkText,
+                Link = service.Link,
+                LinkText = service.LinkText,
                 Action = service.Test is { } test ? Act(test) : null,
             });
         }

@@ -27,7 +27,7 @@ public static class BudgetRepair
     public sealed record Change(int Index, ItemKind Kind, Guid ItemId, string Name, decimal Amount, string ReplacedName, decimal Saving);
 
     /// <summary>The daily targets the draft is held to (<see cref="MacroTargets"/>).</summary>
-    public sealed record Targets(decimal? Calories, decimal? Protein, decimal? MaxCarbs);
+    public sealed record Targets(decimal? Calories, decimal? Protein, decimal? MaxCarbs, decimal? Fat = null);
 
     /// <summary>Portions are never cut below half, as <see cref="PortionScaling"/> scales them.</summary>
     public const decimal Floor = PortionScaling.Floor;
@@ -63,29 +63,11 @@ public static class BudgetRepair
     }
 
     /// <summary>
-    /// The least a day can cost and still reach the protein and calorie targets with these options:
-    /// each target bought at the cheapest price per gram of protein, or per kcal, offered. A plan
-    /// that meets the targets cannot cost less than this a day, though it may need to cost more.
-    /// Null without a target or a priced option that supplies it.
+    /// The cheapest swap for one line, or null when nothing offered saves money and keeps the day's targets. A day
+    /// does not get an item it already has, so a cheaper plan does not become the same meal three times.
     /// </summary>
-    public static (decimal DailyCost, string Basis)? LowerBound(IReadOnlyList<Option> options, Targets targets)
-    {
-        (decimal, string)? best = null;
-        if (targets.Protein is { } protein && protein > 0)
-        {
-            var perGram = options.Where(o => o.PerUnit.ProteinGrams > 0).Select(o => o.CostPerUnit / o.PerUnit.ProteinGrams).DefaultIfEmpty(-1).Min();
-            if (perGram >= 0) best = (protein * perGram, string.Create(CultureInfo.InvariantCulture, $"the {protein:0} g protein target"));
-        }
-        if (targets.Calories is { } kcal && kcal > 0)
-        {
-            var perKcal = options.Where(o => o.PerUnit.Calories > 0).Select(o => o.CostPerUnit / o.PerUnit.Calories).DefaultIfEmpty(-1).Min();
-            // The check allows a tenth under the target, so the bound does too.
-            var floor = kcal * (1 - PlanRuleCheck.Tolerance);
-            if (perKcal >= 0 && (best is null || floor * perKcal > best.Value.Item1))
-                best = (floor * perKcal, string.Create(CultureInfo.InvariantCulture, $"the {kcal:0} kcal target"));
-        }
-        return best;
-    }
+    public static Change? CheapestSwap(Line line, EntryNutrition day, IReadOnlyList<Option> options, Targets targets, IReadOnlySet<Guid> eatenThatDay) =>
+        Swap(line, day, options.Where(o => !eatenThatDay.Contains(o.ItemId)).ToList(), targets);
 
     /// <summary>
     /// The cheapest option of the same role at the line's calories that saves money and keeps the
@@ -126,6 +108,8 @@ public static class BudgetRepair
             share = Math.Min(share, (day.Calories - kcal * (1 - PlanRuleCheck.Tolerance)) / line.Nutrition.Calories);
         if (targets.Protein is { } protein && protein > 0 && line.Nutrition.ProteinGrams > 0)
             share = Math.Min(share, (day.ProteinGrams - protein * (1 - PlanRuleCheck.Tolerance)) / line.Nutrition.ProteinGrams);
+        if (targets.Fat is { } fat && fat > 0 && line.Nutrition.FatGrams > 0)
+            share = Math.Min(share, (day.FatGrams - fat * (1 - PlanRuleCheck.Tolerance)) / line.Nutrition.FatGrams);
         if (share <= 0) return null;
 
         // Rounded up, so the cut never takes the day past the limits just worked out.
@@ -147,6 +131,11 @@ public static class BudgetRepair
         if (targets.Protein is { } protein && protein > 0
             && after.ProteinGrams < protein * (1 - tolerance) && after.ProteinGrams < before.ProteinGrams) return false;
         if (targets.MaxCarbs is { } carbs && after.CarbsGrams > carbs && after.CarbsGrams > before.CarbsGrams) return false;
+        if (targets.Fat is { } fat && fat > 0)
+        {
+            if (after.FatGrams > fat * (1 + tolerance) && after.FatGrams > before.FatGrams) return false;
+            if (after.FatGrams < fat * (1 - tolerance) && after.FatGrams < before.FatGrams) return false;
+        }
         return true;
     }
 

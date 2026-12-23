@@ -21,7 +21,7 @@ public sealed record ShoppingDraftItem(
     int Sources);
 
 /// <summary>
-/// Turns plan entries into shopping items. Recipe lines are scaled by the
+/// Turns plan entries into shopping items, for everyone who eats the plan. Recipe lines are scaled by the
 /// entry's servings over the recipe's servings and converted to grams with the
 /// recipe unit converter. Lines are merged by food, and a line without a linked
 /// food joins the food of the same name (or other lines of the same normalized
@@ -38,8 +38,10 @@ public static class ShoppingAggregator
     public static IReadOnlyList<ShoppingDraftItem> Aggregate(
         IEnumerable<PlanEntry> entries,
         IReadOnlyDictionary<Guid, Recipe> recipesById,
-        IReadOnlyDictionary<Guid, Food> foodsById)
+        IReadOnlyDictionary<Guid, Food> foodsById,
+        int people = 1)
     {
+        var eaters = Math.Max(1, people);
         var buckets = new Dictionary<string, Bucket>();
 
         foreach (var entry in entries)
@@ -48,7 +50,7 @@ public static class ShoppingAggregator
             {
                 case PlanEntryKind.Recipe when entry.RecipeId is { } recipeId && recipesById.TryGetValue(recipeId, out var recipe):
                     {
-                        var factor = (entry.Servings ?? 1m) / Math.Max(recipe.Servings, 1);
+                        var factor = eaters * (entry.Servings ?? 1m) / Math.Max(recipe.Servings, 1);
                         foreach (var line in recipe.Ingredients.OrderBy(i => i.SortOrder))
                         {
                             if (RecipeNutritionCalculator.IsUnmeasuredNote(line)) continue;
@@ -72,7 +74,7 @@ public static class ShoppingAggregator
                     {
                         var bucket = BucketFor(buckets, food.Id, food.Name, entry.PrepSessionId);
                         bucket.Use();
-                        if (entry.Grams is { } grams && grams > 0) bucket.Grams = (bucket.Grams ?? 0m) + grams;
+                        if (entry.Grams is { } grams && grams > 0) bucket.Grams = (bucket.Grams ?? 0m) + grams * eaters;
                         else bucket.NeedsReview = true;
                         break;
                     }

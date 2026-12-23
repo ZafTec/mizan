@@ -127,7 +127,9 @@ public class PriceMatchingTests
         var stew = await _world.RecipeAsync(cook, "Stew", 2, false, (onion, 200, "g", null), (raw, 300, "g", null));
         await CreatePlanAsync(client, new CreateMealPlanRequest
         {
-            Name = "Week", StartDate = DateOnly.FromDateTime(DateTime.UtcNow), DurationDays = 7,
+            Name = "Week",
+            StartDate = DateOnly.FromDateTime(DateTime.UtcNow),
+            DurationDays = 7,
             Entries = [FoodEntry(teff.Id, 200, 0), FoodEntry(teff.Id, 200, 1), RecipeEntry(stew.Id, 1, 0)],
         });
         var source = await SourceAsync(admin);

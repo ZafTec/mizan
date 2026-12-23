@@ -28,7 +28,7 @@ public sealed class ShoppingListTools
     }
 
     [McpServerTool(Name = "get_shopping_list", ReadOnly = true, Idempotent = true)]
-    [Description("Get a shopping list with its items: amount or grams, category, checked state, needsReview, and the prep session each belongs to. Items are ordered by prep session, then sort order.")]
+    [Description("Get a shopping list with its budget, what was paid, what it comes to and what is left, and its items: amount or grams, category, checked state, haveAtHome, cost, paidPrice, needsReview, and the prep session each belongs to. Items are ordered by prep session, then sort order.")]
     public async Task<string> GetShoppingList(
         [Description("Shopping list id or slug")] string id,
         CancellationToken ct = default)
@@ -47,13 +47,19 @@ public sealed class ShoppingListTools
     }
 
     [McpServerTool(Name = "update_shopping_list", Idempotent = true)]
-    [Description("Rename a shopping list.")]
+    [Description("Rename a shopping list or change its budget. Only the arguments passed change. A list made from a plan follows the plan's budget until it gets its own.")]
     public async Task<string> UpdateShoppingList(
         [Description("Shopping list UUID")] string id,
-        [Description("New name")] string name,
+        [Description("New name (optional)")] string? name = null,
+        [Description("The list's own budget; 0 for no budget (optional)")] decimal? budget = null,
+        [Description("Three-letter currency of the budget; the user's price region's by default")] string? currency = null,
+        [Description("True to follow the plan's budget again (optional)")] bool followPlanBudget = false,
         CancellationToken ct = default)
     {
-        return await _api.PutAsync($"/api/ShoppingLists/{ToolArguments.ParseId(id, "id")}", new UpdateShoppingListRequest(name), ct);
+        var money = followPlanBudget ? new ShoppingBudgetRequest(FromPlan: true)
+            : budget is { } amount ? new ShoppingBudgetRequest(amount == 0 ? null : amount, currency)
+            : null;
+        return await _api.PutAsync($"/api/ShoppingLists/{ToolArguments.ParseId(id, "id")}", new UpdateShoppingListRequest(name, money), ct);
     }
 
     [McpServerTool(Name = "delete_shopping_list", Destructive = true)]
@@ -93,6 +99,7 @@ public sealed class ShoppingListTools
         [Description("New weight in grams (optional)")] decimal? grams = null,
         [Description("New category (optional)")] string? category = null,
         [Description("Checked (bought) or not (optional)")] bool? isChecked = null,
+        [Description("True when the user has it at home, so it is not bought and costs nothing (optional)")] bool? haveAtHome = null,
         [Description("Whether the line still needs a person to check its amount (optional)")] bool? needsReview = null,
         [Description("Position in the list (optional)")] int? sortOrder = null,
         CancellationToken ct = default)
@@ -105,6 +112,7 @@ public sealed class ShoppingListTools
             Grams = grams,
             Category = category,
             IsChecked = isChecked,
+            HaveAtHome = haveAtHome,
             NeedsReview = needsReview,
             SortOrder = sortOrder,
         };
@@ -130,8 +138,29 @@ public sealed class ShoppingListTools
         return await _api.PatchAsync($"/api/ShoppingLists/items/{ToolArguments.ParseId(itemId, "itemId")}/toggle", new ToggleShoppingListItemRequest(isChecked), ct);
     }
 
+    [McpServerTool(Name = "pay_shopping_list_item", Idempotent = true)]
+    [Description("Enter what the user paid for one item, in their price region's currency. It ticks the item, counts against the list's budget, and the user's next plans and lists cost it at that price. Entering it again replaces it.")]
+    public async Task<string> PayItem(
+        [Description("Item UUID")] string itemId,
+        [Description("What was paid for the whole line")] decimal price,
+        [Description("How much they got for it, with unit; the line's amount or whole packs by default")] decimal? quantity = null,
+        [Description("g, kg, ml, l, lb, oz, piece or dozen; required with quantity")] string? unit = null,
+        CancellationToken ct = default)
+    {
+        return await _api.PutAsync($"/api/ShoppingLists/items/{ToolArguments.ParseId(itemId, "itemId")}/paid", new PayShoppingListItemRequest(price, quantity, unit), ct);
+    }
+
+    [McpServerTool(Name = "clear_shopping_list_item_paid", Idempotent = true)]
+    [Description("Take back what was entered as paid for one item. The tick stays; the price learnt from it is dropped.")]
+    public async Task<string> ClearPaid(
+        [Description("Item UUID")] string itemId,
+        CancellationToken ct = default)
+    {
+        return await _api.DeleteAsync($"/api/ShoppingLists/items/{ToolArguments.ParseId(itemId, "itemId")}/paid", ct);
+    }
+
     [McpServerTool(Name = "clear_checked_items", Destructive = true)]
-    [Description("Remove every checked (bought) item from a shopping list. Returns how many were removed.")]
+    [Description("Remove every checked (bought) item from a shopping list. An item with a paid price stays, because the budget is counted from it. Returns how many were removed.")]
     public async Task<string> ClearChecked(
         [Description("Shopping list UUID")] string listId,
         CancellationToken ct = default)

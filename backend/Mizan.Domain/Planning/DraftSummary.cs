@@ -74,12 +74,12 @@ public static class DraftSummary
     /// the targets with what was offered costs more than the budget, that floor; and the lines that
     /// cost most. Null when there is nothing to say.
     /// </summary>
-    /// <param name="lowerBoundWeekly">The weekly floor from <see cref="BudgetRepair.LowerBound"/>, times seven.</param>
-    public static string? BudgetReason(decimal? lowerBoundWeekly, string? basis, decimal? weeklyBudget, string? drivers, string? currency)
+    /// <param name="leastWeekly">The least a week costs, from <see cref="LeastCost.PerDay"/>, times seven.</param>
+    public static string? BudgetReason(decimal? leastWeekly, decimal? weeklyBudget, string? drivers, string? currency)
     {
         var parts = new List<string>();
-        if (lowerBoundWeekly is { } floor && weeklyBudget is { } budget && floor > budget && !string.IsNullOrWhiteSpace(basis))
-            parts.Add($"Meeting {basis} with the priced foods and your recipes costs at least {Money.Format(floor, currency)} a week.");
+        if (leastWeekly is { } floor && weeklyBudget is { } budget && floor > budget)
+            parts.Add($"Meeting the daily targets with the priced foods and your recipes costs at least {Money.Format(floor, currency)} a week.");
         if (!string.IsNullOrWhiteSpace(drivers)) parts.Add(drivers);
         return parts.Count == 0 ? null : string.Join(" ", parts);
     }

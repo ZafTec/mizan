@@ -26,6 +26,8 @@ public class MacroTargetsTests
             [(null, null), (null, null), (30, "mode"), (null, null)], true },
         { "Keto with a goal takes calories, protein and fat from it", Rules(MacroMode.Keto), WeightLoss,
             [(1800, "goal"), (120, "goal"), (30, "mode"), (60, "goal")], false },
+        { "Keto with a goal whose carbs are low enough for keto takes that ceiling (#181)", Rules(MacroMode.Keto), new GoalTargets(1800, 120, 50, 60),
+            [(1800, "goal"), (120, "goal"), (50, "goal"), (60, "goal")], false },
         { "Keto with a typed carb cap keeps it", Rules(MacroMode.Keto, carbs: 50), WeightLoss,
             [(1800, "goal"), (120, "goal"), (50, "typed"), (60, "goal")], false },
         { "HighProtein without a goal has no targets and says so", Rules(MacroMode.HighProtein), null,

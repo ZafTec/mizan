@@ -37,6 +37,7 @@ public class GetTemplatesQueryHandler : IRequestHandler<GetTemplatesQuery, List<
             Name = r.Plan.Name,
             Description = r.Plan.Description,
             DurationDays = r.Plan.DurationDays,
+            People = r.Plan.People,
             Global = r.Plan.UserId is null,
             OwnerId = r.Plan.UserId,
             EntryCount = r.EntryCount,

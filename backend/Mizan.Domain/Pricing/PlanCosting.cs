@@ -25,10 +25,11 @@ public static class PlanCosting
         IReadOnlyDictionary<Guid, Recipe> recipesById,
         IReadOnlyDictionary<Guid, Food> foodsById,
         IReadOnlyDictionary<Guid, FoodPriceQuote> quotes,
-        string currency)
+        string currency,
+        int people = 1)
     {
         CostSummary Of(IEnumerable<PlanEntry> some) =>
-            PlanCostCalculator.Cost(ShoppingAggregator.Aggregate(some, recipesById, foodsById), quotes, currency);
+            PlanCostCalculator.Cost(ShoppingAggregator.Aggregate(some, recipesById, foodsById, people), quotes, currency);
 
         var summary = Of(entries);
         var days = entries.GroupBy(e => e.DayIndex).ToDictionary(g => g.Key, g => PricedTotal(Of(g)));

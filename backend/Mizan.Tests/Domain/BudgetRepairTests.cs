@@ -77,29 +77,13 @@ public class BudgetRepairTests
     }
 
     [Theory]
-    // Calories at the cheapest kcal (soy, ETB 0.06 for 3.45 kcal) set the floor: 1,890 kcal (a tenth under) a day.
-    [InlineData(2100d, 158d, 1890d * 0.06d / 3.45d, "the 2100 kcal target")]
-    // Protein alone: 158 g at the cheapest protein (soy, ETB 0.06 for 0.52 g).
-    [InlineData(null, 158d, 158d * 0.06d / 0.52d, "the 158 g protein target")]
-    public void TheCheapestWayToMeetTheTargets_IsTheFloorOnTheCost(double? kcal, double protein, double daily, string basis)
-    {
-        var bound = LowerBound([Tilapia, Soy], new Targets(Dec.Of(kcal), Dec.Of(protein), null));
-        bound.Should().NotBeNull();
-        bound!.Value.DailyCost.Should().BeApproximately(Dec.Of(daily), 0.01m);
-        bound.Value.Basis.Should().Be(basis);
-    }
-
-    [Fact]
-    public void NoTarget_IsNoFloor() => LowerBound([Soy], new Targets(null, null, null)).Should().BeNull();
-
-    [Theory]
-    [InlineData(2500d, "Meeting the 158 g protein target with the priced foods and your recipes costs at least ETB 2,500.00 a week. Most of the cost: Tilapia (ETB 1,208.20 a week), Soy chunks (ETB 871.10 a week).")]
+    [InlineData(2500d, "Meeting the daily targets with the priced foods and your recipes costs at least ETB 2,500.00 a week. Most of the cost: Tilapia (ETB 1,208.20 a week), Soy chunks (ETB 871.10 a week).")]
     [InlineData(900d, "Most of the cost: Tilapia (ETB 1,208.20 a week), Soy chunks (ETB 871.10 a week).")]
     [InlineData(null, "Most of the cost: Tilapia (ETB 1,208.20 a week), Soy chunks (ETB 871.10 a week).")]
     public void AnUnmetBudget_SaysWhy(double? floor, string expected)
     {
         var drivers = CostDrivers([("Soy chunks", 871.10m), ("Onion", 40m), ("Tilapia", 1208.20m)], "ETB");
-        DraftSummary.BudgetReason(Dec.Of(floor), "the 158 g protein target", 1500m, drivers, "ETB").Should().Be(expected);
+        DraftSummary.BudgetReason(Dec.Of(floor), 1500m, drivers, "ETB").Should().Be(expected);
     }
 
     [Fact]

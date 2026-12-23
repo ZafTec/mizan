@@ -62,6 +62,14 @@ public class MealPlansController : ControllerBase
     public async Task<ActionResult<PlanTargetsDto>> GetRuleDefaults([FromQuery] GetPlanTargetsQuery query)
         => Ok(await _mediator.Send(query));
 
+    /// <summary>
+    /// Whether a budget can reach the daily targets with the foods and recipes that have a price, and the least a week
+    /// costs. Nothing is saved and no model is asked, so a form can call it as the person types.
+    /// </summary>
+    [HttpGet("budget-check")]
+    public async Task<ActionResult<BudgetCheckDto>> CheckBudget([FromQuery] GetBudgetCheckQuery query)
+        => Ok(await _mediator.Send(query));
+
     [HttpGet("templates")]
     public async Task<ActionResult<List<TemplateDto>>> GetTemplates()
         => Ok(await _mediator.Send(new GetTemplatesQuery()));
@@ -90,7 +98,8 @@ public class MealPlansController : ControllerBase
     [HttpPost("templates/{id:guid}/apply")]
     public async Task<ActionResult<MealPlanCreatedResult>> ApplyTemplate(Guid id, [FromBody] ApplyTemplateRequest request)
     {
-        var result = await _mediator.Send(new ApplyTemplateCommand(id, request.StartDate, request.HouseholdId, request.Name));
+        var result = await _mediator.Send(new ApplyTemplateCommand(
+            id, request.StartDate, request.HouseholdId, request.Name, request.People, request.Budget, request.MakeShoppingList));
         return CreatedAtAction(nameof(GetMealPlanById), new { key = result.Id }, result);
     }
 
@@ -166,6 +175,11 @@ public class MealPlansController : ControllerBase
         await _mediator.Send(new RemovePlanEntryCommand(id, entryId));
         return NoContent();
     }
+
+    /// <summary>The entries that could cost less, each with a cheaper swap that keeps the day's targets and what it saves.</summary>
+    [HttpGet("{id}/swaps")]
+    public async Task<ActionResult<PlanSwapsDto>> GetSwaps([RecordKey<Mizan.Domain.Entities.MealPlan>] Guid id, [FromQuery] int? dayIndex)
+        => Ok(await _mediator.Send(new GetPlanSwapsQuery(id, dayIndex)));
 
     /// <summary>Writes the entry to the diary on its date and slot unless the body says otherwise.</summary>
     [HttpPost("{id}/entries/{entryId:guid}/log")]

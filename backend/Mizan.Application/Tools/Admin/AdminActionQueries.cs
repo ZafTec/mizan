@@ -420,7 +420,10 @@ public sealed class GetAdminActionPreviewQueryHandler : IRequestHandler<GetAdmin
             .Where(a => a.Id == id)
             .Select(a => new
             {
-                a.ProductName, Source = a.Source.Name, Food = a.Food != null ? a.Food.Name : null, a.Ignored,
+                a.ProductName,
+                Source = a.Source.Name,
+                Food = a.Food != null ? a.Food.Name : null,
+                a.Ignored,
                 Prices = _context.FoodPrices.Count(p => p.AliasId == a.Id),
             })
             .FirstOrDefaultAsync(ct) ?? throw new EntityNotFoundException("Price alias", id);
