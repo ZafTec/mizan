@@ -11,8 +11,10 @@ public record PromoteMealToRecipeRequest(
 
 /// <summary>
 /// One line of a recipe. FoodId links it to the database so the recipe's
-/// nutrition can be computed; IngredientText alone means "a pinch of salt" and
-/// contributes nothing to the totals.
+/// nutrition can be computed. With no Amount, the one written in IngredientText
+/// ("500 g chickpeas") is used; a line with neither means "a pinch of salt" and
+/// contributes nothing to the totals. "Garlic sauce: 1 tbsp mayonnaise" puts the
+/// line under a heading.
 /// </summary>
 public record CreateRecipeIngredientDto
 {
@@ -20,6 +22,24 @@ public record CreateRecipeIngredientDto
     public string IngredientText { get; init; } = string.Empty;
     public decimal? Amount { get; init; }
     public string? Unit { get; init; }
+}
+
+/// <summary>
+/// Where a recipe comes from: a video, a page or a document. Send <see cref="Url"/> and, if known, who made it as
+/// <see cref="Label"/>. The API fills in the site.
+/// </summary>
+public record RecipeSourceDto
+{
+    public string Url { get; init; } = string.Empty;
+
+    /// <summary>Who made it, e.g. "Cooking from Spain (@cookingfromspain)".</summary>
+    public string? Label { get; init; }
+
+    /// <summary>Read only. The site's key, for its icon: youtube, instagram, tiktok, facebook, pinterest, x, google-docs or web.</summary>
+    public string? Site { get; init; }
+
+    /// <summary>Read only. The site's name: "YouTube", or the host of any other page.</summary>
+    public string? SiteName { get; init; }
 }
 
 /// <summary>Body of POST /api/Recipes.</summary>
@@ -38,6 +58,9 @@ public record CreateRecipeRequest
     public bool IsPublic { get; init; }
     public Guid? HouseholdId { get; init; }
     public List<CreateRecipeIngredientDto> Ingredients { get; init; } = new();
+
+    /// <summary>Where the recipe comes from, in order. Optional.</summary>
+    public List<RecipeSourceDto>? Sources { get; init; }
 
     /// <summary>
     /// Nutrition per serving as the person states it (from a label or the recipe's source). It is kept
@@ -73,6 +96,9 @@ public record UpdateRecipeRequest
     public string? ImageUrl { get; init; }
     public bool IsPublic { get; init; }
     public List<CreateRecipeIngredientDto> Ingredients { get; init; } = new();
+
+    /// <summary>The new list of sources. Left out, the sources stay as they are; an empty list removes them.</summary>
+    public List<RecipeSourceDto>? Sources { get; init; }
 
     /// <summary>
     /// New stated nutrition per serving, replacing what the recipe carries. Left out, the stated

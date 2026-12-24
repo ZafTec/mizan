@@ -181,6 +181,8 @@ public record ProfileExportAchievementDto(
     DateTime EarnedAt
 );
 
+public record ProfileExportRecipeSourceDto(string Url, string? Label);
+
 public record ProfileExportRecipeDto(
     Guid Id,
     string Title,
@@ -188,7 +190,7 @@ public record ProfileExportRecipeDto(
     int Servings,
     int? PrepTimeMinutes,
     int? CookTimeMinutes,
-    string? SourceUrl,
+    List<ProfileExportRecipeSourceDto> Sources,
     string? ImageUrl,
     bool IsPublic,
     DateTime CreatedAt,
@@ -396,7 +398,8 @@ public class GetProfileExportQueryHandler : IRequestHandler<GetProfileExportQuer
                 recipe.Servings,
                 recipe.PrepTimeMinutes,
                 recipe.CookTimeMinutes,
-                recipe.SourceUrl,
+                recipe.Sources.OrderBy(source => source.SortOrder)
+                    .Select(source => new ProfileExportRecipeSourceDto(source.Url, source.Label)).ToList(),
                 recipe.ImageUrl,
                 recipe.IsPublic,
                 recipe.CreatedAt,

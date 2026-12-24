@@ -105,7 +105,7 @@ The bot reads and writes the records in `Mizan.Contracts` (`LogMealRequest`, `Da
 
 `/planme` sends the words as the preference to `POST /api/MealPlans/generate` and spends the planning allowance. **Confirm** (`pm:ok:{planId}`) accepts the draft and **Discard** (`pm:no:{planId}`) declines it; the handler is `Bot/PlanMeHandler.cs`.
 
-`/recipe` reads its message as a recipe: the first line is the title and, after `|`, the servings (1 when left out); each line after it is an ingredient. A line that starts with grams (`1700 g lean top round`) is linked to the food that `GET /api/Foods/search` finds with exactly that name, or to the only food it finds; any other line is kept as written and, if it has grams, withholds the nutrition until it is linked on the website. The bot sums nothing; the reply quotes `GET /api/Recipes/{id}`. The handler is `Bot/RecipeHandler.cs`.
+`/recipe` reads its message as a recipe: the first line is the title and, after `|`, the servings (1 when left out); each line after it is an ingredient. A line that starts with grams (`1700 g lean top round`) is linked to the food that `GET /api/Foods/search` finds with exactly that name, or to the only food it finds; a line that is only a link (`https://...`) is kept as a source of the recipe (#356); any other line is kept as written and, if it measures more than a seasoning, withholds the nutrition until it is linked on the website. The bot sums nothing; the reply quotes `GET /api/Recipes/{id}`. The handler is `Bot/RecipeHandler.cs`.
 
 ### App context
 

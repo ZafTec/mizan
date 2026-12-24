@@ -9,6 +9,7 @@ import { getRecipeById } from "@/data/recipe";
 import { getUserOptionalServer } from "@/helper/session";
 import { LogEntryButton } from "@/components/logging/LogEntryButton";
 import RecipeIngredients from "@/components/log/RecipeIngredients";
+import RecipeSources from "@/components/Recipes/RecipeSources";
 import { redirectToSlug } from "@/lib/slug";
 import RecipeActions from "./RecipeActions";
 
@@ -128,6 +129,7 @@ export default async function RecipePage({
             {recipe.description}
           </p>
         )}
+        <RecipeSources recipe={recipe} />
         {recipe.imageUrl && (
           <div className="relative w-full h-64 sm:h-80 mb-8">
             <Image
@@ -209,8 +211,9 @@ function NutritionNotes({
         role="note"
       >
         Nutrition from the original recipe, not calculated from these
-        ingredients. Link a food and a weight in grams for{" "}
-        {unresolved.join("; ")} to calculate it instead.
+        ingredients.
+        {unresolved.length > 0 &&
+          ` Link a food and a weight in grams for ${unresolved.join("; ")} to calculate it instead.`}
       </p>
     );
   if (!recipe.nutrition && unresolved.length > 0)
@@ -229,7 +232,7 @@ function NutritionNotes({
         className="text-sm text-muted-foreground -mt-2 mb-6 max-w-prose"
         role="note"
       >
-        Does not include unmeasured items: {unmeasured.join("; ")}.
+        Seasonings with no weight are not counted.
       </p>
     );
   return null;

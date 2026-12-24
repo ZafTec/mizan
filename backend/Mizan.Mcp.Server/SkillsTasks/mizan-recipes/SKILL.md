@@ -10,8 +10,8 @@ A recipe's nutrition is summed from its ingredients: each line that names a cata
 ## Write out a recipe
 
 1. Find each ingredient's food with `find_food` (kind `food`). If one is missing, create it with `save_food` (kind `food`) using the label's nutrition per 100 g, and ask the person for any value you do not have.
-2. Call `save_food` (kind `recipe`) with `title`, `servings` and `ingredients`, and no `recipeId`. Give each measured ingredient its `foodId`, its `amount` in grams and `unit` `g`. A line with no weight, such as "salt to taste", needs only `ingredientText` and is left out of the totals. When the person or the recipe's source states the nutrition per serving, pass it as `statedNutritionPerServing`; Mizan shows it, marked retained, until every measured line is linked. Never make it up.
-3. Read it back with `find_food` (kind `recipe`, `recipeId`) and tell the person the nutrition per serving. If a line is listed as unresolved, link it to a food or ask for its weight.
+2. Call `save_food` (kind `recipe`) with `title`, `servings` and `ingredients`, and no `recipeId`. Give each measured ingredient its `foodId`, its `amount` in grams and `unit` `g`. Only a seasoning or a garnish ("salt to taste") may go with `ingredientText` alone; never save a measured ingredient as text only. Start the text with a part and a colon ("Garlic sauce: 1/2 cup mayonnaise") to group lines under it. Put the video or page the recipe comes from in `sources` (`url`, and who made it as `label`), not in the description. When the person or the recipe's source states the nutrition per serving, pass it as `statedNutritionPerServing`; Mizan shows it, marked retained, until every measured line is linked. Never make it up.
+3. Read the reply. When `unresolvedIngredients` lists a line, find or create its food and save again with `recipeId` and the full list. Then read the recipe back with `find_food` (kind `recipe`, `recipeId`) and tell the person the nutrition per serving. Ask for a weight you cannot work out.
 
 ## Save a logged meal as a recipe
 
@@ -25,7 +25,7 @@ When someone cooks a large batch and eats it over several days, call `save_food`
 
 ## Change or remove
 
-- `save_food` (kind `recipe`) with `recipeId` and `title` changes a recipe and replaces the ingredient list completely. Read it with `find_food` (kind `recipe`, `recipeId`) first and send the full list, or you will drop ingredients.
+- `save_food` (kind `recipe`) with `recipeId` and `title` changes a recipe and replaces the ingredient list completely. Read it with `find_food` (kind `recipe`, `recipeId`) first and send the full list, or you will drop ingredients. Sources you leave out stay; an empty list removes them.
 - `save_food` (kind `recipe`) with `recipeId` and `favorite` true or false sets the favourite. Say which way it went.
 - `delete` (kind `recipe`) is permanent and only the owner can do it. It first returns a preview (its name and what uses it) and a token. Show it; only when the person agrees, call `delete` with kind `confirm` and the token.
 

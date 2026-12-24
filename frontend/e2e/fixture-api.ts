@@ -473,6 +473,136 @@ const trainers: components["schemas"]["TrainerPublicDto"][] = [
   },
 ];
 const states = new Map<string, FixtureState>();
+/** A recipe copied from a video (#355 to #357): sources, parts, kitchen measures and one line to taste. */
+const copiedLine = (
+  id: string | null,
+  foodName: string,
+  grams: number | null,
+  calories: number | null,
+  proteinGrams: number | null,
+  ingredientText: string,
+  shown: {
+    name?: string;
+    detail?: string;
+    section?: string;
+    note?: string;
+  } = {},
+) => ({
+  foodId: id,
+  foodName,
+  ingredientText,
+  amount: grams,
+  unit: grams === null ? "" : "g",
+  grams,
+  calories,
+  proteinGrams,
+  name: shown.name ?? foodName,
+  detail: shown.detail ?? null,
+  section: shown.section ?? null,
+  note: shown.note ?? null,
+});
+/** What the API answers for the sources it was sent: the site worked out from the address. */
+const sourcesOf = (sent: unknown) =>
+  ((sent ?? []) as { url: string; label?: string | null }[]).map((source) => {
+    const host = new URL(source.url).hostname.replace(/^www\./, "");
+    const youtube = host === "youtu.be" || host.endsWith("youtube.com");
+    return {
+      url: source.url,
+      label: source.label ?? null,
+      site: youtube ? "youtube" : "web",
+      siteName: youtube ? "YouTube" : host,
+    };
+  });
+const foodId = (n: number) => `f0000000-0000-4000-8000-00000000000${n}`;
+const copiedRecipe = {
+  id: "55555555-5555-4555-8555-555555555555",
+  slug: "espinacas-con-garbanzos",
+  title: "Espinacas con garbanzos",
+  servings: 4,
+  prepTimeMinutes: 5,
+  cookTimeMinutes: 25,
+  isFavorited: false,
+  isOwner: true,
+  timesLogged: 0,
+  isPublic: true,
+  createdAt: "2026-12-24T18:14:00Z",
+  updatedAt: "2026-12-24T18:14:00Z",
+  description: "An iconic tapa from Sevilla, for four people.",
+  instructions:
+    "Fry the bread and garlic in the oil until golden.\nBlend with the vinegar, cumin and paprika.\nWilt the spinach, add the chickpeas and stir the sauce through.",
+  sources: [
+    {
+      url: "https://youtube.com/shorts/d-RPec0cA2g",
+      label: "Cooking from Spain (@cookingfromspain)",
+      site: "youtube",
+      siteName: "YouTube",
+    },
+    {
+      url: "https://www.spanishfood.example/espinacas-con-garbanzos",
+      label: null,
+      site: "web",
+      siteName: "spanishfood.example",
+    },
+  ],
+  lastUsedAt: null,
+  nutritionSource: "calculated",
+  nutrition: {
+    caloriesPerServing: 374.2,
+    proteinGrams: 16.6,
+    carbsGrams: 45.4,
+    fatGrams: 15.8,
+    fiberGrams: 12.5,
+    proteinCalorieRatio: 17.8,
+  },
+  ingredients: [
+    copiedLine(
+      foodId(1),
+      "Chickpeas, cooked",
+      500,
+      820,
+      44.5,
+      "500 g chickpeas",
+    ),
+    copiedLine(
+      foodId(2),
+      "Spinach (raw)",
+      400,
+      92,
+      11.6,
+      "400 g fresh spinach",
+      {
+        detail: "Fresh spinach",
+      },
+    ),
+    copiedLine(foodId(3), "Olive oil", 45, 398, 0, "Sauce: 50 ml olive oil", {
+      detail: "50 ml",
+      section: "Sauce",
+    }),
+    copiedLine(foodId(4), "Garlic", 12, 18, 0.8, "Sauce: 3 cloves garlic", {
+      detail: "3 cloves",
+      section: "Sauce",
+    }),
+    copiedLine(
+      foodId(5),
+      "Paprika",
+      3,
+      8,
+      0.4,
+      "Sauce: 3 g pimentón de la Vera (1 generous tsp)",
+      {
+        detail: "Pimentón de la Vera (1 generous tsp)",
+        section: "Sauce",
+      },
+    ),
+    copiedLine(null, "", null, null, null, "salt to taste", {
+      name: "Salt",
+      note: "To taste",
+    }),
+  ],
+  unmeasuredIngredients: ["salt to taste"],
+  unresolvedIngredients: [],
+};
+
 function initialState(empty = false): FixtureState {
   return {
     planning: initialPlanning(user.id, today, { none: empty }),
@@ -696,6 +826,7 @@ function initialState(empty = false): FixtureState {
             unmeasuredIngredients: ["salt to taste"],
             unresolvedIngredients: ["1 lemon (50g)"],
           },
+          structuredClone(copiedRecipe),
         ],
     meals: empty
       ? []
@@ -1954,6 +2085,7 @@ const server = Bun.serve({
         title: String(body.title).trim(),
         servings,
         instructions: body.instructions ?? null,
+        sources: sourcesOf(body.sources),
         isOwner: true,
         isFavorited: false,
         createdAt: new Date().toISOString(),
@@ -2097,7 +2229,9 @@ const server = Bun.serve({
       /^\/api\/Recipes\/([^/]+)(?:\/(favorite|preparation))?$/,
     );
     if (recipePath) {
-      const recipe = state.recipes.find((item) => item.id === recipePath[1]);
+      const recipe = state.recipes.find(
+        (item) => item.id === recipePath[1] || item.slug === recipePath[1],
+      );
       if (!recipe) return json({ error: "Recipe not found" }, 404);
       if (method === "GET") return json(recipe);
       if (method === "POST" && recipePath[2] === "favorite") {
@@ -2117,14 +2251,25 @@ const server = Bun.serve({
             { error: "Title, servings and ingredients are required" },
             400,
           );
+        // Sources left out stay as they are; lines keep their name and part.
+        const before = (recipe.ingredients ?? []) as Record<string, unknown>[];
         Object.assign(recipe, body, {
-          ingredients: ingredients.map((ingredient) => ({
+          sources: body.sources ? sourcesOf(body.sources) : recipe.sources,
+          ingredients: ingredients.map((ingredient, index) => ({
+            ...before[index],
             ...ingredient,
             foodName:
               foods.find((item) => item.id === ingredient.foodId)?.name ??
+              before[index]?.foodName ??
               ingredient.ingredientText,
           })),
         });
+        state.writes.push({ path, body });
+        // The copied recipe's foods are not in the fixture's catalogue: its nutrition stays.
+        if (
+          !ingredients.every((line) => foods.some((f) => f.id === line.foodId))
+        )
+          return json({ success: true });
         const nutrition = ingredients.reduce(
           (sum, ingredient) => {
             const item = foods.find(
@@ -2147,7 +2292,6 @@ const server = Bun.serve({
           },
         );
         recipe.nutrition = nutrition;
-        state.writes.push({ path, body });
         return json({ success: true });
       }
       if (method === "POST" && recipePath[2] === "preparation") {

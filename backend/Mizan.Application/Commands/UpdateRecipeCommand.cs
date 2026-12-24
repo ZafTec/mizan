@@ -17,6 +17,12 @@ public record UpdateRecipeResult
 {
     public bool Success { get; init; }
     public string? Message { get; init; }
+
+    /// <summary>
+    /// Measured lines with no linked food, or no weight in grams. While there is one, the recipe's nutrition
+    /// is not calculated.
+    /// </summary>
+    public List<string> UnresolvedIngredients { get; init; } = new();
 }
 
 public class UpdateRecipeCommandValidator : AbstractValidator<UpdateRecipeCommand>
@@ -30,10 +36,10 @@ public class UpdateRecipeCommandValidator : AbstractValidator<UpdateRecipeComman
         RuleFor(x => x.StatedNutritionPerServing!).SetValidator(new StatedRecipeNutritionValidator()).When(x => x.StatedNutritionPerServing is not null);
         RuleFor(x => x.ClearStatedNutrition).Equal(false).When(x => x.StatedNutritionPerServing is not null)
             .WithMessage("Send new stated nutrition or clear it, not both.");
-        RuleForEach(x => x.Ingredients).ChildRules(ingredient =>
-        {
-            ingredient.RuleFor(i => i.IngredientText).NotEmpty();
-        });
+        RuleForEach(x => x.Ingredients).SetValidator(new RecipeIngredientValidator());
+        RuleFor(x => x.Sources!.Count).LessThanOrEqualTo(RecipeSourceRules.MaxSources).When(x => x.Sources is not null)
+            .WithName("Sources").WithMessage($"A recipe holds at most {RecipeSourceRules.MaxSources} sources.");
+        RuleForEach(x => x.Sources).SetValidator(new RecipeSourceValidator());
     }
 }
 
@@ -59,6 +65,7 @@ public class UpdateRecipeCommandHandler : IRequestHandler<UpdateRecipeCommand, U
 
         var recipe = await _context.Recipes
             .Include(r => r.Ingredients)
+            .Include(r => r.Sources)
             .FirstOrDefaultAsync(r => r.Id == request.Id, cancellationToken);
 
         if (recipe == null)
@@ -75,11 +82,8 @@ public class UpdateRecipeCommandHandler : IRequestHandler<UpdateRecipeCommand, U
             return new UpdateRecipeResult { Success = false, Message = "You do not have permission to edit this recipe" };
         }
 
-        var foodIds = request.Ingredients.Where(i => i.FoodId.HasValue).Select(i => i.FoodId!.Value).Distinct().ToList();
-        var accessible = await _context.Foods.CountAsync(
-            f => foodIds.Contains(f.Id) && (f.UserId == null || f.UserId == recipe.UserId), cancellationToken);
-        if (accessible != foodIds.Count)
-            throw new ForbiddenAccessException("One or more ingredients are unavailable to this recipe's owner");
+        var foods = await RecipeWriting.FoodsAsync(
+            _context, request.Ingredients, recipe.UserId, "One or more ingredients are unavailable to this recipe's owner", cancellationToken);
 
         recipe.Title = request.Title;
         recipe.Description = request.Description;
@@ -91,27 +95,16 @@ public class UpdateRecipeCommandHandler : IRequestHandler<UpdateRecipeCommand, U
         recipe.IsPublic = request.IsPublic;
         recipe.UpdatedAt = DateTime.UtcNow;
 
-        foreach (var ingredient in recipe.Ingredients.ToList())
-        {
-            _context.RecipeIngredients.Remove(ingredient);
-        }
+        _context.RecipeIngredients.RemoveRange(recipe.Ingredients.ToList());
         recipe.Ingredients.Clear();
+        _context.RecipeIngredients.AddRange(RecipeWriting.Ingredients(recipe.Id, request.Ingredients));
 
-        for (var i = 0; i < request.Ingredients.Count; i++)
+        // Left out, the sources stay: a quantity edit or an older client must not drop them.
+        if (request.Sources is not null)
         {
-            var dto = request.Ingredients[i];
-            var ingredient = new RecipeIngredient
-            {
-                Id = Guid.NewGuid(),
-                RecipeId = recipe.Id,
-                FoodId = dto.FoodId,
-                IngredientText = dto.IngredientText,
-                Amount = dto.Amount,
-                Unit = dto.Unit,
-                SortOrder = i
-            };
-            recipe.Ingredients.Add(ingredient);
-            _context.RecipeIngredients.Add(ingredient);
+            _context.RecipeSources.RemoveRange(recipe.Sources.ToList());
+            recipe.Sources.Clear();
+            _context.RecipeSources.AddRange(RecipeWriting.Sources(recipe.Id, request.Sources));
         }
 
         // Stated nutrition is the person's word for a serving, so an edit to the lines keeps it.
@@ -148,6 +141,11 @@ public class UpdateRecipeCommandHandler : IRequestHandler<UpdateRecipeCommand, U
 
         await _cache.RemoveByTagAsync(CacheTags.Recipes, cancellationToken);
 
-        return new UpdateRecipeResult { Success = true, Message = "Recipe updated successfully" };
+        return new UpdateRecipeResult
+        {
+            Success = true,
+            Message = "Recipe updated successfully",
+            UnresolvedIngredients = RecipeWriting.Unresolved(recipe.Ingredients.OrderBy(i => i.SortOrder), foods),
+        };
     }
 }

@@ -21,6 +21,7 @@ public interface IMizanDbContext
     DbSet<Food> Foods { get; }
     DbSet<Recipe> Recipes { get; }
     DbSet<RecipeIngredient> RecipeIngredients { get; }
+    DbSet<RecipeSource> RecipeSources { get; }
     DbSet<FavoriteRecipe> FavoriteRecipes { get; }
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<FoodDiaryEntry> FoodDiaryEntries { get; }

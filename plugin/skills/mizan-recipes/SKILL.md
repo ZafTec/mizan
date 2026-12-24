@@ -19,7 +19,7 @@ When someone cooks a large batch and eats it over several days, call `promote_re
 
 ## Change or remove
 
-- `update_recipe` replaces the ingredient list completely. Read the recipe with `get_recipe` first and send the full list, or you will drop ingredients.
+- `update_recipe` replaces the ingredient list completely. Read the recipe with `get_recipe` first and send the full list, or you will drop ingredients. Give each measured ingredient its `foodId`, its `amount` in grams and `unit` `g`; the reply lists the ones that still need a food in `unresolvedIngredients`. The recipe's sources stay as they are.
 - `delete_recipe` is permanent and only the owner can do it. Confirm with the person first.
 - `toggle_favorite_recipe` switches the favorite flag. Say which way it went.
 

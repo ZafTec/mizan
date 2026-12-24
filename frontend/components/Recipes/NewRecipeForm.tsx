@@ -6,6 +6,7 @@ import { clientApi } from "@/lib/api.client";
 import { appToast, getErrorMessage } from "@/lib/toast";
 import type { FoodResult } from "@/components/logging/logging";
 import { slugOf } from "@/lib/slug";
+import SourceFields, { sourcesToSend, type SourceDraft } from "./SourceFields";
 
 /** One ingredient line: a catalogue food with its grams, or a note such as "salt to taste". */
 type NewLine =
@@ -41,6 +42,7 @@ export default function NewRecipeForm() {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState<Search | null>(null);
   const [note, setNote] = useState("");
+  const [sources, setSources] = useState<SourceDraft[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -135,6 +137,7 @@ export default function NewRecipeForm() {
                 }
               : { ingredientText: line.text },
           ),
+          sources: sourcesToSend(sources),
           statedNutritionPerServing: statesNutrition
             ? {
                 calories: stated[0],
@@ -304,10 +307,27 @@ export default function NewRecipeForm() {
               onChange={(e) => setNote(e.target.value)}
               placeholder="A line without a food, e.g. salt to taste"
             />
-            <button type="button" className="btn-secondary" onClick={addNote}>
+            <button
+              type="button"
+              className="btn-secondary whitespace-nowrap"
+              onClick={addNote}
+            >
               Add line
             </button>
           </div>
+        </section>
+
+        <section
+          className="card p-6 space-y-4"
+          aria-labelledby={`${id}-sources`}
+        >
+          <h2 id={`${id}-sources`} className="font-semibold">
+            Source (optional)
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            The video or page the recipe comes from.
+          </p>
+          <SourceFields sources={sources} onChange={setSources} />
         </section>
 
         <section
