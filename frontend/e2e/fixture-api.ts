@@ -505,7 +505,7 @@ const copiedLine = (
 const sourcesOf = (sent: unknown) =>
   ((sent ?? []) as { url: string; label?: string | null }[]).map((source) => {
     const host = new URL(source.url).hostname.replace(/^www\./, "");
-    const youtube = host === "youtu.be" || host.endsWith("youtube.com");
+    const youtube = ["youtu.be", "youtube.com"].includes(host);
     return {
       url: source.url,
       label: source.label ?? null,
