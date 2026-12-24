@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.3.0](https://github.com/ZafTec/mizan/compare/v4.2.0...v4.3.0) (2026-12-24)
+
+
+### Features
+
+* act on price failures, skip robots.txt per source, and price a shop's foods correctly ([#352](https://github.com/ZafTec/mizan/issues/352)) ([e9ff517](https://github.com/ZafTec/mizan/commit/e9ff5171acb15b21f3d971acc78a0f1e8fb7c802)), refs [#345](https://github.com/ZafTec/mizan/issues/345) [#346](https://github.com/ZafTec/mizan/issues/346) [#347](https://github.com/ZafTec/mizan/issues/347) [#348](https://github.com/ZafTec/mizan/issues/348) [#349](https://github.com/ZafTec/mizan/issues/349) [#350](https://github.com/ZafTec/mizan/issues/350) [#351](https://github.com/ZafTec/mizan/issues/351)
+* keep recipe amounts, show where a recipe comes from, and group its ingredients ([#359](https://github.com/ZafTec/mizan/issues/359)) ([7e25cf3](https://github.com/ZafTec/mizan/commit/7e25cf38d22fe4f7ac1f8b3240f79f44b66bfbc2))
+
 ## [4.2.0](https://github.com/ZafTec/mizan/compare/v4.1.1...v4.2.0) (2026-12-23)
 
 
