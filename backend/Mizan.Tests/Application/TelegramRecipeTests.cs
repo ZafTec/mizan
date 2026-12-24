@@ -50,6 +50,19 @@ public class TelegramRecipeTests
             .Which.GetProperty("note").GetString().Should().Contain("saved the recipe \"Chipotle steak alfredo\"");
     }
 
+    /// <summary>#356: a line that is only a link says where the recipe comes from; it is no ingredient.</summary>
+    [Fact]
+    public async Task Recipe_KeepsALinkAsItsSource()
+    {
+        _world.RecipeDetailJson = """{"nutrition":null,"unresolvedIngredients":[]}""";
+
+        await _world.Handler().HandleAsync(Text("/recipe Garbanzos\n2 eggs\nhttps://youtu.be/abc"), CancellationToken.None);
+
+        var posted = _world.RecipesPosted.Should().ContainSingle().Subject;
+        posted.GetProperty("ingredients").EnumerateArray().Should().ContainSingle();
+        posted.GetProperty("sources")[0].GetProperty("url").GetString().Should().Be("https://youtu.be/abc");
+    }
+
     [Fact]
     public async Task Recipe_WithoutNutrition_SaysWhichLinesItWaitsOn()
     {
@@ -66,6 +79,7 @@ public class TelegramRecipeTests
     [InlineData("/recipe")]
     [InlineData("/recipe Only a title")]
     [InlineData("/recipe Bowl | none\n100 g rice")]
+    [InlineData("/recipe Only a link\nhttps://youtu.be/abc")]
     public async Task Recipe_ThatCannotBeRead_ShowsHowToWriteIt_AndSavesNothing(string message)
     {
         await _world.Handler().HandleAsync(Text(message), CancellationToken.None);

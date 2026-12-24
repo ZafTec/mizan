@@ -397,7 +397,7 @@ public static class NutritionTools
                     },
                     "date", "mealType"),
                 ["title"] = ToolSchema.String("recipe: the recipe's name."),
-                ["description"] = ToolSchema.String("recipe: a description."),
+                ["description"] = ToolSchema.String("recipe: a description. Put links in sources, not here."),
                 ["servings"] = ToolSchema.Integer("recipe: servings the recipe makes."),
                 ["prepTimeMinutes"] = ToolSchema.Integer("recipe: preparation time."),
                 ["cookTimeMinutes"] = ToolSchema.Integer("recipe: cooking time."),
@@ -405,19 +405,29 @@ public static class NutritionTools
                 ["isPublic"] = ToolSchema.Boolean("recipe: share it publicly."),
                 ["imageUrl"] = ToolSchema.String("recipe: the photo's address (from kind image). image: a public https address of the image to store."),
                 ["ingredients"] = ToolSchema.Array("recipe, when creating it from scratch or changing it: every ingredient (on a change the list is replaced). "
-                    + "Link each to a catalogue food (find_food) with its grams, or its nutrition cannot be counted.", ToolSchema.Object(
+                    + "Link every measured one to a catalogue food (find_food; create a missing one with kind food) with its grams, or the recipe's nutrition is not calculated. "
+                    + "Only salt, a pinch of spice or a garnish may go without.", ToolSchema.Object(
                     "One ingredient.",
                     new JsonObject
                     {
-                        ["ingredientText"] = ToolSchema.String("As a person reads it, e.g. \"200 g chicken breast\"."),
-                        ["foodId"] = ToolSchema.Id("The catalogue food, when known."),
+                        ["ingredientText"] = ToolSchema.String("As a person reads it, e.g. \"200 g chicken breast\" or \"1 tbsp olive oil\". Start it with a part and a colon to group lines: \"Garlic sauce: 1/2 cup mayonnaise\"."),
+                        ["foodId"] = ToolSchema.Id("The catalogue food."),
                         ["amount"] = ToolSchema.Number("Grams."),
-                        ["unit"] = ToolSchema.String("The unit of amount."),
+                        ["unit"] = ToolSchema.String("The unit of amount: g."),
                     },
                     "ingredientText")),
+                ["sources"] = ToolSchema.Array("recipe: where it comes from (a video, a page, a document), shown as links with the site's icon. "
+                    + "On a change, leave it out to keep the sources; an empty list removes them.", ToolSchema.Object(
+                    "One source.",
+                    new JsonObject
+                    {
+                        ["url"] = ToolSchema.String("The page's web address."),
+                        ["label"] = ToolSchema.String("Who made it, e.g. \"Cooking from Spain (@cookingfromspain)\"."),
+                    },
+                    "url")),
                 ["householdId"] = ToolSchema.Id("recipe, when creating it: a household to share the new recipe with."),
                 ["statedNutritionPerServing"] = ToolSchema.Object(
-                    "recipe, when creating it: nutrition per serving as the person or the recipe's source states it. "
+                    "recipe: nutrition per serving as the person or the recipe's source states it. "
                     + "Shown only while the ingredients cannot be summed; never guess it.",
                     new JsonObject
                     {
@@ -428,6 +438,7 @@ public static class NutritionTools
                         ["fiberGrams"] = ToolSchema.Number("Fiber per serving, g, when stated."),
                     },
                     "calories", "proteinGrams", "carbsGrams", "fatGrams"),
+                ["clearStatedNutrition"] = ToolSchema.Boolean("recipe with recipeId: true to remove the stated nutrition."),
                 ["favorite"] = ToolSchema.Boolean("recipe with recipeId and no title: true to make it a favourite, false to remove it."),
                 ["yieldGrams"] = ToolSchema.Number("ingredient: the finished weight of the whole recipe, g. Never guess it."),
                 ["suggestedPrice"] = ToolSchema.Number("price_report: what the person paid, in the region's currency."),
@@ -495,7 +506,8 @@ public static class NutritionTools
                     Shape = result => result switch
                     {
                         Guid id => new { recipeId = id },
-                        CreateRecipeResult created => new { recipeId = created.Id, title = created.Title },
+                        CreateRecipeResult created => new { recipeId = created.Id, title = created.Title, created.UnresolvedIngredients, nextStep = LinkStep(created.UnresolvedIngredients) },
+                        UpdateRecipeResult { Success: true } updated => new { updated.Success, updated.Message, updated.UnresolvedIngredients, nextStep = LinkStep(updated.UnresolvedIngredients) },
                         _ => result,
                     },
                 },
@@ -713,6 +725,15 @@ public static class NutritionTools
         + (recipes.Page < recipes.TotalPages
             ? $"\nPage {recipes.Page} of {recipes.TotalPages} ({recipes.TotalCount} recipes); ask for page {recipes.Page + 1} for more."
             : string.Empty);
+
+    /// <summary>
+    /// What to do about the lines that keep a saved recipe's nutrition from being calculated. A recipe saved
+    /// as text alone was accepted without a word before, so nobody linked it (#355).
+    /// </summary>
+    private static string? LinkStep(IReadOnlyCollection<string> unresolved) => unresolved.Count == 0
+        ? null
+        : "The recipe's nutrition is not calculated: these lines have no linked food with a weight in grams. Find each food (find_food), "
+            + "create a missing one (save_food, kind food), then save the recipe again with recipeId, every ingredient, and its foodId and grams.";
 
     private static string ReceiptText(LogFoodReceipt receipt)
     {

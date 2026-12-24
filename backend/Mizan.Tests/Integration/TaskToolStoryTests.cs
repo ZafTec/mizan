@@ -143,6 +143,45 @@ public class TaskToolStoryTests
         missing.GetProperty("text").GetString().Should().Contain("title and ingredients");
     }
 
+    /// <summary>#355, #356: a recipe typed as text is not accepted in silence, and its source is a field.</summary>
+    [Fact]
+    public async Task AConnectedApp_IsToldWhichLinesNeedAFood_AndSavesTheSource()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var user = Guid.NewGuid();
+        await _fixture.SeedUserAsync(user, $"u-{user:N}@example.com");
+        using var app = AppClient(user, await GrantAsync(user, [McpScopes.NutritionWrite, McpScopes.NutritionRead]));
+
+        object Recipe(object ingredient, Guid? recipeId = null, bool clear = false) => new
+        {
+            kind = "recipe",
+            recipeId = recipeId ?? Guid.Empty,
+            title = "Garbanzos",
+            servings = 2,
+            ingredients = new[] { ingredient, new { ingredientText = "salt to taste" } },
+            sources = recipeId is null ? new[] { new { url = "https://youtu.be/abc", label = "Cooking from Spain" } } : null,
+            statedNutritionPerServing = recipeId is null ? new { calories = 400, proteinGrams = 20, carbsGrams = 50, fatGrams = 10 } : null,
+            clearStatedNutrition = clear,
+        };
+
+        var saved = await CallAsync(app, "save_food", Recipe(new { ingredientText = "500 g chickpeas" }));
+        saved.GetProperty("isError").GetBoolean().Should().BeFalse(saved.ToString());
+        saved.GetProperty("data").GetProperty("unresolvedIngredients")[0].GetString().Should().Be("500 g chickpeas");
+        saved.GetProperty("data").GetProperty("nextStep").GetString().Should().Contain("save_food, kind food");
+        var recipeId = saved.GetProperty("data").GetProperty("recipeId").GetGuid();
+
+        var food = await _fixture.SeedFoodAsync("Chickpeas", 164m, 8.9m, 27.4m, 2.6m);
+        var linked = await CallAsync(app, "save_food",
+            Recipe(new { ingredientText = "500 g chickpeas", foodId = food.Id, amount = 500, unit = "g" }, recipeId, clear: true));
+        linked.GetProperty("isError").GetBoolean().Should().BeFalse(linked.ToString());
+        linked.GetProperty("data").TryGetProperty("nextStep", out var next).Should().Be(next.ValueKind == JsonValueKind.Null);
+
+        var found = await CallAsync(app, "find_food", new { kind = "recipe", recipeId });
+        found.GetProperty("data").GetProperty("nutritionSource").GetString().Should().Be("calculated");
+        found.GetProperty("data").GetProperty("sources")[0].GetProperty("siteName").GetString().Should().Be("YouTube");
+        await WithDbAsync(async db => (await db.RecipeNutritionSnapshots.AnyAsync(s => s.RecipeId == recipeId)).Should().BeFalse());
+    }
+
     [Fact]
     public async Task AConnectedApp_SetsThePersonsTimeZone()
     {

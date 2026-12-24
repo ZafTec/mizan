@@ -4,6 +4,7 @@ using Mizan.Application.Interfaces;
 using Mizan.Domain;
 using Mizan.Domain.Entities;
 using Mizan.Domain.Pricing;
+using Mizan.Domain.Recipes;
 
 namespace Mizan.Infrastructure.Data;
 
@@ -32,6 +33,7 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
     // Food & Nutrition
     public DbSet<Food> Foods => Set<Food>();
     public DbSet<Recipe> Recipes => Set<Recipe>();
+    public DbSet<RecipeSource> RecipeSources => Set<RecipeSource>();
     public DbSet<RecipeIngredient> RecipeIngredients => Set<RecipeIngredient>();
     public DbSet<FavoriteRecipe> FavoriteRecipes => Set<FavoriteRecipe>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
@@ -632,7 +634,6 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.Property(e => e.YieldGrams).HasColumnName("yield_grams").HasPrecision(10, 2);
             entity.Property(e => e.PrepTimeMinutes).HasColumnName("prep_time_minutes");
             entity.Property(e => e.CookTimeMinutes).HasColumnName("cook_time_minutes");
-            entity.Property(e => e.SourceUrl).HasColumnName("source_url");
             entity.Property(e => e.ImageUrl).HasColumnName("image_url");
             entity.Property(e => e.IsPublic).HasColumnName("is_public").HasDefaultValue(false);
             entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("NOW()");
@@ -655,6 +656,19 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.Property(e => e.SortOrder).HasColumnName("sort_order").HasDefaultValue(0);
             entity.HasOne(e => e.Recipe).WithMany(r => r.Ingredients).HasForeignKey(e => e.RecipeId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(e => e.Food).WithMany(f => f.RecipeIngredients).HasForeignKey(e => e.FoodId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        // RecipeSource configuration
+        modelBuilder.Entity<RecipeSource>(entity =>
+        {
+            entity.ToTable("recipe_sources");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
+            entity.Property(e => e.RecipeId).HasColumnName("recipe_id");
+            entity.Property(e => e.Url).HasColumnName("url").HasMaxLength(RecipeSourceRules.MaxUrlLength).IsRequired();
+            entity.Property(e => e.Label).HasColumnName("label").HasMaxLength(RecipeSourceRules.MaxLabelLength);
+            entity.Property(e => e.SortOrder).HasColumnName("sort_order").HasDefaultValue(0);
+            entity.HasOne(e => e.Recipe).WithMany(r => r.Sources).HasForeignKey(e => e.RecipeId).OnDelete(DeleteBehavior.Cascade);
         });
 
         // FavoriteRecipe configuration

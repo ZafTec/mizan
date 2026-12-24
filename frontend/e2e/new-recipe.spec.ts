@@ -30,8 +30,14 @@ test("a person writes out a recipe from More and sees its nutrition", async ({
   await page.getByRole("button", { name: "Add line" }).click();
   await expect(page.getByText("honey to taste")).toBeVisible();
 
+  await page.getByRole("button", { name: "Add a link" }).click();
+  await page.getByLabel("Link", { exact: true }).fill("https://youtu.be/abc");
+
   await page.getByRole("button", { name: "Save recipe" }).click();
 
+  await expect(
+    page.getByRole("link", { name: /Watch on YouTube/ }),
+  ).toHaveAttribute("href", "https://youtu.be/abc");
   await expect(
     page.getByRole("heading", { name: "Yogurt oat bowl" }),
   ).toBeVisible();

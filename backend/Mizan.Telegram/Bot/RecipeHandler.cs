@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Mizan.Contracts.Recipes;
+using Mizan.Domain.Recipes;
 using Mizan.Telegram.Backend;
 
 namespace Mizan.Telegram.Bot;
@@ -10,7 +11,8 @@ namespace Mizan.Telegram.Bot;
 /// <c>/recipe</c>: write out a recipe in one message (#213). The first line is the title and,
 /// after a bar, the servings; each line after it is an ingredient. A line that starts with grams
 /// is linked to the catalogue food of that name when the search finds exactly that food, or only
-/// one; any other line is kept as written. The recipe goes through the same
+/// one; a line that is only a link is a source (#356); any other line is kept as written, and the API
+/// reads the amount in it (#355). The recipe goes through the same
 /// <c>POST /api/Recipes</c> the website uses, and the reply is the nutrition the API worked out.
 /// The bot sums nothing itself.
 /// </summary>
@@ -24,7 +26,8 @@ public sealed partial class RecipeHandler
         + "1700 g lean top round\n"
         + "565 g protein pasta\n"
         + "salt to taste</code>\n"
-        + "The first line is the title and the servings. Put grams first on each ingredient so I can link it to a food.";
+        + "The first line is the title and the servings. Put grams first on each ingredient so I can link it to a food. "
+        + "A line that is only a link is kept as the recipe's source.";
 
     private const int SearchSize = 5;
 
@@ -48,7 +51,7 @@ public sealed partial class RecipeHandler
     internal sealed record Line(string Text, decimal? Grams, string? FoodName);
 
     /// <summary>The message read as a recipe, or null with no title or no ingredient.</summary>
-    internal sealed record Draft(string Title, int Servings, IReadOnlyList<Line> Lines);
+    internal sealed record Draft(string Title, int Servings, IReadOnlyList<Line> Lines, IReadOnlyList<string> Sources);
 
     internal static Draft? Parse(string argument)
     {
@@ -65,7 +68,8 @@ public sealed partial class RecipeHandler
         if (header.Length == 2 && (!int.TryParse(header[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out servings) || servings <= 0))
             return null;
 
-        var lines = rows.Skip(1).Select(row =>
+        var sources = rows.Skip(1).Where(IsLink).ToList();
+        var lines = rows.Skip(1).Where(row => !IsLink(row)).Select(row =>
         {
             var match = GramsLine().Match(row);
             return match.Success
@@ -74,8 +78,12 @@ public sealed partial class RecipeHandler
                 ? new Line(row, grams, match.Groups[2].Value.Trim())
                 : new Line(row, null, null);
         }).ToList();
-        return new Draft(title, servings, lines);
+        return lines.Count == 0 ? null : new Draft(title, servings, lines, sources);
     }
+
+    /// <summary>A row that is one web address with its scheme, so "salt.pepper" stays an ingredient.</summary>
+    private static bool IsLink(string row) =>
+        row.Contains("://", StringComparison.Ordinal) && RecipeSourceRules.Clean(row) is not null;
 
     public async Task HandleCommandAsync(long chatId, ResolvedUser user, string argument, CancellationToken ct)
     {
@@ -104,7 +112,13 @@ public sealed partial class RecipeHandler
 
         var created = await _api.SendForResultAsync<CreatedRecipe>(
             user.UserId, HttpMethod.Post, "api/Recipes",
-            new CreateRecipeRequest { Title = draft.Title, Servings = draft.Servings, Ingredients = ingredients }, ct);
+            new CreateRecipeRequest
+            {
+                Title = draft.Title,
+                Servings = draft.Servings,
+                Ingredients = ingredients,
+                Sources = draft.Sources.Count == 0 ? null : draft.Sources.Select(url => new RecipeSourceDto { Url = url }).ToList(),
+            }, ct);
         if (!created.Ok || created.Value is not { } recipe)
         {
             await _telegram.SendMessageAsync(chatId, Escape(_explain(new ApiResult<object>(false, null, created.Problem, created.Status))), ct: ct);

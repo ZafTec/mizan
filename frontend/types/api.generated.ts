@@ -15098,6 +15098,7 @@ export interface components {
             /** Format: uuid */
             householdId?: string | null;
             ingredients: components["schemas"]["CreateRecipeIngredientDto"][];
+            sources?: components["schemas"]["RecipeSourceDto"][] | null;
             statedNutritionPerServing?: components["schemas"]["StatedRecipeNutrition"];
         };
         CreateRecipeIngredientDto: {
@@ -15113,6 +15114,7 @@ export interface components {
             id: string;
             slug: string;
             title: string;
+            unresolvedIngredients: string[];
         };
         CreateReminderRequest: {
             kind: string;
@@ -17367,6 +17369,7 @@ export interface components {
             unresolvedIngredients: string[];
             ingredients: components["schemas"]["RecipeIngredientDto"][];
             instructions?: string | null;
+            sources: components["schemas"]["RecipeSourceDto"][];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -17457,6 +17460,10 @@ export interface components {
             amount?: number | null;
             unit: string;
             ingredientText: string;
+            name: string;
+            detail?: string | null;
+            section?: string | null;
+            note?: string | null;
             /** Format: double */
             grams?: number | null;
             /** Format: double */
@@ -17477,6 +17484,12 @@ export interface components {
             fiberGrams?: number | null;
             /** Format: double */
             proteinCalorieRatio?: number | null;
+        };
+        RecipeSourceDto: {
+            url: string;
+            label?: string | null;
+            site?: string | null;
+            siteName?: string | null;
         };
         RecognizedFood: {
             name: string;
@@ -18608,12 +18621,14 @@ export interface components {
             imageUrl?: string | null;
             isPublic: boolean;
             ingredients: components["schemas"]["CreateRecipeIngredientDto"][];
+            sources?: components["schemas"]["RecipeSourceDto"][] | null;
             statedNutritionPerServing?: components["schemas"]["StatedRecipeNutrition"];
             clearStatedNutrition: boolean;
         };
         UpdateRecipeResult: {
             success: boolean;
             message?: string | null;
+            unresolvedIngredients: string[];
         };
         UpdateReminderRequest: {
             title?: string | null;

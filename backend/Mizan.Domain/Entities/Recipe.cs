@@ -37,7 +37,6 @@ public class Recipe : ISlugged
     public decimal? YieldGrams { get; set; }
     public int? PrepTimeMinutes { get; set; }
     public int? CookTimeMinutes { get; set; }
-    public string? SourceUrl { get; set; }
     public string? ImageUrl { get; set; }
     public bool IsPublic { get; set; }
     public DateTime CreatedAt { get; set; }
@@ -47,6 +46,7 @@ public class Recipe : ISlugged
     public virtual User? User { get; set; }
     public virtual Household? Household { get; set; }
     public virtual ICollection<RecipeIngredient> Ingredients { get; set; } = new List<RecipeIngredient>();
+    public virtual ICollection<RecipeSource> Sources { get; set; } = new List<RecipeSource>();
     public virtual ICollection<PlanEntry> PlanEntries { get; set; } = new List<PlanEntry>();
     public virtual ICollection<FoodDiaryEntry> DiaryEntries { get; set; } = new List<FoodDiaryEntry>();
 }

@@ -17,7 +17,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223134033_AddSourceRobotsAndNeedDismissals";
+    public override string LastMigrationId => "20261224185840_RecipeSources";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -4090,10 +4090,6 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(60)")
                     .HasColumnName("slug");
 
-                b.Property<string>("SourceUrl")
-                    .HasColumnType("text")
-                    .HasColumnName("source_url");
-
                 b.Property<string>("Title")
                     .IsRequired()
                     .HasMaxLength(255)
@@ -4231,6 +4227,42 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("RecipeId");
 
                 b.ToTable("recipe_nutrition_snapshots");
+            });
+
+        modelBuilder.Entity("Mizan.Domain.Entities.RecipeSource", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id")
+                    .HasDefaultValueSql("gen_random_uuid()");
+
+                b.Property<string>("Label")
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)")
+                    .HasColumnName("label");
+
+                b.Property<Guid>("RecipeId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("recipe_id");
+
+                b.Property<int>("SortOrder")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(0)
+                    .HasColumnName("sort_order");
+
+                b.Property<string>("Url")
+                    .IsRequired()
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)")
+                    .HasColumnName("url");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RecipeId");
+
+                b.ToTable("recipe_sources");
             });
 
         modelBuilder.Entity("Mizan.Domain.Entities.ShoppingList", b =>
@@ -6807,6 +6839,17 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("Mizan.Domain.Entities.RecipeSource", b =>
+            {
+                b.HasOne("Mizan.Domain.Entities.Recipe", "Recipe")
+                    .WithMany("Sources")
+                    .HasForeignKey("RecipeId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Recipe");
+            });
+
         modelBuilder.Entity("Mizan.Domain.Entities.ShoppingList", b =>
             {
                 b.HasOne("Mizan.Domain.Entities.Household", "Household")
@@ -7180,6 +7223,8 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Ingredients");
 
                 b.Navigation("PlanEntries");
+
+                b.Navigation("Sources");
             });
 
         modelBuilder.Entity("Mizan.Domain.Entities.ShoppingList", b =>
