@@ -164,8 +164,10 @@ export default function PriceMatches({
         </EmptyState>
       ) : (
         <ul className="mt-4 border-t border-foreground">
+          {/* Only the row that leaves fades. A row that takes part in a view
+              transition cannot be pressed until it ends, so the others don't. */}
           {aliases.map((alias) => (
-            <ViewTransition key={alias.id} exit="row-exit">
+            <ViewTransition key={alias.id} exit="row-exit" default="none">
               <li
                 aria-label={alias.productName}
                 className="border-b border-border py-3"
