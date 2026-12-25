@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.6.0](https://github.com/ZafTec/mizan/compare/v4.5.1...v4.6.0) (2026-12-25)
+
+
+### Features
+
+* chats with the assistant get a short name after the first answer, and can be renamed ([#379](https://github.com/ZafTec/mizan/issues/379)) ([0d4b8ac](https://github.com/ZafTec/mizan/commit/0d4b8acbab68a5296da1aa1b8c265c1d4957a67d))
+* log water and drinks beside meals, from a photo, Today, Telegram or an agent ([#380](https://github.com/ZafTec/mizan/issues/380)) ([6b18297](https://github.com/ZafTec/mizan/commit/6b18297bde9848ca540203a21e5beb4b218175ee))
+
 ## [4.5.1](https://github.com/ZafTec/mizan/compare/v4.5.0...v4.5.1) (2026-12-25)
 
 
