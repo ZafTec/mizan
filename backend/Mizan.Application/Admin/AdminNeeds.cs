@@ -199,7 +199,14 @@ public class GetAdminNeedsQueryHandler : IRequestHandler<GetAdminNeedsQuery, Adm
                 LinkText = "Match products",
                 Action = Act("admin_list_price_review_queue"),
             });
-        foreach (var region in overview.Regions.Where(r => r.Enabled && r.People > 0 && r.Unpriced > 0))
+        var regions = overview.Regions.Where(r => r.Enabled).ToList();
+        var bare = regions.Where(r => r.PricedFoods == 0).ToList();
+        if (regions.Count > 0 && bare.Count == regions.Count)
+            needs.Add(PricesNotSetUp("prices_setup", "Prices are not set up", "/admin/prices"));
+        else
+            needs.AddRange(bare.Where(r => r.People > 0).Select(r =>
+                PricesNotSetUp($"prices_setup:{r.Code}", $"Prices are not set up in {r.Name}", $"/admin/prices?region={r.Code}")));
+        foreach (var region in regions.Where(r => r.People > 0 && r.Unpriced > 0 && r.PricedFoods > 0))
             needs.Add(new AdminNeedDto
             {
                 Key = $"unpriced:{region.Code}",
@@ -214,6 +221,18 @@ public class GetAdminNeedsQueryHandler : IRequestHandler<GetAdminNeedsQuery, Adm
             });
         return needs;
     }
+
+    /// <summary>No food has a price there at all (#138), so every plan and list is without a cost.</summary>
+    private static AdminNeedDto PricesNotSetUp(string key, string title, string link) => new()
+    {
+        Key = key,
+        Area = "food",
+        Level = Setup,
+        Title = title,
+        Detail = "Plans and shopping lists there have no cost. Import the starter foods, add the staple prices, then add a price source.",
+        Link = link,
+        LinkText = "Set up prices",
+    };
 
     /// <summary>The parts of the system that are down, slow or not set up. Jobs, email failures and price runs have their own rows above.</summary>
     private async Task<List<AdminNeedDto>> ServicesAsync(CancellationToken ct)

@@ -1,5 +1,26 @@
 # Changelog
 
+## [4.4.0](https://github.com/ZafTec/mizan/compare/v4.3.0...v4.4.0) (2026-12-25)
+
+
+### Features
+
+* numbered recipe steps with their amounts, a steps editor, and a cooking view with timers ([#366](https://github.com/ZafTec/mizan/issues/366)) ([29aa5ac](https://github.com/ZafTec/mizan/commit/29aa5ac92b19f747429b175d619d1168ad2948e5))
+* telegram messages survive a restart, one layout for every email, and long chats open a page at a time ([#367](https://github.com/ZafTec/mizan/issues/367)) ([fddc317](https://github.com/ZafTec/mizan/commit/fddc3176c15f36a78c7877b3f833c2a5cbc39a1b))
+
+
+### Bug Fixes
+
+* raw and cooked foods, one exercise and one measurement a day, notes in plans, and clearer answers in the connector ([#365](https://github.com/ZafTec/mizan/issues/365)) ([a92bef1](https://github.com/ZafTec/mizan/commit/a92bef1ad401001781139c5da003114ffd7e661e))
+
+## [4.3.0](https://github.com/ZafTec/mizan/compare/v4.2.0...v4.3.0) (2026-12-24)
+
+
+### Features
+
+* act on price failures, skip robots.txt per source, and price a shop's foods correctly ([#352](https://github.com/ZafTec/mizan/issues/352)) ([e9ff517](https://github.com/ZafTec/mizan/commit/e9ff5171acb15b21f3d971acc78a0f1e8fb7c802)), refs [#345](https://github.com/ZafTec/mizan/issues/345) [#346](https://github.com/ZafTec/mizan/issues/346) [#347](https://github.com/ZafTec/mizan/issues/347) [#348](https://github.com/ZafTec/mizan/issues/348) [#349](https://github.com/ZafTec/mizan/issues/349) [#350](https://github.com/ZafTec/mizan/issues/350) [#351](https://github.com/ZafTec/mizan/issues/351)
+* keep recipe amounts, show where a recipe comes from, and group its ingredients ([#359](https://github.com/ZafTec/mizan/issues/359)) ([7e25cf3](https://github.com/ZafTec/mizan/commit/7e25cf38d22fe4f7ac1f8b3240f79f44b66bfbc2))
+
 ## [4.2.0](https://github.com/ZafTec/mizan/compare/v4.1.1...v4.2.0) (2026-12-23)
 
 

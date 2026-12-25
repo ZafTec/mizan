@@ -457,11 +457,11 @@ public class MealPlanGenerationTests
         var draft = (await response.Content.ReadFromJsonAsync<GenerateMealPlanResult>())!.Drafts.Single();
         draft.Plan.Status.Should().Be("Draft");
         Entries(draft.Plan).Select(e => e.Grams).Should().Equal(190m, 190m);
-        draft.Unmet.Should().Equal("Budget not met: ETB 266.00 a week against ETB 100.00. "
+        draft.Unmet.Should().Equal("Budget not met: about ETB 266.00 a week against ETB 100.00. "
             + "Meeting the daily targets with the priced foods and your recipes costs at least ETB 264.34 a week. "
             + "Most of the cost: Eggs (ETB 266.00 a week).");
         draft.Note.Should().Be("1 rule is not met; the draft is saved for review. Portions on days 1, 2 were scaled to the calorie target. "
-            + "2 costly lines were swapped or cut to lower the cost.");
+            + "2 costly lines were swapped or cut to lower the cost. It costs ETB 76.00 for 2 days (about ETB 266.00 a week).");
 
         _fixture.Ai.Calls.Should().HaveCount(2);
         _fixture.Ai.Calls[0].Messages.Should().Contain(m => m.Content.Contains("price per 100 g in ETB") && m.Content.Contains("Eggs | 143 kcal") && m.Content.Contains("| 20\n"));
@@ -524,7 +524,8 @@ public class MealPlanGenerationTests
         met.Plan.WeeklyCost.Should().Be(909.30m);
         met.Violations.Should().BeEmpty();
         met.Unmet.Should().BeEmpty();
-        met.Note.Should().Be("Meets every rule of the plan. 3 costly lines were swapped or cut to lower the cost.");
+        met.Note.Should().StartWith("Meets every rule of the plan. 3 costly lines were swapped or cut to lower the cost. Some meals repeat: ")
+            .And.EndWith("It costs ETB 389.70 for 3 days (about ETB 909.30 a week).");
 
         // ETB 200.00 cannot be met: the cheapest day is 500 g of soy chunks, the most anyone eats of one food, and
         // lentils for the rest of 90% of 2,100 kcal. The draft is still saved, flagged, with the cost drivers.

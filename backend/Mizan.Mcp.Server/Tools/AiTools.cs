@@ -131,9 +131,10 @@ public sealed class AiTools
         _api.GetAsync($"/api/Ai/threads?take={Math.Clamp(take, 1, 100)}", ct);
 
     [McpServerTool(Name = "get_ai_thread", ReadOnly = true, Idempotent = true)]
-    [Description("One conversation with its messages.")]
-    public Task<string> GetThread(string id, CancellationToken ct = default) =>
-        _api.GetAsync($"/api/Ai/threads/{ToolArguments.ParseId(id, "id")}", ct);
+    [Description("One conversation with its newest 50 messages, oldest first. When hasOlder is true, pass the first message's id as before for the page before it.")]
+    public Task<string> GetThread(string id, string? before = null, CancellationToken ct = default) =>
+        _api.GetAsync(
+            $"/api/Ai/threads/{ToolArguments.ParseId(id, "id")}" + (before is null ? "" : $"?before={ToolArguments.ParseId(before, "before")}"), ct);
 
     [McpServerTool(Name = "delete_ai_thread", Destructive = true)]
     [Description("Deletes a conversation and its messages. Not recoverable.")]

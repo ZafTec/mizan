@@ -218,13 +218,11 @@ export default function WorkoutDashboard({
 
   async function template(id: string) {
     try {
-      begin(
-        draftFromTemplate(
-          await clientApi<NextSessionDto>(
-            `/api/WorkoutTemplates/${id}/next-session`,
-          ),
-        ),
+      const session = await clientApi<NextSessionDto>(
+        `/api/WorkoutTemplates/${id}/next-session`,
       );
+      begin(draftFromTemplate(session));
+      if (session.weightNote) appToast.info(session.weightNote);
     } catch (error) {
       appToast.error(error, "Could not start template");
     }
@@ -335,7 +333,11 @@ export default function WorkoutDashboard({
           totalSets: number;
           personalRecords: PersonalRecord[];
         } & GamificationFeedback
-      >("/api/Workouts", { method: "POST", body });
+      >("/api/Workouts", {
+        method: "POST",
+        // The review that follows asks about sharing, with a caption.
+        body: { ...body, publish: false },
+      });
       setFeedback(result);
       setSummary({
         id: result.id,

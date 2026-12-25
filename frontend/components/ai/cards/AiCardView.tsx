@@ -4,6 +4,7 @@ import CostTableCard from "./CostTableCard";
 import DayPlanCard from "./DayPlanCard";
 import PlanPreviewCard from "./PlanPreviewCard";
 import ShoppingListCard from "./ShoppingListCard";
+import WeekReportCard from "./WeekReportCard";
 
 /**
  * One fixed component per card type, rendered from the card's typed data.
@@ -21,6 +22,8 @@ export function AiCardView({ card }: { card: AiCard }) {
       return <CostTableCard data={typed.data} />;
     case "shopping_list":
       return <ShoppingListCard data={typed.data} />;
+    case "week_report":
+      return <WeekReportCard data={typed.data} />;
     default:
       return null;
   }

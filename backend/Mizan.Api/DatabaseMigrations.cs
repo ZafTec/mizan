@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
+using Mizan.Application.Common;
 using Mizan.Application.Interfaces;
 using Mizan.Application.Prices;
 using Mizan.Infrastructure.Data;
@@ -20,6 +22,7 @@ public static class DatabaseMigrations
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<MizanDbContext>();
+        var migrated = false;
         try
         {
             var pending = (await db.Database.GetPendingMigrationsAsync()).ToList();
@@ -32,12 +35,26 @@ public static class DatabaseMigrations
                 Log.Information("Applying {Count} migration(s): {Migrations}", pending.Count, string.Join(", ", pending));
                 await db.Database.MigrateAsync();
                 Log.Information("Database migrations applied successfully");
+                migrated = true;
             }
         }
         catch (Exception ex)
         {
             Log.Fatal(ex, "Failed to apply database migrations");
             return 1;
+        }
+
+        // A migration can change foods and recipes that are still cached. A failure is logged; the entries expire by themselves.
+        if (migrated)
+        {
+            try
+            {
+                await scope.ServiceProvider.GetRequiredService<HybridCache>().RemoveByTagAsync([CacheTags.Foods, CacheTags.Recipes, CacheTags.Prices]);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Could not clear the cached catalogue after the migration");
+            }
         }
 
         // Accounts from before role sets (#211) hold only their single role: grant it as a set of one. Safe to run on

@@ -10,6 +10,7 @@ using Mizan.Contracts.Media;
 using Mizan.Contracts.Nutrition;
 using Mizan.Application.Features;
 using Mizan.Domain.Features;
+using Mizan.Domain.Media;
 
 namespace Mizan.Api.Controllers;
 
@@ -53,9 +54,22 @@ public class NutritionController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>The seven days that end on <paramref name="to"/> (today by default): food against the targets, training and weight.</summary>
+    [HttpGet("week-report")]
+    public async Task<ActionResult<WeekReportDto>> GetWeekReport([FromQuery] DateOnly? to) =>
+        Ok(await _mediator.Send(new GetWeekReportQuery(to)));
+
+    /// <summary>The same week as a PNG, for a chat.</summary>
+    [HttpGet("week-report/image")]
+    [Produces("image/png")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ResponseCache(NoStore = true)]
+    public async Task<IActionResult> GetWeekReportImage([FromQuery] DateOnly? to) =>
+        File(await _mediator.Send(new GetWeekReportImageQuery(to)), "image/png");
+
     [HttpPost("ai/analyze-image")]
     [RequiresFeature(FeatureFlags.AiAssistant)]
-    [RequestSizeLimit(10_000_000)]
+    [RequestSizeLimit(PhotoLimits.MaxRequestBytes)]
     public async Task<ActionResult<FoodAnalysisResult>> AnalyzeFoodImage(IFormFile image)
     {
         using var memoryStream = new MemoryStream();
@@ -64,7 +78,7 @@ public class NutritionController : ControllerBase
     }
 
     /// <summary>
-    /// The same analysis for a photo at a public https address, which the API downloads (at most 4 MB, no
+    /// The same analysis for a photo at a public https address, which the API downloads (no larger than an upload, no
     /// redirects). An MCP client passes the address of a photo it holds instead of writing out its bytes.
     /// </summary>
     [HttpPost("ai/analyze-image-url")]

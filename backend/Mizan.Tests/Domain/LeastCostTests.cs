@@ -18,6 +18,11 @@ public class LeastCostTests
         { "protein alone comes from the cheapest protein, a tenth under the target", [Soy, Tilapia], new Targets(null, 100m, null), 90 * 0.06 / 0.52 },
         { "nobody eats more than 500 g of one food", [Teff], new Targets(2500m, null, null), null },
         { "a carb ceiling that no food can keep has no answer", [Teff], new Targets(1000m, null, 20m), null },
+        // 200 g of the plain one and 350 g of the other: a gram of protein is worth 100 here, far above any price per calorie (#354).
+        { "foods almost equal in protein per calorie still make a day", [Food("Plain", 1m, 0.1m, 0m, 0.01m), Food("Richer", 1m, 0.1001m, 0m, 0.02m)], new Targets(500m, 61.15m, null), 9.0 },
+        // 45 g of protein is all that 500 g of the second food holds.
+        { "a day that needs exactly the most of a food is a day", [Food("Starch", 3.38m, 0m, 0.62m, 1.14m), Food("Seeds", 4.86m, 0.09m, 0.09m, 1.49m)], new Targets(2600m, 50m, 280m), 745.0 },
+        { "protein no mix can reach has no answer", [Food("Plain", 1m, 0.1m, 0m, 0.01m), Food("Richer", 1m, 0.1001m, 0m, 0.02m)], new Targets(500m, 61.2m, null), null },
         { "no target, nothing to reach", [Teff], new Targets(null, null, null), null },
         { "no price, nothing to eat", [], new Targets(2000m, null, null), null },
     };

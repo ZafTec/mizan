@@ -19,7 +19,6 @@ namespace Mizan.Api.Controllers;
 [Authorize(Policy = AuthPolicies.UserOrMcp)]
 public class UploadsController : ControllerBase
 {
-    private const long MaxRequestBytes = 6 * 1024 * 1024;
     private const long MaxModelRequestBytes = 32 * 1024 * 1024;
 
     private readonly IStorageService _storage;
@@ -32,7 +31,7 @@ public class UploadsController : ControllerBase
     }
 
     [HttpPost("image")]
-    [RequestSizeLimit(MaxRequestBytes)]
+    [RequestSizeLimit(PhotoLimits.MaxRequestBytes)]
     public async Task<ActionResult<UploadedImageDto>> UploadImage(
         IFormFile file,
         [FromQuery] StorageFolder folder = StorageFolder.Recipes,
@@ -51,7 +50,7 @@ public class UploadsController : ControllerBase
     }
 
     /// <summary>
-    /// An image at a public https address, downloaded by the API (at most 4 MB, no redirects) and stored like an
+    /// An image at a public https address, downloaded by the API (no larger than an upload, no redirects) and stored like an
     /// uploaded one. An MCP client passes the address of a photo it holds instead of writing out its bytes.
     /// </summary>
     [HttpPost("image-url")]

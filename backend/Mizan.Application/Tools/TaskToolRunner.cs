@@ -109,10 +109,32 @@ public sealed class TaskToolRunner : ITaskToolRunner
         if (Unsuccessful(result) is { } message) return Error(tool.Name, mode.Name, "failed", message);
         if (result is null && mode.NotFound is { } missing) return Error(tool.Name, mode.Name, "not_found", missing);
 
+        if (tool.Name == TaskToolCatalogue.DeleteToolName && result is false) return Error(tool.Name, mode.Name, "not_found", "There is no such record, or it is not yours to delete.");
+
         if (mode.Window is not null) result = mode.Window(result, args);
         var data = mode.Shape is null ? result : mode.Shape(result);
+        if (tool.Name == TaskToolCatalogue.DeleteToolName) data = Deleted(mode, args, data);
         var text = mode.Describe?.Invoke(result) ?? (data is null ? "null" : JsonSerializer.Serialize(data, ToolArgs.ReplyFor(_urls.Home())));
         return new ToolRunResult(tool.Name, mode.Name, false, text, data, Cards: mode.Cards?.Invoke(result));
+    }
+
+    /// <summary>
+    /// What every kind of delete answers: that it is deleted, which kind and which id, so the caller need not read again
+    /// to know (#185). What the command itself returned stays beside it.
+    /// </summary>
+    private static JsonObject Deleted(ToolMode mode, ToolArgs args, object? data)
+    {
+        var receipt = new JsonObject { ["deleted"] = true, ["kind"] = mode.Name };
+        if (args.OptionalString("id") is { } id) receipt["id"] = id;
+        if (data is null or MediatR.Unit) return receipt;
+        if (JsonSerializer.SerializeToNode(data, ToolArgs.Reply) is JsonObject result)
+        {
+            foreach (var (field, value) in result)
+            {
+                if (!receipt.ContainsKey(field)) receipt[field] = value?.DeepClone();
+            }
+        }
+        return receipt;
     }
 
     private async Task<ToolRunResult> PreviewAsync(TaskTool tool, ToolMode mode, ToolArgs args, ToolCallContext context, CancellationToken cancellationToken)

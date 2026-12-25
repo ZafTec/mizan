@@ -37,7 +37,7 @@ public class GetFoodPriceQueryHandler : IRequestHandler<GetFoodPriceQuery, FoodP
         var region = await _prices.RegionForAsync(userId, cancellationToken);
         var quotes = await _prices.SharedQuotesAsync([food], region, cancellationToken);
         if (!quotes.TryGetValue(food.Id, out var quote))
-            return new FoodPriceQuoteDto { FoodId = food.Id, RegionCode = region.Code, Currency = region.Currency, Priced = false };
+            return new FoodPriceQuoteDto { FoodId = food.Id, RegionCode = region.Code, Currency = region.Currency, Priced = false, UnpricedReason = PlanCostCalculator.NoPrice };
 
         return new FoodPriceQuoteDto
         {

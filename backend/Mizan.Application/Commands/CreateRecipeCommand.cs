@@ -20,6 +20,12 @@ public record CreateRecipeResult
     public Guid Id { get; init; }
     public string Slug { get; init; } = string.Empty;
     public string Title { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Measured lines with no linked food, or no weight in grams. While there is one, the recipe's nutrition
+    /// is not calculated.
+    /// </summary>
+    public List<string> UnresolvedIngredients { get; init; } = new();
 }
 
 public class CreateRecipeCommandValidator : AbstractValidator<CreateRecipeCommand>
@@ -37,10 +43,11 @@ public class CreateRecipeCommandValidator : AbstractValidator<CreateRecipeComman
             .When(x => x.CookTimeMinutes.HasValue)
             .WithMessage("Cook time must be positive");
         RuleFor(x => x.Ingredients).NotEmpty().WithMessage("At least one ingredient is required");
-        RuleForEach(x => x.Ingredients).ChildRules(ingredient =>
-        {
-            ingredient.RuleFor(i => i.IngredientText).NotEmpty();
-        });
+        RuleForEach(x => x.Ingredients).SetValidator(new RecipeIngredientValidator());
+        Include(new RecipeMethodValidator());
+        RuleFor(x => x.Sources!.Count).LessThanOrEqualTo(RecipeSourceRules.MaxSources).When(x => x.Sources is not null)
+            .WithName("Sources").WithMessage($"A recipe holds at most {RecipeSourceRules.MaxSources} sources.");
+        RuleForEach(x => x.Sources).SetValidator(new RecipeSourceValidator());
         RuleFor(x => x.StatedNutritionPerServing!).SetValidator(new StatedRecipeNutritionValidator()).When(x => x.StatedNutritionPerServing is not null);
     }
 }
@@ -95,11 +102,8 @@ public class CreateRecipeCommandHandler : IRequestHandler<CreateRecipeCommand, C
         }
 
         var userId = _currentUser.UserId.Value;
-        var foodIds = request.Ingredients.Where(i => i.FoodId.HasValue).Select(i => i.FoodId!.Value).Distinct().ToList();
-        var accessible = await _context.Foods.CountAsync(
-            f => foodIds.Contains(f.Id) && (f.UserId == null || f.UserId == userId), cancellationToken);
-        if (accessible != foodIds.Count)
-            throw new ForbiddenAccessException("One or more ingredients are unavailable to you");
+        var foods = await RecipeWriting.FoodsAsync(
+            _context, request.Ingredients, userId, "One or more ingredients are unavailable to you", cancellationToken);
         await _resources.EnsureHouseholdAsync(request.HouseholdId, "You are not a member of this household", cancellationToken);
 
         var recipe = new Recipe
@@ -109,7 +113,7 @@ public class CreateRecipeCommandHandler : IRequestHandler<CreateRecipeCommand, C
             HouseholdId = request.HouseholdId,
             Title = request.Title,
             Description = request.Description,
-            Instructions = request.Instructions,
+            Instructions = RecipeWriting.Method(null, request.Instructions, request.Steps, request.Notes),
             Servings = request.Servings,
             PrepTimeMinutes = request.PrepTimeMinutes,
             CookTimeMinutes = request.CookTimeMinutes,
@@ -119,20 +123,8 @@ public class CreateRecipeCommandHandler : IRequestHandler<CreateRecipeCommand, C
             UpdatedAt = DateTime.UtcNow
         };
 
-        for (var i = 0; i < request.Ingredients.Count; i++)
-        {
-            var dto = request.Ingredients[i];
-            recipe.Ingredients.Add(new RecipeIngredient
-            {
-                Id = Guid.NewGuid(),
-                RecipeId = recipe.Id,
-                FoodId = dto.FoodId,
-                IngredientText = dto.IngredientText,
-                Amount = dto.Amount,
-                Unit = dto.Unit,
-                SortOrder = i
-            });
-        }
+        recipe.Ingredients = RecipeWriting.Ingredients(recipe.Id, request.Ingredients);
+        recipe.Sources = RecipeWriting.Sources(recipe.Id, request.Sources);
 
         // No nutrition is stored. It is summed from the ingredients on read by
         // RecipeNutritionCalculator, so it cannot drift when a food changes -
@@ -171,6 +163,12 @@ public class CreateRecipeCommandHandler : IRequestHandler<CreateRecipeCommand, C
         _logger.LogInformation("[CreateRecipe] Created {RecipeId} with {Count} ingredients",
             recipe.Id, recipe.Ingredients.Count);
 
-        return new CreateRecipeResult { Id = recipe.Id, Slug = recipe.Slug, Title = recipe.Title };
+        return new CreateRecipeResult
+        {
+            Id = recipe.Id,
+            Slug = recipe.Slug,
+            Title = recipe.Title,
+            UnresolvedIngredients = RecipeWriting.Unresolved(recipe.Ingredients, foods),
+        };
     }
 }

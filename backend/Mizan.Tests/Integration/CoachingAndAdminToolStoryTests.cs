@@ -32,7 +32,7 @@ public class CoachingAndAdminToolStoryTests
         var (coach, client) = await PairAsync(nutrition: true);
         using var browser = _fixture.CreateAuthenticatedClient(coach, "coach@example.com", "trainer");
         var manifest = await ManifestAsync(browser);
-        manifest.Should().HaveCount(32).And.Contain(["get_clients", "manage_clients", "draft_client_plan", "save_plan_template", "ask_about_client"]);
+        manifest.Should().HaveCount(33).And.Contain(["get_clients", "manage_clients", "draft_client_plan", "save_plan_template", "ask_about_client"]);
         manifest.Should().NotContain(name => name.StartsWith("admin_"));
 
         // The connection holds only the coaching area; the client's share and AI consent decide the rest.
@@ -81,13 +81,13 @@ public class CoachingAndAdminToolStoryTests
         var admin = await UserAsync("admin");
         using var browser = _fixture.CreateAuthenticatedClient(admin, "admin@example.com", "admin");
         var manifest = await ManifestAsync(browser);
-        manifest.Should().HaveCount(33).And.Contain(["admin_overview", "admin_lookup", "admin_inbox", "find_action", "run_action", "confirm_action"]);
+        manifest.Should().HaveCount(34).And.Contain(["admin_overview", "admin_lookup", "admin_inbox", "find_action", "run_action", "confirm_action"]);
         manifest.Should().NotContain("get_clients");
         (await CallAsync(browser, "admin_overview", new { })).GetProperty("isError").GetBoolean().Should().BeFalse();
 
         var user = await UserAsync("user");
         using var viewingAs = await ImpersonatingAsync(admin, user);
-        (await ManifestAsync(viewingAs)).Should().HaveCount(27).And.NotContain(name => name.StartsWith("admin_"));
+        (await ManifestAsync(viewingAs)).Should().HaveCount(28).And.NotContain(name => name.StartsWith("admin_"));
         var refused = await CallAsync(viewingAs, "admin_overview", new { });
         refused.GetProperty("errorCode").GetString().Should().Be("not_allowed");
         refused.GetProperty("needs").GetString().Should().Be("not_impersonating");

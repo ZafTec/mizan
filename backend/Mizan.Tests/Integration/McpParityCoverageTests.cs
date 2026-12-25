@@ -24,6 +24,8 @@ public class McpParityCoverageTests
     private static readonly Dictionary<string, string> Excluded = new(StringComparer.Ordinal)
     {
         // Signing in, the account itself and its credentials belong to the person's browser.
+        ["GET api/nutrition/week-report"] = "The task tool get_nutrition, view week, returns the same report.",
+        ["GET api/nutrition/week-report/image"] = "The picture for Mizan's own chats; a connected app gets the numbers from get_nutrition, view week.",
         ["GET api/goals/split"] = "The goal form's split bar while the person types; set_goal returns the same check as hints.",
         ["POST api/auth/register"] = SignIn,
         ["POST api/auth/login"] = SignIn,
@@ -77,6 +79,10 @@ public class McpParityCoverageTests
         ["GET api/telegram/resolve/*"] = Service,
         ["DELETE api/telegram/resolve/*"] = Service,
         ["POST api/telegram/sessions"] = Service,
+        ["POST api/telegram/updates"] = Service,
+        ["POST api/telegram/updates/claim"] = Service,
+        ["POST api/telegram/updates/*/finish"] = Service,
+        ["POST api/telegram/updates/release"] = Service,
         ["POST api/ai/conversation/context"] = "The Telegram adapter's notes on button flows (docs/TELEGRAM.md).",
         ["GET api/internal/prices/sources"] = Service,
         ["POST api/internal/prices/observations"] = Service,

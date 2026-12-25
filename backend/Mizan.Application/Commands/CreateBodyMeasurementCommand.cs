@@ -1,5 +1,6 @@
 using FluentValidation;
 using MediatR;
+using Mizan.Application.Common;
 using Mizan.Application.Interfaces;
 using Mizan.Domain.Body;
 
@@ -33,16 +34,16 @@ public class CreateBodyMeasurementCommandValidator : AbstractValidator<CreateBod
     public CreateBodyMeasurementCommandValidator()
     {
         RuleFor(x => x.MeasurementDate).NotEmpty();
-        RuleFor(x => x.WeightKg).GreaterThan(0).When(x => x.WeightKg.HasValue);
-        RuleFor(x => x.BodyFatPercentage).InclusiveBetween(0, 100).When(x => x.BodyFatPercentage.HasValue);
-        RuleFor(x => x.MuscleMassKg).GreaterThan(0).When(x => x.MuscleMassKg.HasValue);
-        RuleFor(x => x.WaistCm).GreaterThan(0).When(x => x.WaistCm.HasValue);
-        RuleFor(x => x.HipsCm).GreaterThan(0).When(x => x.HipsCm.HasValue);
-        RuleFor(x => x.ChestCm).GreaterThan(0).When(x => x.ChestCm.HasValue);
-        RuleFor(x => x.LeftArmCm).GreaterThan(0).When(x => x.LeftArmCm.HasValue);
-        RuleFor(x => x.RightArmCm).GreaterThan(0).When(x => x.RightArmCm.HasValue);
-        RuleFor(x => x.LeftThighCm).GreaterThan(0).When(x => x.LeftThighCm.HasValue);
-        RuleFor(x => x.RightThighCm).GreaterThan(0).When(x => x.RightThighCm.HasValue);
+        RuleFor(x => x.WeightKg).Within(BodyRanges.Weight);
+        RuleFor(x => x.BodyFatPercentage).Within(BodyRanges.BodyFat);
+        RuleFor(x => x.MuscleMassKg).Within(BodyRanges.MuscleMass);
+        RuleFor(x => x.WaistCm).Within(BodyRanges.Waist);
+        RuleFor(x => x.HipsCm).Within(BodyRanges.Hips);
+        RuleFor(x => x.ChestCm).Within(BodyRanges.Chest);
+        RuleFor(x => x.LeftArmCm).Within(BodyRanges.LeftArm);
+        RuleFor(x => x.RightArmCm).Within(BodyRanges.RightArm);
+        RuleFor(x => x.LeftThighCm).Within(BodyRanges.LeftThigh);
+        RuleFor(x => x.RightThighCm).Within(BodyRanges.RightThigh);
         RuleFor(x => x.Notes).MaximumLength(1000);
     }
 }
@@ -65,7 +66,7 @@ public class CreateBodyMeasurementCommandHandler : IRequestHandler<CreateBodyMea
             throw new UnauthorizedAccessException("User must be authenticated");
         }
 
-        var measurement = await BodyMeasurementRecorder.RecordAsync(
+        var measurement = await BodyMeasurementRecorder.SaveAsync(
             _context,
             _currentUser.UserId.Value,
             request.MeasurementDate,
@@ -74,7 +75,6 @@ public class CreateBodyMeasurementCommandHandler : IRequestHandler<CreateBodyMea
                 request.LeftThighCm, request.RightThighCm),
             request.Notes,
             cancellationToken);
-        await _context.SaveChangesAsync(cancellationToken);
 
         return new CreateBodyMeasurementResult
         {

@@ -3,10 +3,13 @@ using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Mizan.Application.Ai;
 using Mizan.Application.Interfaces;
 using Mizan.Domain.Entities;
+using Mizan.Infrastructure.Ai;
 using Mizan.Infrastructure.Data;
+using Moq;
 using Xunit;
 
 namespace Mizan.Tests.Integration;
@@ -245,6 +248,26 @@ public class AiPromptPlatformTests
             .SingleAsync(r => r.Name == "A monthly Sunday reminder is never weekly");
         monthly.Outcome.Should().Be(AiEvalOutcome.Failed);
         monthly.Output.Should().Be("""[tool call] set_reminder {"kind":"measurement","schedule":{"repeat":"days","time":"08:00","days":["sun"]}}""");
+    }
+
+    /// <summary>#202: settings that cannot be read stop a case before it reserves anything, so nothing is left reserved.</summary>
+    [Fact]
+    public async Task AnEvalThatCannotReadItsSettings_ReservesNothing()
+    {
+        await _fixture.ResetDatabaseAsync();
+        using var client = await AdminAsync();
+        var draft = await CreateDraftAsync(client, "Be concise.");
+        var settings = new Mock<IRuntimeOptions<AiOptions>>();
+        settings.Setup(s => s.GetAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("The settings table is away."));
+        var quota = new Mock<IAiQuotaService>(MockBehavior.Strict);
+        using var scope = _fixture.Services.CreateScope();
+        var runner = new AiEvalRunner(
+            scope.ServiceProvider.GetRequiredService<IMizanDbContext>(), _fixture.Ai, quota.Object,
+            scope.ServiceProvider.GetRequiredService<IAiPromptResolver>(), settings.Object, NullLogger<AiEvalRunner>.Instance);
+
+        await runner.Invoking(r => r.RunAsync(draft.Id, Guid.NewGuid())).Should().ThrowAsync<InvalidOperationException>();
+
+        quota.VerifyNoOtherCalls();
     }
 
     private async Task<HttpClient> AdminAsync()

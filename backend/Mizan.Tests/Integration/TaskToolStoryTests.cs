@@ -32,11 +32,11 @@ public class TaskToolStoryTests
         using var client = _fixture.CreateAuthenticatedClient(user, "u@example.com");
 
         var mcp = await ManifestAsync(client, "mcp");
-        mcp.Should().HaveCount(27).And.Contain(["find_food", "log_food", "get_body_trend", "delete", "manage_household"]);
+        mcp.Should().HaveCount(28).And.Contain(["find_food", "log_food", "get_body_trend", "delete", "manage_household"]);
         mcp.Should().NotContain(name => name.StartsWith("admin_") || name == "get_clients");
 
         var assistant = await ManifestAsync(client, "assistant");
-        assistant.Should().HaveCount(17).And.NotContain(["get_social", "social_action", "get_my_coach", "update_my_settings"]);
+        assistant.Should().HaveCount(18).And.NotContain(["get_social", "social_action", "get_my_coach", "update_my_settings"]);
 
         (await client.GetAsync("/api/tools?surface=telegram")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
@@ -49,7 +49,7 @@ public class TaskToolStoryTests
         await _fixture.SeedUserAsync(user, $"u-{user:N}@example.com");
 
         using var body = AppClient(user, await GrantAsync(user, [McpScopes.BodyRead]));
-        (await ManifestAsync(body, "mcp")).Should().BeEquivalentTo(["get_body_trend", "get_my_account"]);
+        (await ManifestAsync(body, "mcp")).Should().BeEquivalentTo(["get_body_trend", "get_my_account", "get_health_notes"], "the notes hold nothing about anyone");
 
         // A grant made before the areas reaches the modes that replace its tools, and no more.
         using var legacy = AppClient(user, await GrantAsync(user, ["recipes:read"]));
@@ -141,6 +141,88 @@ public class TaskToolStoryTests
         var missing = await CallAsync(app, "save_food", new { kind = "recipe", servings = 2 });
         missing.GetProperty("isError").GetBoolean().Should().BeTrue();
         missing.GetProperty("text").GetString().Should().Contain("title and ingredients");
+    }
+
+    /// <summary>#355, #356: a recipe typed as text is not accepted in silence, and its source is a field.</summary>
+    [Fact]
+    public async Task AConnectedApp_IsToldWhichLinesNeedAFood_AndSavesTheSource()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var user = Guid.NewGuid();
+        await _fixture.SeedUserAsync(user, $"u-{user:N}@example.com");
+        using var app = AppClient(user, await GrantAsync(user, [McpScopes.NutritionWrite, McpScopes.NutritionRead]));
+
+        object Recipe(object ingredient, Guid? recipeId = null, bool clear = false) => new
+        {
+            kind = "recipe",
+            recipeId = recipeId ?? Guid.Empty,
+            title = "Garbanzos",
+            servings = 2,
+            ingredients = new[] { ingredient, new { ingredientText = "salt to taste" } },
+            sources = recipeId is null ? new[] { new { url = "https://youtu.be/abc", label = "Cooking from Spain" } } : null,
+            statedNutritionPerServing = recipeId is null ? new { calories = 400, proteinGrams = 20, carbsGrams = 50, fatGrams = 10 } : null,
+            clearStatedNutrition = clear,
+        };
+
+        var saved = await CallAsync(app, "save_food", Recipe(new { ingredientText = "500 g chickpeas" }));
+        saved.GetProperty("isError").GetBoolean().Should().BeFalse(saved.ToString());
+        saved.GetProperty("data").GetProperty("unresolvedIngredients")[0].GetString().Should().Be("500 g chickpeas");
+        saved.GetProperty("data").GetProperty("nextStep").GetString().Should().Contain("save_food, kind food");
+        var recipeId = saved.GetProperty("data").GetProperty("recipeId").GetGuid();
+
+        var food = await _fixture.SeedFoodAsync("Chickpeas", 164m, 8.9m, 27.4m, 2.6m);
+        var linked = await CallAsync(app, "save_food",
+            Recipe(new { ingredientText = "500 g chickpeas", foodId = food.Id, amount = 500, unit = "g" }, recipeId, clear: true));
+        linked.GetProperty("isError").GetBoolean().Should().BeFalse(linked.ToString());
+        linked.GetProperty("data").TryGetProperty("nextStep", out var next).Should().Be(next.ValueKind == JsonValueKind.Null);
+
+        var found = await CallAsync(app, "find_food", new { kind = "recipe", recipeId });
+        found.GetProperty("data").GetProperty("nutritionSource").GetString().Should().Be("calculated");
+        found.GetProperty("data").GetProperty("sources")[0].GetProperty("siteName").GetString().Should().Be("YouTube");
+        await WithDbAsync(async db => (await db.RecipeNutritionSnapshots.AnyAsync(s => s.RecipeId == recipeId)).Should().BeFalse());
+    }
+
+    /// <summary>#361: an agent writes the steps and changes them later without sending the recipe again.</summary>
+    [Fact]
+    public async Task AConnectedApp_WritesTheSteps_AndChangesThemAlone()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var user = Guid.NewGuid();
+        await _fixture.SeedUserAsync(user, $"u-{user:N}@example.com");
+        using var app = AppClient(user, await GrantAsync(user, [McpScopes.NutritionWrite, McpScopes.NutritionRead]));
+
+        var saved = await CallAsync(app, "save_food", new
+        {
+            kind = "recipe",
+            title = "Garbanzos",
+            servings = 2,
+            ingredients = new object[] { new { ingredientText = "500 g chickpeas" }, new { ingredientText = "Sauce: 2 tbsp olive oil" } },
+            steps = new object[] { new { text = "Boil the chickpeas for 20 minutes." } },
+            notes = new[] { "Keeps 3 days." },
+        });
+        saved.GetProperty("isError").GetBoolean().Should().BeFalse(saved.ToString());
+        var recipeId = saved.GetProperty("data").GetProperty("recipeId").GetGuid();
+
+        var changed = await CallAsync(app, "save_food", new
+        {
+            kind = "recipe",
+            recipeId,
+            steps = new object[] { new { text = "Boil the chickpeas for 20 minutes." }, new { text = "Warm the oil.", section = "Sauce", estimated = true } },
+        });
+        changed.GetProperty("isError").GetBoolean().Should().BeFalse(changed.ToString());
+        changed.GetProperty("data").GetProperty("stepCount").GetInt32().Should().Be(2);
+
+        var found = (await CallAsync(app, "find_food", new { kind = "recipe", recipeId })).GetProperty("data");
+        found.GetProperty("ingredients").GetArrayLength().Should().Be(2);
+        found.GetProperty("notes")[0].GetString().Should().Be("Keeps 3 days.");
+        found.GetProperty("steps")[0].GetProperty("timers")[0].GetProperty("seconds").GetInt32().Should().Be(1200);
+        var sauce = found.GetProperty("steps")[1];
+        (sauce.GetProperty("section").GetString(), sauce.GetProperty("estimated").GetBoolean()).Should().Be(("Sauce", true));
+        sauce.GetProperty("ingredients")[0].GetProperty("amount").GetString().Should().Be("2 tbsp");
+
+        var refused = await CallAsync(app, "save_food", new { kind = "recipe", recipeId, steps = new object[] { new { text = "Sauce:" } } });
+        refused.GetProperty("isError").GetBoolean().Should().BeTrue();
+        refused.GetProperty("text").GetString().Should().Contain("name of a part in section");
     }
 
     [Fact]

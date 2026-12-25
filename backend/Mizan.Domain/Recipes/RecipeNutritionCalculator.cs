@@ -51,14 +51,13 @@ public readonly record struct RecipeNutritionTotals(
 public static class RecipeNutritionCalculator
 {
     /// <summary>
-    /// A line with neither a food nor an amount, such as "salt and pepper to
-    /// taste" or "ice cubes". It names something without measuring it, so it
-    /// has no nutrition to count and must not block the measured ingredients.
-    /// A line with an amount but no food is not a note: its nutrition is real
-    /// and unknown.
+    /// A line with no food that nobody needs to weigh: no amount ("salt and pepper to
+    /// taste"), optional, a teaspoon or a pinch, or only salt or water. It must not block
+    /// the measured ingredients. Any other line with an amount but no food is not a note:
+    /// its nutrition is real and unknown (<see cref="IngredientLine.IsSeasoning"/>).
     /// </summary>
     public static bool IsUnmeasuredNote(RecipeIngredient ingredient) =>
-        !ingredient.FoodId.HasValue && ingredient.Amount is null;
+        !ingredient.FoodId.HasValue && IngredientLine.IsSeasoning(ingredient.IngredientText, ingredient.Amount, ingredient.Unit);
 
     /// <summary>
     /// Sums the ingredients. An ingredient with no resolvable food contributes

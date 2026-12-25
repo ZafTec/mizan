@@ -1,5 +1,6 @@
 using MediatR;
 using FluentValidation;
+using Mizan.Application.Common;
 using Mizan.Application.Interfaces;
 using Mizan.Application.Notifications;
 using Mizan.Domain.Body;
@@ -37,16 +38,16 @@ public sealed class LogBodyMeasurementCommandValidator : AbstractValidator<LogBo
         RuleFor(x => x).Must(x => new[] { x.WeightKg, x.BodyFatPercentage, x.MuscleMassKg,
                 x.WaistCm, x.HipsCm, x.ChestCm, x.LeftArmCm, x.RightArmCm, x.LeftThighCm, x.RightThighCm }.Any(v => v.HasValue))
             .WithMessage("Enter at least one body measurement");
-        RuleFor(x => x.WeightKg).GreaterThan(0).When(x => x.WeightKg.HasValue);
-        RuleFor(x => x.BodyFatPercentage).InclusiveBetween(0, 100).When(x => x.BodyFatPercentage.HasValue);
-        RuleFor(x => x.MuscleMassKg).GreaterThan(0).When(x => x.MuscleMassKg.HasValue);
-        RuleFor(x => x.WaistCm).GreaterThan(0).When(x => x.WaistCm.HasValue);
-        RuleFor(x => x.HipsCm).GreaterThan(0).When(x => x.HipsCm.HasValue);
-        RuleFor(x => x.ChestCm).GreaterThan(0).When(x => x.ChestCm.HasValue);
-        RuleFor(x => x.LeftArmCm).GreaterThan(0).When(x => x.LeftArmCm.HasValue);
-        RuleFor(x => x.RightArmCm).GreaterThan(0).When(x => x.RightArmCm.HasValue);
-        RuleFor(x => x.LeftThighCm).GreaterThan(0).When(x => x.LeftThighCm.HasValue);
-        RuleFor(x => x.RightThighCm).GreaterThan(0).When(x => x.RightThighCm.HasValue);
+        RuleFor(x => x.WeightKg).Within(BodyRanges.Weight);
+        RuleFor(x => x.BodyFatPercentage).Within(BodyRanges.BodyFat);
+        RuleFor(x => x.MuscleMassKg).Within(BodyRanges.MuscleMass);
+        RuleFor(x => x.WaistCm).Within(BodyRanges.Waist);
+        RuleFor(x => x.HipsCm).Within(BodyRanges.Hips);
+        RuleFor(x => x.ChestCm).Within(BodyRanges.Chest);
+        RuleFor(x => x.LeftArmCm).Within(BodyRanges.LeftArm);
+        RuleFor(x => x.RightArmCm).Within(BodyRanges.RightArm);
+        RuleFor(x => x.LeftThighCm).Within(BodyRanges.LeftThigh);
+        RuleFor(x => x.RightThighCm).Within(BodyRanges.RightThigh);
         RuleFor(x => x.Notes).MaximumLength(1000);
     }
 }
@@ -67,7 +68,7 @@ public class LogBodyMeasurementCommandHandler : IRequestHandler<LogBodyMeasureme
     public async Task<LogBodyMeasurementResult> Handle(LogBodyMeasurementCommand request, CancellationToken cancellationToken)
     {
         // One measurement a day: a second write that day updates it.
-        var measurement = await BodyMeasurementRecorder.RecordAsync(
+        var measurement = await BodyMeasurementRecorder.SaveAsync(
             _context,
             request.UserId,
             DateOnly.FromDateTime(request.Date),
@@ -76,7 +77,6 @@ public class LogBodyMeasurementCommandHandler : IRequestHandler<LogBodyMeasureme
                 request.LeftThighCm, request.RightThighCm),
             request.Notes,
             cancellationToken);
-        await _context.SaveChangesAsync(cancellationToken);
 
         var unlocked = await _achievements.EvaluateAsync(cancellationToken, ["body_measurements_logged"]);
         await _goals.NotifyAsync(measurement, cancellationToken);

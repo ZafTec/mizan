@@ -45,6 +45,50 @@ public class AiChatTests
         turn.Message.ImageUrl.Should().BeNull();
     }
 
+    /// <summary>#155: a long conversation opens on its newest page and is walked back a page at a time.</summary>
+    [Fact]
+    public async Task ALongConversation_OpensOnItsNewestPage_AndWalksBackToTheFirstMessage()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var (client, _) = await UserAsync();
+        _fixture.Ai.Reply("Hello.");
+        var turn = await SendAsync(client, null, "Hi");
+        var start = DateTime.UtcNow.AddHours(1);
+        using (var scope = _fixture.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MizanDbContext>();
+            // Pairs share a time, and one pair sits across the edge of a page.
+            db.AiChatMessages.AddRange(Enumerable.Range(0, 119).Select(i => new AiChatMessage
+            {
+                Id = Guid.CreateVersion7(),
+                ThreadId = turn.ThreadId,
+                Role = i % 2 == 0 ? AiChatRole.User : AiChatRole.Assistant,
+                Content = $"line {i}",
+                CreatedAt = start.AddSeconds(i / 2),
+            }));
+            db.AiChatMessages.Add(new AiChatMessage { Id = Guid.CreateVersion7(), ThreadId = turn.ThreadId, Role = AiChatRole.Context, Content = "context", CreatedAt = start.AddDays(1) });
+            await db.SaveChangesAsync();
+        }
+
+        var seen = new List<AiChatMessageDto>();
+        var pages = new List<int>();
+        var more = true;
+        while (more)
+        {
+            var page = await client.GetFromJsonAsync<AiChatThreadDetailDto>(
+                $"/api/Ai/threads/{turn.ThreadId}{(seen.Count == 0 ? "" : $"?before={seen[0].Id}")}");
+            seen.InsertRange(0, page!.Messages);
+            pages.Add(page.Messages.Count);
+            more = page.HasOlder;
+        }
+
+        pages.Should().Equal(50, 50, 21);
+        seen.Select(m => m.Id).Should().OnlyHaveUniqueItems();
+        seen.Should().BeInAscendingOrder(m => m.CreatedAt);
+        seen.Take(2).Select(m => m.Content).Should().Equal("Hi", "Hello.");
+        seen.Should().NotContain(m => m.Content == "context");
+    }
+
     [Fact]
     public async Task ALongOpeningQuestionIsTrimmedToATitleThatFitsAList()
     {

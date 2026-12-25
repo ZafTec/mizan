@@ -5,6 +5,8 @@ import {
   formatCoverage,
   formatMoney,
   itemCount,
+  NO_PRICES,
+  weekLabel,
 } from "@/lib/prices/format";
 
 /**
@@ -37,42 +39,48 @@ export default function PlanCostTable({
           </span>
         </header>
       )}
-      <dl className="facts-strip">
-        <div>
-          <dt className="text-sm text-muted-foreground">Cost a week</dt>
-          <dd className="tabular-nums nutrition-value text-base! break-words whitespace-normal! sm:text-xl!">
-            {formatMoney(cost.weeklyTotal, cost.currency)}
-          </dd>
-          {cost.weeklyBudget != null && (
-            <dd className="tabular-nums mt-1 text-sm text-muted-foreground">
-              of {formatMoney(cost.weeklyBudget, cost.currency)} budget
+      {cost.pricedItems === 0 ? (
+        <p className="text-sm text-muted-foreground">{NO_PRICES}</p>
+      ) : (
+        <dl className="facts-strip">
+          <div>
+            <dt className="text-sm text-muted-foreground">
+              {weekLabel(cost.weeklyCostIsProjected)}
+            </dt>
+            <dd className="tabular-nums nutrition-value text-base! break-words whitespace-normal! sm:text-xl!">
+              {formatMoney(cost.weeklyTotal, cost.currency)}
             </dd>
-          )}
-        </div>
-        <div>
-          <dt className="text-sm text-muted-foreground">Whole plan</dt>
-          <dd className="tabular-nums nutrition-value text-base! break-words whitespace-normal! sm:text-xl!">
-            {formatMoney(cost.total, cost.currency)}
-          </dd>
-          {cost.totalToBuy != null && cost.totalToBuy !== cost.total && (
-            <dd className="tabular-nums mt-1 text-sm text-muted-foreground">
-              {formatMoney(cost.totalToBuy, cost.currency)} in whole packs
+            {cost.weeklyBudget != null && (
+              <dd className="tabular-nums mt-1 text-sm text-muted-foreground">
+                of {formatMoney(cost.weeklyBudget, cost.currency)} budget
+              </dd>
+            )}
+          </div>
+          <div>
+            <dt className="text-sm text-muted-foreground">Whole plan</dt>
+            <dd className="tabular-nums nutrition-value text-base! break-words whitespace-normal! sm:text-xl!">
+              {formatMoney(cost.total, cost.currency)}
             </dd>
-          )}
-        </div>
-        <div>
-          <dt className="text-sm text-muted-foreground">Priced</dt>
-          <dd className="tabular-nums nutrition-value">
-            {formatCoverage(cost.coverage)}
-          </dd>
-          <dd className="tabular-nums mt-1 text-sm text-muted-foreground">
-            {cost.pricedItems} of {itemCount(cost.totalItems)}
-            {cost.lowestConfidence
-              ? ` · ${confidenceLabel(cost.lowestConfidence)}`
-              : ""}
-          </dd>
-        </div>
-      </dl>
+            {cost.totalToBuy != null && cost.totalToBuy !== cost.total && (
+              <dd className="tabular-nums mt-1 text-sm text-muted-foreground">
+                {formatMoney(cost.totalToBuy, cost.currency)} in whole packs
+              </dd>
+            )}
+          </div>
+          <div>
+            <dt className="text-sm text-muted-foreground">Priced</dt>
+            <dd className="tabular-nums nutrition-value">
+              {formatCoverage(cost.coverage)}
+            </dd>
+            <dd className="tabular-nums mt-1 text-sm text-muted-foreground">
+              {cost.pricedItems} of {itemCount(cost.totalItems)}
+              {cost.lowestConfidence
+                ? ` · ${confidenceLabel(cost.lowestConfidence)}`
+                : ""}
+            </dd>
+          </div>
+        </dl>
+      )}
       {cost.items.length > 0 && (
         <ul aria-label="Cost by item">
           {cost.items.map((item, index) => (

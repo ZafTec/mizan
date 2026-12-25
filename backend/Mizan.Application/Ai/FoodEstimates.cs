@@ -27,8 +27,6 @@ public sealed class FoodEstimateInputException(string errorCode, string message)
 [RequiresFeature(FeatureFlags.AiAssistant)]
 public sealed record EstimateFoodFromPhotoCommand(byte[]? Image = null, string? ImageUrl = null) : IRequest<FoodAnalysisResult>, IRedactedAudit
 {
-    public const int MaxBytes = 8_000_000;
-
     public object AuditDetails => new { Source = Image is null ? "url" : "upload", Bytes = Image?.Length };
 }
 
@@ -85,8 +83,8 @@ public sealed class EstimateFoodHandlers :
         {
             bytes = request.Image ?? [];
             if (bytes.Length == 0) throw new FoodEstimateInputException("no_image", "No image provided");
-            if (bytes.Length > EstimateFoodFromPhotoCommand.MaxBytes)
-                throw new FoodEstimateInputException("image_too_large", "Image must be 8 MB or smaller");
+            if (bytes.Length > PhotoLimits.MaxBytes)
+                throw new FoodEstimateInputException("image_too_large", PhotoLimits.Problem);
 
             // The bytes decide, not a declared content type (docs/ARCHITECTURE.md#storage-caching-and-jobs).
             contentType = ImageFormat.Detect(bytes.AsSpan(0, Math.Min(ImageFormat.HeaderBytes, bytes.Length)));

@@ -109,7 +109,7 @@ public static class TrainingTools
                 new ToolMode
                 {
                     Name = "next_session",
-                    Summary = "A template's next session (templateId): each exercise with the weights progression sets from the last workout logged with it.",
+                    Summary = "A template's next session (templateId): each exercise with its planned weights and weightSource (last_session, earlier_session, template_target or none). With none the weight is null: ask the person, or set targetWeightKg in the template; never use 0.",
                     Area = McpScopes.TrainingRead,
                     Requests = [typeof(GetNextTemplateSessionQuery)],
                     Replaces = ["get_next_workout_session"],
@@ -158,6 +158,7 @@ public static class TrainingTools
                 ["caloriesBurned"] = ToolSchema.Integer("Calories burned, when a device measured them."),
                 ["notes"] = ToolSchema.String("A note."),
                 ["templateId"] = ToolSchema.Id("The template it followed, so its next session progresses from it."),
+                ["publish"] = ToolSchema.Boolean("log: true puts it on the person's feed, false keeps it off. Leave it out and their own setting decides; send a value only when they said so."),
                 ["exercises"] = ToolSchema.Array("The exercises in order. update replaces every exercise with these.", ToolSchema.Object(
                     "One exercise: exerciseId, or exerciseName, with its sets.",
                     new JsonObject
@@ -180,9 +181,11 @@ public static class TrainingTools
                     Surfaces = ToolSurface.Both,
                     Requests = [typeof(SaveNamedWorkoutCommand)],
                     Replaces = ["log_workout"],
-                    Build = (args, _) => Workout(args, NamedWorkoutAction.Log),
+                    Build = (args, context) => Workout(args, NamedWorkoutAction.Log) with { Publish = Publish(args, context) },
                     Describe = result => result is NamedWorkoutResult { Logged: { } workout }
                         ? $"Logged {workout.TotalExercises} exercise(s), {workout.TotalSets} set(s)."
+                            + (workout.FeedItemId is null ? string.Empty : " It is on their feed.")
+                            + (workout.FeedNote is { } note ? $" {note}" : string.Empty)
                         : "Logged that workout.",
                 },
                 new ToolMode
@@ -267,20 +270,18 @@ public static class TrainingTools
                 new ToolMode
                 {
                     Name = "exercise",
-                    Summary = "Add a custom exercise, or change exerciseId (one of the person's own).",
+                    Summary = "Add a custom exercise, with name and category, or change exerciseId (one of the person's own): a value left out stays as it is.",
                     Area = McpScopes.TrainingWrite,
                     Requests = [typeof(CreateExerciseCommand), typeof(UpdateExerciseCommand)],
                     Replaces = ["create_exercise", "update_exercise"],
                     Build = (args, _) => args.OptionalGuid("exerciseId") is { } exerciseId
                         ? new UpdateExerciseCommand(
                             exerciseId,
-                            args.RequiredString("name"),
-                            args.RequiredString("category"),
+                            args.OptionalString("name"),
+                            args.OptionalString("category"),
                             args.OptionalString("muscleGroup"),
                             args.OptionalString("equipment"),
-                            args.OptionalString("description"),
-                            null,
-                            null)
+                            args.OptionalString("description"))
                         : new CreateExerciseCommand
                         {
                             Name = args.RequiredString("name"),
@@ -347,6 +348,20 @@ public static class TrainingTools
         args.OptionalString("notes"),
         args.OptionalGuid("templateId"),
         args.As<List<NamedWorkoutExercise>>("exercises") ?? throw new DomainValidationException("'exercises' is required: the exercises with their sets."));
+
+    /// <summary>
+    /// Whether this workout goes to the feed. Asking for it is a social write, so a connection without that area
+    /// is refused; keeping one off the feed, or leaving it to the person's own setting, needs nothing more.
+    /// </summary>
+    private static bool? Publish(ToolArgs args, ToolCallContext context)
+    {
+        var publish = args.OptionalBool("publish");
+        if (publish == true && context.Grant is { } grant && !McpScopes.Allows(grant.Scopes, McpScopes.SocialWrite))
+            throw new DomainValidationException(
+                "Nothing was logged. 'publish': true needs the social permission, which this connection does not have. "
+                + "Leave 'publish' out, or the person can allow it in Mizan, More, Connected apps.");
+        return publish;
+    }
 
     private static object BriefHistory(PagedResult<WorkoutSummaryDto> page) => new
     {

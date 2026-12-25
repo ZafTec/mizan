@@ -17,8 +17,11 @@ public static class DraftVariety
     /// <summary>An item served at one meal on more days than the limit.</summary>
     public sealed record Repeat(string Slot, string Name, int Days, int Limit, int DurationDays)
     {
-        public string Message => string.Create(CultureInfo.InvariantCulture,
-            $"{Name} is at {Slot} on {Days} of {DurationDays} days; use it on at most {Limit} and vary the rest.");
+        /// <summary>What the person reads on a draft that still repeats.</summary>
+        public string Fact => string.Create(CultureInfo.InvariantCulture, $"{Name} is at {Slot} on {Days} of {DurationDays} days");
+
+        /// <summary>What the model is told to change.</summary>
+        public string Message => string.Create(CultureInfo.InvariantCulture, $"{Fact}; use it on at most {Limit} and vary the rest.");
     }
 
     public static int Limit(int durationDays, bool batch) =>

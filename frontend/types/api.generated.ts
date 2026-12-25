@@ -4515,7 +4515,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    before?: string;
+                };
                 header?: never;
                 path: {
                     key: string;
@@ -9420,6 +9422,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Nutrition/week-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["WeekReportDto"];
+                        "application/json": components["schemas"]["WeekReportDto"];
+                        "text/json": components["schemas"]["WeekReportDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Nutrition/week-report/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/png": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Nutrition/ai/analyze-image": {
         parameters: {
             query?: never;
@@ -10347,6 +10425,52 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Recipes/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The recipe's slug or id. */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SetRecipeStepsRequest"];
+                    "text/json": components["schemas"]["SetRecipeStepsRequest"];
+                    "application/*+json": components["schemas"]["SetRecipeStepsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SetRecipeStepsResult"];
+                        "application/json": components["schemas"]["SetRecipeStepsResult"];
+                        "text/json": components["schemas"]["SetRecipeStepsResult"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -12426,6 +12550,156 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Telegram/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["StoreTelegramUpdateRequest"];
+                    "text/json": components["schemas"]["StoreTelegramUpdateRequest"];
+                    "application/*+json": components["schemas"]["StoreTelegramUpdateRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Telegram/updates/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ClaimedTelegramUpdate"];
+                        "application/json": components["schemas"]["ClaimedTelegramUpdate"];
+                        "text/json": components["schemas"]["ClaimedTelegramUpdate"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Telegram/updates/{updateId}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    updateId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FinishTelegramUpdateRequest"];
+                    "text/json": components["schemas"]["FinishTelegramUpdateRequest"];
+                    "application/*+json": components["schemas"]["FinishTelegramUpdateRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Telegram/updates/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Telegram/sessions": {
         parameters: {
             query?: never;
@@ -13720,7 +13994,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    publish?: boolean;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -14220,6 +14496,7 @@ export interface components {
             updatedAt: string;
             messages: components["schemas"]["AiChatMessageDto"][];
             slug: string;
+            hasOlder: boolean;
         };
         AiChatThreadDto: {
             /** Format: uuid */
@@ -14758,6 +15035,15 @@ export interface components {
             clientToken?: string | null;
             environment: string;
         };
+        ClaimedTelegramUpdate: {
+            /** Format: int64 */
+            updateId: number;
+            /** Format: int64 */
+            chatId: number;
+            payload: string;
+            lastAttempt: boolean;
+            gaveUp: boolean;
+        };
         ClearCheckedResult: {
             /** Format: int32 */
             removed: number;
@@ -15087,6 +15373,8 @@ export interface components {
             title: string;
             description?: string | null;
             instructions?: string | null;
+            steps?: components["schemas"]["RecipeStepInput"][] | null;
+            notes?: string[] | null;
             /** Format: int32 */
             servings: number;
             /** Format: int32 */
@@ -15098,6 +15386,7 @@ export interface components {
             /** Format: uuid */
             householdId?: string | null;
             ingredients: components["schemas"]["CreateRecipeIngredientDto"][];
+            sources?: components["schemas"]["RecipeSourceDto"][] | null;
             statedNutritionPerServing?: components["schemas"]["StatedRecipeNutrition"];
         };
         CreateRecipeIngredientDto: {
@@ -15113,6 +15402,7 @@ export interface components {
             id: string;
             slug: string;
             title: string;
+            unresolvedIngredients: string[];
         };
         CreateReminderRequest: {
             kind: string;
@@ -15493,6 +15783,9 @@ export interface components {
             userId: string;
             emoji: string;
         };
+        FinishTelegramUpdateRequest: {
+            succeeded: boolean;
+        };
         FollowDto: {
             /** Format: uuid */
             id: string;
@@ -15664,6 +15957,7 @@ export interface components {
             regionCode: string;
             currency: string;
             priced: boolean;
+            unpricedReason?: string | null;
             /** Format: double */
             pricePerGram?: number | null;
             /** Format: double */
@@ -16082,6 +16376,7 @@ export interface components {
             caloriesBurned?: number | null;
             notes?: string | null;
             exercises: components["schemas"]["WorkoutExerciseDto"][];
+            publish?: boolean | null;
         };
         LogWorkoutResult: {
             /** Format: uuid */
@@ -16094,6 +16389,9 @@ export interface components {
             streak?: components["schemas"]["StreakUpdate"];
             unlockedAchievements: components["schemas"]["UnlockedAchievement"][];
             personalRecords: components["schemas"]["PersonalRecordResult"][];
+            /** Format: uuid */
+            feedItemId?: string | null;
+            feedNote?: string | null;
         };
         LoginRequest: {
             email: string;
@@ -16273,6 +16571,7 @@ export interface components {
             totalCostToBuy?: number | null;
             /** Format: double */
             weeklyCost?: number | null;
+            weeklyCostIsProjected: boolean;
             budget?: components["schemas"]["PlanBudgetDto"];
             overBudget?: boolean | null;
             /** Format: double */
@@ -16541,6 +16840,7 @@ export interface components {
             name: string;
             programName?: string | null;
             exercises: components["schemas"]["NextSessionExerciseDto"][];
+            readonly weightNote?: string | null;
         };
         NextSessionExerciseDto: {
             /** Format: uuid */
@@ -16559,6 +16859,7 @@ export interface components {
             targetType: string;
             muscleGroup?: string | null;
             tracking: string;
+            weightSource: string;
         };
         NotificationAction: {
             label: string;
@@ -16771,6 +17072,7 @@ export interface components {
             items: components["schemas"]["PlanCostItemDto"][];
             /** Format: double */
             totalToBuy?: number | null;
+            weeklyCostIsProjected: boolean;
         };
         PlanCostItemDto: {
             name: string;
@@ -16919,6 +17221,7 @@ export interface components {
             currency?: string | null;
             violations: components["schemas"]["PlanViolationDto"][];
             planSlug: string;
+            weeklyCostIsProjected: boolean;
         };
         PlanRulesDto: {
             macroMode: string;
@@ -16995,7 +17298,7 @@ export interface components {
             /** Format: int32 */
             targetReps?: number | null;
             /** Format: double */
-            weightKg: number;
+            weightKg?: number | null;
             /** Format: int32 */
             targetSeconds?: number | null;
             /** Format: double */
@@ -17367,6 +17670,9 @@ export interface components {
             unresolvedIngredients: string[];
             ingredients: components["schemas"]["RecipeIngredientDto"][];
             instructions?: string | null;
+            steps: components["schemas"]["RecipeStepDto"][];
+            notes: string[];
+            sources: components["schemas"]["RecipeSourceDto"][];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -17457,6 +17763,10 @@ export interface components {
             amount?: number | null;
             unit: string;
             ingredientText: string;
+            name: string;
+            detail?: string | null;
+            section?: string | null;
+            note?: string | null;
             /** Format: double */
             grams?: number | null;
             /** Format: double */
@@ -17477,6 +17787,33 @@ export interface components {
             fiberGrams?: number | null;
             /** Format: double */
             proteinCalorieRatio?: number | null;
+        };
+        RecipeSourceDto: {
+            url: string;
+            label?: string | null;
+            site?: string | null;
+            siteName?: string | null;
+        };
+        RecipeStepDto: {
+            text: string;
+            section?: string | null;
+            estimated: boolean;
+            ingredients: components["schemas"]["RecipeStepIngredientDto"][];
+            timers: components["schemas"]["RecipeStepTimerDto"][];
+        };
+        RecipeStepIngredientDto: {
+            name: string;
+            amount: string;
+        };
+        RecipeStepInput: {
+            text: string;
+            section?: string | null;
+            estimated: boolean;
+        };
+        RecipeStepTimerDto: {
+            /** Format: int32 */
+            seconds: number;
+            label: string;
         };
         RecognizedFood: {
             name: string;
@@ -17817,6 +18154,19 @@ export interface components {
         SetModelRequest: {
             modelUrl?: string | null;
         };
+        SetRecipeStepsRequest: {
+            steps?: components["schemas"]["RecipeStepInput"][] | null;
+            notes?: string[] | null;
+        };
+        SetRecipeStepsResult: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            title: string;
+            /** Format: int32 */
+            stepCount: number;
+            instructions?: string | null;
+        };
         SetRuntimeSettingRequest: {
             value: string;
         };
@@ -18064,6 +18414,13 @@ export interface components {
          * @enum {integer}
          */
         StorageFolder: 0 | 1 | 2 | 3 | 4 | 5;
+        StoreTelegramUpdateRequest: {
+            /** Format: int64 */
+            updateId: number;
+            /** Format: int64 */
+            chatId: number;
+            payload: string;
+        };
         StreakUpdate: {
             streakType: string;
             /** Format: int32 */
@@ -18487,8 +18844,8 @@ export interface components {
         UpdateExerciseCommand: {
             /** Format: uuid */
             id: string;
-            name: string;
-            category: string;
+            name?: string | null;
+            category?: string | null;
             muscleGroup?: string | null;
             equipment?: string | null;
             description?: string | null;
@@ -18599,6 +18956,8 @@ export interface components {
             title: string;
             description?: string | null;
             instructions?: string | null;
+            steps?: components["schemas"]["RecipeStepInput"][] | null;
+            notes?: string[] | null;
             /** Format: int32 */
             servings: number;
             /** Format: int32 */
@@ -18608,12 +18967,14 @@ export interface components {
             imageUrl?: string | null;
             isPublic: boolean;
             ingredients: components["schemas"]["CreateRecipeIngredientDto"][];
+            sources?: components["schemas"]["RecipeSourceDto"][] | null;
             statedNutritionPerServing?: components["schemas"]["StatedRecipeNutrition"];
             clearStatedNutrition: boolean;
         };
         UpdateRecipeResult: {
             success: boolean;
             message?: string | null;
+            unresolvedIngredients: string[];
         };
         UpdateReminderRequest: {
             title?: string | null;
@@ -18785,6 +19146,58 @@ export interface components {
             targetCarbsGrams?: number | null;
             /** Format: double */
             targetFatGrams?: number | null;
+        };
+        WeekReportCardData: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        };
+        WeekReportDay: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            calories?: number | null;
+            /** Format: double */
+            proteinGrams?: number | null;
+            isToday: boolean;
+        };
+        WeekReportDto: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            days: components["schemas"]["WeekReportDay"][];
+            /** Format: double */
+            targetCalories?: number | null;
+            /** Format: double */
+            targetProteinGrams?: number | null;
+            /** Format: int32 */
+            loggedDays: number;
+            /** Format: double */
+            averageCalories?: number | null;
+            /** Format: double */
+            averageProteinGrams?: number | null;
+            averageLeavesOutToday: boolean;
+            training?: components["schemas"]["WeekReportTraining"];
+            weight?: components["schemas"]["WeekReportWeight"];
+            summary: string[];
+        };
+        WeekReportTraining: {
+            /** Format: int32 */
+            workouts: number;
+            /** Format: int32 */
+            sets: number;
+        };
+        WeekReportWeight: {
+            /** Format: double */
+            kg: number;
+            /** Format: date */
+            measuredOn: string;
+            /** Format: double */
+            changeKg?: number | null;
+            /** Format: date */
+            since?: string | null;
         };
         WorkoutDraftDto: {
             payload: string;

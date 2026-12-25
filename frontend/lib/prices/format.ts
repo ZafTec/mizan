@@ -14,6 +14,14 @@ export function formatMoney(amount: number, currency: string): string {
   return `${amount < 0 ? "-" : ""}${code} ${figure}`;
 }
 
+/** Shown where a plan has no priced item at all, in place of an empty cost (#138). */
+export const NO_PRICES = "Nothing in this plan has a price in your region yet.";
+
+/** The label of a weekly cost: a plan shorter than a week only projects it (#193). */
+export function weekLabel(projected: boolean): string {
+  return projected ? "At this rate, a week" : "Cost a week";
+}
+
 export const CONFIDENCE_LABELS: Record<string, string> = {
   Paid: "What you paid",
   Observed: "Observed",

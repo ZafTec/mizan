@@ -7,6 +7,19 @@ public record AiToolInvocation(string Tool, string Summary, bool Succeeded, stri
 public record AiChatMessageDto(
     Guid Id, bool FromUser, string Content, DateTime CreatedAt, string? ImageUrl = null);
 
+/// <summary>
+/// One page of a conversation, as GET /api/Ai/threads/{id} returns it. <paramref name="Messages"/> are oldest first.
+/// <paramref name="HasOlder"/> is true when messages before the first one remain; the first message's id is the
+/// <c>before</c> of the next page.
+/// </summary>
+public record AiChatThreadDetailDto(
+    Guid Id,
+    string Title,
+    DateTime UpdatedAt,
+    IReadOnlyList<AiChatMessageDto> Messages,
+    string Slug = "",
+    bool HasOlder = false);
+
 /// <summary>Body of the POST /api/Ai/chat response.</summary>
 public record AiChatTurnDto(
     Guid ThreadId,

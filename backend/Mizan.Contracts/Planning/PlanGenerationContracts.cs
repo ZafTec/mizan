@@ -57,6 +57,7 @@ public record PlanCostItemDto(
 /// days so plans of any length compare with a weekly budget. <c>Coverage</c> is the share of lines
 /// that carry a price, 0 to 1, and <c>LowestConfidence</c> the weakest price used. <c>TotalToBuy</c> is what the
 /// shopping costs in whole packs where a pack size is known (#231), null when nothing is priced.
+/// <c>WeeklyCostIsProjected</c> is true for a plan shorter than seven days: its week is an estimate from its days (#193).
 /// </summary>
 public record PlanCostDto(
     string RegionCode,
@@ -69,7 +70,8 @@ public record PlanCostDto(
     decimal Coverage,
     string? LowestConfidence,
     IReadOnlyList<PlanCostItemDto> Items,
-    decimal? TotalToBuy = null);
+    decimal? TotalToBuy = null,
+    bool WeeklyCostIsProjected = false);
 
 /// <summary>A line the model wrote that did not become a food or recipe entry. It is saved as a text entry for the person to review.</summary>
 public record UnresolvedPlanLineDto(int DayIndex, string Slot, string Text, string Reason);

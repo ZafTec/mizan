@@ -322,7 +322,6 @@ public static class CoachingTools
             Requests = [typeof(DeleteTemplateCommand)],
             Replaces = ["delete_template"],
             Build = (args, _) => new DeleteTemplateCommand(args.RequiredGuid("id")),
-            Shape = _ => new { deleted = true },
         },
     ];
 

@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 using Mizan.Contracts.Measurements;
@@ -69,11 +71,8 @@ public sealed class MizanApiClient
         using var response = await _http.SendAsync(request, ct);
 
         if (response.StatusCode == HttpStatusCode.NotFound) return null;
-        if (!response.IsSuccessStatusCode)
-        {
-            _logger.LogWarning("Resolve returned {Status}", (int)response.StatusCode);
-            return null;
-        }
+        // Anything else but an answer is trouble on our side, not a chat without an account.
+        response.EnsureSuccessStatusCode();
 
         return await response.Content.ReadFromJsonAsync<ResolvedUser>(Json, ct);
     }
@@ -104,6 +103,72 @@ public sealed class MizanApiClient
         using var request = Service(HttpMethod.Delete, $"api/Telegram/resolve/{telegramUserId}");
         using var response = await _http.SendAsync(request, ct);
         return response.IsSuccessStatusCode;
+    }
+
+    // ---- Webhook updates --------------------------------------------------
+
+    /// <summary>Keeps an update before Telegram gets its answer. False when the API could not, so Telegram sends it again.</summary>
+    public async Task<bool> StoreUpdateAsync(StoreTelegramUpdateRequest update, CancellationToken ct)
+    {
+        try
+        {
+            using var request = Service(HttpMethod.Post, "api/Telegram/updates");
+            request.Content = JsonContent.Create(update, options: Json);
+            using var response = await _http.SendAsync(request, ct);
+            if (response.IsSuccessStatusCode) return true;
+            _logger.LogWarning("Storing update {UpdateId} returned {Status}", update.UpdateId, (int)response.StatusCode);
+            return false;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _logger.LogWarning("Storing update {UpdateId} failed: {Error}", update.UpdateId, ex.Message);
+            return false;
+        }
+    }
+
+    public async Task<ClaimedTelegramUpdate?> ClaimUpdateAsync(CancellationToken ct)
+    {
+        using var request = Service(HttpMethod.Post, "api/Telegram/updates/claim");
+        using var response = await _http.SendAsync(request, ct);
+        response.EnsureSuccessStatusCode();
+        return response.StatusCode == HttpStatusCode.NoContent
+            ? null
+            : await response.Content.ReadFromJsonAsync<ClaimedTelegramUpdate>(Json, ct);
+    }
+
+    public async Task FinishUpdateAsync(long updateId, bool succeeded, CancellationToken ct)
+    {
+        using var request = Service(HttpMethod.Post, $"api/Telegram/updates/{updateId}/finish");
+        request.Content = JsonContent.Create(new FinishTelegramUpdateRequest(succeeded), options: Json);
+        using var response = await _http.SendAsync(request, ct);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task ReleaseUpdatesAsync(CancellationToken ct)
+    {
+        using var request = Service(HttpMethod.Post, "api/Telegram/updates/release");
+        using var response = await _http.SendAsync(request, ct);
+        response.EnsureSuccessStatusCode();
+    }
+
+    // The update being handled, and how often each of its writes was sent: a second attempt sends the same writes
+    // with the same Idempotency-Key, and the API answers them without writing again.
+    private long? _update;
+    private readonly Dictionary<string, int> _writes = [];
+
+    public void KeyWritesBy(long updateId)
+    {
+        _update = updateId;
+        _writes.Clear();
+    }
+
+    private async Task AddWriteKeyAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        if (_update is not { } update || request.Method == HttpMethod.Get) return;
+        var body = request.Content is null ? [] : await request.Content.ReadAsByteArrayAsync(ct);
+        var content = Convert.ToHexStringLower(SHA256.HashData([.. Encoding.UTF8.GetBytes($"{request.Method} {request.RequestUri}\n"), .. body]))[..24];
+        _writes[content] = _writes.GetValueOrDefault(content) + 1;
+        request.Headers.Add("Idempotency-Key", $"tg-{update}-{content}-{_writes[content]}");
     }
 
     // ---- The Mini App -----------------------------------------------------
@@ -153,6 +218,16 @@ public sealed class MizanApiClient
         return await ReadAsync<TResponse>(response, ct);
     }
 
+    /// <summary>A picture the API draws, or null when it could not be fetched.</summary>
+    public async Task<byte[]?> GetImageAsync(Guid userId, string path, CancellationToken ct)
+    {
+        using var request = Impersonating(HttpMethod.Get, path, userId);
+        using var response = await _http.SendAsync(request, ct);
+        if (response.IsSuccessStatusCode) return await response.Content.ReadAsByteArrayAsync(ct);
+        _logger.LogWarning("API responded {Status} to an image", (int)response.StatusCode);
+        return null;
+    }
+
     public Task<ApiResult<object>> LogMeasurementAsync(
         Guid userId, LogMeasurementRequest measurement, CancellationToken ct) =>
         SendForResultAsync<object>(userId, HttpMethod.Post, "api/BodyMeasurements", measurement, ct);
@@ -173,6 +248,7 @@ public sealed class MizanApiClient
     {
         using var request = Impersonating(method, path, userId);
         if (body is not null) request.Content = JsonContent.Create(body, options: Json);
+        await AddWriteKeyAsync(request, ct);
 
         using var response = await _http.SendAsync(request, ct);
         return await ReadAsync<TResponse>(response, ct);

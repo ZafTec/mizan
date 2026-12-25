@@ -56,7 +56,7 @@ public static class ShoppingAggregator
                             if (RecipeNutritionCalculator.IsUnmeasuredNote(line)) continue;
                             Food? food = line.FoodId is { } fid && foodsById.TryGetValue(fid, out var f) ? f : null;
                             var grams = food is null ? null : RecipeNutritionCalculator.Grams(line, food);
-                            var bucket = BucketFor(buckets, food?.Id, food?.Name ?? line.IngredientText, entry.PrepSessionId);
+                            var bucket = BucketFor(buckets, food?.Id, food?.Name ?? ItemName(line.IngredientText), entry.PrepSessionId);
                             bucket.Use();
                             if (grams.HasValue)
                             {
@@ -78,6 +78,8 @@ public static class ShoppingAggregator
                         else bucket.NeedsReview = true;
                         break;
                     }
+                case PlanEntryKind.Note:
+                    break;
                 default:
                     {
                         var text = string.IsNullOrWhiteSpace(entry.Text) ? "Unnamed item" : entry.Text.Trim();
@@ -131,6 +133,9 @@ public static class ShoppingAggregator
             .ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
+
+    /// <summary>"Olive oil" for "3 tbsp olive oil", because the list shows the amount itself; other words stay as written.</summary>
+    private static string ItemName(string text) => IngredientLine.Read(text) is { Amount: not null } line ? line.Name : text;
 
     /// <summary>To a whole gram, and up to one when it is less: half a gram of saffron is still on the list (#336).</summary>
     private static decimal? WholeGrams(decimal? grams) =>

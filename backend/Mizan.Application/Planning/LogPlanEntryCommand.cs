@@ -74,6 +74,8 @@ public class LogPlanEntryCommandHandler : IRequestHandler<LogPlanEntryCommand, L
 
         if (plan.Kind == PlanKind.Template)
             throw new DomainValidationException("A template is not followed directly. Apply it to get a plan, then log from that.");
+        if (entry.Kind == PlanEntryKind.Note)
+            throw new DomainValidationException("This line is a note, not food, so there is nothing to log.");
         if (entry.Kind == PlanEntryKind.Text)
             throw new DomainValidationException("This line has no nutrition to log. Replace it with a food or a recipe first.");
 

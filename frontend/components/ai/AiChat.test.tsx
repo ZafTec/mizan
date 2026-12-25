@@ -108,6 +108,7 @@ beforeEach(() => {
   ]);
   vi.mocked(api.getAiChatThread).mockResolvedValue({
     id: "t0",
+    hasOlder: false,
     slug: "last-week",
     title: "Last week",
     updatedAt: "2026-09-24T10:00:00Z",
@@ -356,6 +357,7 @@ describe("photos", () => {
   it("shows a photo in a past conversation only through the guarded image", async () => {
     vi.mocked(api.getAiChatThread).mockResolvedValue({
       id: "t0",
+      hasOlder: false,
       slug: "last-week",
       title: "Last week",
       updatedAt: "2026-09-24T10:00:00Z",
@@ -405,7 +407,7 @@ describe("conversations", () => {
 
     await openPast("Last week");
     await screen.findByText("It looks balanced.");
-    expect(api.getAiChatThread).toHaveBeenCalledWith("t0");
+    expect(api.getAiChatThread).toHaveBeenCalledWith("t0", undefined);
 
     fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
     expect(screen.queryByText("It looks balanced.")).toBeNull();

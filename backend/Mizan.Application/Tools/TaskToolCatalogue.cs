@@ -14,6 +14,9 @@ public static class TaskToolCatalogue
     /// <summary>The mode that carries out a previewed high-impact action by its token.</summary>
     public const string ConfirmMode = "confirm";
 
+    /// <summary>The tool that deletes: every kind of it answers with the same receipt (TaskToolRunner).</summary>
+    public const string DeleteToolName = "delete";
+
     private static readonly Lazy<IReadOnlyList<TaskTool>> Tools = new(Build);
 
     public static IReadOnlyList<TaskTool> All => Tools.Value;
@@ -27,6 +30,7 @@ public static class TaskToolCatalogue
         tools.AddRange(TrainingTools.All);
         tools.AddRange(BodyTools.All);
         tools.AddRange(PlanningTools.All);
+        tools.AddRange(GuidanceTools.All);
         tools.AddRange(AccountTools.All);
         tools.AddRange(SocialTools.All);
         tools.AddRange(CoachTools.All);
@@ -57,7 +61,7 @@ public static class TaskToolCatalogue
 
         return new TaskTool
         {
-            Name = "delete",
+            Name = DeleteToolName,
             Title = "Delete or remove one thing",
             Description = "Delete or remove one thing by its kind and id. A meal plan, a recipe, leaving or removing a household member, "
                 + "the social profile and a list's ticked items are high-impact: the first call only previews what goes and returns a token; "

@@ -97,9 +97,22 @@ public static class ProductMatch
         return string.Join(' ', kept.Length == 0 ? words : kept);
     }
 
+    /// <summary>Words that say a food is as it is bought, which a plain name says already.</summary>
+    private static readonly HashSet<string> RawWords = new(StringComparer.Ordinal) { "raw", "fresh", "dry", "dried", "uncooked" };
+
+    /// <summary>A food's name without the words that say it is uncooked: "Tilapia (raw)" is "Tilapia".</summary>
+    public static string RawName(string foodName)
+    {
+        var words = FoodNameMatch.CanonicalWords(foodName);
+        var kept = words.Where(w => !RawWords.Contains(w)).ToArray();
+        return string.Join(' ', kept.Length == 0 ? words : kept);
+    }
+
     /// <summary>False when one of the two is cooked and the other is not: a kilogram of cooked rice is not priced like dry rice.</summary>
-    public static bool SameState(string a, string b) =>
-        (FoodNameMatch.WithoutPreparation(a) is null) == (FoodNameMatch.WithoutPreparation(b) is null);
+    public static bool SameState(string a, string b) => IsCooked(a) == IsCooked(b);
+
+    /// <summary>Whether the name says the food is cooked: "Rice, white (cooked)" is, "Rice (uncooked)" is not.</summary>
+    public static bool IsCooked(string name) => FoodNameMatch.WithoutPreparation(name) is not null;
 
     /// <summary>The product name without its package size, and without the Ethiopic copy of a name also written in Latin script.</summary>
     public static string WithoutSize(string productName) => Latin(PackageSize.Parse(productName)?.Name ?? productName);

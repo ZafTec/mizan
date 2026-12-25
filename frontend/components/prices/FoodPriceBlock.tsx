@@ -75,7 +75,7 @@ export default function FoodPriceBlock({
           )}
         </>
       ) : (
-        <p>No price for your region yet.</p>
+        <p>{quote.unpricedReason ?? "No price for your region yet."}</p>
       )}
       <div className="mt-4">
         <ReportPriceDialog

@@ -46,7 +46,8 @@ public sealed record PlanDayNutrition(
 /// Sums plan entries into days. Recipe entries need their per-serving totals
 /// (the Application layer resolves those, including retained snapshots); food
 /// entries use the food's per-100 g values; text entries have no nutrition and
-/// are reported as unresolved so no total silently understates.
+/// are reported as unresolved so no total silently understates. A note is not
+/// food, so it is neither counted nor unresolved.
 /// </summary>
 public static class PlanNutrition
 {
@@ -109,7 +110,7 @@ public static class PlanNutrition
         for (var day = 0; day < durationDays; day++)
         {
             var dayEntries = grouped.GetValueOrDefault(day) ?? [];
-            var unresolved = dayEntries.Where(e => Of(e, recipePerServing, foodsById) is null).Select(e => e.Id).ToList();
+            var unresolved = dayEntries.Where(e => e.Kind != PlanEntryKind.Note && Of(e, recipePerServing, foodsById) is null).Select(e => e.Id).ToList();
             days.Add(new PlanDayNutrition(day, Sum(dayEntries, recipePerServing, foodsById), unresolved));
         }
         return days;

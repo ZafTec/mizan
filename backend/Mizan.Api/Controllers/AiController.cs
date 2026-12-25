@@ -89,7 +89,7 @@ public class AiController : ControllerBase
     /// lands in the same thread.
     /// </summary>
     [HttpPost("chat/image")]
-    [RequestSizeLimit(10_000_000)]
+    [RequestSizeLimit(PhotoLimits.MaxRequestBytes)]
     public async Task<ActionResult<AiChatTurnDto>> ChatWithImage(
         IFormFile image,
         [FromForm] string? message,
@@ -101,9 +101,9 @@ public class AiController : ControllerBase
             throw new DomainValidationException("No image was uploaded.");
         }
 
-        if (image.Length > 8_000_000)
+        if (image.Length > PhotoLimits.MaxBytes)
         {
-            throw new DomainValidationException("Image must be 8 MB or smaller.");
+            throw new DomainValidationException(PhotoLimits.Problem);
         }
 
         using var buffer = new MemoryStream();
@@ -187,12 +187,12 @@ public class AiController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<AiChatThreadDto>>> ListThreads([FromQuery] int take = 30)
         => Ok(await _mediator.Send(new ListAiChatThreadsQuery(take)));
 
-    /// <summary>Takes the id or the slug (#287).</summary>
+    /// <summary>Takes the id or the slug (#287). The newest page, or with <c>before</c> the page before that message.</summary>
     [HttpGet("threads/{key}")]
-    public async Task<ActionResult<AiChatThreadDetailDto>> GetThread(string key, [FromServices] IRecordKeys keys)
+    public async Task<ActionResult<AiChatThreadDetailDto>> GetThread(string key, [FromServices] IRecordKeys keys, [FromQuery] Guid? before = null)
     {
         var id = await keys.IdAsync<Mizan.Domain.Entities.AiChatThread>(key, HttpContext.RequestAborted);
-        return Ok(await _mediator.Send(new GetAiChatThreadQuery(id)));
+        return Ok(await _mediator.Send(new GetAiChatThreadQuery(id, before)));
     }
 
     [HttpDelete("threads/{id}")]

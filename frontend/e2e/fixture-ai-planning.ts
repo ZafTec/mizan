@@ -26,7 +26,7 @@ type GenerateResult = Schemas["GenerateMealPlanResult"];
 type PlanCost = Schemas["PlanCostDto"];
 type ChatTurn = Schemas["AiChatTurnDto"];
 /** A stored conversation, as GET /api/Ai/threads/{id} answers it. */
-type ChatThread = Schemas["AiChatThreadDetailDto"];
+type ChatThread = Omit<Schemas["AiChatThreadDetailDto"], "hasOlder">;
 
 export type AiPlanningOptions = {
   /** Whether the person let the assistant use their log (default false, like the API). */
@@ -91,6 +91,7 @@ function cost(budget: number | null): PlanCost {
     currency: "ETB",
     total: 1180,
     weeklyTotal: 1180,
+    weeklyCostIsProjected: false,
     weeklyBudget: budget,
     pricedItems: 2,
     totalItems: 3,
@@ -416,6 +417,7 @@ export async function handleAiPlanning(
             unresolvedCount: 1,
             budgetCeiling: 1500,
             weeklyCost: 1180,
+            weeklyCostIsProjected: false,
             currency: "ETB",
             violations: [
               {
@@ -452,6 +454,13 @@ export async function handleAiPlanning(
             itemCount: 6,
             needsReviewCount: 1,
           } satisfies Schemas["ShoppingListCardData"],
+        },
+        {
+          type: "week_report",
+          data: {
+            from: "2026-12-19",
+            to: "2026-12-25",
+          } satisfies Schemas["WeekReportCardData"],
         },
         // A type this web build does not know: the reply's text stands alone.
         { type: "recipe_card", data: { title: "Not rendered" } },

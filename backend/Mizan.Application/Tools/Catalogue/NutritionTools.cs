@@ -7,13 +7,17 @@ using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
 using Mizan.Application.Prices;
 using Mizan.Application.Queries;
+using Mizan.Contracts.Ai;
 using Mizan.Contracts.Mcp;
 using Mizan.Contracts.Meals;
 using Mizan.Contracts.Nutrition;
+using Mizan.Contracts.Prices;
 using Mizan.Domain.Ai;
 using Mizan.Domain.Constants;
 using Mizan.Domain.Goals;
+using Mizan.Domain.Media;
 using Mizan.Domain.Nutrition;
+using Mizan.Domain.Pricing;
 
 namespace Mizan.Application.Tools.Catalogue;
 
@@ -77,6 +81,7 @@ public static class NutritionTools
                     {
                         PagedResult<FoodDto> { Items.Count: > 0 } foods => string.Join("\n", foods.Items.Select(FoodLine)),
                         PagedResult<FoodDto> => "No foods matched that.",
+                        FoodDetailResult { Price: { } price } food => $"{FoodLine(food)}. {PriceText(price)}",
                         FoodDto food => FoodLine(food),
                         _ => TaskToolRunner.Serialize(result),
                     },
@@ -138,7 +143,7 @@ public static class NutritionTools
         {
             Name = "get_nutrition",
             Title = "Nutrition for a day, a range, or the goal",
-            Description = "What the person ate against their targets: one day's totals (with its diary entries and the goal on request), daily totals over a range, "
+            Description = "What the person ate against their targets: one day's totals (with its diary entries and the goal on request), daily totals over a range, a week's report, "
                 + "or the goal with its history and check-ins. The day view renders the nutrition-day view in hosts that show apps.",
             Kind = ToolKind.Read,
             ModeArgument = "view",
@@ -150,7 +155,7 @@ public static class NutritionTools
                 ["include"] = ToolSchema.Array("day: also return \"entries\" (the diary rows, by meal and logged recipe) and/or \"goal\" (the active goal).",
                     ToolSchema.Enum("A part to add.", ["entries", "goal"])),
                 ["from"] = ToolSchema.Date("range, goals: the first day, YYYY-MM-DD. range: 7 days back by default; goals: 30."),
-                ["to"] = ToolSchema.Date("range: the last day, YYYY-MM-DD, today by default."),
+                ["to"] = ToolSchema.Date("range, week: the last day, YYYY-MM-DD, today by default."),
             },
             Modes =
             [
@@ -196,6 +201,30 @@ public static class NutritionTools
                             EndDate = to,
                         };
                     },
+                },
+                new ToolMode
+                {
+                    Name = "week",
+                    Summary = "A report on the seven days that end on to: each day, the averages against the targets, training and weight. In Mizan's own chats it also shows the person a picture, so use it when they ask for a report, a chart or a summary of their week.",
+                    Area = McpScopes.NutritionRead,
+                    Surfaces = ToolSurface.Both,
+                    Requests = [typeof(GetWeekReportQuery)],
+                    // The mode is held to nutrition. Training and weight join it only for a connection that may read them; the
+                    // assistant's model never gets them here, though the picture the person sees has them.
+                    Build = (args, context) => new GetWeekReportQuery(
+                        args.OptionalDate("to"),
+                        IncludeTraining: Reads(context, McpScopes.TrainingRead),
+                        IncludeBody: Reads(context, McpScopes.BodyRead)),
+                    Describe = result => result is WeekReportDto week
+                        ? $"The week {week.From:yyyy-MM-dd} to {week.To:yyyy-MM-dd}, with its picture shown under your reply; do not list every day again.\n"
+                            + string.Join("\n", week.Summary) + "\n"
+                            + string.Join("\n", week.Days.Select(day => day.Calories is { } calories
+                                ? $"{day.Date:ddd d MMM}: {calories:0} kcal, {day.ProteinGrams:0} g protein{(day.IsToday ? " so far today" : string.Empty)}"
+                                : $"{day.Date:ddd d MMM}: nothing logged"))
+                        : TaskToolRunner.Serialize(result),
+                    Cards = result => result is WeekReportDto week
+                        ? [new AiCardDraft(AiCardTypes.WeekReport, new WeekReportCardData(week.From, week.To))]
+                        : [],
                 },
                 new ToolMode
                 {
@@ -335,7 +364,7 @@ public static class NutritionTools
             Properties = new JsonObject
             {
                 ["text"] = ToolSchema.String($"text: what was eaten, in words, up to {EstimateFoodFromTextCommand.MaxDescriptionLength} characters."),
-                ["imageUrl"] = ToolSchema.String("photo: a public https address of the original photo (JPEG, PNG or WebP, up to 4 MB). Preferred: Mizan downloads it."),
+                ["imageUrl"] = ToolSchema.String($"photo: a public https address of the original photo (JPEG, PNG or WebP, up to {PhotoLimits.Megabytes} MB). Preferred: Mizan downloads it."),
                 ["imageBase64"] = ToolSchema.String("photo: the original file's bytes in base64, only when there is no address. Never shrink, crop or re-encode the photo."),
             },
             Modes =
@@ -397,27 +426,48 @@ public static class NutritionTools
                     },
                     "date", "mealType"),
                 ["title"] = ToolSchema.String("recipe: the recipe's name."),
-                ["description"] = ToolSchema.String("recipe: a description."),
+                ["description"] = ToolSchema.String("recipe: a description. Put links in sources, not here."),
                 ["servings"] = ToolSchema.Integer("recipe: servings the recipe makes."),
                 ["prepTimeMinutes"] = ToolSchema.Integer("recipe: preparation time."),
                 ["cookTimeMinutes"] = ToolSchema.Integer("recipe: cooking time."),
-                ["instructions"] = ToolSchema.String("recipe: the method; newlines separate steps."),
+                ["steps"] = ToolSchema.Array("recipe: the method, in order. With recipeId and no title, only the steps and notes change; on any change, leave it out to keep the steps, "
+                    + "and send every step to change one.", ToolSchema.Object(
+                    "One step.",
+                    new JsonObject
+                    {
+                        ["text"] = ToolSchema.String("One action with the amounts, heat and time it needs, e.g. \"Fry 2 cloves of garlic in 1 tbsp olive oil for 1 minute.\""),
+                        ["section"] = ToolSchema.String("The part it belongs to, named as in the ingredients, e.g. \"Garlic sauce\"; left out, the part of the step before."),
+                        ["estimated"] = ToolSchema.Boolean("true when the recipe's source does not give this step and you worked it out."),
+                    },
+                    "text")),
+                ["notes"] = ToolSchema.Array("recipe: what is not a step, such as how long it keeps. Leave it out to keep the notes.", ToolSchema.String("One note.")),
+                ["instructions"] = ToolSchema.String("recipe: the method as plain text, one step per line, when you do not send steps."),
                 ["isPublic"] = ToolSchema.Boolean("recipe: share it publicly."),
                 ["imageUrl"] = ToolSchema.String("recipe: the photo's address (from kind image). image: a public https address of the image to store."),
                 ["ingredients"] = ToolSchema.Array("recipe, when creating it from scratch or changing it: every ingredient (on a change the list is replaced). "
-                    + "Link each to a catalogue food (find_food) with its grams, or its nutrition cannot be counted.", ToolSchema.Object(
+                    + "Link every measured one to a catalogue food (find_food; create a missing one with kind food) with its grams, or the recipe's nutrition is not calculated. "
+                    + "Only salt, a pinch of spice or a garnish may go without.", ToolSchema.Object(
                     "One ingredient.",
                     new JsonObject
                     {
-                        ["ingredientText"] = ToolSchema.String("As a person reads it, e.g. \"200 g chicken breast\"."),
-                        ["foodId"] = ToolSchema.Id("The catalogue food, when known."),
+                        ["ingredientText"] = ToolSchema.String("As a person reads it, e.g. \"200 g chicken breast\" or \"1 tbsp olive oil\". Start it with a part and a colon to group lines: \"Garlic sauce: 1/2 cup mayonnaise\"."),
+                        ["foodId"] = ToolSchema.Id("The catalogue food."),
                         ["amount"] = ToolSchema.Number("Grams."),
-                        ["unit"] = ToolSchema.String("The unit of amount."),
+                        ["unit"] = ToolSchema.String("The unit of amount: g."),
                     },
                     "ingredientText")),
+                ["sources"] = ToolSchema.Array("recipe: where it comes from (a video, a page, a document), shown as links with the site's icon. "
+                    + "On a change, leave it out to keep the sources; an empty list removes them.", ToolSchema.Object(
+                    "One source.",
+                    new JsonObject
+                    {
+                        ["url"] = ToolSchema.String("The page's web address."),
+                        ["label"] = ToolSchema.String("Who made it, e.g. \"Cooking from Spain (@cookingfromspain)\"."),
+                    },
+                    "url")),
                 ["householdId"] = ToolSchema.Id("recipe, when creating it: a household to share the new recipe with."),
                 ["statedNutritionPerServing"] = ToolSchema.Object(
-                    "recipe, when creating it: nutrition per serving as the person or the recipe's source states it. "
+                    "recipe: nutrition per serving as the person or the recipe's source states it. "
                     + "Shown only while the ingredients cannot be summed; never guess it.",
                     new JsonObject
                     {
@@ -428,6 +478,7 @@ public static class NutritionTools
                         ["fiberGrams"] = ToolSchema.Number("Fiber per serving, g, when stated."),
                     },
                     "calories", "proteinGrams", "carbsGrams", "fatGrams"),
+                ["clearStatedNutrition"] = ToolSchema.Boolean("recipe with recipeId: true to remove the stated nutrition."),
                 ["favorite"] = ToolSchema.Boolean("recipe with recipeId and no title: true to make it a favourite, false to remove it."),
                 ["yieldGrams"] = ToolSchema.Number("ingredient: the finished weight of the whole recipe, g. Never guess it."),
                 ["suggestedPrice"] = ToolSchema.Number("price_report: what the person paid, in the region's currency."),
@@ -455,10 +506,10 @@ public static class NutritionTools
                 {
                     Name = "recipe",
                     Summary = "With title, servings and ingredients and no recipeId, create a recipe from scratch; with fromLog, save a logged meal as a recipe; "
-                        + "with recipeId and title, change a recipe (ingredients are replaced); with recipeId and favorite, set it as a favourite or not.",
+                        + "with recipeId and title, change a recipe (ingredients are replaced); with recipeId and steps or notes but no title, change only the method; with recipeId and favorite, set it as a favourite or not.",
                     Area = McpScopes.NutritionWrite,
-                    Requests = [typeof(CreateRecipeCommand), typeof(PromoteMealToRecipeCommand), typeof(UpdateRecipeCommand), typeof(ToggleFavoriteRecipeCommand)],
-                    Replaces = ["promote_to_recipe", "update_recipe", "toggle_favorite_recipe"],
+                    Requests = [typeof(CreateRecipeCommand), typeof(PromoteMealToRecipeCommand), typeof(UpdateRecipeCommand), typeof(SetRecipeStepsCommand), typeof(ToggleFavoriteRecipeCommand)],
+                    Replaces = ["promote_to_recipe", "update_recipe", "set_recipe_steps", "toggle_favorite_recipe"],
                     Build = (args, context) =>
                     {
                         if (args.Has("fromLog"))
@@ -489,13 +540,17 @@ public static class NutritionTools
                         if (args.OptionalBool("favorite") is { } favorite && !args.Has("title"))
                             return new ToggleFavoriteRecipeCommand { RecipeId = recipeId, Favorite = favorite };
 
+                        if (!args.Has("title") && (args.Has("steps") || args.Has("notes")))
+                            return args.Body<SetRecipeStepsCommand>() with { RecipeId = recipeId };
+
                         args.RequiredString("title");
                         return args.Body<UpdateRecipeCommand>() with { Id = recipeId };
                     },
                     Shape = result => result switch
                     {
                         Guid id => new { recipeId = id },
-                        CreateRecipeResult created => new { recipeId = created.Id, title = created.Title },
+                        CreateRecipeResult created => new { recipeId = created.Id, title = created.Title, created.UnresolvedIngredients, nextStep = LinkStep(created.UnresolvedIngredients) },
+                        UpdateRecipeResult { Success: true } updated => new { updated.Success, updated.Message, updated.UnresolvedIngredients, nextStep = LinkStep(updated.UnresolvedIngredients) },
                         _ => result,
                     },
                 },
@@ -664,7 +719,6 @@ public static class NutritionTools
             Requests = [typeof(DeleteUserGoalCommand)],
             Replaces = ["delete_goal"],
             Build = (args, _) => new DeleteUserGoalCommand(args.RequiredGuid("id")),
-            Shape = result => new { deleted = result is true },
         },
         new ToolMode
         {
@@ -674,7 +728,6 @@ public static class NutritionTools
             Requests = [typeof(DeleteGoalProgressCommand)],
             Replaces = ["delete_goal_progress"],
             Build = (args, _) => new DeleteGoalProgressCommand(args.RequiredGuid("id")),
-            Shape = result => new { deleted = result is true },
         },
         new ToolMode
         {
@@ -701,8 +754,18 @@ public static class NutritionTools
     ];
 
 
+    /// <summary>Whether the week report may hold another area for this caller. Its mode is held to nutrition alone.</summary>
+    private static bool Reads(ToolCallContext context, string area) =>
+        context is { Surface: ToolSurface.Mcp, Gateway: false }
+        && (context.Grant is not { } grant || McpScopes.Allows(grant.Scopes, area));
+
     private static string FoodLine(FoodDto f) =>
         $"{f.Id} — {f.Name}, one serving {f.ServingSize:0.##} {f.ServingUnit}; per 100g: {f.CaloriesPer100g} kcal, P{f.ProteinPer100g} C{f.CarbsPer100g} F{f.FatPer100g}";
+
+    private static string PriceText(FoodPriceQuoteDto price) =>
+        price is { Priced: true, PricePerKg: { } perKg }
+            ? $"Price in {price.RegionCode}: {Money.Format(perKg, price.Currency)} a kg ({price.Confidence?.ToLowerInvariant()}{(price.OutOfDate ? ", out of date" : "")})."
+            : $"{price.UnpricedReason ?? PlanCostCalculator.NoPrice} Region {price.RegionCode}.";
 
     private static string RecipesText(PagedResult<RecipeDto> recipes) =>
         string.Join("\n", recipes.Items.Select(r =>
@@ -713,6 +776,15 @@ public static class NutritionTools
         + (recipes.Page < recipes.TotalPages
             ? $"\nPage {recipes.Page} of {recipes.TotalPages} ({recipes.TotalCount} recipes); ask for page {recipes.Page + 1} for more."
             : string.Empty);
+
+    /// <summary>
+    /// What to do about the lines that keep a saved recipe's nutrition from being calculated. A recipe saved
+    /// as text alone was accepted without a word before, so nobody linked it (#355).
+    /// </summary>
+    private static string? LinkStep(IReadOnlyCollection<string> unresolved) => unresolved.Count == 0
+        ? null
+        : "The recipe's nutrition is not calculated: these lines have no linked food with a weight in grams. Find each food (find_food), "
+            + "create a missing one (save_food, kind food), then save the recipe again with recipeId, every ingredient, and its foodId and grams.";
 
     private static string ReceiptText(LogFoodReceipt receipt)
     {

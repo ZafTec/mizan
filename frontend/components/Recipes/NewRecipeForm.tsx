@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import { clientApi } from "@/lib/api.client";
 import { appToast, getErrorMessage } from "@/lib/toast";
 import type { FoodResult } from "@/components/logging/logging";
+import { newRow, notesFrom, stepsFrom } from "@/lib/recipes/step-rows";
 import { slugOf } from "@/lib/slug";
+import SourceFields, { sourcesToSend, type SourceDraft } from "./SourceFields";
+import StepsEditor, { type MethodDraft } from "./StepsEditor";
 
 /** One ingredient line: a catalogue food with its grams, or a note such as "salt to taste". */
 type NewLine =
@@ -29,8 +32,8 @@ function optionalNumber(value: FormDataEntryValue | null): number | null {
 }
 
 /**
- * Writes out a recipe from scratch (#213): title, servings, method and the
- * ingredients picked from the food list with their grams. Mizan sums the
+ * Writes out a recipe from scratch (#213): title, servings, the
+ * ingredients picked from the food list with their grams, and the steps. Mizan sums the
  * nutrition; the recipe's own page shows what it came to.
  */
 export default function NewRecipeForm() {
@@ -41,6 +44,11 @@ export default function NewRecipeForm() {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState<Search | null>(null);
   const [note, setNote] = useState("");
+  const [method, setMethod] = useState<MethodDraft>(() => ({
+    rows: [newRow()],
+    notes: "",
+  }));
+  const [sources, setSources] = useState<SourceDraft[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -124,7 +132,8 @@ export default function NewRecipeForm() {
         body: {
           title: String(form.get("title") ?? "").trim(),
           servings: Number(form.get("servings")),
-          instructions: String(form.get("instructions") ?? "").trim() || null,
+          steps: stepsFrom(method.rows),
+          notes: notesFrom(method.notes),
           ingredients: lines.map((line) =>
             line.kind === "food"
               ? {
@@ -135,6 +144,7 @@ export default function NewRecipeForm() {
                 }
               : { ingredientText: line.text },
           ),
+          sources: sourcesToSend(sources),
           statedNutritionPerServing: statesNutrition
             ? {
                 calories: stated[0],
@@ -183,17 +193,6 @@ export default function NewRecipeForm() {
               step={1}
               required
               defaultValue={1}
-            />
-          </div>
-          <div>
-            <label htmlFor={`${id}-method`} className="label">
-              Method
-            </label>
-            <textarea
-              id={`${id}-method`}
-              name="instructions"
-              className="input min-h-28"
-              placeholder="One step per line"
             />
           </div>
         </div>
@@ -304,10 +303,38 @@ export default function NewRecipeForm() {
               onChange={(e) => setNote(e.target.value)}
               placeholder="A line without a food, e.g. salt to taste"
             />
-            <button type="button" className="btn-secondary" onClick={addNote}>
+            <button
+              type="button"
+              className="btn-secondary whitespace-nowrap"
+              onClick={addNote}
+            >
               Add line
             </button>
           </div>
+        </section>
+
+        <section className="card p-6 space-y-4" aria-labelledby={`${id}-steps`}>
+          <h2 id={`${id}-steps`} className="font-semibold">
+            Instructions
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            One step to a field. Paste a whole method into one and each line
+            becomes a step.
+          </p>
+          <StepsEditor value={method} onChange={setMethod} />
+        </section>
+
+        <section
+          className="card p-6 space-y-4"
+          aria-labelledby={`${id}-sources`}
+        >
+          <h2 id={`${id}-sources`} className="font-semibold">
+            Source (optional)
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            The video or page the recipe comes from.
+          </p>
+          <SourceFields sources={sources} onChange={setSources} />
         </section>
 
         <section

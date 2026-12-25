@@ -32,6 +32,7 @@ export type PlanPreviewCardData = Schemas["PlanPreviewCardData"];
 export type DayPlanCardData = Schemas["DayPlanCardData"];
 export type CostTableCardData = Schemas["CostTableCardData"];
 export type ShoppingListCardData = Schemas["ShoppingListCardData"];
+export type WeekReportCardData = Schemas["WeekReportCardData"];
 
 export const getAiConsent = () => clientApi<AiConsent>("/api/Ai/consent");
 
@@ -98,8 +99,11 @@ export async function sendAiChatImage(
 export const listAiChatThreads = () =>
   clientApi<AiChatThread[]>("/api/Ai/threads");
 
-export const getAiChatThread = (id: string) =>
-  clientApi<AiChatThreadDetail>(`/api/Ai/threads/${encodeURIComponent(id)}`);
+/** The newest page of a conversation, or the page before the message `before`. */
+export const getAiChatThread = (id: string, before?: string) =>
+  clientApi<AiChatThreadDetail>(
+    `/api/Ai/threads/${encodeURIComponent(id)}${before ? `?before=${encodeURIComponent(before)}` : ""}`,
+  );
 
 export const deleteAiChatThread = (id: string) =>
   clientApi<void>(`/api/Ai/threads/${id}`, { method: "DELETE" });

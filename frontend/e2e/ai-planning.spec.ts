@@ -305,6 +305,14 @@ test("a planning chat turn shows its plan, day, cost and list as cards", async (
   await expect(
     list.getByRole("link", { name: "Open the list" }),
   ).toHaveAttribute("href", `/shopping-lists/${LIST_ID}`);
+  // The week's picture comes from the API, with the person's session.
+  const week = reply
+    .getByRole("region", { name: /^Your week, / })
+    .getByRole("img", { name: /^Calories for each day/ });
+  await week.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => week.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBe(1080);
   // An unknown card type is left out; the text stands alone.
   await expect(reply).not.toContainText("Not rendered");
 

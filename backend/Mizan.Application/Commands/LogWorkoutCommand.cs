@@ -1,10 +1,12 @@
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Mizan.Application.Common;
 using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
 using Mizan.Domain;
+using Mizan.Domain.Body;
 using Mizan.Domain.Entities;
 using Mizan.Domain.Nutrition;
 using Mizan.Contracts.Workouts;
@@ -28,13 +30,19 @@ public record LogWorkoutResult
     public StreakUpdate? Streak { get; init; }
     public IReadOnlyList<UnlockedAchievement> UnlockedAchievements { get; init; } = [];
     public IReadOnlyList<PersonalRecordResult> PersonalRecords { get; init; } = [];
+
+    /// <summary>The workout's post on the person's feed; null when it was kept off the feed.</summary>
+    public Guid? FeedItemId { get; init; }
+
+    /// <summary>Why a workout that was meant for the feed is not on it. The workout is logged either way.</summary>
+    public string? FeedNote { get; init; }
 }
 
-public sealed class LogWorkoutCommandValidator : LogWorkoutRequestValidator<LogWorkoutCommand> { }
+public sealed class LogWorkoutCommandValidator : WorkoutBodyValidator<LogWorkoutCommand> { }
 
-public abstract class LogWorkoutRequestValidator<T> : AbstractValidator<T> where T : LogWorkoutRequest
+public abstract class WorkoutBodyValidator<T> : AbstractValidator<T> where T : WorkoutBody
 {
-    protected LogWorkoutRequestValidator()
+    protected WorkoutBodyValidator()
     {
         RuleFor(x => x.WorkoutDate).NotEmpty();
         RuleFor(x => x.WorkoutDate)
@@ -45,7 +53,7 @@ public abstract class LogWorkoutRequestValidator<T> : AbstractValidator<T> where
         RuleFor(x => x.Notes).MaximumLength(500);
         RuleFor(x => x.DurationMinutes).InclusiveBetween(1, 1_440).When(x => x.DurationMinutes.HasValue);
         RuleFor(x => x.CaloriesBurned).InclusiveBetween(0, 20_000).When(x => x.CaloriesBurned.HasValue);
-        RuleFor(x => x.BodyweightKg).InclusiveBetween(20, 500).When(x => x.BodyweightKg.HasValue);
+        RuleFor(x => x.BodyweightKg).Within(BodyRanges.Weight);
         RuleFor(x => x.Exercises).NotEmpty().Must(x => x.Count <= 30);
         RuleForEach(x => x.Exercises).ChildRules(exercise =>
         {
@@ -70,17 +78,23 @@ public class LogWorkoutCommandHandler : IRequestHandler<LogWorkoutCommand, LogWo
     private readonly ICurrentUserService _currentUser;
     private readonly IStreakService _streakService;
     private readonly IAchievementEvaluator _achievements;
+    private readonly ISender _sender;
+    private readonly ILogger<LogWorkoutCommandHandler> _logger;
 
     public LogWorkoutCommandHandler(
         IMizanDbContext context,
         ICurrentUserService currentUser,
         IStreakService streakService,
-        IAchievementEvaluator achievements)
+        IAchievementEvaluator achievements,
+        ISender sender,
+        ILogger<LogWorkoutCommandHandler> logger)
     {
         _context = context;
         _currentUser = currentUser;
         _streakService = streakService;
         _achievements = achievements;
+        _sender = sender;
+        _logger = logger;
     }
 
     public async Task<LogWorkoutResult> Handle(LogWorkoutCommand request, CancellationToken cancellationToken)
@@ -180,22 +194,25 @@ public class LogWorkoutCommandHandler : IRequestHandler<LogWorkoutCommand, LogWo
             workout.Exercises.Add(workoutExercise);
         }
 
-        return await _context.ExecuteInTransactionAsync(async ct =>
+        var logged = await _context.ExecuteInTransactionAsync(async ct =>
         {
             _context.Workouts.Add(workout);
             if (request.BodyweightKg.HasValue)
             {
                 // The day's weight, not a second row beside the one log_day or the form wrote.
-                await BodyMeasurementRecorder.RecordAsync(
+                await BodyMeasurementRecorder.SaveAsync(
                     _context,
                     _currentUser.UserId.Value,
                     request.WorkoutDate,
-                    new Mizan.Domain.Body.BodyMeasurementValues(WeightKg: request.BodyweightKg),
+                    new BodyMeasurementValues(WeightKg: request.BodyweightKg),
                     notes: null,
                     ct,
                     noteForNewDay: "Workout bodyweight");
             }
-            await _context.SaveChangesAsync(ct);
+            else
+            {
+                await _context.SaveChangesAsync(ct);
+            }
 
             var streak = await _streakService.RecordActivityAsync("workout", request.WorkoutDate, ct);
             var unlocked = await _achievements.EvaluateAsync(ct,
@@ -212,5 +229,34 @@ public class LogWorkoutCommandHandler : IRequestHandler<LogWorkoutCommand, LogWo
                 PersonalRecords = personalRecords
             };
         }, cancellationToken);
+
+        var (feedItemId, feedNote) = await PublishAsync(request.Publish, workout, cancellationToken);
+        return logged with { FeedItemId = feedItemId, FeedNote = feedNote };
+    }
+
+    /// <summary>
+    /// Puts the workout on the person's feed when the caller asked for it, or, when the caller did not say,
+    /// when their social profile publishes workouts by itself. It runs after the workout is saved and never
+    /// fails the call: a caller told that logging failed would log the workout twice.
+    /// </summary>
+    private async Task<(Guid? FeedItemId, string? Note)> PublishAsync(bool? publish, Workout workout, CancellationToken ct)
+    {
+        if (publish == false) return (null, null);
+        try
+        {
+            if (publish is null && !await _context.SocialProfiles.AnyAsync(p => p.UserId == workout.UserId && p.DefaultPublishWorkouts, ct))
+                return (null, null);
+            return (await _sender.Send(new PublishFeedItemCommand("WorkoutCompleted", workout.Id, null, null, null), ct), null);
+        }
+        catch (Exception ex) when (ex is DomainValidationException or FeatureDisabledException)
+        {
+            // Someone who only left the setting on is not told each time that the feed is off.
+            return (null, publish is null ? null : $"Logged, but not shared: {ex.Message}");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Workout {WorkoutId} was logged but not published", workout.Id);
+            return (null, "Logged, but it could not be shared to the feed.");
+        }
     }
 }

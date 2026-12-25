@@ -11,6 +11,9 @@ public record FoodPriceQuoteDto
     public string RegionCode { get; init; } = string.Empty;
     public string Currency { get; init; } = string.Empty;
     public bool Priced { get; init; }
+
+    /// <summary>Why there is no price; null when there is one.</summary>
+    public string? UnpricedReason { get; init; }
     public decimal? PricePerGram { get; init; }
     public decimal? PricePerKg { get; init; }
 

@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Mizan.Application.Features;
 using Mizan.Application.Interfaces;
 
 namespace Mizan.Application.Queries;
@@ -45,11 +46,6 @@ public class GetMyHouseholdsQueryHandler : IRequestHandler<GetMyHouseholdsQuery,
 
     public async Task<GetMyHouseholdsResult> Handle(GetMyHouseholdsQuery request, CancellationToken cancellationToken)
     {
-        var pref = await _context.UserHouseholdPreferences
-            .AsNoTracking()
-            .FirstOrDefaultAsync(p => p.UserId == request.UserId, cancellationToken);
-        var activeId = pref?.ActiveHouseholdId;
-
         // A connected app sees only the households its user allowed it to see.
         var accessible = await _households.AccessibleIdsAsync(cancellationToken);
         var memberships = await _context.HouseholdMembers
@@ -60,6 +56,13 @@ public class GetMyHouseholdsQueryHandler : IRequestHandler<GetMyHouseholdsQuery,
                 h => h.Id,
                 (m, h) => new { Membership = m, Household = h })
             .ToListAsync(cancellationToken);
+
+        var preferred = await _context.UserHouseholdPreferences
+            .AsNoTracking()
+            .Where(p => p.UserId == request.UserId)
+            .Select(p => p.ActiveHouseholdId)
+            .FirstOrDefaultAsync(cancellationToken);
+        var activeId = ActiveHousehold.Pick(preferred, memberships.Select(x => (x.Household.Id, x.Household.Name)));
 
         var householdIds = memberships.Select(x => x.Household.Id).ToList();
         var memberCounts = await _context.HouseholdMembers
@@ -82,13 +85,6 @@ public class GetMyHouseholdsQueryHandler : IRequestHandler<GetMyHouseholdsQuery,
             .ThenBy(h => h.Name)
             .ToList();
 
-        // Fall back to first household if no active preference and at least one membership.
-        Guid? effectiveActive = activeId;
-        if (!effectiveActive.HasValue && summaries.Count > 0)
-        {
-            effectiveActive = summaries[0].Id;
-        }
-
         var invitations = await _context.HouseholdInvitations
             .AsNoTracking()
             .Where(i => i.InvitedUserId == request.UserId && i.Status == "pending" && i.ExpiresAt > DateTime.UtcNow)
@@ -109,6 +105,6 @@ public class GetMyHouseholdsQueryHandler : IRequestHandler<GetMyHouseholdsQuery,
                     x.Invite.ExpiresAt))
             .ToListAsync(cancellationToken);
 
-        return new GetMyHouseholdsResult(summaries, invitations, effectiveActive);
+        return new GetMyHouseholdsResult(summaries, invitations, activeId);
     }
 }

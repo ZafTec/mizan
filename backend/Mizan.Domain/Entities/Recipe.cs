@@ -16,8 +16,9 @@ public class Recipe : ISlugged
     public string? Description { get; set; }
 
     /// <summary>
-    /// Free text. Replaced the recipe_instructions table: ordered rows bought
-    /// nothing a numbered list in one column does not - see docs/ARCHITECTURE.md#navigation-and-logging.
+    /// The method, one step per line, read and written by <see cref="Recipes.RecipeMethod"/> - see
+    /// docs/ARCHITECTURE.md#recipe-steps. It replaced the recipe_instructions table: ordered rows
+    /// bought nothing that lines in one column do not.
     /// </summary>
     public string? Instructions { get; set; }
     public int Servings { get; set; } = 1;
@@ -37,7 +38,6 @@ public class Recipe : ISlugged
     public decimal? YieldGrams { get; set; }
     public int? PrepTimeMinutes { get; set; }
     public int? CookTimeMinutes { get; set; }
-    public string? SourceUrl { get; set; }
     public string? ImageUrl { get; set; }
     public bool IsPublic { get; set; }
     public DateTime CreatedAt { get; set; }
@@ -47,6 +47,7 @@ public class Recipe : ISlugged
     public virtual User? User { get; set; }
     public virtual Household? Household { get; set; }
     public virtual ICollection<RecipeIngredient> Ingredients { get; set; } = new List<RecipeIngredient>();
+    public virtual ICollection<RecipeSource> Sources { get; set; } = new List<RecipeSource>();
     public virtual ICollection<PlanEntry> PlanEntries { get; set; } = new List<PlanEntry>();
     public virtual ICollection<FoodDiaryEntry> DiaryEntries { get; set; } = new List<FoodDiaryEntry>();
 }

@@ -473,6 +473,186 @@ const trainers: components["schemas"]["TrainerPublicDto"][] = [
   },
 ];
 const states = new Map<string, FixtureState>();
+/** A recipe copied from a video (#355 to #357): sources, parts, kitchen measures and one line to taste. */
+const copiedLine = (
+  id: string | null,
+  foodName: string,
+  grams: number | null,
+  calories: number | null,
+  proteinGrams: number | null,
+  ingredientText: string,
+  shown: {
+    name?: string;
+    detail?: string;
+    section?: string;
+    note?: string;
+  } = {},
+) => ({
+  foodId: id,
+  foodName,
+  ingredientText,
+  amount: grams,
+  unit: grams === null ? "" : "g",
+  grams,
+  calories,
+  proteinGrams,
+  name: shown.name ?? foodName,
+  detail: shown.detail ?? null,
+  section: shown.section ?? null,
+  note: shown.note ?? null,
+});
+/** What the API answers for the sources it was sent: the site worked out from the address. */
+const sourcesOf = (sent: unknown) =>
+  ((sent ?? []) as { url: string; label?: string | null }[]).map((source) => {
+    const host = new URL(source.url).hostname.replace(/^www\./, "");
+    const youtube = ["youtu.be", "youtube.com"].includes(host);
+    return {
+      url: source.url,
+      label: source.label ?? null,
+      site: youtube ? "youtube" : "web",
+      siteName: youtube ? "YouTube" : host,
+    };
+  });
+type SentStep = { text: string; section?: string | null; estimated?: boolean };
+/** A step as the API returns it. The amounts and times are the API's to find, so a test gives them. */
+const methodStep = (
+  step: SentStep,
+  ingredients: { name: string; amount: string }[] = [],
+  timers: { seconds: number; label: string }[] = [],
+) => ({ section: null, estimated: false, ...step, ingredients, timers });
+/** What the API keeps of a method it was sent: the steps, the notes and both as one text. */
+const methodOf = (body: Record<string, unknown>) => {
+  const steps = ((body.steps ?? []) as SentStep[]).map((step) =>
+    methodStep(step),
+  );
+  const notes = (body.notes ?? []) as string[];
+  return {
+    steps,
+    notes,
+    instructions:
+      [...steps.map((step) => step.text), ...notes].join("\n") || null,
+  };
+};
+const foodId = (n: number) => `f0000000-0000-4000-8000-00000000000${n}`;
+const copiedRecipe = {
+  id: "55555555-5555-4555-8555-555555555555",
+  slug: "espinacas-con-garbanzos",
+  title: "Espinacas con garbanzos",
+  servings: 4,
+  prepTimeMinutes: 5,
+  cookTimeMinutes: 25,
+  isFavorited: false,
+  isOwner: true,
+  timesLogged: 0,
+  isPublic: true,
+  createdAt: "2026-12-24T18:14:00Z",
+  updatedAt: "2026-12-24T18:14:00Z",
+  description: "An iconic tapa from Sevilla, for four people.",
+  instructions:
+    "Wilt the spinach in a dry pan, then drain it.\nSauce:\nFry the garlic in the olive oil for 2 minutes.\nStir in the paprika off the heat.\nTo finish:\nAdd the chickpeas and the spinach, and simmer for 10 to 12 minutes. (est.)\nNotes:\nKeeps for 3 days in the fridge.",
+  steps: [
+    methodStep({ text: "Wilt the spinach in a dry pan, then drain it." }, [
+      { name: "fresh spinach", amount: "400 g" },
+    ]),
+    methodStep(
+      {
+        text: "Fry the garlic in the olive oil for 2 minutes.",
+        section: "Sauce",
+      },
+      [
+        { name: "garlic", amount: "3 cloves" },
+        { name: "olive oil", amount: "50 ml" },
+      ],
+      [{ seconds: 120, label: "2 minutes" }],
+    ),
+    methodStep(
+      { text: "Stir in the paprika off the heat.", section: "Sauce" },
+      [{ name: "paprika", amount: "1 generous tsp" }],
+    ),
+    methodStep(
+      {
+        text: "Add the chickpeas and the spinach, and simmer for 10 to 12 minutes.",
+        section: "To finish",
+        estimated: true,
+      },
+      [{ name: "chickpeas", amount: "500 g" }],
+      [{ seconds: 600, label: "10 to 12 minutes" }],
+    ),
+  ],
+  notes: ["Keeps for 3 days in the fridge."],
+  sources: [
+    {
+      url: "https://youtube.com/shorts/d-RPec0cA2g",
+      label: "Cooking from Spain (@cookingfromspain)",
+      site: "youtube",
+      siteName: "YouTube",
+    },
+    {
+      url: "https://www.spanishfood.example/espinacas-con-garbanzos",
+      label: null,
+      site: "web",
+      siteName: "spanishfood.example",
+    },
+  ],
+  lastUsedAt: null,
+  nutritionSource: "calculated",
+  nutrition: {
+    caloriesPerServing: 374.2,
+    proteinGrams: 16.6,
+    carbsGrams: 45.4,
+    fatGrams: 15.8,
+    fiberGrams: 12.5,
+    proteinCalorieRatio: 17.8,
+  },
+  ingredients: [
+    copiedLine(
+      foodId(1),
+      "Chickpeas, cooked",
+      500,
+      820,
+      44.5,
+      "500 g chickpeas",
+    ),
+    copiedLine(
+      foodId(2),
+      "Spinach (raw)",
+      400,
+      92,
+      11.6,
+      "400 g fresh spinach",
+      {
+        detail: "Fresh spinach",
+      },
+    ),
+    copiedLine(foodId(3), "Olive oil", 45, 398, 0, "Sauce: 50 ml olive oil", {
+      detail: "50 ml",
+      section: "Sauce",
+    }),
+    copiedLine(foodId(4), "Garlic", 12, 18, 0.8, "Sauce: 3 cloves garlic", {
+      detail: "3 cloves",
+      section: "Sauce",
+    }),
+    copiedLine(
+      foodId(5),
+      "Paprika",
+      3,
+      8,
+      0.4,
+      "Sauce: 3 g pimentón de la Vera (1 generous tsp)",
+      {
+        detail: "Pimentón de la Vera (1 generous tsp)",
+        section: "Sauce",
+      },
+    ),
+    copiedLine(null, "", null, null, null, "salt to taste", {
+      name: "Salt",
+      note: "To taste",
+    }),
+  ],
+  unmeasuredIngredients: ["salt to taste"],
+  unresolvedIngredients: [],
+};
+
 function initialState(empty = false): FixtureState {
   return {
     planning: initialPlanning(user.id, today, { none: empty }),
@@ -628,7 +808,12 @@ function initialState(empty = false): FixtureState {
             createdAt: "2026-09-01T12:00:00Z",
             updatedAt: "2026-11-20T08:30:00Z",
             description: "A breakfast to come back to.",
-            instructions: "Stir the yogurt and oats together. Serve chilled.",
+            instructions: "Stir the yogurt and oats together.\nServe chilled.",
+            steps: [
+              methodStep({ text: "Stir the yogurt and oats together." }),
+              methodStep({ text: "Serve chilled." }),
+            ],
+            notes: [],
             ingredients: [
               {
                 foodId: food.id,
@@ -668,6 +853,8 @@ function initialState(empty = false): FixtureState {
             updatedAt: "2026-11-20T08:30:00Z",
             description: null,
             instructions: null,
+            steps: [],
+            notes: [],
             lastUsedAt: null,
             nutrition: null,
             ingredients: [
@@ -696,6 +883,7 @@ function initialState(empty = false): FixtureState {
             unmeasuredIngredients: ["salt to taste"],
             unresolvedIngredients: ["1 lemon (50g)"],
           },
+          structuredClone(copiedRecipe),
         ],
     meals: empty
       ? []
@@ -847,6 +1035,20 @@ const achievements = [
     isEarned: false,
     earnedAt: null,
   },
+  {
+    // Added by an administrator, without a badge.
+    id: "ac000000-0000-0000-0000-0000000000f1",
+    name: "Two-Month Habit",
+    description: "Log meals 60 days in a row",
+    iconUrl: null,
+    points: 350,
+    category: "consistency",
+    criteriaType: "streak_nutrition",
+    threshold: 60,
+    progress: 0,
+    isEarned: false,
+    earnedAt: null,
+  },
 ];
 const goal = {
   id: "goal-1",
@@ -917,7 +1119,11 @@ const server = Bun.serve({
         planning?: PlanningOptions;
         prices?: PricesOptions;
         aiPlanning?: AiPlanningOptions;
+        /** A conversation of 120 short messages, "line 1" to "line 120". */
+        longChat?: boolean;
         telegram?: TelegramOptions;
+        /** Changes to the copied recipe, "Espinacas con garbanzos". */
+        recipe?: Record<string, unknown>;
         /** A recipe logged at dinner today, as two ingredient rows in one group. */
         recipeGroup?: boolean;
         /** An achievement notification as the writer stores it: badge, facts and two actions. */
@@ -925,6 +1131,26 @@ const server = Bun.serve({
       };
       const token = crypto.randomUUID();
       const state = initialState(options.empty);
+      if (options.longChat)
+        state.threads.push({
+          id: "thread-long",
+          slug: "thread-long",
+          title: "A long talk",
+          updatedAt: `${dateAgo(2)}T09:00:00Z`,
+          messages: Array.from({ length: 120 }, (_, index) => ({
+            id: `long-${index + 1}`,
+            fromUser: index % 2 === 0,
+            content: `line ${index + 1}`,
+            createdAt: new Date(
+              Date.parse(`${dateAgo(2)}T07:00:00Z`) + index * 60_000,
+            ).toISOString(),
+          })),
+        });
+      if (options.recipe)
+        Object.assign(
+          state.recipes.find((item) => item.id === copiedRecipe.id)!,
+          options.recipe,
+        );
       // `unread` seeds that many unread notifications above one already read, newest first.
       if (options.unread)
         state.notifications = [
@@ -1410,9 +1636,19 @@ const server = Bun.serve({
     const thread = path.match(/^\/api\/Ai\/threads\/([^/]+)$/);
     if (thread && method === "GET") {
       const found = state.threads.find((item) => item.id === thread[1]);
-      return found
-        ? json(found)
-        : json({ errorCode: "not_found", error: "Not found" }, 404);
+      if (!found)
+        return json({ errorCode: "not_found", error: "Not found" }, 404);
+      // GetAiChatThreadQuery: the newest 50, or the 50 before a message.
+      const before = url.searchParams.get("before");
+      const end = before
+        ? found.messages.findIndex((message) => message.id === before)
+        : found.messages.length;
+      const start = Math.max(0, end - 50);
+      return json({
+        ...found,
+        messages: found.messages.slice(start, end),
+        hasOlder: start > 0,
+      });
     }
     if (thread && method === "DELETE") {
       state.threads = state.threads.filter((item) => item.id !== thread[1]);
@@ -1879,6 +2115,10 @@ const server = Bun.serve({
       } else return json({ error: "Not found" }, 404);
       return json(null, 204);
     }
+    if (path === "/api/Nutrition/week-report/image")
+      return new Response(Bun.file(`${import.meta.dir}/week-report.png`), {
+        headers: { "Content-Type": "image/png" },
+      });
     if (path === "/api/Achievements/streak")
       return json({
         currentStreak: 4,
@@ -1953,7 +2193,8 @@ const server = Bun.serve({
         id: crypto.randomUUID(),
         title: String(body.title).trim(),
         servings,
-        instructions: body.instructions ?? null,
+        ...methodOf(body),
+        sources: sourcesOf(body.sources),
         isOwner: true,
         isFavorited: false,
         createdAt: new Date().toISOString(),
@@ -2094,10 +2335,12 @@ const server = Bun.serve({
       return json({ recipeId: recipe.id, id: recipe.id, success: true });
     }
     const recipePath = path.match(
-      /^\/api\/Recipes\/([^/]+)(?:\/(favorite|preparation))?$/,
+      /^\/api\/Recipes\/([^/]+)(?:\/(favorite|preparation|steps))?$/,
     );
     if (recipePath) {
-      const recipe = state.recipes.find((item) => item.id === recipePath[1]);
+      const recipe = state.recipes.find(
+        (item) => item.id === recipePath[1] || item.slug === recipePath[1],
+      );
       if (!recipe) return json({ error: "Recipe not found" }, 404);
       if (method === "GET") return json(recipe);
       if (method === "POST" && recipePath[2] === "favorite") {
@@ -2105,6 +2348,11 @@ const server = Bun.serve({
         return json({ isFavorited: recipe.isFavorited });
       }
       const body = (await request.json()) as Record<string, unknown>;
+      if (method === "PUT" && recipePath[2] === "steps") {
+        Object.assign(recipe, methodOf(body));
+        state.writes.push({ path, body });
+        return json({ id: recipe.id, slug: recipe.slug, title: recipe.title });
+      }
       if (method === "PUT") {
         const ingredients = body.ingredients as {
           foodId: string;
@@ -2117,14 +2365,25 @@ const server = Bun.serve({
             { error: "Title, servings and ingredients are required" },
             400,
           );
+        // Sources left out stay as they are; lines keep their name and part.
+        const before = (recipe.ingredients ?? []) as Record<string, unknown>[];
         Object.assign(recipe, body, {
-          ingredients: ingredients.map((ingredient) => ({
+          sources: body.sources ? sourcesOf(body.sources) : recipe.sources,
+          ingredients: ingredients.map((ingredient, index) => ({
+            ...before[index],
             ...ingredient,
             foodName:
               foods.find((item) => item.id === ingredient.foodId)?.name ??
+              before[index]?.foodName ??
               ingredient.ingredientText,
           })),
         });
+        state.writes.push({ path, body });
+        // The copied recipe's foods are not in the fixture's catalogue: its nutrition stays.
+        if (
+          !ingredients.every((line) => foods.some((f) => f.id === line.foodId))
+        )
+          return json({ success: true });
         const nutrition = ingredients.reduce(
           (sum, ingredient) => {
             const item = foods.find(
@@ -2147,7 +2406,6 @@ const server = Bun.serve({
           },
         );
         recipe.nutrition = nutrition;
-        state.writes.push({ path, body });
         return json({ success: true });
       }
       if (method === "POST" && recipePath[2] === "preparation") {
@@ -2659,9 +2917,11 @@ const server = Bun.serve({
             supersetWithNext: false,
             restSecondsMin: 60,
             restSecondsMax: 120,
+            weightSource: "last_session",
             sets: [{ targetReps: 8, weightKg: 55 }],
           },
         ],
+        weightNote: null,
       });
     if (path === "/api/Social/profile")
       return json({ error: "No social profile" }, 404);

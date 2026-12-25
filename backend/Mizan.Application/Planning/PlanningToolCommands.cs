@@ -154,6 +154,9 @@ public sealed class EditMealPlanCommandHandler : IRequestHandler<EditMealPlanCom
     {
         var replaced = given.Contains("recipeId") || given.Contains("foodId") || given.Contains("text");
         var kind = replaced ? change.Kind : current.Kind;
+        // Words alone: a note stays a note when its words change, and isNote turns a meal in words into a note or back.
+        if (current.Kind is nameof(PlanEntryKind.Text) or nameof(PlanEntryKind.Note) && change.Kind is nameof(PlanEntryKind.Text) or nameof(PlanEntryKind.Note))
+            kind = given.Contains("isNote") ? change.Kind : current.Kind;
         return new PlanEntryRequest
         {
             DayIndex = given.Contains("dayIndex") ? change.DayIndex : current.DayIndex,

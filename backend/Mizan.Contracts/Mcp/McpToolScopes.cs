@@ -46,7 +46,7 @@ public static class McpToolScopes
         // Recipes
         Add(McpScopes.RecipesRead, "search_recipes", "get_recipe");
         Add(McpScopes.RecipesWrite, "promote_to_recipe", "promote_recipe_to_preparation", "update_recipe",
-            "delete_recipe", "toggle_favorite_recipe", "upload_image");
+            "set_recipe_steps", "delete_recipe", "toggle_favorite_recipe", "upload_image");
 
         // Meal plans and shopping
         Add(McpScopes.PlanningRead, "list_meal_plans", "get_meal_plan", "get_plan_day", "get_plan_targets", "list_templates", "check_budget", "list_plan_swaps",

@@ -5,7 +5,7 @@ public sealed record FetchedImage(byte[] Bytes, string ContentType);
 
 /// <summary>
 /// Downloads an image from a caller-supplied address. Refuses, with a message the caller can act on, anything
-/// that is not a public https address serving a JPEG, PNG, WebP or GIF of at most 4 MB.
+/// that is not a public https address serving a JPEG, PNG, WebP or GIF within <see cref="Mizan.Domain.Media.PhotoLimits"/>.
 /// </summary>
 public interface IRemoteImageFetcher
 {

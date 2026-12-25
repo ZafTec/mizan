@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -6,7 +7,7 @@ using Microsoft.Extensions.Options;
 namespace Mizan.Telegram.Bot;
 
 /// <summary>
-/// The Bot API, as the eight calls this service actually makes.
+/// The Bot API, as the calls this service actually makes.
 ///
 /// Every method is best-effort: Telegram being unreachable must not take the
 /// service down, and a failed sendMessage is a logged warning rather than an
@@ -92,6 +93,60 @@ public sealed class TelegramClient
                 reply_markup = replyMarkup,
             }, Json, ct);
 
+            if (response.IsSuccessStatusCode) return true;
+            _logger.LogWarning("Telegram sendPhoto returned {Status}", (int)response.StatusCode);
+            return false;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Telegram sendPhoto failed");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Sends a WebP sticker Telegram fetches itself. It makes no sound: the message that follows it does, so one
+    /// notification rings once.
+    /// </summary>
+    public async Task<bool> TrySendStickerAsync(long chatId, string stickerUrl, CancellationToken ct = default)
+    {
+        try
+        {
+            using var response = await _http.PostAsJsonAsync($"{_base}/sendSticker", new
+            {
+                chat_id = chatId,
+                sticker = stickerUrl,
+                disable_notification = true,
+            }, Json, ct);
+            if (response.IsSuccessStatusCode) return true;
+            _logger.LogWarning("Telegram sendSticker returned {Status}", (int)response.StatusCode);
+            return false;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Telegram sendSticker failed");
+            return false;
+        }
+    }
+
+    /// <summary>Sends a picture the bot holds, not one at an address: it is about one person, so it has no public link.</summary>
+    public async Task<bool> TrySendPictureAsync(
+        long chatId, byte[] png, string caption, object? replyMarkup = null, CancellationToken ct = default)
+    {
+        try
+        {
+            using var form = new MultipartFormDataContent
+            {
+                { new StringContent(chatId.ToString(CultureInfo.InvariantCulture)), "chat_id" },
+                { new StringContent(caption), "caption" },
+                { new StringContent("HTML"), "parse_mode" },
+            };
+            if (replyMarkup is not null) form.Add(new StringContent(JsonSerializer.Serialize(replyMarkup, Json)), "reply_markup");
+            var picture = new ByteArrayContent(png);
+            picture.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
+            form.Add(picture, "photo", "week.png");
+
+            using var response = await _http.PostAsync($"{_base}/sendPhoto", form, ct);
             if (response.IsSuccessStatusCode) return true;
             _logger.LogWarning("Telegram sendPhoto returned {Status}", (int)response.StatusCode);
             return false;
@@ -234,6 +289,7 @@ public sealed class TelegramClient
                 new { command = "fit", description = "Your recipes that best fit what is left today" },
                 new { command = "planme", description = "Draft a week of meals, e.g. /planme high protein, cheap" },
                 new { command = "recipe", description = "Write out a recipe: title | servings, then one ingredient per line" },
+                new { command = "week", description = "Your last 7 days in a picture" },
                 new { command = "workout", description = "Your last workout and what comes next, to log as planned" },
                 new { command = "notifications", description = "Get the app's notifications here, and choose which kinds" },
                 new { command = "remind", description = "Set a reminder" },

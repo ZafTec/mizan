@@ -9,7 +9,9 @@ import { getRecipeById } from "@/data/recipe";
 import { getUserOptionalServer } from "@/helper/session";
 import { LogEntryButton } from "@/components/logging/LogEntryButton";
 import RecipeIngredients from "@/components/log/RecipeIngredients";
-import { redirectToSlug } from "@/lib/slug";
+import RecipeSources from "@/components/Recipes/RecipeSources";
+import RecipeSteps from "@/components/Recipes/RecipeSteps";
+import { redirectToSlug, slugOf } from "@/lib/slug";
 import RecipeActions from "./RecipeActions";
 
 export async function generateMetadata({
@@ -96,30 +98,33 @@ export default async function RecipePage({
           {/* The page's actions sit with its title; the rest wait at the end. */}
           <div className="flex shrink-0 flex-wrap gap-3 max-sm:w-full">
             {user ? (
-              <>
-                <LogEntryButton
-                  kind="meal"
-                  recipe={recipe}
-                  className="btn-primary max-sm:flex! max-sm:flex-1"
-                >
-                  Log this recipe
-                </LogEntryButton>
-                {recipe.isOwner && (
-                  <a
-                    href="#ingredients"
-                    className="btn-secondary max-sm:flex-1"
-                  >
-                    Edit
-                  </a>
-                )}
-              </>
+              <LogEntryButton
+                kind="meal"
+                recipe={recipe}
+                className="btn-primary whitespace-nowrap max-sm:flex! max-sm:flex-auto"
+              >
+                Log this recipe
+              </LogEntryButton>
             ) : (
               <Link
                 href="/login"
-                className="btn-primary max-sm:flex! max-sm:flex-1"
+                className="btn-primary whitespace-nowrap max-sm:flex! max-sm:flex-auto"
               >
                 Sign in to log this recipe
               </Link>
+            )}
+            {recipe.steps.length > 0 && (
+              <Link
+                href={`/recipes/${slugOf(recipe)}/cook`}
+                className="btn-secondary max-sm:flex-auto"
+              >
+                Cook
+              </Link>
+            )}
+            {recipe.isOwner && (
+              <a href="#ingredients" className="btn-secondary max-sm:flex-auto">
+                Edit
+              </a>
             )}
           </div>
         </header>
@@ -128,6 +133,7 @@ export default async function RecipePage({
             {recipe.description}
           </p>
         )}
+        <RecipeSources recipe={recipe} />
         {recipe.imageUrl && (
           <div className="relative w-full h-64 sm:h-80 mb-8">
             <Image
@@ -166,14 +172,7 @@ export default async function RecipePage({
         )}
         <NutritionNotes recipe={recipe} />
         <RecipeIngredients recipe={recipe} />
-        {recipe.instructions && (
-          <section className="mt-8">
-            <h2 className="mb-4">Instructions</h2>
-            <p className="whitespace-pre-line leading-relaxed text-sm text-muted-foreground max-w-prose">
-              {recipe.instructions}
-            </p>
-          </section>
-        )}
+        <RecipeSteps recipe={recipe} />
         {user && (
           <RecipeActions
             recipeId={recipe.id}
@@ -209,8 +208,9 @@ function NutritionNotes({
         role="note"
       >
         Nutrition from the original recipe, not calculated from these
-        ingredients. Link a food and a weight in grams for{" "}
-        {unresolved.join("; ")} to calculate it instead.
+        ingredients.
+        {unresolved.length > 0 &&
+          ` Link a food and a weight in grams for ${unresolved.join("; ")} to calculate it instead.`}
       </p>
     );
   if (!recipe.nutrition && unresolved.length > 0)
@@ -229,7 +229,7 @@ function NutritionNotes({
         className="text-sm text-muted-foreground -mt-2 mb-6 max-w-prose"
         role="note"
       >
-        Does not include unmeasured items: {unmeasured.join("; ")}.
+        Seasonings with no weight are not counted.
       </p>
     );
   return null;

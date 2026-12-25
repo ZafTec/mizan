@@ -142,6 +142,9 @@ public record MealPlanDetailDto
     /// <summary>The total scaled to seven days, so it compares with <c>Rules.WeeklyBudget</c>; null when nothing is priced.</summary>
     public decimal? WeeklyCost { get; init; }
 
+    /// <summary>True for a plan shorter than seven days: <c>WeeklyCost</c> is an estimate from its days, and <c>TotalCost</c> the real amount.</summary>
+    public bool WeeklyCostIsProjected { get; init; }
+
     /// <summary>The budget against the cost for the plan's days; null when the plan has no budget.</summary>
     public PlanBudgetDto? Budget { get; init; }
 

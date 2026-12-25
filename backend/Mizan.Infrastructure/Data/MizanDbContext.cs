@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Mizan.Application.Commands;
 using Mizan.Application.Interfaces;
 using Mizan.Domain;
 using Mizan.Domain.Entities;
 using Mizan.Domain.Pricing;
+using Mizan.Domain.Recipes;
 
 namespace Mizan.Infrastructure.Data;
 
@@ -32,6 +34,7 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
     // Food & Nutrition
     public DbSet<Food> Foods => Set<Food>();
     public DbSet<Recipe> Recipes => Set<Recipe>();
+    public DbSet<RecipeSource> RecipeSources => Set<RecipeSource>();
     public DbSet<RecipeIngredient> RecipeIngredients => Set<RecipeIngredient>();
     public DbSet<FavoriteRecipe> FavoriteRecipes => Set<FavoriteRecipe>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
@@ -82,6 +85,7 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
     // AI
     public DbSet<UserActivityCounters> UserActivityCounters => Set<UserActivityCounters>();
     public DbSet<OutboxJob> OutboxJobs => Set<OutboxJob>();
+    public DbSet<TelegramUpdate> TelegramUpdates => Set<TelegramUpdate>();
     public DbSet<AiChatThread> AiChatThreads => Set<AiChatThread>();
     public DbSet<AiChatMessage> AiChatMessages => Set<AiChatMessage>();
     public DbSet<UserAiConsent> UserAiConsents => Set<UserAiConsent>();
@@ -632,7 +636,6 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.Property(e => e.YieldGrams).HasColumnName("yield_grams").HasPrecision(10, 2);
             entity.Property(e => e.PrepTimeMinutes).HasColumnName("prep_time_minutes");
             entity.Property(e => e.CookTimeMinutes).HasColumnName("cook_time_minutes");
-            entity.Property(e => e.SourceUrl).HasColumnName("source_url");
             entity.Property(e => e.ImageUrl).HasColumnName("image_url");
             entity.Property(e => e.IsPublic).HasColumnName("is_public").HasDefaultValue(false);
             entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("NOW()");
@@ -655,6 +658,19 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.Property(e => e.SortOrder).HasColumnName("sort_order").HasDefaultValue(0);
             entity.HasOne(e => e.Recipe).WithMany(r => r.Ingredients).HasForeignKey(e => e.RecipeId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(e => e.Food).WithMany(f => f.RecipeIngredients).HasForeignKey(e => e.FoodId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        // RecipeSource configuration
+        modelBuilder.Entity<RecipeSource>(entity =>
+        {
+            entity.ToTable("recipe_sources");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
+            entity.Property(e => e.RecipeId).HasColumnName("recipe_id");
+            entity.Property(e => e.Url).HasColumnName("url").HasMaxLength(RecipeSourceRules.MaxUrlLength).IsRequired();
+            entity.Property(e => e.Label).HasColumnName("label").HasMaxLength(RecipeSourceRules.MaxLabelLength);
+            entity.Property(e => e.SortOrder).HasColumnName("sort_order").HasDefaultValue(0);
+            entity.HasOne(e => e.Recipe).WithMany(r => r.Sources).HasForeignKey(e => e.RecipeId).OnDelete(DeleteBehavior.Cascade);
         });
 
         // FavoriteRecipe configuration
@@ -1202,6 +1218,7 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.Property(e => e.Notes).HasColumnName("notes");
             entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("NOW()");
             entity.Property(e => e.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("NOW()");
+            entity.HasIndex(e => new { e.UserId, e.MeasurementDate }).IsUnique().HasDatabaseName(BodyMeasurementRecorder.DayIndex);
             entity.HasIndex(e => new { e.UserId, e.UpdatedAt });
             entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
         });
@@ -1500,6 +1517,25 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             // The retention pass: finished jobs by status, oldest first (OutboxRetention).
             entity.HasIndex(e => new { e.Status, e.CompletedAt })
                 .HasDatabaseName("ix_outbox_jobs_retention");
+        });
+
+        modelBuilder.Entity<TelegramUpdate>(entity =>
+        {
+            entity.ToTable("telegram_updates");
+            entity.HasKey(e => e.UpdateId);
+            entity.Property(e => e.UpdateId).HasColumnName("update_id").ValueGeneratedNever();
+            entity.Property(e => e.ChatId).HasColumnName("chat_id");
+            entity.Property(e => e.Payload).HasColumnName("payload").HasColumnType("jsonb");
+            entity.Property(e => e.Attempts).HasColumnName("attempts").HasDefaultValue(0);
+            entity.Property(e => e.ReceivedAt).HasColumnName("received_at").HasDefaultValueSql("NOW()");
+            entity.Property(e => e.HeldUntil).HasColumnName("held_until");
+            entity.Property(e => e.CompletedAt).HasColumnName("completed_at");
+
+            // What waits, by chat and age: the claim reads only this.
+            entity.HasIndex(e => new { e.ChatId, e.UpdateId })
+                .HasFilter("completed_at IS NULL")
+                .HasDatabaseName("ix_telegram_updates_waiting");
+            entity.HasIndex(e => e.ReceivedAt).HasDatabaseName("ix_telegram_updates_received_at");
         });
 
         modelBuilder.Entity<SystemSetting>(entity =>

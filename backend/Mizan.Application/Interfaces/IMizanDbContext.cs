@@ -21,6 +21,7 @@ public interface IMizanDbContext
     DbSet<Food> Foods { get; }
     DbSet<Recipe> Recipes { get; }
     DbSet<RecipeIngredient> RecipeIngredients { get; }
+    DbSet<RecipeSource> RecipeSources { get; }
     DbSet<FavoriteRecipe> FavoriteRecipes { get; }
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<FoodDiaryEntry> FoodDiaryEntries { get; }
@@ -63,6 +64,7 @@ public interface IMizanDbContext
     DbSet<ContentReport> ContentReports { get; }
     DbSet<UserActivityCounters> UserActivityCounters { get; }
     DbSet<OutboxJob> OutboxJobs { get; }
+    DbSet<TelegramUpdate> TelegramUpdates { get; }
     DbSet<AiChatThread> AiChatThreads { get; }
     DbSet<AiChatMessage> AiChatMessages { get; }
     DbSet<UserAiConsent> UserAiConsents { get; }

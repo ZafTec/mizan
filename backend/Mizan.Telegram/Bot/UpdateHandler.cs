@@ -12,6 +12,7 @@ using Mizan.Contracts.Telegram;
 using Mizan.Contracts.Users;
 using Mizan.Domain.Nutrition;
 using Mizan.Telegram.Backend;
+using Mizan.Domain.Media;
 
 namespace Mizan.Telegram.Bot;
 
@@ -24,9 +25,6 @@ namespace Mizan.Telegram.Bot;
 /// </summary>
 public sealed class UpdateHandler
 {
-    /// <summary>Telegram compresses photos hard; anything above this is not a meal photo.</summary>
-    private const int MaxPhotoBytes = 4 * 1024 * 1024;
-
     private readonly TelegramClient _telegram;
     private readonly MizanApiClient _api;
     private readonly TelegramBotOptions _options;
@@ -35,6 +33,7 @@ public sealed class UpdateHandler
     private readonly RemindHandler _remind;
     private readonly RecipeHandler _recipe;
     private readonly WorkoutHandler _workout;
+    private readonly WeekHandler _week;
     private readonly ChatContext _context;
 
     public UpdateHandler(
@@ -52,14 +51,24 @@ public sealed class UpdateHandler
         _remind = new RemindHandler(telegram, api, _context, ExplainFailure);
         _recipe = new RecipeHandler(telegram, api, _context, options.Value, ExplainFailure);
         _workout = new WorkoutHandler(telegram, api, _context, options.Value, ExplainFailure);
+        _week = new WeekHandler(telegram, api, _context);
     }
 
-    public async Task HandleAsync(Update update, CancellationToken ct)
+    /// <summary>Handles an update that is not tried again: a failure is told to the person.</summary>
+    public Task HandleAsync(Update update, CancellationToken ct) => TryHandleAsync(update, lastAttempt: true, ct);
+
+    /// <summary>
+    /// Handles an update and says whether it worked. A failure with an attempt left is only logged. Its writes carry
+    /// keys made from the update's id, so the next attempt does not write them twice.
+    /// </summary>
+    public async Task<bool> TryHandleAsync(Update update, bool lastAttempt, CancellationToken ct)
     {
+        _api.KeyWritesBy(update.UpdateId);
         try
         {
             if (update.CallbackQuery is { } callback) await OnCallbackAsync(callback, ct);
             else if (update.Message is { } message) await OnMessageAsync(message, ct);
+            return true;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -67,12 +76,17 @@ public sealed class UpdateHandler
             // for either. The update id is enough to correlate.
             _logger.LogError(ex, "Failed to handle update {UpdateId}", update.UpdateId);
 
-            var chatId = update.Message?.Chat.Id ?? update.CallbackQuery?.Message?.Chat.Id;
-            if (chatId is { } id)
-            {
-                await _telegram.SendMessageAsync(id, "Something went wrong on my side. Try again in a moment.", ct: ct);
-            }
+            if (lastAttempt) await ApologiseAsync(update, ct);
+            return false;
         }
+    }
+
+    /// <summary>Tells the person that their message was not handled.</summary>
+    public async Task<bool> ApologiseAsync(Update update, CancellationToken ct)
+    {
+        if (update.ChatId is { } id)
+            await _telegram.SendMessageAsync(id, "Something went wrong on my side. Try again in a moment.", ct: ct);
+        return true;
     }
 
     // ---- Messages ---------------------------------------------------------
@@ -223,6 +237,10 @@ public sealed class UpdateHandler
                 await _recipe.HandleCommandAsync(chatId, user, argument, ct);
                 return;
 
+            case WeekHandler.Command:
+                await _week.SendAsync(chatId, user, to: null, ct);
+                return;
+
             case WorkoutHandler.Command:
                 await _workout.HandleCommandAsync(chatId, user, ct);
                 return;
@@ -278,6 +296,7 @@ public sealed class UpdateHandler
                 chatId,
                 TelegramMarkdown.ToHtml(reply) + PerformedLines(turn.Performed) + ConsentLine(turn.ConsentRequired),
                 ct: ct);
+            await _week.SendCardsAsync(chatId, user, turn.Cards, ct);
             return;
         }
 
@@ -335,7 +354,7 @@ public sealed class UpdateHandler
 
         await _telegram.SendTypingAsync(message.Chat.Id, ct);
 
-        var bytes = await _telegram.DownloadAsync(photo.FileId, MaxPhotoBytes, ct);
+        var bytes = await _telegram.DownloadAsync(photo.FileId, PhotoLimits.MaxBytes, ct);
         if (bytes is null)
         {
             await _telegram.SendMessageAsync(
@@ -616,13 +635,20 @@ public sealed class UpdateHandler
             return;
         }
 
+        if (data.StartsWith(WeekHandler.Prefix, StringComparison.Ordinal))
+        {
+            await _week.HandleCallbackAsync(chatId, user, data, ct);
+            return;
+        }
+
         if (data.StartsWith(WorkoutHandler.ShowPrefix, StringComparison.Ordinal))
         {
             await _workout.ShowAsync(chatId, user, data, ct);
             return;
         }
 
-        if (data.StartsWith(WorkoutHandler.LogPrefix, StringComparison.Ordinal))
+        if (data.StartsWith(WorkoutHandler.LogPrefix, StringComparison.Ordinal)
+            || data.StartsWith(WorkoutHandler.LogPrivatelyPrefix, StringComparison.Ordinal))
         {
             await _workout.LogAsync(chatId, user, data, ct);
             return;
@@ -1267,9 +1293,9 @@ public sealed class UpdateHandler
     internal static string EntryName(PlanEntryDto entry) =>
         entry.RecipeTitle ?? entry.FoodName ?? entry.Text ?? "Entry";
 
-    /// <summary>One Log button per entry the API would accept: unlogged, and not a free-text line.</summary>
+    /// <summary>One Log button per entry the API would accept: unlogged, and a recipe or a food.</summary>
     internal static bool CanLog(PlanEntryDto entry) =>
-        !entry.Logged && !string.Equals(entry.Kind, "Text", StringComparison.OrdinalIgnoreCase);
+        !entry.Logged && (entry.Kind.ToLowerInvariant() is "recipe" or "food");
 
     /// <summary>
     /// A Log row per loggable entry, then Tomorrow, then Open when the Mini App is reachable.
@@ -1525,6 +1551,7 @@ public sealed class UpdateHandler
         "Send me a photo of a meal and I will estimate it. You choose to log it, split it with the people you ate with, or discard it.\n"
         + "Ask me anything the way you would on the website; it is the same conversation.\n\n"
         + "<b>/today</b> - totals against your targets\n"
+        + "<b>/week</b> - your last 7 days in a picture; ask me for a report in your own words too\n"
         + "<b>/weight 82.4</b> - log a weigh-in\n"
         + "<b>/plan</b> - today's meal plan, with a Log button per entry (<b>/plan tomorrow</b> works too)\n"
         + "<b>/shop</b> - your shopping list, tick items off as you go\n"
