@@ -385,6 +385,32 @@ test("an administrator matches products by hand, ignores one, and takes a match 
   expect(s.unhandled).toEqual([]);
 });
 
+test("a product can be pressed while the one before it is still leaving", async ({
+  page,
+  context,
+}) => {
+  await signIn(context, { role: "admin", prices: { secondSuggestion: true } });
+  await page.goto("/admin/prices?view=match");
+  // Any row animation lasts far longer than the press below may take.
+  await page.addStyleTag({
+    content:
+      "::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 10s !important; }",
+  });
+  const products = page.getByRole("region", { name: "Products to match" });
+  const oats = products.getByRole("listitem", { name: "Quaker oats 500g" });
+  await oats
+    .getByRole("button", { name: "Use Rolled oats for Quaker oats 500g" })
+    .click();
+  await expect(oats).toHaveCount(0);
+  await products
+    .getByRole("button", { name: "Choose a food for Reusable shopping bag" })
+    .click({ timeout: 3_000 });
+  await expect(
+    page.getByRole("form", { name: "Match Reusable shopping bag" }),
+  ).toBeVisible();
+  expect((await state(context)).unhandled).toEqual([]);
+});
+
 test("an administrator adds a price by hand, deletes one, and imports the starter foods", async ({
   page,
   context,

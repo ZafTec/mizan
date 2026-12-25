@@ -127,7 +127,7 @@ export default function UnpricedFoods({
         const form = open?.foodId === food.foodId ? open.form : null;
         const product = food.products.find((item) => item.id === form);
         return (
-          <ViewTransition key={food.foodId} exit="row-exit">
+          <ViewTransition key={food.foodId} exit="row-exit" default="none">
             <li
               aria-label={food.foodName}
               className="border-b border-border py-3"
