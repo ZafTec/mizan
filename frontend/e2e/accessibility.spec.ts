@@ -35,6 +35,7 @@ const MEMBER = [
   "/profile/household",
   "/profile/sessions",
 ];
+const COACH = ["/trainer", "/trainer/clients/sam-rivera"];
 const ADMIN = [
   "/admin",
   "/admin/users",
@@ -113,6 +114,7 @@ for (const theme of ["light", "dark"] as const)
   for (const [who, routes] of [
     ["a visitor", PUBLIC],
     ["a member", MEMBER],
+    ["a coach", COACH],
     ["an administrator", ADMIN],
   ] as const)
     for (const route of routes)
@@ -123,7 +125,11 @@ for (const theme of ["light", "dark"] as const)
         await setTheme(context, theme);
         if (who !== "a visitor")
           await context.request.post(`${apiURL}/__fixture/session`, {
-            data: who === "an administrator" ? { role: "admin" } : {},
+            data: {
+              role: { "a coach": "trainer", "an administrator": "admin" }[
+                who as string
+              ],
+            },
           });
         await page.setViewportSize({ width: 375, height: 812 });
         await page.goto(route);

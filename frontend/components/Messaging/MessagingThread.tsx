@@ -264,15 +264,16 @@ export default function MessagingThread({
               ? "Type a message…"
               : "Messaging disabled for this relationship."
           }
-          className="input flex-1 !rounded-md !py-3"
+          className="input min-w-0 flex-1"
           autoComplete="off"
         />
         <button
           type="submit"
           disabled={!canMessage || pending || !conversation || !input.trim()}
-          className="btn-primary !rounded-md !py-3"
-          aria-label="Send"
-        ></button>
+          className="btn-primary"
+        >
+          Send
+        </button>
       </form>
     </section>
   );

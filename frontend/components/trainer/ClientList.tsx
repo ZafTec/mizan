@@ -58,7 +58,7 @@ export function ClientList() {
             type="button"
             onClick={() => setFilter(f)}
             aria-pressed={filter === f}
-            className={`min-h-11 text-sm capitalize transition-colors ${filter === f ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            className={`min-h-11 min-w-11 text-left text-sm capitalize transition-colors ${filter === f ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"}`}
           >
             {f}
           </button>

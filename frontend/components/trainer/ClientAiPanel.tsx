@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { askAboutClient, type AiChatMessage } from "@/lib/api/ai";
+import { ErrorNote } from "@/components/ui/states";
 import { cn } from "@/lib/utils";
 
 const AXIS_LABELS: Record<string, string> = {
@@ -61,12 +62,10 @@ export default function ClientAiPanel({ clientId }: { clientId: string }) {
   }
 
   return (
-    <section className="card overflow-visible space-y-4 p-5">
-      <header className="flex flex-wrap items-baseline justify-between gap-2">
+    <section className="space-y-4">
+      <header className="log-section-header flex-wrap">
         <div>
-          <h2 className="text-base font-semibold text-foreground">
-            Ask about this client
-          </h2>
+          <h2>Ask about this client</h2>
           <p className="text-xs text-muted-foreground">
             Advisory only. It reads what they shared and cannot change anything.
           </p>
@@ -99,11 +98,7 @@ export default function ClientAiPanel({ clientId }: { clientId: string }) {
         </ul>
       )}
 
-      {error && (
-        <p className="rounded-md border border-destructive/40 bg-danger-wash px-4 py-3 text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote>{error}</ErrorNote>}
 
       <form
         onSubmit={(e) => {
@@ -117,15 +112,17 @@ export default function ClientAiPanel({ clientId }: { clientId: string }) {
           onChange={(e) => setInput(e.target.value)}
           disabled={pending}
           placeholder="How has their week been?"
-          className="input flex-1 !rounded-md !py-2.5 text-sm"
+          className="input min-w-0 flex-1"
+          aria-label="Ask about this client"
           autoComplete="off"
         />
         <button
           type="submit"
           disabled={pending || !input.trim()}
-          className="btn-primary !rounded-md !py-2.5"
-          aria-label="Ask"
-        ></button>
+          className="btn-primary"
+        >
+          Ask
+        </button>
       </form>
     </section>
   );

@@ -7,35 +7,12 @@ import { EmptyState, ErrorNote } from "@/components/ui/states";
 import { clientApi } from "@/lib/api.client";
 import { dateInTimeZone } from "@/lib/log-date";
 import { getErrorMessage } from "@/lib/toast";
+import type { components } from "@/types/api.generated";
 
-interface FoodLogEntry {
-  id: string;
-  foodName: string;
-  servingSize: number;
-  servingUnit?: string;
-  calories: number;
-  protein: number;
-  carbs: number;
-  fat: number;
-  loggedAt: string;
-}
-
-interface NutritionSummary {
-  totalCalories: number;
-  totalProtein: number;
-  totalCarbs: number;
-  totalFat: number;
-}
-
-interface ClientNutritionData {
-  clientId: string;
-  date: string;
-  foodLogs: FoodLogEntry[];
-  summary: NutritionSummary;
-}
+type ClientDay = components["schemas"]["ClientNutritionDto"];
 
 /** The day's macros as one bar, in the colours the rest of the app gives them. */
-function MacroSplit({ summary }: { summary: NutritionSummary }) {
+function MacroSplit({ summary }: { summary: ClientDay["summary"] }) {
   const parts = [
     { name: "Protein", grams: summary.totalProtein, colour: "bg-protein" },
     { name: "Carbs", grams: summary.totalCarbs, colour: "bg-carbs" },
@@ -78,13 +55,13 @@ export function ClientNutritionView({ clientId }: { clientId: string }) {
   const [date, setDate] = useState(today);
   const [day, setDay] = useState<{
     date: string;
-    data?: ClientNutritionData | null;
+    data?: ClientDay | null;
     error?: string;
   } | null>(null);
 
   useEffect(() => {
     let current = true;
-    clientApi<ClientNutritionData>(
+    clientApi<ClientDay>(
       `/api/Trainers/clients/${clientId}/nutrition?date=${date}`,
     )
       .then((data) => current && setDay({ date, data }))

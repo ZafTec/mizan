@@ -4,6 +4,7 @@ import type { MealEntry } from "../data/meal";
 import type { WorkoutSummary } from "../data/workout";
 import type { components } from "../types/api.generated";
 import {
+  CLIENT_ID,
   handlePlanning,
   initialPlanning,
   type PlanningOptions,
@@ -472,6 +473,43 @@ const trainers: components["schemas"]["TrainerPublicDto"][] = [
     clientCount: 0,
   },
 ];
+// GET /api/Trainers/clients/{id}/nutrition: the day a client shares with their coach.
+const coachedDay = (
+  date: string,
+): components["schemas"]["ClientNutritionDto"] => ({
+  clientId: CLIENT_ID,
+  date,
+  foodLogs: [
+    {
+      id: "7b000000-0000-4000-8000-000000000003",
+      foodName: "Shiro with injera",
+      servingSize: 1,
+      servingUnit: "serving",
+      calories: 612,
+      protein: 24,
+      carbs: 92,
+      fat: 16,
+      loggedAt: `${date}T10:15:00Z`,
+    },
+    {
+      id: "7b000000-0000-4000-8000-000000000004",
+      foodName: "Greek yogurt",
+      servingSize: 200,
+      servingUnit: "g",
+      calories: 194,
+      protein: 18,
+      carbs: 8,
+      fat: 10,
+      loggedAt: `${date}T05:40:00Z`,
+    },
+  ],
+  summary: {
+    totalCalories: 806,
+    totalProtein: 42,
+    totalCarbs: 100,
+    totalFat: 26,
+  },
+});
 const states = new Map<string, FixtureState>();
 /** A recipe copied from a video (#355 to #357): sources, parts, kitchen measures and one line to taste. */
 const copiedLine = (
@@ -2031,6 +2069,12 @@ const server = Bun.serve({
       json,
     );
     if (planned) return planned;
+    if (path === `/api/Trainers/clients/${CLIENT_ID}/nutrition`) {
+      const day = parameter(url, "date") ?? today;
+      return day === today
+        ? json(coachedDay(day))
+        : json({ ...coachedDay(day), foodLogs: [] });
+    }
     if (path === "/api/Trainers/available" && method === "GET")
       return json({
         items: trainers,

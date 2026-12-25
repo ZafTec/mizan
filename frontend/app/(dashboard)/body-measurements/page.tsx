@@ -155,6 +155,7 @@ export default async function BodyMeasurementsPage({
           </p>
         </div>
         <RemindMeButton
+          className="btn-secondary btn-sm"
           heading="Remind me to measure"
           base={{ kind: "measurement" }}
         />
