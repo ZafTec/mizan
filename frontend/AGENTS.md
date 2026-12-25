@@ -45,7 +45,7 @@ Use these before you write markup. Extend one when it is missing something; do n
 
 ## What a page downloads
 
-A signed-in page loads about 300 KB of compressed script. Keep it there.
+A signed-in page loads 300 to 330 KB of compressed script. Keep it there.
 
 - Load what a person opens later when they open it, with `next/dynamic`: the log sheet and the assistant are in `components/Layout/onDemand.ts`, charts in `components/charts`.
 - Import Zod as `import * as z from "@/lib/zod"`, which leaves its translations out.
