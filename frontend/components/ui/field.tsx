@@ -127,7 +127,10 @@ export function FieldHint({
   );
 }
 
-/** What is wrong with a value, under its control. Also for a group that has no single control. */
+/**
+ * What is wrong with a value, under its control, announced when it appears.
+ * Also for a group that has no single control.
+ */
 export function FieldError({
   id,
   children,
@@ -136,7 +139,7 @@ export function FieldError({
   children: ReactNode;
 }) {
   return (
-    <p id={id} className="mt-1.5 text-sm text-destructive">
+    <p id={id} role="alert" className="mt-1.5 text-sm text-destructive">
       {children}
     </p>
   );

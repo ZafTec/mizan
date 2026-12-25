@@ -292,7 +292,7 @@ test("one tap on Today's quick row logs the usual, and Undo takes it back", asyn
   const { today } = await signIn(context);
   await page.goto("/today");
   const quick = page.getByRole("region", { name: /^Quick add to/ });
-  await quick.getByRole("button", { name: /^Log Greek yogurt, 150 g/ }).click();
+  await quick.getByRole("button", { name: /^Log Greek yogurt 150 g/ }).click();
   const toast = page.getByTestId("logged-toast");
   await expect(toast).toContainText("Logged Greek yogurt, 150 g");
   let state = await fixtureState(context);
@@ -311,7 +311,7 @@ test("one tap on Today's quick row logs the usual, and Undo takes it back", asyn
   expect(state.meals).toHaveLength(logged - 1);
 
   // Edit opens the change form for the row it logged.
-  await quick.getByRole("button", { name: /^Log Greek yogurt, 150 g/ }).click();
+  await quick.getByRole("button", { name: /^Log Greek yogurt 150 g/ }).click();
   // The undone toast may still be leaving; Edit is on the newest one.
   await toast.last().getByRole("button", { name: "Edit" }).click();
   await expect(
@@ -390,7 +390,7 @@ test("mobile logging fits the viewport and Escape restores focus", async ({
   await signIn(context, { empty: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/today");
-  await expect(page.getByText("Your meals go here.")).toBeVisible();
+  await expect(page.getByText("Your meals go here")).toBeVisible();
   const trigger = page.getByRole("button", {
     name: "Log an entry",
     exact: true,
@@ -419,7 +419,7 @@ test("an unavailable log displays a retry state", async ({ context, page }) => {
     page.getByRole("heading", { name: "Something went wrong" }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: /Try again/i })).toBeVisible();
-  await expect(page.getByText("Your meals go here.")).toHaveCount(0);
+  await expect(page.getByText("Your meals go here")).toHaveCount(0);
 });
 
 test("a workout draft survives a reload", async ({ context, page }) => {

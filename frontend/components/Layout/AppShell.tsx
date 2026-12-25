@@ -34,8 +34,7 @@ import type { GamificationFeedback } from "@/types/gamification";
 import logoTransparent from "@/public/logo_transparent.png";
 import HouseholdSwitcher from "./HouseholdSwitcher";
 import CommandPalette from "./CommandPalette";
-import LogSheet from "./LogSheet";
-import EditLogEntry from "@/components/log/EditLogEntry";
+import { EditLogEntry, LogSheet, useFetchWhenIdle } from "./onDemand";
 import {
   EDIT_LOGGED_EVENT,
   type LoggedRef,
@@ -132,6 +131,7 @@ export default function AppShell({ user, children }: AppShellProps) {
   const activeSession = pathname === "/workout/active";
   const legacyMeal = searchParams.get("log") === "meal";
   const today = dateInTimeZone(user.timeZoneId || "UTC");
+  useFetchWhenIdle();
   const requestedDate =
     pathname === "/today" ? (searchParams.get("date") ?? undefined) : undefined;
   const logDate =
@@ -401,14 +401,15 @@ export default function AppShell({ user, children }: AppShellProps) {
         <AssistantPanel />
         <NotificationsPanel />
         <GamificationToaster {...feedback} />
-        <LogSheet
-          open={logOpen || legacyMeal}
-          onClose={closeLog}
-          initialKind={legacyMeal ? "meal" : logOptions.kind}
-          initialDate={legacyMeal ? logDate : (logOptions.date ?? logDate)}
-          initialMealType={logOptions.mealType}
-          initialRecipe={logOptions.recipe}
-        />
+        {(logOpen || legacyMeal) && (
+          <LogSheet
+            onClose={closeLog}
+            initialKind={legacyMeal ? "meal" : logOptions.kind}
+            initialDate={legacyMeal ? logDate : (logOptions.date ?? logDate)}
+            initialMealType={logOptions.mealType}
+            initialRecipe={logOptions.recipe}
+          />
+        )}
         {editing && (
           <EditLogEntry
             key={editing.id}

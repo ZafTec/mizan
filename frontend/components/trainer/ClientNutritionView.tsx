@@ -13,18 +13,6 @@ import { CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react";
 import { format } from "date-fns";
 import { appToast } from "@/lib/toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-} from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface FoodLogEntry {
@@ -57,19 +45,41 @@ interface ClientNutritionViewProps {
   clientId: string;
 }
 
-const COLORS = {
-  protein: "var(--protein)",
-  carbs: "var(--carbs)",
-  fat: "var(--fat)",
-};
-
-const CHART_COLORS = {
-  grid: "var(--border)",
-  axis: "var(--muted-foreground)",
-  tooltipBackground: "var(--popover)",
-  tooltipBorder: "var(--border)",
-  tooltipText: "var(--popover-foreground)",
-};
+/** The day's macros as one bar, in the colours the rest of the app gives them. */
+function MacroSplit({ summary }: { summary: NutritionSummary }) {
+  const parts = [
+    { name: "Protein", grams: summary.totalProtein, colour: "bg-protein" },
+    { name: "Carbs", grams: summary.totalCarbs, colour: "bg-carbs" },
+    { name: "Fat", grams: summary.totalFat, colour: "bg-fat" },
+  ];
+  return (
+    <div>
+      <div aria-hidden="true" className="flex h-3 gap-0.5">
+        {parts.map((part) => (
+          <span
+            key={part.name}
+            className={`h-full basis-0 rounded-[2px] ${part.colour}`}
+            style={{ flexGrow: part.grams }}
+          />
+        ))}
+      </div>
+      <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+        {parts.map((part) => (
+          <li key={part.name} className="inline-flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className={`size-2 rounded-full ${part.colour}`}
+            />
+            {part.name}
+            <span className="tabular-nums font-semibold">
+              {Math.round(part.grams)} g
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 export function ClientNutritionView({ clientId }: ClientNutritionViewProps) {
   const [date, setDate] = useState<Date>(new Date());
@@ -122,75 +132,6 @@ export function ClientNutritionView({ clientId }: ClientNutritionViewProps) {
     newDate.setDate(newDate.getDate() + 1);
     setDate(newDate);
   }
-
-  const macroData = nutritionData
-    ? [
-        {
-          name: "Protein",
-          value: nutritionData.summary.totalProtein,
-          color: COLORS.protein,
-        },
-        {
-          name: "Carbs",
-          value: nutritionData.summary.totalCarbs,
-          color: COLORS.carbs,
-        },
-        {
-          name: "Fat",
-          value: nutritionData.summary.totalFat,
-          color: COLORS.fat,
-        },
-      ]
-    : [];
-
-  const barData = nutritionData
-    ? [
-        {
-          name: "Macros",
-          Protein: nutritionData.summary.totalProtein,
-          Carbs: nutritionData.summary.totalCarbs,
-          Fat: nutritionData.summary.totalFat,
-        },
-      ]
-    : [];
-
-  const renderPieLabel = ({
-    name,
-    value,
-    x,
-    y,
-    textAnchor,
-    dominantBaseline,
-  }: {
-    name?: string;
-    value?: number;
-    x?: number;
-    y?: number;
-    textAnchor?: "start" | "middle" | "end" | "inherit";
-    dominantBaseline?: string;
-  }) => (
-    <text
-      x={x}
-      y={y}
-      fill="var(--foreground)"
-      fontSize="12"
-      fontWeight="600"
-      textAnchor={textAnchor}
-      dominantBaseline={
-        dominantBaseline as
-          | "middle"
-          | "central"
-          | "auto"
-          | "hanging"
-          | "mathematical"
-          | "text-after-edge"
-          | "text-before-edge"
-          | undefined
-      }
-    >
-      {`${name}: ${Math.round(value ?? 0)}g`}
-    </text>
-  );
 
   if (loading) {
     return (
@@ -336,82 +277,14 @@ export function ClientNutritionView({ clientId }: ClientNutritionViewProps) {
             </Card>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Macro Distribution</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <PieChart>
-                    <Pie
-                      data={macroData}
-                      cx="50%"
-                      cy="50%"
-                      labelLine={false}
-                      label={renderPieLabel}
-                      outerRadius={80}
-                      dataKey="value"
-                    >
-                      {macroData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: CHART_COLORS.tooltipBackground,
-                        border: `1px solid ${CHART_COLORS.tooltipBorder}`,
-                        borderRadius: "12px",
-                        color: CHART_COLORS.tooltipText,
-                      }}
-                      itemStyle={{ color: CHART_COLORS.tooltipText }}
-                      labelStyle={{ color: CHART_COLORS.tooltipText }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Macros Breakdown</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={barData}>
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke={CHART_COLORS.grid}
-                    />
-                    <XAxis
-                      dataKey="name"
-                      stroke={CHART_COLORS.axis}
-                      tickLine={false}
-                      axisLine={false}
-                    />
-                    <YAxis
-                      stroke={CHART_COLORS.axis}
-                      tickLine={false}
-                      axisLine={false}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: CHART_COLORS.tooltipBackground,
-                        border: `1px solid ${CHART_COLORS.tooltipBorder}`,
-                        borderRadius: "12px",
-                        color: CHART_COLORS.tooltipText,
-                      }}
-                      itemStyle={{ color: CHART_COLORS.tooltipText }}
-                      labelStyle={{ color: CHART_COLORS.tooltipText }}
-                    />
-                    <Bar dataKey="Protein" fill={COLORS.protein} />
-                    <Bar dataKey="Carbs" fill={COLORS.carbs} />
-                    <Bar dataKey="Fat" fill={COLORS.fat} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-          </div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Macros by weight</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <MacroSplit summary={nutritionData.summary} />
+            </CardContent>
+          </Card>
 
           <Card>
             <CardHeader>

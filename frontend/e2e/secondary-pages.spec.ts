@@ -137,6 +137,7 @@ test.describe("the pages under More read like the daily log", () => {
     await page.goto("/profile/settings");
     const strip = page.getByRole("navigation", { name: "Settings sections" });
     const links = strip.getByRole("link");
+    await expect(links.first()).toBeVisible();
     // One row: every link starts at the same height, and the strip scrolls.
     const tops = await links.evaluateAll((items) =>
       items.map((item) => Math.round(item.getBoundingClientRect().top)),

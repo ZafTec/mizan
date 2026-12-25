@@ -11,7 +11,7 @@ import {
   type RefObject,
 } from "react";
 import { useSearchParams } from "next/navigation";
-import AiChat from "@/components/ai/AiChat";
+import { AiChat } from "@/components/Layout/onDemand";
 import { SidePanel, useSidePanel } from "@/components/panels/SidePanel";
 
 /**

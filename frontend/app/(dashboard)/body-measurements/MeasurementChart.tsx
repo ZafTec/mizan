@@ -1,24 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import {
-  ComposedChart,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend,
-} from "recharts";
-import type {
-  Formatter,
-  ValueType,
-  NameType,
-} from "recharts/types/component/DefaultTooltipContent";
 import type { BodyMeasurement } from "@/data/bodyMeasurement";
 import type { UserGoal } from "@/data/goal";
+import { SeriesLines } from "@/components/charts";
 import { EmptyState } from "@/components/ui/states";
 
 type TimeRange = "1M" | "3M" | "6M" | "1Y" | "ALL";
@@ -72,61 +57,47 @@ function getDateCutoff(range: TimeRange): Date | null {
   return now;
 }
 
-const chartStyle = {
-  contentStyle: {
-    backgroundColor: "var(--popover)",
-    border: "1px solid var(--border)",
-    color: "var(--popover-foreground)",
-    borderRadius: "3px",
-    fontSize: "0.8125rem",
+type ChartPoint = ReturnType<typeof buildData>[number];
+
+/** Each tab but the circumferences is a fixed set of lines in one unit; a dashed line is a goal. */
+const BODY_SERIES = {
+  composition: {
+    unit: "kg",
+    empty: "No weight or muscle data in this period.",
+    lines: [
+      { key: "weight", label: "Weight", color: "var(--foreground)" },
+      { key: "muscle", label: "Muscle", color: "var(--teal)" },
+      {
+        key: "goalWeight",
+        label: "Weight goal",
+        color: "var(--foreground)",
+        goal: true,
+      },
+      {
+        key: "goalMuscle",
+        label: "Muscle goal",
+        color: "var(--teal)",
+        goal: true,
+      },
+    ],
   },
-};
+  bodyFat: {
+    unit: "%",
+    empty: "No body fat data in this period.",
+    lines: [
+      { key: "bodyFat", label: "Body fat", color: "var(--chart-4)" },
+      {
+        key: "goalBodyFat",
+        label: "Body fat goal",
+        color: "var(--chart-4)",
+        goal: true,
+      },
+    ],
+  },
+} as const;
 
-const legendFormatter = (value: string) => (
-  <span
-    style={{ color: "var(--foreground)", fontSize: "12px", fontWeight: 600 }}
-  >
-    {value}
-  </span>
-);
-
-const formatCompositionTooltip: Formatter<ValueType, NameType> = (
-  value,
-  name,
-) => {
-  const label = String(name ?? "");
-
-  if (value === undefined) {
-    return ["-", label];
-  }
-
-  if (Array.isArray(value)) {
-    return [value.join(" / "), label];
-  }
-
-  if (label.includes("Body Fat") || label.includes("BF")) {
-    return [`${value}%`, label];
-  }
-
-  return [`${value} kg`, label];
-};
-
-const formatCircumferenceTooltip: Formatter<ValueType, NameType> = (
-  value,
-  name,
-) => {
-  const label = String(name ?? "");
-
-  if (value === undefined) {
-    return ["-", label];
-  }
-
-  if (Array.isArray(value)) {
-    return [`${value.join(" / ")} cm`, label];
-  }
-
-  return [`${value} cm`, label];
-};
+const measured = (data: ChartPoint[], key: keyof ChartPoint) =>
+  data.some((point) => point[key] !== null);
 
 function TimeRangePicker({
   range,
@@ -152,137 +123,21 @@ function TimeRangePicker({
   );
 }
 
-/** Weight and muscle on one kilogram axis; a dashed line is a goal. */
-function CompositionChart({ data }: { data: ReturnType<typeof buildData> }) {
-  const hasWeight = data.some((d) => d.weight !== null);
-  const hasMuscle = data.some((d) => d.muscle !== null);
-  const hasGoalWeight = data.some((d) => d.goalWeight !== null);
-  const hasGoalMuscle = data.some((d) => d.goalMuscle !== null);
-
-  if (!hasWeight && !hasMuscle) {
-    return <EmptyChart message="No weight or muscle data in this period." />;
-  }
-
+function BodyChart({
+  data,
+  tab,
+}: {
+  data: ChartPoint[];
+  tab: keyof typeof BODY_SERIES;
+}) {
+  const { unit, empty, lines } = BODY_SERIES[tab];
+  const present = lines.filter((line) => measured(data, line.key));
+  if (!present.some((line) => !("goal" in line)))
+    return <EmptyState>{empty}</EmptyState>;
   return (
-    <ResponsiveContainer width="100%" height={280}>
-      <ComposedChart
-        data={data}
-        margin={{ top: 5, right: 20, left: 0, bottom: 5 }}
-      >
-        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-        <XAxis
-          dataKey="date"
-          tick={{ fontSize: 11 }}
-          stroke="var(--muted-foreground)"
-        />
-        <YAxis
-          domain={["dataMin - 1", "dataMax + 1"]}
-          tick={{ fontSize: 11 }}
-          stroke="var(--muted-foreground)"
-          tickFormatter={(v) => `${v}kg`}
-        />
-        <Tooltip {...chartStyle} formatter={formatCompositionTooltip} />
-        <Legend formatter={legendFormatter} />
-        {hasWeight && (
-          <Line
-            type="monotone"
-            dataKey="weight"
-            name="Weight"
-            stroke="var(--foreground)"
-            strokeWidth={2}
-            dot={{ r: 2.5, fill: "var(--foreground)" }}
-            connectNulls
-          />
-        )}
-        {hasMuscle && (
-          <Line
-            type="monotone"
-            dataKey="muscle"
-            name="Muscle"
-            stroke="var(--teal)"
-            strokeWidth={2}
-            dot={{ r: 2.5, fill: "var(--teal)" }}
-            connectNulls
-          />
-        )}
-        {hasGoalWeight && (
-          <Line
-            type="stepAfter"
-            dataKey="goalWeight"
-            name="Weight Goal"
-            stroke="var(--foreground)"
-            strokeDasharray="6 3"
-            strokeWidth={1.5}
-            dot={false}
-            connectNulls
-          />
-        )}
-        {hasGoalMuscle && (
-          <Line
-            type="stepAfter"
-            dataKey="goalMuscle"
-            name="Muscle Goal"
-            stroke="var(--teal)"
-            strokeDasharray="6 3"
-            strokeWidth={1.5}
-            dot={false}
-            connectNulls
-          />
-        )}
-      </ComposedChart>
-    </ResponsiveContainer>
-  );
-}
-
-/** Body fat on its own percent axis, with its goal dashed. */
-function BodyFatChart({ data }: { data: ReturnType<typeof buildData> }) {
-  const hasBodyFat = data.some((d) => d.bodyFat !== null);
-  const hasGoalBodyFat = data.some((d) => d.goalBodyFat !== null);
-
-  if (!hasBodyFat) {
-    return <EmptyChart message="No body fat data in this period." />;
-  }
-
-  return (
-    <ResponsiveContainer width="100%" height={280}>
-      <LineChart data={data} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-        <XAxis
-          dataKey="date"
-          tick={{ fontSize: 11 }}
-          stroke="var(--muted-foreground)"
-        />
-        <YAxis
-          domain={["dataMin - 1", "dataMax + 1"]}
-          tick={{ fontSize: 11 }}
-          stroke="var(--muted-foreground)"
-          tickFormatter={(v) => `${v}%`}
-        />
-        <Tooltip {...chartStyle} formatter={formatCompositionTooltip} />
-        <Legend formatter={legendFormatter} />
-        <Line
-          type="monotone"
-          dataKey="bodyFat"
-          name="Body Fat"
-          stroke="var(--chart-4)"
-          strokeWidth={2}
-          dot={{ r: 2.5, fill: "var(--chart-4)" }}
-          connectNulls
-        />
-        {hasGoalBodyFat && (
-          <Line
-            type="stepAfter"
-            dataKey="goalBodyFat"
-            name="BF Goal"
-            stroke="var(--chart-4)"
-            strokeDasharray="6 3"
-            strokeWidth={1.5}
-            dot={false}
-            connectNulls
-          />
-        )}
-      </LineChart>
-    </ResponsiveContainer>
+    <div className="h-70">
+      <SeriesLines data={data} series={present} unit={unit} />
+    </div>
   );
 }
 
@@ -291,91 +146,43 @@ function CircumferenceChart({
   active,
   onToggle,
 }: {
-  data: ReturnType<typeof buildData>;
+  data: ChartPoint[];
   active: Set<CircKey>;
   onToggle: (k: CircKey) => void;
 }) {
-  const available = CIRCUMFERENCE_SERIES.filter((s) =>
-    data.some((d) => d[s.key] !== null),
-  );
+  const available = CIRCUMFERENCE_SERIES.filter((s) => measured(data, s.key));
   const visible = available.filter((s) => active.has(s.key));
 
-  const coreAvail = available.filter((s) => s.group === "core");
-  const limbsAvail = available.filter((s) => s.group === "limbs");
-
   if (available.length === 0) {
-    return <EmptyChart message="No circumference data in this period." />;
+    return <EmptyState>No circumference data in this period.</EmptyState>;
   }
 
   return (
     <>
-      {/* Grouped toggles */}
-      {coreAvail.length > 0 && (
-        <div className="mb-3">
-          <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-1.5">
-            Core
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <ToggleGroup
-              series={coreAvail}
-              active={active}
-              onToggle={onToggle}
-            />
+      {(["core", "limbs"] as const).map((group) => {
+        const series = available.filter((s) => s.group === group);
+        return series.length > 0 ? (
+          <div key={group} className="mb-3">
+            <p className="eyebrow mb-1.5">
+              {group === "core" ? "Core" : "Limbs"}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <ToggleGroup
+                series={series}
+                active={active}
+                onToggle={onToggle}
+              />
+            </div>
           </div>
-        </div>
-      )}
-      {limbsAvail.length > 0 && (
-        <div className="mb-4">
-          <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-1.5">
-            Limbs
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <ToggleGroup
-              series={limbsAvail}
-              active={active}
-              onToggle={onToggle}
-            />
-          </div>
-        </div>
-      )}
+        ) : null;
+      })}
 
       {visible.length === 0 ? (
-        <div className="text-center py-8 text-muted-foreground text-sm">
-          Select a measurement above to display it.
-        </div>
+        <EmptyState>Pick a measurement above to draw it.</EmptyState>
       ) : (
-        <ResponsiveContainer width="100%" height={280}>
-          <LineChart
-            data={data}
-            margin={{ top: 5, right: 20, left: 0, bottom: 5 }}
-          >
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-            <XAxis
-              dataKey="date"
-              tick={{ fontSize: 11 }}
-              stroke="var(--muted-foreground)"
-            />
-            <YAxis
-              tick={{ fontSize: 11 }}
-              stroke="var(--muted-foreground)"
-              tickFormatter={(v) => `${v}cm`}
-            />
-            <Tooltip {...chartStyle} formatter={formatCircumferenceTooltip} />
-            <Legend formatter={legendFormatter} />
-            {visible.map((s) => (
-              <Line
-                key={s.key}
-                type="monotone"
-                dataKey={s.key}
-                name={s.label}
-                stroke={s.color}
-                strokeWidth={2}
-                dot={{ r: 3 }}
-                connectNulls
-              />
-            ))}
-          </LineChart>
-        </ResponsiveContainer>
+        <div className="h-70">
+          <SeriesLines data={data} series={[...visible]} unit="cm" />
+        </div>
       )}
     </>
   );
@@ -412,14 +219,6 @@ function ToggleGroup({
         );
       })}
     </>
-  );
-}
-
-function EmptyChart({ message }: { message: string }) {
-  return (
-    <div className="text-center py-10 text-muted-foreground text-sm">
-      {message}
-    </div>
   );
 }
 
@@ -541,10 +340,8 @@ export default function MeasurementChart({
             : "Circumferences in centimetres."}
       </p>
 
-      {tab === "composition" ? (
-        <CompositionChart data={data} />
-      ) : tab === "bodyFat" ? (
-        <BodyFatChart data={data} />
+      {tab !== "circumference" ? (
+        <BodyChart data={data} tab={tab} />
       ) : (
         <CircumferenceChart
           data={data}

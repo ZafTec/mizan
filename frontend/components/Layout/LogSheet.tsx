@@ -23,7 +23,6 @@ import { appToast } from "@/lib/toast";
 import { useSession } from "@/lib/auth-client";
 
 type LogSheetProps = {
-  open: boolean;
   onClose: () => void;
   initialKind?: LogKind;
   initialDate?: string;
@@ -31,15 +30,12 @@ type LogSheetProps = {
   initialRecipe?: RecipeResult;
 };
 
-/** Every entry starts over the current page and returns to that same context. */
-export default function LogSheet(props: LogSheetProps) {
-  // Mount a fresh draft on every opening; saved or dismissed values never leak
-  // into the next meal. The drawer or dialog owns focus trapping, Escape and
-  // scroll locking.
-  return props.open ? <OpenLogSheet {...props} /> : null;
-}
-
-function OpenLogSheet({
+/**
+ * Every entry starts over the current page and returns to that same context. The shell mounts a fresh one on
+ * every opening, so saved or dismissed values never leak into the next meal. The drawer or dialog owns focus
+ * trapping, Escape and scroll locking.
+ */
+export default function LogSheet({
   onClose,
   initialKind,
   initialDate,
