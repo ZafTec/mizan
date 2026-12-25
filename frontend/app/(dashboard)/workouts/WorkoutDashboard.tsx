@@ -333,7 +333,11 @@ export default function WorkoutDashboard({
           totalSets: number;
           personalRecords: PersonalRecord[];
         } & GamificationFeedback
-      >("/api/Workouts", { method: "POST", body });
+      >("/api/Workouts", {
+        method: "POST",
+        // The review that follows asks about sharing, with a caption.
+        body: { ...body, publish: false },
+      });
       setFeedback(result);
       setSummary({
         id: result.id,

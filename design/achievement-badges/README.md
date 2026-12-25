@@ -4,7 +4,17 @@ The revised set uses realistic folded paper: visible stock thickness, warm pulp 
 
 The set contains 29 achievement glyphs and three level marks. The packaged PNGs live once, in `frontend/public/badges/512` and `frontend/public/badges/128`, which the app serves as the default badges; `deliverables/` holds the review sheets, the manifest, the render report and the GLBs. `deliverables/contact-sheet.png` shows every glyph at **28 px**, beside a **14 px Archivo** label, on cream and dark paper. Each pair shows earned and the CSS-equivalent grayscale/50%-opacity state. `detail-sheet.png` shows the 128 px copies for inspecting geometry and edges. `silhouette-sheet.png` renders every alpha silhouette in the same ink at 28 px to check whether shape alone distinguishes the marks.
 
-Review the real-size sheet before shipping. The app ships the `128/` files as defaults (see `BranchDataMotion` beside the branch migration); the 512 px files are for the administrator's **Upload badge** control at `/admin/achievements/[id]/edit` when a record needs a different mark. The manifest maps filenames to the seeded achievement IDs; confirm each record against the current catalog since administrators may rename or remove records.
+Euaell approved the set on 25 December 2026. The app ships the `128/` files as defaults (see `BranchDataMotion` beside the branch migration); the 512 px files are for the administrator's **Upload badge** control at `/admin/achievements/[id]/edit` when a record needs a different mark. The manifest maps filenames to the seeded achievement IDs; confirm each record against the current catalog since administrators may rename or remove records.
+
+## Telegram stickers
+
+`frontend/public/badges/sticker` holds the same marks as Telegram stickers: WebP, 512 px, with a white edge so that they read on a light or a dark chat. The bot sends one above an achievement's message. After a badge changes, make them again:
+
+```sh
+uv run --with pillow --with numpy --with scipy python make_stickers.py
+```
+
+The files also work as a sticker pack: send them to Telegram's @Stickers bot.
 
 ## Rebuild
 
@@ -50,4 +60,4 @@ Packaging downsizes with Lanczos using premultiplied channels, then exports stra
 
 Rookie has no mark. Bronze, Silver and Gold use one, two and three open folded paper tallies. Platinum reuses the three-tally gold geometry with the `platinum` pigment (`#B9C4CC`); it is not a fourth required file. Changing the pigment requires a rerender because these are raster assets.
 
-After approval, upload through the administrator editor, then check `/achievements` on a phone in both themes. API upload requires an administrator session: `POST /api/Uploads/image?folder=Achievements` with the file as `file`, then `PUT /api/Achievements/{id}` using the returned URL as `iconUrl` **and preserving the other current record fields**. The PUT replaces those fields; do not send only `iconUrl`.
+To give a record another mark, upload it through the administrator editor, then check `/achievements` on a phone in both themes. A record without a badge shows a plain award mark. API upload requires an administrator session: `POST /api/Uploads/image?folder=Achievements` with the file as `file`, then `PUT /api/Achievements/{id}` using the returned URL as `iconUrl` **and preserving the other current record fields**. The PUT replaces those fields; do not send only `iconUrl`.

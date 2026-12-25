@@ -433,6 +433,30 @@ public class McpConnectionsTests
         tasks.VerifyNoOtherCalls();
     }
 
+    /// <summary>
+    /// General health notes hold nothing about the person, so the assistant reads them for someone who shared no
+    /// area at all, while their own log stays closed to it.
+    /// </summary>
+    [Fact]
+    public async Task TheAssistantReadsTheCitedHealthNotes_WithoutConsentToAnything()
+    {
+        var w = await WorldAsync();
+        using var scope = _fixture.Services.CreateScope();
+        var runner = scope.ServiceProvider.GetRequiredService<IAiToolRunner>();
+
+        var notes = await runner.RunAssistantAsync(new AiToolCall("1", "get_health_notes", "{\"topic\":\"protein\"}"), new AiToolContext(w.User));
+        notes.Invocation.Succeeded.Should().BeTrue(notes.Invocation.Error);
+        notes.Invocation.Summary.Should().Be("Read the health notes.");
+        notes.ModelText.Should().Contain("1.4 to 2.0 g").And.Contain("(https://doi.org/10.1186/s12970-017-0177-8)")
+            .And.Contain("10 to 15%", "the general advice stands beside the one for people who train").And.NotContain("Sleep 7");
+
+        var log = await runner.RunAssistantAsync(new AiToolCall("2", "get_nutrition", "{}"), new AiToolContext(w.User));
+        log.Invocation.Succeeded.Should().BeFalse();
+
+        var unknown = await runner.RunAssistantAsync(new AiToolCall("3", "get_health_notes", "{\"topic\":\"crystals\"}"), new AiToolContext(w.User));
+        unknown.Invocation.Error.Should().Contain("The topics are activity");
+    }
+
     // ---- helpers ----
 
     private sealed record World(Guid User, string Email, Guid HouseholdA, Guid HouseholdB, Guid ListInA, Guid ListInB, Guid PersonalList);

@@ -139,3 +139,38 @@ public record RecipeFitItem
     /// <summary>One serving goes over a ceiling target, such as a low-carb limit; such a recipe ranks after every one that does not.</summary>
     public bool OverTarget { get; init; }
 }
+
+/// <summary>
+/// Seven days at a glance: what was logged against the targets, the training and the weight.
+/// <see cref="Summary"/> says it in words, so every surface tells it the same way.
+/// </summary>
+public record WeekReportDto
+{
+    public DateOnly From { get; init; }
+    public DateOnly To { get; init; }
+
+    /// <summary>All seven days, oldest first; a day with nothing logged has no totals.</summary>
+    public IReadOnlyList<WeekReportDay> Days { get; init; } = [];
+    public decimal? TargetCalories { get; init; }
+    public decimal? TargetProteinGrams { get; init; }
+    public int LoggedDays { get; init; }
+
+    /// <summary>Per logged day. Today is left out while other days were logged, because it is not over.</summary>
+    public decimal? AverageCalories { get; init; }
+    public decimal? AverageProteinGrams { get; init; }
+    public bool AverageLeavesOutToday { get; init; }
+
+    /// <summary>Null when the caller may not see it.</summary>
+    public WeekReportTraining? Training { get; init; }
+
+    /// <summary>Null when the caller may not see it, or no weight was measured in the week.</summary>
+    public WeekReportWeight? Weight { get; init; }
+    public IReadOnlyList<string> Summary { get; init; } = [];
+}
+
+public record WeekReportDay(DateOnly Date, decimal? Calories, decimal? ProteinGrams, bool IsToday);
+
+public record WeekReportTraining(int Workouts, int Sets);
+
+/// <summary>The week's last weight, and how it differs from the last one measured before the week (or its first).</summary>
+public record WeekReportWeight(decimal Kg, DateOnly MeasuredOn, decimal? ChangeKg, DateOnly? Since);

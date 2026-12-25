@@ -455,6 +455,13 @@ export async function handleAiPlanning(
             needsReviewCount: 1,
           } satisfies Schemas["ShoppingListCardData"],
         },
+        {
+          type: "week_report",
+          data: {
+            from: "2026-12-19",
+            to: "2026-12-25",
+          } satisfies Schemas["WeekReportCardData"],
+        },
         // A type this web build does not know: the reply's text stands alone.
         { type: "recipe_card", data: { title: "Not rendered" } },
       ],

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
@@ -155,6 +156,67 @@ public sealed class WorkoutModuleStoryTests
         workout.CompletedSets.Should().Be(2);
         workout.Exercises.Select(e => (e.ExerciseName, e.Tracking)).Should().Equal(("Sit-Up", "Reps"), ("Plank", "Time"));
         workout.Exercises[1].Sets.Single().DurationSeconds.Should().Be(30);
+    }
+
+    /// <summary>
+    /// Someone whose profile publishes workouts gets each one on their feed wherever it was logged: the API, an
+    /// agent, or a planned session from Telegram. Any one can be kept off, nobody else is published, and sharing
+    /// a workout that is already there adds the caption to its post instead of a second post.
+    /// </summary>
+    [Fact]
+    public async Task WorkoutsGoToTheFeedByThePersonsOwnSetting_AndOneCanBeKeptOff()
+    {
+        await _fixture.ResetDatabaseAsync();
+        using var client = await SignInAsync("publishes");
+        var save = await client.PostAsJsonAsync("/api/WorkoutTemplates", new { name = "Core", exercises = new object[] { TemplateExercise(SitUp, 20) } });
+        var templateId = (await save.Content.ReadFromJsonAsync<IdResponse>())!.Id;
+        object Workout(string name, bool? publish = null) => new
+        {
+            name,
+            workoutDate = Today,
+            publish,
+            exercises = new[] { Exercise(SitUp, new { reps = 20, completed = true }) },
+        };
+        async Task<JsonElement> LogAsync(HttpResponseMessage response)
+        {
+            response.IsSuccessStatusCode.Should().BeTrue(await response.Content.ReadAsStringAsync());
+            return await response.Content.ReadFromJsonAsync<JsonElement>();
+        }
+        Task<HttpResponseMessage> AgentAsync(string name, bool? publish = null) => client.PostAsJsonAsync("/api/tools/log_workout/call",
+            new { surface = "mcp", arguments = new { name, publish, exercises = new[] { new { exerciseName = "Sit-Up", sets = new[] { new { reps = 20 } } } } } });
+        Task<HttpResponseMessage> ProfileAsync(bool publishes) => client.PostAsJsonAsync("/api/Social/profile",
+            new { displayName = "Lifter", bio = (string?)null, avatarUrl = (string?)null, defaultPublishWorkouts = publishes });
+
+        // Without a profile nothing is published, and asking for it still logs the workout and says why.
+        (await LogAsync(await client.PostAsJsonAsync("/api/Workouts", Workout("No profile")))).GetProperty("feedItemId").ValueKind.Should().Be(JsonValueKind.Null);
+        var refused = await LogAsync(await client.PostAsJsonAsync("/api/Workouts", Workout("Asked", publish: true)));
+        refused.GetProperty("feedItemId").ValueKind.Should().Be(JsonValueKind.Null);
+        refused.GetProperty("feedNote").GetString().Should().StartWith("Logged, but not shared").And.Contain("social profile");
+
+        // The setting off: only the one asked for.
+        (await ProfileAsync(false)).EnsureSuccessStatusCode();
+        await LogAsync(await AgentAsync("Off by default"));
+        await LogAsync(await AgentAsync("Asked by agent", publish: true));
+
+        // The setting on: every surface publishes, and each can keep one off.
+        (await ProfileAsync(true)).EnsureSuccessStatusCode();
+        var api = await LogAsync(await client.PostAsJsonAsync("/api/Workouts", Workout("From the API")));
+        await LogAsync(await client.PostAsJsonAsync("/api/Workouts", Workout("Private API", publish: false)));
+        (await (await AgentAsync("From an agent")).Content.ReadAsStringAsync()).Should().Contain("feedItemId");
+        await LogAsync(await AgentAsync("Private agent", publish: false));
+        await LogAsync(await client.PostAsync($"/api/WorkoutTemplates/{templateId}/log-planned", null));
+        await LogAsync(await client.PostAsync($"/api/WorkoutTemplates/{templateId}/log-planned?publish=false", null));
+
+        var again = await LogAsync(await client.PostAsJsonAsync("/api/Social/feed",
+            new { type = "WorkoutCompleted", workoutId = api.GetProperty("id").GetGuid(), templateId = (Guid?)null, achievementId = (Guid?)null, caption = "Felt light" }));
+        again.GetProperty("id").GetGuid().Should().Be(api.GetProperty("feedItemId").GetGuid());
+
+        using var scope = _fixture.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<MizanDbContext>();
+        (await db.Workouts.CountAsync()).Should().Be(10);
+        var posts = await db.FeedItems.OrderBy(item => item.CreatedAt).Select(item => new { item.Workout!.Name, item.Caption }).ToListAsync();
+        posts.Select(post => post.Name).Should().Equal("Asked by agent", "From the API", "From an agent", "Core");
+        posts.Single(post => post.Name == "From the API").Caption.Should().Be("Felt light");
     }
 
     /// <summary>A template's sets must be loggable: a known target, reps above zero, rest that makes sense.</summary>

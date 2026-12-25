@@ -85,7 +85,7 @@ test.describe("the pages under More read like the daily log", () => {
     });
     await expect(facts).toContainText("Streak");
     await expect(facts).toContainText("Longest");
-    await expect(facts).toContainText("1 / 2");
+    await expect(facts).toContainText("1 / 3");
     await expect(page.getByRole("heading", { name: "Earned" })).toBeVisible();
     await expect(facts).toContainText("Bronze");
     await expect(facts.locator("img")).toHaveAttribute(
@@ -102,6 +102,11 @@ test.describe("the pages under More read like the daily log", () => {
     await expect(
       started.locator("li", { hasText: "Getting Started" }),
     ).toContainText("3 / 10");
+    // One an administrator added without a badge still has a mark.
+    const locked = page.getByRole("region", { name: "Locked" });
+    await expect(
+      locked.locator("li", { hasText: "Two-Month Habit" }).locator("svg"),
+    ).toBeVisible();
     // A badge not yet earned is its shape in muted ink, not faded colour.
     await expect(started.locator("img")).toHaveAttribute("data-locked", "");
     await expect(started.locator("img")).not.toHaveCSS("opacity", "0.5");

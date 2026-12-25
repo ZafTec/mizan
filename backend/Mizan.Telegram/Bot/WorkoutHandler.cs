@@ -20,6 +20,9 @@ public sealed class WorkoutHandler
     /// <summary>Logs a template's next session as planned (<c>wl:{id}</c>).</summary>
     public const string LogPrefix = "wl:";
 
+    /// <summary>Logs it as planned and keeps it off the feed (<c>wq:{id}</c>).</summary>
+    public const string LogPrivatelyPrefix = "wq:";
+
     private const int MaxTemplates = 6;
 
     private readonly TelegramClient _telegram;
@@ -109,17 +112,26 @@ public sealed class WorkoutHandler
             return;
         }
 
-        await _telegram.SendMessageAsync(chatId, SessionCard(session), InlineKeyboardMarkup.Column(
-            InlineKeyboardButton.Callback("Log it as planned", $"{LogPrefix}{templateId:N}")), ct);
+        var profile = await _api.GetAsAsync<ProfileRow>(user.UserId, "api/Social/profile", ct);
+        var shares = profile?.DefaultPublishWorkouts == true;
+        await _telegram.SendMessageAsync(chatId, SessionCard(session, shares), SessionKeyboard(templateId, shares), ct);
     }
 
-    internal static string SessionCard(SessionRow session)
+    /// <summary>One button to log it; for someone whose workouts go to their feed, a second one that keeps this one off it.</summary>
+    internal static InlineKeyboardMarkup SessionKeyboard(Guid templateId, bool shares) => shares
+        ? InlineKeyboardMarkup.Column(
+            InlineKeyboardButton.Callback("Log it and share it", $"{LogPrefix}{templateId:N}"),
+            InlineKeyboardButton.Callback("Log it, don't share", $"{LogPrivatelyPrefix}{templateId:N}"))
+        : InlineKeyboardMarkup.Column(InlineKeyboardButton.Callback("Log it as planned", $"{LogPrefix}{templateId:N}"));
+
+    internal static string SessionCard(SessionRow session, bool shares = false)
     {
         var text = new StringBuilder("<b>").Append(Escape(session.Name)).Append("</b>");
         foreach (var exercise in session.Exercises)
             text.Append("\n• ").Append(Escape(exercise.Name)).Append(": ").Append(Sets(exercise));
         if (session.WeightNote is { } note) text.Append("\n\n").Append(Escape(note));
         text.Append("\n\nLog it as planned when you have done every set. To change a set, log it in the app.");
+        if (shares) text.Append(" Your workouts go to your feed.");
         return text.ToString();
     }
 
@@ -145,8 +157,11 @@ public sealed class WorkoutHandler
 
     public async Task LogAsync(long chatId, ResolvedUser user, string data, CancellationToken ct)
     {
+        // Both prefixes have the same length.
         if (!Guid.TryParseExact(data[LogPrefix.Length..], "N", out var templateId)) return;
-        var result = await _api.SendForResultAsync<LoggedRow>(user.UserId, HttpMethod.Post, $"api/WorkoutTemplates/{templateId}/log-planned", null, ct);
+        var keepPrivate = data.StartsWith(LogPrivatelyPrefix, StringComparison.Ordinal);
+        var path = $"api/WorkoutTemplates/{templateId}/log-planned" + (keepPrivate ? "?publish=false" : string.Empty);
+        var result = await _api.SendForResultAsync<LoggedRow>(user.UserId, HttpMethod.Post, path, null, ct);
         if (!result.Ok || result.Value is not { } logged)
         {
             await _telegram.SendMessageAsync(chatId, Escape(_explain(new ApiResult<object>(false, null, result.Problem, result.Status))), ct: ct);
@@ -164,6 +179,8 @@ public sealed class WorkoutHandler
             .Append(logged.TotalSets).Append(logged.TotalSets == 1 ? " set." : " sets.");
         foreach (var record in logged.PersonalRecords)
             text.Append("\nNew best: ").Append(Escape(record.ExerciseName)).Append(", ").Append(Record(record.Measure, record.Value));
+        if (logged.FeedItemId is not null) text.Append("\nIt is on your feed.");
+        else if (logged.FeedNote is { } note) text.Append('\n').Append(Escape(note));
         return text.ToString();
     }
 
@@ -188,5 +205,6 @@ public sealed class WorkoutHandler
     internal sealed record SessionExercise(string Name, string Tracking, List<PlannedSet> Sets);
     internal sealed record SessionRow(Guid TemplateId, string Name, List<SessionExercise> Exercises, string? WeightNote = null);
     internal sealed record RecordRow(string ExerciseName, string Measure, decimal Value);
-    internal sealed record LoggedRow(Guid Id, int TotalExercises, int TotalSets, List<RecordRow> PersonalRecords);
+    internal sealed record LoggedRow(Guid Id, int TotalExercises, int TotalSets, List<RecordRow> PersonalRecords, Guid? FeedItemId = null, string? FeedNote = null);
+    internal sealed record ProfileRow(bool DefaultPublishWorkouts);
 }

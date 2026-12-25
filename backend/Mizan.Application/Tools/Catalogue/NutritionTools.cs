@@ -7,6 +7,7 @@ using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
 using Mizan.Application.Prices;
 using Mizan.Application.Queries;
+using Mizan.Contracts.Ai;
 using Mizan.Contracts.Mcp;
 using Mizan.Contracts.Meals;
 using Mizan.Contracts.Nutrition;
@@ -142,7 +143,7 @@ public static class NutritionTools
         {
             Name = "get_nutrition",
             Title = "Nutrition for a day, a range, or the goal",
-            Description = "What the person ate against their targets: one day's totals (with its diary entries and the goal on request), daily totals over a range, "
+            Description = "What the person ate against their targets: one day's totals (with its diary entries and the goal on request), daily totals over a range, a week's report, "
                 + "or the goal with its history and check-ins. The day view renders the nutrition-day view in hosts that show apps.",
             Kind = ToolKind.Read,
             ModeArgument = "view",
@@ -154,7 +155,7 @@ public static class NutritionTools
                 ["include"] = ToolSchema.Array("day: also return \"entries\" (the diary rows, by meal and logged recipe) and/or \"goal\" (the active goal).",
                     ToolSchema.Enum("A part to add.", ["entries", "goal"])),
                 ["from"] = ToolSchema.Date("range, goals: the first day, YYYY-MM-DD. range: 7 days back by default; goals: 30."),
-                ["to"] = ToolSchema.Date("range: the last day, YYYY-MM-DD, today by default."),
+                ["to"] = ToolSchema.Date("range, week: the last day, YYYY-MM-DD, today by default."),
             },
             Modes =
             [
@@ -200,6 +201,30 @@ public static class NutritionTools
                             EndDate = to,
                         };
                     },
+                },
+                new ToolMode
+                {
+                    Name = "week",
+                    Summary = "A report on the seven days that end on to: each day, the averages against the targets, training and weight. In Mizan's own chats it also shows the person a picture, so use it when they ask for a report, a chart or a summary of their week.",
+                    Area = McpScopes.NutritionRead,
+                    Surfaces = ToolSurface.Both,
+                    Requests = [typeof(GetWeekReportQuery)],
+                    // The mode is held to nutrition. Training and weight join it only for a connection that may read them; the
+                    // assistant's model never gets them here, though the picture the person sees has them.
+                    Build = (args, context) => new GetWeekReportQuery(
+                        args.OptionalDate("to"),
+                        IncludeTraining: Reads(context, McpScopes.TrainingRead),
+                        IncludeBody: Reads(context, McpScopes.BodyRead)),
+                    Describe = result => result is WeekReportDto week
+                        ? $"The week {week.From:yyyy-MM-dd} to {week.To:yyyy-MM-dd}, with its picture shown under your reply; do not list every day again.\n"
+                            + string.Join("\n", week.Summary) + "\n"
+                            + string.Join("\n", week.Days.Select(day => day.Calories is { } calories
+                                ? $"{day.Date:ddd d MMM}: {calories:0} kcal, {day.ProteinGrams:0} g protein{(day.IsToday ? " so far today" : string.Empty)}"
+                                : $"{day.Date:ddd d MMM}: nothing logged"))
+                        : TaskToolRunner.Serialize(result),
+                    Cards = result => result is WeekReportDto week
+                        ? [new AiCardDraft(AiCardTypes.WeekReport, new WeekReportCardData(week.From, week.To))]
+                        : [],
                 },
                 new ToolMode
                 {
@@ -728,6 +753,11 @@ public static class NutritionTools
         },
     ];
 
+
+    /// <summary>Whether the week report may hold another area for this caller. Its mode is held to nutrition alone.</summary>
+    private static bool Reads(ToolCallContext context, string area) =>
+        context is { Surface: ToolSurface.Mcp, Gateway: false }
+        && (context.Grant is not { } grant || McpScopes.Allows(grant.Scopes, area));
 
     private static string FoodLine(FoodDto f) =>
         $"{f.Id} — {f.Name}, one serving {f.ServingSize:0.##} {f.ServingUnit}; per 100g: {f.CaloriesPer100g} kcal, P{f.ProteinPer100g} C{f.CarbsPer100g} F{f.FatPer100g}";

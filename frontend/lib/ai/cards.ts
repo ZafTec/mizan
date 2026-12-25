@@ -4,6 +4,7 @@ import type {
   DayPlanCardData,
   PlanPreviewCardData,
   ShoppingListCardData,
+  WeekReportCardData,
 } from "@/lib/api/ai";
 
 /**
@@ -16,13 +17,15 @@ export type TypedCard =
   | { type: "plan_preview"; data: PlanPreviewCardData }
   | { type: "day_plan"; data: DayPlanCardData }
   | { type: "cost_table"; data: CostTableCardData }
-  | { type: "shopping_list"; data: ShoppingListCardData };
+  | { type: "shopping_list"; data: ShoppingListCardData }
+  | { type: "week_report"; data: WeekReportCardData };
 
 export const CARD_TYPES: readonly TypedCard["type"][] = [
   "plan_preview",
   "day_plan",
   "cost_table",
   "shopping_list",
+  "week_report",
 ];
 
 export function typedCard(card: AiCard): TypedCard | null {

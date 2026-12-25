@@ -21,8 +21,8 @@ public record WorkoutExerciseDto
     public List<ExerciseSetDto> Sets { get; init; } = new();
 }
 
-/// <summary>Body of POST /api/Workouts.</summary>
-public record LogWorkoutRequest
+/// <summary>A workout as the person did it: the body of PUT /api/Workouts/{id}, and of a new one with <see cref="LogWorkoutRequest"/>.</summary>
+public record WorkoutBody
 {
     public string? Name { get; init; }
     public DateOnly WorkoutDate { get; init; }
@@ -34,4 +34,14 @@ public record LogWorkoutRequest
     public int? CaloriesBurned { get; init; }
     public string? Notes { get; init; }
     public List<WorkoutExerciseDto> Exercises { get; init; } = new();
+}
+
+/// <summary>Body of POST /api/Workouts.</summary>
+public record LogWorkoutRequest : WorkoutBody
+{
+    /// <summary>
+    /// Whether this workout goes to the person's feed. Left out, their social profile's own setting
+    /// decides; false keeps this one off the feed.
+    /// </summary>
+    public bool? Publish { get; init; }
 }

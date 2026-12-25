@@ -246,6 +246,12 @@ internal sealed class TelegramFakeWorld : HttpMessageHandler
         return (context.Response.StatusCode, parsed, cookie);
     }
 
+    /// <summary>The forms of the pictures the bot uploaded to Telegram.</summary>
+    public List<string> PicturesSent { get; } = [];
+
+    /// <summary>The Bot API methods Telegram refuses, such as <c>sendSticker</c>.</summary>
+    public HashSet<string> RefusedByTelegram { get; } = [];
+
     /// <summary>How many messages the bot has sent to Telegram.</summary>
     public int MessagesSent => _telegramSends.Count(s => s.Url.EndsWith("/sendMessage"));
 
@@ -367,7 +373,11 @@ internal sealed class TelegramFakeWorld : HttpMessageHandler
             if (url.EndsWith("/getFile")) return Json("""{"ok":true,"result":{"file_path":"photos/a.jpg","file_size":3}}""");
             // A shopping card is edited in place, so an edit is what the person sees last too.
             if (url.EndsWith("/sendMessage") || url.EndsWith("/editMessageText")) _telegramSends.Add((url, body));
-            TelegramCalls.Add((url[(url.LastIndexOf('/') + 1)..], body.Length == 0 ? default : JsonDocument.Parse(body).RootElement.Clone()));
+            // A picture the bot uploads is a form, not JSON; its fields are read as text.
+            if (request.Content is MultipartFormDataContent) PicturesSent.Add(body);
+            var method = url[(url.LastIndexOf('/') + 1)..];
+            TelegramCalls.Add((method, body.Length == 0 || request.Content is MultipartFormDataContent ? default : JsonDocument.Parse(body).RootElement.Clone()));
+            if (RefusedByTelegram.Contains(method)) return Json("""{"ok":false}""", HttpStatusCode.BadRequest);
             return Json("""{"ok":true,"result":{}}""");
         }
 
@@ -439,6 +449,10 @@ internal sealed class TelegramFakeWorld : HttpMessageHandler
                 """);
         }
         if (url.Contains("api/Nutrition/daily")) return Json(DailyJson);
+        if (url.Contains("api/Nutrition/week-report/image"))
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([0x89, 0x50]) };
+        if (url.Contains("api/Nutrition/week-report"))
+            return Json("""{"from":"2026-10-16","to":"2026-10-22","days":[],"loggedDays":3,"summary":["Food logged on 3 of 7 days.","1 workout, 2 sets done."]}""");
         if (url.Contains("api/Nutrition/ai/photo") && request.Method == HttpMethod.Delete)
         {
             PhotoDeletes.Add(Uri.UnescapeDataString(request.RequestUri!.Query["?imageUrl=".Length..]));
