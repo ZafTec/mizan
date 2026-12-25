@@ -24,12 +24,18 @@ public static class LeastCost
 
     private const double Tolerance = (double)PlanRuleCheck.Tolerance;
 
+    /// <summary>
+    /// What a limit gives way by, in kcal or grams. A day that needs exactly the most of a food sits on its limit, and
+    /// without a hair the last digit of a double decides whether it can be reached.
+    /// </summary>
+    private const double Hair = 1e-6;
+
     /// <summary>The cost of the cheapest such day, or null when there is no calorie or protein target or these items cannot reach them.</summary>
     public static decimal? PerDay(IReadOnlyList<BudgetRepair.Option> options, BudgetRepair.Targets targets)
     {
         var kcal = targets.Calories is > 0 ? (double)targets.Calories.Value : (double?)null;
-        var protein = targets.Protein is > 0 ? (double)targets.Protein.Value * (1 - Tolerance) : 0;
-        var carbs = targets.MaxCarbs is { } ceiling ? (double)Math.Max(0, ceiling) : (double?)null;
+        var protein = targets.Protein is > 0 ? (double)targets.Protein.Value * (1 - Tolerance) - Hair : 0;
+        var carbs = targets.MaxCarbs is { } ceiling ? (double)Math.Max(0, ceiling) + Hair : (double?)null;
         if (kcal is null && protein == 0) return null;
 
         var share = options.Count >= ItemsForVariety && kcal is { } k ? k / 3 : double.PositiveInfinity;
@@ -42,7 +48,7 @@ public static class LeastCost
             .ToArray();
         if (items.Length == 0) return null;
 
-        var low = (kcal ?? 0) * (1 - Tolerance);
+        var low = Math.Max(0, (kcal ?? 0) * (1 - Tolerance) - Hair);
         var high = kcal is { } top ? top * (1 + Tolerance) : double.PositiveInfinity;
         if (items.Sum(i => i.Most * i.Calories) < low) return null;
 
@@ -93,6 +99,7 @@ public static class LeastCost
     private static double Highest(Func<double, double> value, double to, double most)
     {
         var limit = most * (1 + 1e-9) + 1e-9;
+        var start = to;
         var before = value(0);
         for (var end = value(to); ; end = value(to))
         {
@@ -103,8 +110,10 @@ public static class LeastCost
             if (!double.IsFinite(to)) return double.PositiveInfinity;
         }
 
+        // The prices foods sell at set how fine the answer has to be, however far the range had to grow.
+        var fine = start * 1e-9;
         double from = 0;
-        for (var i = 0; i < 48; i++)
+        for (var i = 0; i < 160 && to - from > fine; i++)
         {
             var third = (to - from) / 3;
             if (value(from + third) < value(to - third)) from += third;
