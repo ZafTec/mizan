@@ -48,8 +48,18 @@ public class GetMealSuggestionsQueryHandler : IRequestHandler<GetMealSuggestions
         var rows = await _context.FoodDiaryEntries.AsNoTracking()
             .Where(e => e.UserId == userId && e.EntryDate >= from && e.EntryDate <= request.Date
                         && (e.FoodId != null || e.RecipeId != null))
-            .Select(e => new { e.FoodId, e.RecipeId, e.GroupId, e.EntryDate, e.MealType, e.LoggedAt, e.AmountGrams, e.Calories,
-                VolumeMl = _context.DrinkEntries.Where(d => d.DiaryEntryId == e.Id).Select(d => (int?)d.VolumeMl).FirstOrDefault() })
+            .Select(e => new
+            {
+                e.FoodId,
+                e.RecipeId,
+                e.GroupId,
+                e.EntryDate,
+                e.MealType,
+                e.LoggedAt,
+                e.AmountGrams,
+                e.Calories,
+                VolumeMl = _context.DrinkEntries.Where(d => d.DiaryEntryId == e.Id).Select(d => (int?)d.VolumeMl).FirstOrDefault()
+            })
             .ToListAsync(cancellationToken);
 
         // A logged recipe is several rows under one group; it counts once, at the calories of the whole group.
