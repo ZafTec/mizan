@@ -94,30 +94,3 @@ export async function addUser(
     "Account created. Check your email to confirm your address.",
   );
 }
-
-export async function resendUserVerificationEmail(
-  prevState: FormState,
-  formData: FormData,
-): Promise<FormState> {
-  const email = formData.get("email") as string;
-
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return createErrorState("Invalid email format", [
-      { field: "email", message: "Please enter a valid email address" },
-    ]);
-  }
-
-  try {
-    await postAnonymous("/api/Auth/resend-verification", {
-      email: email.toLowerCase(),
-    });
-  } catch (error) {
-    // The endpoint says nothing about whether the address exists, and neither
-    // does this: a failure here is logged, not surfaced as enumeration.
-    userLogger.error("Failed to resend verification email", { error });
-  }
-
-  return createSuccessState(
-    "If an account exists with this email, a verification link has been sent. Check your inbox and spam folder.",
-  );
-}

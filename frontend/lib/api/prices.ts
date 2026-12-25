@@ -68,9 +68,6 @@ function idempotent(): Record<string, string> {
   return { "Idempotency-Key": crypto.randomUUID() };
 }
 
-export const getFoodPrice = (foodId: string) =>
-  clientApi<FoodPriceQuote>(`/api/Foods/${foodId}/price`);
-
 /** Records the price the person was shown and notifies every administrator. */
 export const reportFoodPrice = (
   foodId: string,

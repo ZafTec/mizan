@@ -57,30 +57,3 @@ export async function getBodyMeasurements(
     return { bodyMeasurements: [], totalCount: 0, totalPages: 0 };
   }
 }
-
-export async function deleteBodyMeasurement(id: string): Promise<boolean> {
-  try {
-    await serverApi(`/api/BodyMeasurements/${id}`, {
-      method: "DELETE",
-    });
-    return true;
-  } catch (error) {
-    bmLogger.error("Failed to delete body measurement", { error });
-    return false;
-  }
-}
-
-export async function addBodyMeasurement(
-  data: Omit<BodyMeasurement, "id">,
-): Promise<boolean> {
-  try {
-    await serverApi("/api/BodyMeasurements", {
-      method: "POST",
-      body: data,
-    });
-    return true;
-  } catch (error) {
-    bmLogger.error("Failed to add body measurement", { error });
-    return false;
-  }
-}

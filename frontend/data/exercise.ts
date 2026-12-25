@@ -60,20 +60,3 @@ export async function getExercises(
     return { exercises: [], totalCount: 0, totalPages: 0 };
   }
 }
-
-export async function createExercise(
-  data: Omit<Exercise, "id">,
-): Promise<{ id: string; success: boolean } | null> {
-  try {
-    return await serverApi<{ id: string; name: string; success: boolean }>(
-      "/api/Exercises",
-      {
-        method: "POST",
-        body: data,
-      },
-    );
-  } catch (error) {
-    exerciseLogger.error("Failed to create exercise", { error });
-    return null;
-  }
-}

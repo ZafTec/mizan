@@ -41,5 +41,3 @@ export function LogEntryButton({
     </button>
   );
 }
-
-export default LogEntryButton;

@@ -53,7 +53,6 @@ function Drawer({
 }
 
 const DrawerTrigger = Vaul.Trigger;
-const DrawerClose = Vaul.Close;
 
 const SURFACE =
   "fixed z-[100] flex flex-col bg-background text-foreground outline-none";
@@ -190,7 +189,6 @@ export {
   Drawer,
   DrawerDragStrip,
   DrawerTrigger,
-  DrawerClose,
   DrawerContent,
   DrawerHeader,
   DrawerTitle,

@@ -9,7 +9,6 @@ export type ReminderList = Schemas["ReminderListResult"];
 export type ReminderSchedule = Schemas["ReminderSchedule"];
 export type CreateReminder = Schemas["CreateReminderRequest"];
 export type UpdateReminder = Schemas["UpdateReminderRequest"];
-export type ReminderActionResult = Schemas["ReminderActionResult"];
 
 /** A write the person may retry carries an Idempotency-Key, so a second press adds nothing. */
 const retrySafe = () => ({ "Idempotency-Key": crypto.randomUUID() });

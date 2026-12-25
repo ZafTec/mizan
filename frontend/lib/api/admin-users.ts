@@ -35,12 +35,6 @@ export function revokeAdminUserSessions(userId: string) {
   });
 }
 
-export function revokeAdminSession(sessionId: string) {
-  return clientApi<void>(`/api/admin/sessions/${sessionId}`, {
-    method: "DELETE",
-  });
-}
-
 export function createAdminUser(input: {
   email: string;
   password: string;

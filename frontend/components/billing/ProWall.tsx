@@ -1,9 +1,8 @@
 "use client";
 
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { Modal } from "@/components/ui/dialog";
-import { Icon } from "@/components/ui/icon";
 import { useSubscription } from "@/lib/hooks/useSubscription";
 
 export type CheckoutPlan = "pro" | "pro-yearly";
@@ -82,34 +81,5 @@ export function ProWallDialog({
         {message}
       </p>
     </Modal>
-  );
-}
-
-/**
- * Declarative form, for gates whose trigger is a link or a block rather than a
- * handler: Pro users get the real thing, everyone else gets a button that
- * explains the gate.
- */
-export function ProWall({
-  children,
-  lockedLabel,
-  ...config
-}: ProWallConfig & { children: ReactNode; lockedLabel: string }) {
-  const { isPro, loading, openWall, wall } = useProWall(config);
-
-  if (isPro || loading) return <>{children}</>;
-
-  return (
-    <>
-      <button
-        type="button"
-        onClick={openWall}
-        className="btn-secondary !rounded-md"
-      >
-        <Icon name="lock" size={14} />
-        {lockedLabel}
-      </button>
-      {wall}
-    </>
   );
 }

@@ -10,9 +10,6 @@ import type { components } from "@/types/api.generated";
 type Schemas = components["schemas"];
 
 export type AiConsent = Schemas["AiConsentDto"];
-export type AiQuotaSnapshot = Schemas["AiQuotaSnapshot"];
-export type AiUsageDay = Schemas["AiUsageDayDto"];
-export type AiUsageFeature = Schemas["AiUsageFeatureDto"];
 /** Personal usage today, with the meal planning line under `planning`. */
 export type MyAiUsage = Schemas["MyAiUsageDto"];
 export type AiChatMessage = Schemas["AiChatMessageDto"];

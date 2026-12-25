@@ -58,25 +58,3 @@ export default function TableSkeleton({
     </div>
   );
 }
-
-/** A page shell to sit above the table while a route loads. */
-export function PageSkeleton({
-  columns,
-  rows,
-  toolbar,
-}: {
-  columns?: number;
-  rows?: number;
-  toolbar?: boolean;
-}) {
-  return (
-    <div className="space-y-6 lg:space-y-8">
-      <div className="space-y-2">
-        <Skeleton className="h-3 w-20 rounded" />
-        <Skeleton className="h-9 w-64 rounded-lg" />
-        <Skeleton className="h-4 w-40 rounded" />
-      </div>
-      <TableSkeleton columns={columns} rows={rows} toolbar={toolbar} />
-    </div>
-  );
-}

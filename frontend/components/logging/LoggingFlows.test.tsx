@@ -5,12 +5,11 @@ import {
   render,
   screen,
   waitFor,
-  within,
 } from "@testing-library/react";
 import { ApiError } from "@/lib/api";
 import { clientApi } from "@/lib/api.client";
 import MeasurementLogForm from "./MeasurementLogForm";
-import SaveMealAsRecipe from "./SaveMealAsRecipe";
+import { SaveMealAsRecipe } from "./SaveMealAsRecipe";
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));

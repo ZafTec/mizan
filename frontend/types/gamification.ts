@@ -14,11 +14,3 @@ export interface GamificationFeedback {
   streak?: StreakUpdate | null;
   unlockedAchievements?: UnlockedAchievement[] | null;
 }
-
-export interface LevelInfo {
-  level: number;
-  levelName: string;
-  levelFloor: number;
-  nextLevelAt: number | null;
-  totalPoints: number;
-}

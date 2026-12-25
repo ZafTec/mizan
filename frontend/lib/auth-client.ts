@@ -58,14 +58,6 @@ export function browserTimeZone(): string | null {
   }
 }
 
-export const signUp = (email: string, password: string, name?: string) =>
-  call<{ message: string }>("/register", {
-    email,
-    password,
-    name: name || null,
-    timeZoneId: browserTimeZone(),
-  });
-
 export const signIn = (email: string, password: string) =>
   call<User>("/login", { email, password });
 

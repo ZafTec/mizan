@@ -43,5 +43,3 @@ export const usageLimitFormSchema = z
       path: ["dailyRequests"],
     },
   );
-
-export type UsageLimitFormValues = z.input<typeof usageLimitFormSchema>;

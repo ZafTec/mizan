@@ -49,14 +49,6 @@ export function scopesFromLevels(
   return scopes;
 }
 
-/** The highest level each group may be set to, given what is already held. */
-export function ceilingFromScopes(
-  groups: ScopeGroup[],
-  scopes: readonly string[],
-): AccessLevels {
-  return levelsFromScopes(groups, scopes);
-}
-
 export function levelLabel(group: ScopeGroup, level: AccessLevel): string {
   if (level === "none") return "No access";
   if (!group.hasWrite) return "Allowed";

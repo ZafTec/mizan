@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense, ViewTransition } from "react";
 import { rowMotion } from "@/components/motion/list";
-import { Plus, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { getUserServer } from "@/helper/session";
 import {
   getDayDiary,
@@ -25,7 +25,7 @@ import DateNavigator from "@/components/log/DateNavigator";
 import DeleteLogEntry from "@/components/log/DeleteLogEntry";
 import EditLogEntry from "@/components/log/EditLogEntry";
 import { LogEntryButton } from "@/components/logging/LogEntryButton";
-import SaveMealAsRecipe from "@/components/logging/SaveMealAsRecipe";
+import { SaveMealAsRecipe } from "@/components/logging/SaveMealAsRecipe";
 import ResumeWorkoutBanner from "@/components/context/ResumeWorkoutBanner";
 import TrainerStrip from "@/components/context/TrainerStrip";
 import TodayPlan from "@/components/planning/TodayPlan";

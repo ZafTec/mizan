@@ -10,8 +10,6 @@ type Schemas = components["schemas"];
 
 export type MealPreviewLine = Schemas["MealPreviewLine"];
 export type MealPreviewResult = Schemas["MealPreviewResult"];
-export type MealPreviewDay = Schemas["MealPreviewDay"];
-export type MacroFigures = Schemas["MacroFigures"];
 
 /** What the lines come to and, with a date, what the day holds and what is left before and after them. */
 export const previewMeal = (lines: MealPreviewLine[], date?: string) =>
@@ -64,7 +62,6 @@ export const deleteLogged = (ref: { id: string; groupId?: string | null }) =>
     : clientApi<unknown>(`/api/Meals/${ref.id}`, { method: "DELETE" });
 
 export type RecipeFitResult = Schemas["RecipeFitResult"];
-export type RecipeFitItem = Schemas["RecipeFitItem"];
 
 /**
  * The person's saved recipes, best first, by how well one serving fits what is
