@@ -64,7 +64,7 @@ export default function SocialProfileManager() {
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <section className="card space-y-4 p-6">
-        <h2 className="text-2xl font-medium tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50">
+        <h2 className="text-2xl font-medium tracking-tight text-foreground">
           Profile
         </h2>
         <label>
@@ -86,7 +86,7 @@ export default function SocialProfileManager() {
         <label className="flex items-center justify-between rounded-md border p-4">
           <span>
             <strong className="block">Share by default</strong>
-            <small className="text-charcoal-blue-500">
+            <small className="text-muted-foreground">
               Decide again after every workout.
             </small>
           </span>
@@ -101,7 +101,7 @@ export default function SocialProfileManager() {
           Save profile
         </button>
         {shareUrl && (
-          <div className="rounded-md bg-brand-50 p-4 dark:bg-brand-950/30">
+          <div className="rounded-md bg-teal-soft p-4">
             <strong>Private share link</strong>
             <input
               className="input mt-2"
@@ -132,7 +132,7 @@ export default function SocialProfileManager() {
         )}
       </section>
       <section className="card p-6">
-        <h2 className="text-2xl font-medium tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50">
+        <h2 className="text-2xl font-medium tracking-tight text-foreground">
           Follow requests
         </h2>
         {!requests.length ? (
@@ -144,7 +144,7 @@ export default function SocialProfileManager() {
               height={154}
               className="mx-auto h-auto w-48"
             />
-            <p className="text-sm text-charcoal-blue-500">
+            <p className="text-sm text-muted-foreground">
               No pending requests.
             </p>
           </div>

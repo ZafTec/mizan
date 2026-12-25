@@ -155,20 +155,20 @@ export default function MessagingThread({
 
   return (
     <section className="card overflow-visible flex min-h-[600px] flex-col overflow-hidden p-0">
-      <header className="flex items-center gap-3 border-b border-charcoal-blue-200/70 p-4 dark:border-white/10">
-        <span className="flex h-11 w-11 items-center justify-center rounded-md bg-verdigris-600 text-sm font-semibold text-white">
+      <header className="flex items-center gap-3 border-b border-border p-4">
+        <span className="flex h-11 w-11 items-center justify-center rounded-md bg-teal text-sm font-semibold text-background">
           {otherPartyName.charAt(0).toUpperCase()}
         </span>
         <div className="flex-1">
-          <p className="text-sm font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
+          <p className="text-sm font-semibold text-foreground">
             {otherPartyName}
           </p>
-          <p className="text-[11px] text-charcoal-blue-500 dark:text-charcoal-blue-400">
+          <p className="text-[11px] text-muted-foreground">
             {otherPartyRoleLabel}
           </p>
         </div>
         {!canMessage && (
-          <span className="rounded-full border border-burnt-peach-300 px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] text-burnt-peach-700 dark:border-burnt-peach-500/30 dark:text-burnt-peach-300">
+          <span className="rounded-full border border-destructive/40 px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] text-destructive">
             Read-only
           </span>
         )}
@@ -176,13 +176,13 @@ export default function MessagingThread({
 
       <div ref={threadRef} className="flex-1 space-y-3 overflow-y-auto p-4">
         {loading ? (
-          <div className="flex h-full items-center justify-center text-sm text-charcoal-blue-400">
+          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
             Loading conversation…
           </div>
         ) : messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-            <span className="inline-flex items-center justify-center text-charcoal-blue-700 dark:text-charcoal-blue-300 h-12 w-12"></span>
-            <p className="text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+            <span className="inline-flex items-center justify-center text-muted-foreground h-12 w-12"></span>
+            <p className="text-sm text-muted-foreground">
               No messages yet. Say hello.
             </p>
           </div>
@@ -208,14 +208,14 @@ export default function MessagingThread({
               return (
                 <div key={m.id}>
                   {showDateSeparator && (
-                    <div className="my-3 flex items-center gap-2 text-[11px] text-charcoal-blue-400">
-                      <span className="h-px flex-1 bg-charcoal-blue-200 dark:bg-white/10" />
+                    <div className="my-3 flex items-center gap-2 text-[11px] text-muted-foreground">
+                      <span className="h-px flex-1 bg-border" />
                       {new Date(m.sentAt).toLocaleDateString(undefined, {
                         weekday: "short",
                         month: "short",
                         day: "numeric",
                       })}
-                      <span className="h-px flex-1 bg-charcoal-blue-200 dark:bg-white/10" />
+                      <span className="h-px flex-1 bg-border" />
                     </div>
                   )}
                   <div
@@ -228,15 +228,17 @@ export default function MessagingThread({
                       className={cn(
                         "max-w-[72%] rounded-md px-4 py-2.5 text-sm",
                         isMine
-                          ? "bg-verdigris-600 text-white "
-                          : "bg-white text-charcoal-blue-900 ring-1 ring-charcoal-blue-200 dark:bg-charcoal-blue-950/80 dark:text-charcoal-blue-100 dark:ring-white/10",
+                          ? "bg-teal text-background"
+                          : "bg-card text-foreground ring-1 ring-border",
                       )}
                     >
                       <p className="whitespace-pre-wrap">{m.content}</p>
                       <p
                         className={cn(
                           "mt-0.5 text-right text-[10px]",
-                          isMine ? "text-white/70" : "text-charcoal-blue-400",
+                          isMine
+                            ? "text-background/85"
+                            : "text-muted-foreground",
                         )}
                       >
                         {formatTime(m.sentAt)}
@@ -249,7 +251,7 @@ export default function MessagingThread({
           </>
         )}
         {error && (
-          <div className="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+          <div className="rounded-md border border-destructive/40 bg-danger-wash px-4 py-3 text-sm text-destructive">
             {error}
           </div>
         )}
@@ -257,7 +259,7 @@ export default function MessagingThread({
 
       <form
         onSubmit={onSubmit}
-        className="flex items-center gap-2 border-t border-charcoal-blue-200/70 p-4 dark:border-white/10"
+        className="flex items-center gap-2 border-t border-border p-4"
       >
         <input
           value={input}

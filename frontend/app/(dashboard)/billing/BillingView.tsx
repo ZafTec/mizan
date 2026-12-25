@@ -283,7 +283,7 @@ function ChoosePlan({
         </span>
       </div>
       {deal && (
-        <p className="mt-2 text-sm font-medium text-chart-1">
+        <p className="mt-2 text-sm font-medium text-teal">
           {deal.label}: {describeDeal(deal, plan.interval)}
           {deal.expiresAt ? `, until ${formatDate(deal.expiresAt)}` : ""}
         </p>

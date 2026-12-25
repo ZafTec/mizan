@@ -9,11 +9,11 @@ export type PillTone = "neutral" | "good" | "warn" | "bad" | "info";
  * same markup reads correctly in grayscale or print.
  */
 const TONES: Record<PillTone, string> = {
-  neutral: "text-charcoal-blue-600 dark:text-charcoal-blue-400",
-  good: "text-verdigris-700 dark:text-verdigris-400",
-  warn: "text-tuscan-sun-700 dark:text-tuscan-sun-400",
-  bad: "text-burnt-peach-700 dark:text-burnt-peach-400",
-  info: "text-charcoal-blue-700 dark:text-charcoal-blue-300",
+  neutral: "text-muted-foreground",
+  good: "text-teal",
+  warn: "text-warning",
+  bad: "text-destructive",
+  info: "text-muted-foreground",
 };
 
 export default function Pill({

@@ -269,7 +269,7 @@ export default function PlanBasics({
             className={cn(
               "text-sm tabular-nums",
               check?.level === "short" || check?.level === "tight"
-                ? "text-tuscan-sun-700 dark:text-tuscan-sun-400"
+                ? "text-warning"
                 : "text-muted-foreground",
             )}
           >

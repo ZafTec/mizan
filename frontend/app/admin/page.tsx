@@ -96,7 +96,7 @@ export default async function AdminOverviewPage() {
                   <span className="truncate font-medium">
                     {entry.userEmail ?? "System"}
                   </span>
-                  <span className="col-start-2 text-charcoal-blue-700 dark:text-charcoal-blue-200">
+                  <span className="col-start-2 text-muted-foreground">
                     {entry.action} {entry.entityType}
                   </span>
                 </li>

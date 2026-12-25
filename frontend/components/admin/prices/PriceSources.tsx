@@ -188,7 +188,7 @@ function SourceFields({
             <label className="flex min-h-11 items-center gap-2 text-sm">
               <input
                 type="checkbox"
-                className="h-5 w-5 accent-brand-700"
+                className="h-5 w-5 accent-teal"
                 checked={form.ignoreRobots}
                 aria-describedby={`${id}-robots`}
                 onChange={(event) => set("ignoreRobots", event.target.checked)}
@@ -205,7 +205,7 @@ function SourceFields({
       <label className="flex min-h-11 items-center gap-2 text-sm">
         <input
           type="checkbox"
-          className="h-5 w-5 accent-brand-700"
+          className="h-5 w-5 accent-teal"
           checked={form.enabled}
           onChange={(event) => set("enabled", event.target.checked)}
         />

@@ -77,9 +77,7 @@ export function ProWallDialog({
         </>
       }
     >
-      <p className="text-sm text-charcoal-blue-600 dark:text-charcoal-blue-400">
-        {message}
-      </p>
+      <p className="text-sm text-muted-foreground">{message}</p>
     </Modal>
   );
 }

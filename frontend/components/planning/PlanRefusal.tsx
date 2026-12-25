@@ -39,13 +39,13 @@ export default function PlanRefusal({
       className="grid animate-enter gap-6 md:grid-cols-[minmax(0,1fr)_260px]"
       data-testid="plan-refusal"
     >
-      <div className="space-y-5 border-l-2 border-tuscan-sun-700 pl-4 dark:border-tuscan-sun-400">
+      <div className="space-y-5 border-l-2 border-warning pl-4">
         <div className="flex gap-3" role="alert">
           <TriangleAlert
             aria-hidden="true"
             size={22}
             strokeWidth={1.6}
-            className="mt-0.5 shrink-0 text-tuscan-sun-700 dark:text-tuscan-sun-400"
+            className="mt-0.5 shrink-0 text-warning"
           />
           <div className="min-w-0 space-y-1.5">
             <h3

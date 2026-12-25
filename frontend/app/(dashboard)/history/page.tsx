@@ -288,11 +288,11 @@ export default async function HistoryPage({
               </div>
               <div className="max-sm:hidden">
                 {status ? (
-                  <span className="inline-flex items-center rounded-[2px] border border-chart-1/30 bg-teal-soft px-2 py-0.5 text-[11px] font-medium text-chart-1 whitespace-nowrap">
+                  <span className="inline-flex items-center rounded-[2px] border border-teal/30 bg-teal-soft px-2 py-0.5 text-[11px] font-medium text-teal whitespace-nowrap">
                     {status}
                   </span>
                 ) : (
-                  <span className="text-xs font-medium text-chart-1">Add</span>
+                  <span className="text-xs font-medium text-teal">Add</span>
                 )}
               </div>
               <ChevronRight

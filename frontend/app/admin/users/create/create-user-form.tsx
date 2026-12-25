@@ -115,7 +115,7 @@ export function CreateUserForm() {
             { value: "admin", label: "Admin" },
           ]}
         />
-        <p className="mt-2 text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+        <p className="mt-2 text-sm text-muted-foreground">
           Select the role for this user. Admins have full system access.
         </p>
       </div>

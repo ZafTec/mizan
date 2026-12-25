@@ -150,7 +150,7 @@ export default function ActiveWorkout({
               onClick={() => setGymFocus((v) => !v)}
               className={`rounded-[3px] border px-2.5 py-1 text-xs font-medium transition-colors ${
                 gymFocus
-                  ? "border-chart-1 bg-teal-soft text-chart-1"
+                  ? "border-teal bg-teal-soft text-teal"
                   : "border-border bg-card text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -199,7 +199,7 @@ export default function ActiveWorkout({
           >
             <div className="h-[3px] w-full bg-muted">
               <div
-                className="h-full w-full origin-left bg-chart-1 transition-transform duration-slow ease-linear"
+                className="h-full w-full origin-left bg-teal transition-transform duration-slow ease-linear"
                 style={{ transform: `scaleX(${restPct / 100})` }}
               />
             </div>
@@ -610,7 +610,7 @@ function SetRow({
   );
   return (
     <div
-      className={`grid ${COLUMNS[tracking]} items-center gap-2 border-b border-border px-2 py-3 ${set.completedAt ? "bg-brand-50 dark:bg-brand-950/40" : ""}`}
+      className={`grid ${COLUMNS[tracking]} items-center gap-2 border-b border-border px-2 py-3 ${set.completedAt ? "bg-teal-soft" : ""}`}
     >
       <span className="text-center text-sm font-semibold text-muted-foreground">
         {number}
@@ -722,7 +722,7 @@ function SetRow({
         aria-pressed={Boolean(set.completedAt)}
         className={`transition-colors duration-instant ease-out active:scale-[0.985] flex h-11 w-11 items-center justify-center rounded-[3px] border ${
           set.completedAt
-            ? "border-chart-1 bg-chart-1 text-white dark:text-charcoal-blue-950"
+            ? "border-teal bg-teal text-background"
             : "border-input bg-card text-muted-foreground hover:border-foreground hover:text-foreground"
         }`}
         onClick={() =>

@@ -246,7 +246,7 @@ export function TemplateList({
                     <strong className="block">
                       {template.name}
                       {template.programName && template.isNext && (
-                        <span className="ml-2 text-xs font-semibold text-chart-1">
+                        <span className="ml-2 text-xs font-semibold text-teal">
                           Next up
                         </span>
                       )}
@@ -391,7 +391,7 @@ export function WorkoutStats({ stats }: { stats: WorkoutStatsDto }) {
                 </div>
                 <div className="target-track">
                   <span
-                    className="bg-chart-1"
+                    className="bg-teal"
                     style={{
                       width: `${(group.setsPerWeek / maxWeekly) * 100}%`,
                     }}
@@ -477,7 +477,7 @@ function Sparkline({ values }: { values: number[] }) {
       width={width}
       height={height}
       viewBox={`0 0 ${width} ${height}`}
-      className="shrink-0 text-chart-1"
+      className="shrink-0 text-teal"
       aria-hidden="true"
     >
       <polyline

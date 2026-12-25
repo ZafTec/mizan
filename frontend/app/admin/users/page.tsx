@@ -33,12 +33,10 @@ const columns: Column<AdminUser>[] = [
     sortKey: "name",
     cell: (u) => (
       <div className="min-w-0">
-        <p className="truncate font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">
+        <p className="truncate font-medium text-foreground">
           {u.name || "Unnamed"}
         </p>
-        <p className="truncate text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
-          {u.email}
-        </p>
+        <p className="truncate text-xs text-muted-foreground">{u.email}</p>
       </div>
     ),
   },
@@ -82,7 +80,7 @@ const columns: Column<AdminUser>[] = [
     sortKey: "createdAt",
     secondary: true,
     cell: (u) => (
-      <span className="text-xs tabular-nums text-charcoal-blue-500 dark:text-charcoal-blue-400">
+      <span className="text-xs tabular-nums text-muted-foreground">
         {date(u.createdAt)}
       </span>
     ),

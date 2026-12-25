@@ -214,11 +214,9 @@ export default function MealLedger({
                         disabled={disabled}
                         value={row.amount}
                         onChange={(event) => row.onAmount?.(event.target.value)}
-                        className="min-h-10 w-[72px] rounded-[2px] border border-transparent border-b-[1.5px] border-b-chart-1/60 bg-teal-soft px-1.5 text-right font-semibold tabular-nums text-brand-700 hover:border-border focus:border-input focus:bg-card dark:text-brand-300"
+                        className="min-h-10 w-[72px] rounded-[2px] border border-transparent border-b-[1.5px] border-b-chart-1/60 bg-teal-soft px-1.5 text-right font-semibold tabular-nums text-teal hover:border-border focus:border-input focus:bg-card"
                       />
-                      <span className="w-6 text-xs text-brand-700 dark:text-brand-300">
-                        {row.unit}
-                      </span>
+                      <span className="w-6 text-xs text-teal">{row.unit}</span>
                     </div>
                   ) : null}
                   {line && line.protein !== null && (
@@ -228,7 +226,7 @@ export default function MealLedger({
                       title={`${line.share}% of the meal's protein`}
                     >
                       <span
-                        className="block h-full bg-chart-1"
+                        className="block h-full bg-teal"
                         style={{ width: `${line.share}%` }}
                       />
                     </span>
@@ -274,10 +272,7 @@ export default function MealLedger({
                     aria-label={`Add ${suggestion.name}, ${amount}`}
                     className="flex min-h-11 items-center gap-1.5 rounded-sm border border-border px-3 text-sm hover:bg-muted"
                   >
-                    <span
-                      aria-hidden="true"
-                      className="text-brand-700 dark:text-brand-300"
-                    >
+                    <span aria-hidden="true" className="text-teal">
                       +
                     </span>
                     {suggestion.name}

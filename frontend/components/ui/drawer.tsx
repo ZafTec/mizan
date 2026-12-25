@@ -73,7 +73,7 @@ const DrawerContent = React.forwardRef<
   const returnTo = React.useRef<HTMLElement | null>(null);
   return (
     <Vaul.Portal>
-      <Vaul.Overlay className="fixed inset-0 z-[100] bg-charcoal-blue-950/45" />
+      <Vaul.Overlay className="fixed inset-0 z-[100] bg-surface-inset" />
       <Vaul.Content
         ref={ref}
         className={cn(SURFACE, DIRECTIONS[direction], className)}
@@ -148,7 +148,7 @@ function DrawerCloseButton({
     <Vaul.Close
       aria-label={label}
       className={cn(
-        "-my-1 flex size-11 shrink-0 items-center justify-center rounded-sm text-charcoal-blue-700 hover:bg-muted disabled:opacity-50 dark:text-charcoal-blue-300",
+        "-my-1 flex size-11 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted disabled:opacity-50",
         className,
       )}
       {...props}

@@ -150,7 +150,7 @@ function OpenLogSheet({
               type="button"
               onClick={() => setKind(null)}
               disabled={busy}
-              className="flex min-h-11 items-center gap-2 text-sm text-charcoal-blue-700 disabled:opacity-50 dark:text-charcoal-blue-300"
+              className="flex min-h-11 items-center gap-2 text-sm text-muted-foreground disabled:opacity-50"
             >
               All entries
             </button>
@@ -160,7 +160,7 @@ function OpenLogSheet({
           <Dialog.Close
             aria-label="Close logging"
             disabled={busy}
-            className="-mr-2 flex h-11 w-11 items-center justify-center rounded-sm text-charcoal-blue-700 hover:bg-muted disabled:opacity-50 dark:text-charcoal-blue-300"
+            className="-mr-2 flex h-11 w-11 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted disabled:opacity-50"
           >
             <Icon name="x" size={20} aria-hidden="true" />
           </Dialog.Close>
@@ -174,7 +174,7 @@ function OpenLogSheet({
             >
               {title}
             </Dialog.Title>
-            <Dialog.Description className="mt-2 text-sm leading-relaxed text-charcoal-blue-700 dark:text-charcoal-blue-300">
+            <Dialog.Description className="mt-2 text-sm leading-relaxed text-muted-foreground">
               {description}
             </Dialog.Description>
           </>
@@ -212,7 +212,7 @@ function OpenLogSheet({
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{item.title}</span>
-                    <span className="mt-1 block text-sm text-charcoal-blue-700 dark:text-charcoal-blue-300">
+                    <span className="mt-1 block text-sm text-muted-foreground">
                       {item.detail}
                     </span>
                   </span>
@@ -236,7 +236,7 @@ function OpenLogSheet({
           )}
           {kind === "workout" && (
             <div className="space-y-5">
-              <p className="text-sm leading-relaxed text-charcoal-blue-700 dark:text-charcoal-blue-300">
+              <p className="text-sm leading-relaxed text-muted-foreground">
                 Your workout has its own space so you can record sets as you
                 train. An active session is saved as you go.
               </p>

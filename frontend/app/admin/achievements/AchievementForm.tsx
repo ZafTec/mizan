@@ -304,14 +304,10 @@ function Field({
 }) {
   return (
     <label className="block space-y-1.5">
-      <span className="text-sm font-medium text-charcoal-blue-900 dark:text-charcoal-blue-100">
-        {label}
-      </span>
+      <span className="text-sm font-medium text-foreground">{label}</span>
       {children}
       {helper && (
-        <span className="block text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
-          {helper}
-        </span>
+        <span className="block text-xs text-muted-foreground">{helper}</span>
       )}
     </label>
   );

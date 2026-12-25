@@ -134,7 +134,7 @@ export default function PriceForm({
       <label className="flex min-h-11 items-center gap-2 text-sm">
         <input
           type="checkbox"
-          className="size-5 accent-brand-700"
+          className="size-5 accent-teal"
           checked={estimate}
           onChange={(event) => setEstimate(event.target.checked)}
         />

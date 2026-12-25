@@ -263,14 +263,14 @@ function Choice({
         aria-hidden="true"
         className={cn(
           "relative h-[26px] w-11 shrink-0 rounded-full transition-colors motion-reduce:transition-none",
-          checked ? "bg-brand-700 dark:bg-brand-300" : "bg-input",
+          checked ? "bg-teal" : "bg-input",
         )}
       >
         <span
           className={cn(
             "absolute top-[3px] h-5 w-5 rounded-full transition-transform motion-reduce:transition-none",
             checked
-              ? "translate-x-[21px] bg-white dark:bg-charcoal-blue-950"
+              ? "translate-x-[21px] bg-card"
               : "translate-x-[3px] bg-foreground",
           )}
         />

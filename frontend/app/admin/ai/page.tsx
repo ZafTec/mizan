@@ -18,7 +18,7 @@ function Meter({ used, ceiling }: { used: number; ceiling: number }) {
   return (
     <div className="target-track w-full">
       <span
-        className={pct > 85 ? "bg-destructive" : "bg-chart-1"}
+        className={pct > 85 ? "bg-destructive" : "bg-teal"}
         style={{ width: `${pct}%` }}
       />
     </div>

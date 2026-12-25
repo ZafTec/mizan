@@ -44,7 +44,7 @@ export default function LogPlanEntryButton({
   if (logged)
     return (
       <span
-        className="text-sm font-medium text-brand-700 dark:text-brand-300"
+        className="text-sm font-medium text-teal"
         aria-label={`${title} logged`}
       >
         Logged

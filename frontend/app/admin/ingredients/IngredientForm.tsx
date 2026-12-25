@@ -97,9 +97,9 @@ export default function IngredientForm({
                 name="isVerified"
                 value="true"
                 defaultChecked={initialData?.isVerified}
-                className="w-5 h-5 rounded-[3px] border-charcoal-blue-300 text-brand-600 focus:ring-brand-500"
+                className="w-5 h-5 rounded-[3px] border-input accent-teal"
               />
-              <span className="text-sm font-medium text-charcoal-blue-700 dark:text-charcoal-blue-300">
+              <span className="text-sm font-medium text-muted-foreground">
                 Verified food
               </span>
             </label>
@@ -128,7 +128,7 @@ export default function IngredientForm({
             />
           </div>
           <div>
-            <label htmlFor="protein" className="label text-chart-1">
+            <label htmlFor="protein" className="label text-protein">
               Protein (g)
             </label>
             <input
@@ -143,7 +143,7 @@ export default function IngredientForm({
             />
           </div>
           <div>
-            <label htmlFor="carbs" className="label text-chart-2">
+            <label htmlFor="carbs" className="label text-carbs">
               Carbs (g)
             </label>
             <input
@@ -158,7 +158,7 @@ export default function IngredientForm({
             />
           </div>
           <div>
-            <label htmlFor="fat" className="label text-chart-3">
+            <label htmlFor="fat" className="label text-fat">
               Fat (g)
             </label>
             <input
@@ -187,7 +187,7 @@ export default function IngredientForm({
             />
           </div>
         </div>
-        <p className="mt-2 text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+        <p className="mt-2 text-xs text-muted-foreground">
           Important: All nutrition values must be provided{" "}
           <strong>per 100g</strong> of the ingredient for consistent
           calculations.

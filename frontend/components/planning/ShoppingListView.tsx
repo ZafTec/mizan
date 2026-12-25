@@ -468,7 +468,7 @@ export default function ShoppingListView({
                 ? `${item.itemName} is at home`
                 : undefined
             }
-            className={`h-5 w-5 ${checkingHome && !item.isChecked ? "accent-foreground" : "accent-brand-700"}`}
+            className={`h-5 w-5 ${checkingHome && !item.isChecked ? "accent-foreground" : "accent-teal"}`}
           />
         </label>
         <label
@@ -637,7 +637,7 @@ export default function ShoppingListView({
         {list.planChangedSince && list.canEdit && (
           <div
             role="status"
-            className="mt-4 flex flex-wrap items-center gap-3 border-l-2 border-tuscan-sun-700 pl-3 text-sm print:hidden dark:border-tuscan-sun-400"
+            className="mt-4 flex flex-wrap items-center gap-3 border-l-2 border-warning pl-3 text-sm print:hidden"
             data-testid="plan-changed"
           >
             <span className="min-w-0 flex-1">
@@ -718,7 +718,7 @@ export default function ShoppingListView({
             className="h-1.5 overflow-hidden rounded-[1px] bg-muted"
           >
             <div
-              className="h-full origin-left bg-chart-1 transition-transform duration-slow ease-out"
+              className="h-full origin-left bg-teal transition-transform duration-slow ease-out"
               style={{ transform: `scaleX(${checked / total})` }}
             />
           </div>

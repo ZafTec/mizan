@@ -33,14 +33,10 @@ function Field({
 }) {
   return (
     <label className="block space-y-1.5">
-      <span className="text-sm font-medium text-charcoal-blue-800 dark:text-charcoal-blue-200">
-        {label}
-      </span>
+      <span className="text-sm font-medium text-foreground">{label}</span>
       {children}
       {helper && (
-        <span className="block text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
-          {helper}
-        </span>
+        <span className="block text-xs text-muted-foreground">{helper}</span>
       )}
     </label>
   );
@@ -142,7 +138,7 @@ export default function BillingAdmin({
         </div>
 
         {catalog.plans.length === 0 ? (
-          <p className="text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+          <p className="text-sm text-muted-foreground">
             Nothing is on sale. Create a plan below, or import the prices
             already in Paddle.
           </p>
@@ -163,10 +159,8 @@ export default function BillingAdmin({
                 {catalog.plans.map((plan) => (
                   <tr key={plan.id}>
                     <td className="px-6 py-3">
-                      <p className="font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">
-                        {plan.name}
-                      </p>
-                      <p className="font-mono text-[11px] text-charcoal-blue-400">
+                      <p className="font-medium text-foreground">{plan.name}</p>
+                      <p className="font-mono text-[11px] text-muted-foreground">
                         {plan.paddlePriceId}
                       </p>
                     </td>
@@ -241,9 +235,7 @@ export default function BillingAdmin({
           Discounts and deals
         </h2>
         {catalog.discounts.length === 0 ? (
-          <p className="text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
-            No discounts yet.
-          </p>
+          <p className="text-sm text-muted-foreground">No discounts yet.</p>
         ) : (
           <ul className="divide-y divide-border">
             {catalog.discounts.map((d) => (
@@ -252,7 +244,7 @@ export default function BillingAdmin({
                 className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
               >
                 <div className="min-w-0 space-y-0.5">
-                  <p className="font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">
+                  <p className="font-medium text-foreground">
                     {d.label}{" "}
                     {d.code ? (
                       <Pill tone="info">Code {d.code}</Pill>
@@ -261,7 +253,7 @@ export default function BillingAdmin({
                     )}{" "}
                     {!d.isActive && <Pill>Archived</Pill>}
                   </p>
-                  <p className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+                  <p className="text-xs text-muted-foreground">
                     {describeDeal(d)}
                     {" · "}
                     {d.planIds.length === 0
@@ -555,7 +547,7 @@ function CreateDiscount({
     >
       <div className="border-b border-foreground pb-3">
         <h2 className="text-[20px] font-semibold">New discount</h2>
-        <p className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+        <p className="text-xs text-muted-foreground">
           Leave the code blank for a deal: checkout applies it and the pricing
           page shows it. A yearly deal is a discount limited to the yearly plan.
         </p>
@@ -609,7 +601,7 @@ function CreateDiscount({
           />
         </Field>
         <div className="space-y-2">
-          <label className="flex items-center gap-2 text-sm text-charcoal-blue-800 dark:text-charcoal-blue-200">
+          <label className="flex items-center gap-2 text-sm text-foreground">
             <input
               type="checkbox"
               checked={recurring}
@@ -636,14 +628,14 @@ function CreateDiscount({
       </div>
       {plans.length > 0 && (
         <fieldset className="space-y-2">
-          <legend className="text-sm font-medium text-charcoal-blue-800 dark:text-charcoal-blue-200">
+          <legend className="text-sm font-medium text-foreground">
             Applies to (none checked means every plan)
           </legend>
           <div className="flex flex-wrap gap-4">
             {plans.map((plan) => (
               <label
                 key={plan.id}
-                className="flex items-center gap-2 text-sm text-charcoal-blue-700 dark:text-charcoal-blue-300"
+                className="flex items-center gap-2 text-sm text-muted-foreground"
               >
                 <input
                   type="checkbox"
@@ -719,7 +711,7 @@ function Reprice({
         onSave(toCents(price), trial ? Number(trial) : null);
       }}
     >
-      <p className="text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+      <p className="text-sm text-muted-foreground">
         Creates a new price in Paddle and archives the current one. The{" "}
         {plan.subscribers} existing subscriber(s) keep paying{" "}
         {formatMoney(plan.amountCents, plan.currency)}; deals limited to this

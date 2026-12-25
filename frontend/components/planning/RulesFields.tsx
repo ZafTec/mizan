@@ -156,7 +156,7 @@ export default function RulesFields({
                   >
                     <input
                       type="checkbox"
-                      className="h-4 w-4 accent-brand-700"
+                      className="h-4 w-4 accent-teal"
                       checked={checked}
                       onChange={(event) =>
                         set(

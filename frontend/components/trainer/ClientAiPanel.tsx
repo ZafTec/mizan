@@ -64,16 +64,16 @@ export default function ClientAiPanel({ clientId }: { clientId: string }) {
     <section className="card overflow-visible space-y-4 p-5">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h2 className="text-base font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
+          <h2 className="text-base font-semibold text-foreground">
             Ask about this client
           </h2>
-          <p className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+          <p className="text-xs text-muted-foreground">
             Advisory only. It reads what they shared and cannot change anything.
           </p>
         </div>
 
         {axesSeen !== null && (
-          <span className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+          <span className="text-xs text-muted-foreground">
             {axesSeen.length === 0
               ? "They have shared nothing for AI use"
               : `Saw: ${axesSeen.map((a) => AXIS_LABELS[a] ?? a).join(", ")}`}
@@ -89,8 +89,8 @@ export default function ClientAiPanel({ clientId }: { clientId: string }) {
               className={cn(
                 "whitespace-pre-wrap rounded-md px-4 py-3 text-sm leading-relaxed",
                 m.fromUser
-                  ? "ml-8 bg-verdigris-600 text-white"
-                  : "mr-8 bg-white text-charcoal-blue-900 ring-1 ring-charcoal-blue-200 dark:bg-charcoal-blue-950/80 dark:text-charcoal-blue-100 dark:ring-white/10",
+                  ? "ml-8 bg-teal text-background"
+                  : "mr-8 bg-card text-foreground ring-1 ring-border",
               )}
             >
               {m.content}
@@ -100,7 +100,7 @@ export default function ClientAiPanel({ clientId }: { clientId: string }) {
       )}
 
       {error && (
-        <p className="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+        <p className="rounded-md border border-destructive/40 bg-danger-wash px-4 py-3 text-sm text-destructive">
           {error}
         </p>
       )}

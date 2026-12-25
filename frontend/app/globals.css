@@ -198,7 +198,10 @@
   --color-hair: var(--hair);
   --color-danger-wash: var(--danger-wash);
   --color-surface-inset: var(--surface-inset);
+  --color-teal: var(--teal);
   --color-teal-soft: var(--teal-soft);
+  --color-warning: var(--warning);
+  --color-warning-wash: var(--warning-wash);
   --color-protein: var(--protein);
   --color-carbs: var(--carbs);
   --color-fat: var(--fat);
@@ -258,7 +261,10 @@
   --danger-wash: oklch(97.77% 0.009 45);
   /* Direction A semantic surface & macro tokens */
   --surface-inset: oklch(96% 0.008 89);
+  --teal: var(--color-verdigris-700);
   --teal-soft: oklch(94.6% 0.017 187);
+  --warning: var(--color-tuscan-sun-700);
+  --warning-wash: var(--color-tuscan-sun-50);
   --protein: var(--color-verdigris-700);
   --carbs: var(--color-tuscan-sun-700);
   --fat: var(--color-sandy-brown-600);
@@ -292,7 +298,7 @@ html {
   --accent-foreground: oklch(95.53% 0.007 89);
   --destructive: var(--color-burnt-peach-400);
   --border: oklch(29.97% 0.012 84);
-  --input: oklch(29.97% 0.012 84);
+  --input: var(--color-charcoal-blue-700);
   --ring: var(--color-verdigris-400);
   --chart-1: var(--color-verdigris-400);
   --chart-2: var(--color-tuscan-sun-400);
@@ -310,7 +316,10 @@ html {
 
   --danger-wash: oklch(22.71% 0.013 26);
   --surface-inset: oklch(20.5% 0.007 82);
+  --teal: var(--color-verdigris-400);
   --teal-soft: oklch(24.5% 0.028 187);
+  --warning: var(--color-tuscan-sun-400);
+  --warning-wash: var(--color-tuscan-sun-950);
   --protein: var(--color-verdigris-400);
   --carbs: var(--color-tuscan-sun-400);
   --fat: var(--color-sandy-brown-400);
@@ -424,7 +433,7 @@ html {
  * feedback that the tap happened.
  */
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-[3px] px-5 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus:ring-offset-charcoal-blue-950 compact:px-4 compact:py-2;
+  @apply inline-flex items-center justify-center gap-2 rounded-[3px] px-5 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 focus:ring-offset-background compact:px-4 compact:py-2;
   transition-property: background-color, border-color, color, opacity;
   transition-duration: var(--duration-fast);
   transition-timing-function: var(--ease-out);
@@ -434,16 +443,16 @@ html {
   }
 }
 @utility btn-primary {
-  @apply btn bg-charcoal-blue-900 text-charcoal-blue-50 hover:bg-charcoal-blue-800 focus:ring-charcoal-blue-400 dark:bg-charcoal-blue-50 dark:text-charcoal-blue-950 dark:hover:bg-charcoal-blue-200;
+  @apply btn bg-primary text-primary-foreground hover:bg-primary/85 focus:ring-ring;
 }
 @utility btn-secondary {
-  @apply btn border border-charcoal-blue-300 bg-transparent text-charcoal-blue-800 hover:border-charcoal-blue-400 hover:bg-charcoal-blue-100 focus:ring-charcoal-blue-400 dark:border-charcoal-blue-700 dark:text-charcoal-blue-200 dark:hover:bg-charcoal-blue-900;
+  @apply btn border border-input bg-transparent text-foreground hover:border-muted-foreground hover:bg-hair focus:ring-ring;
 }
 @utility btn-danger {
-  @apply btn bg-burnt-peach-700 text-white hover:bg-burnt-peach-800 focus:ring-burnt-peach-600 dark:bg-burnt-peach-400 dark:text-charcoal-blue-950 dark:hover:bg-burnt-peach-300;
+  @apply btn bg-destructive text-background hover:bg-destructive/85 focus:ring-destructive;
 }
 @utility btn-ghost {
-  @apply btn border border-transparent bg-transparent text-charcoal-blue-700 hover:border-charcoal-blue-300 hover:text-charcoal-blue-900 focus:ring-charcoal-blue-400 dark:text-charcoal-blue-300 dark:hover:border-charcoal-blue-700 dark:hover:text-charcoal-blue-50;
+  @apply btn border border-transparent bg-transparent text-muted-foreground hover:border-input hover:text-foreground focus:ring-ring;
 }
 /* Destructive actions say so in the destructive colour: a quiet row or
    inline action, an outlined one beside other outlined controls, and the
@@ -460,23 +469,23 @@ html {
 
 /* A card is paper with a rule around it: no shadow, no lift. */
 @utility card {
-  @apply overflow-hidden rounded-[3px] border border-charcoal-blue-200 bg-white transition-[border-color,background-color] duration-fast ease-out dark:border-charcoal-blue-700 dark:bg-charcoal-blue-900;
+  @apply overflow-hidden rounded-[3px] border border-border bg-card transition-[border-color,background-color] duration-fast ease-out;
 }
 
 /* Fields. The focus ring is the ink, not a glow: one hairline going darker. */
 @utility input {
-  @apply w-full rounded-[3px] border border-charcoal-blue-300 bg-white px-4 py-3 text-charcoal-blue-900 transition-[border-color,background-color,color] duration-fast ease-out placeholder:text-muted-foreground focus:border-charcoal-blue-900 focus:outline-none dark:border-charcoal-blue-700 dark:bg-charcoal-blue-900 dark:text-charcoal-blue-50 dark:focus:border-charcoal-blue-400 compact:py-2.5;
+  @apply w-full rounded-[3px] border border-input bg-card px-4 py-3 text-foreground transition-[border-color,background-color,color] duration-fast ease-out placeholder:text-muted-foreground focus:border-foreground focus:outline-none compact:py-2.5;
 }
 @utility input-error {
-  @apply border-burnt-peach-600 focus:border-burnt-peach-700 dark:border-burnt-peach-400;
+  @apply border-destructive focus:border-destructive;
 }
 @utility label {
-  @apply mb-1.5 block text-sm font-medium text-charcoal-blue-700 dark:text-charcoal-blue-300;
+  @apply mb-1.5 block text-sm font-medium text-muted-foreground;
 }
 
 /* A caption labels the section beneath it and then gets out of the way. */
 @utility eyebrow {
-  @apply text-[10px] font-semibold tracking-[0.16em] text-charcoal-blue-500 uppercase;
+  @apply text-[10px] font-semibold tracking-[0.16em] text-muted-foreground uppercase;
 }
 
 @utility text-link {
@@ -493,8 +502,8 @@ html {
 
 /* A switch keeps its pill: the shape is what says "this slides". */
 @utility toggle {
-  @apply relative h-[1.375rem] w-10 cursor-pointer appearance-none rounded-full bg-charcoal-blue-300 transition-colors duration-fast ease-out checked:bg-verdigris-700 dark:bg-charcoal-blue-700 dark:checked:bg-verdigris-400;
-  @apply after:absolute after:top-0.5 after:left-0.5 after:size-[1.125rem] after:rounded-full after:bg-white after:transition-transform after:duration-fast after:ease-out after:content-[''] checked:after:translate-x-[1.125rem];
+  @apply relative h-[1.375rem] w-10 cursor-pointer appearance-none rounded-full bg-input transition-colors duration-fast ease-out checked:bg-teal;
+  @apply after:absolute after:top-0.5 after:left-0.5 after:size-[1.125rem] after:rounded-full after:bg-card after:transition-transform after:duration-fast after:ease-out after:content-[''] checked:after:translate-x-[1.125rem];
 }
 
 /* Log pages: the Ledger's ruled surfaces. */

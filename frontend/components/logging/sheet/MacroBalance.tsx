@@ -73,15 +73,15 @@ export default function MacroBalance({
           className="flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full"
         >
           <span
-            className="h-full bg-chart-1"
+            className="h-full bg-protein"
             style={{ width: `${balance.protein}%` }}
           />
           <span
-            className="h-full bg-chart-2"
+            className="h-full bg-carbs"
             style={{ width: `${balance.carbs}%` }}
           />
           <span
-            className="h-full bg-chart-3"
+            className="h-full bg-fat"
             style={{ width: `${balance.fat}%` }}
           />
         </div>

@@ -83,13 +83,7 @@ export default function EvalMatrix({
           {delta !== null && matrix.costMicros > 0 && (
             <>
               {" · "}
-              <span
-                className={
-                  delta > 0
-                    ? "text-amber-700 dark:text-amber-300"
-                    : "text-verdigris-700 dark:text-verdigris-300"
-                }
-              >
+              <span className={delta > 0 ? "text-warning" : "text-teal"}>
                 {delta > 0 ? "+" : ""}
                 {currency(delta)} vs live
               </span>
@@ -99,7 +93,7 @@ export default function EvalMatrix({
       </div>
 
       {matrix.blockedReason && (
-        <p className="border-b border-border py-3 text-[14px] text-tuscan-sun-700 dark:text-tuscan-sun-400">
+        <p className="border-b border-border py-3 text-[14px] text-warning">
           {matrix.blockedReason}
         </p>
       )}
@@ -161,7 +155,7 @@ function Field({ label, children }: { label: string; children: string }) {
       <span className="text-[12px] font-medium text-muted-foreground">
         {label}
       </span>
-      <pre className="mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-charcoal-blue-700 dark:text-charcoal-blue-300">
+      <pre className="mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-muted-foreground">
         {children}
       </pre>
     </div>

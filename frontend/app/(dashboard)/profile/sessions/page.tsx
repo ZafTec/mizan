@@ -136,7 +136,7 @@ export default function ProfileSessionsPage() {
       <header className="flex items-center justify-between">
         <div className="space-y-2">
           <p className="eyebrow">Security</p>
-          <h1 className="text-3xl font-semibold tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50 sm:text-4xl">
+          <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
             Active sessions
           </h1>
         </div>
@@ -148,10 +148,8 @@ export default function ProfileSessionsPage() {
       <div className="card p-6">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
-              Active Sessions
-            </p>
-            <p className="text-3xl font-semibold tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50 sm:text-4xl">
+            <p className="text-sm text-muted-foreground">Active Sessions</p>
+            <p className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
               {activeSessions.length}
             </p>
           </div>
@@ -170,10 +168,10 @@ export default function ProfileSessionsPage() {
       <div className="space-y-4">
         {activeSessions.length === 0 ? (
           <div className="card p-12 text-center">
-            <h2 className="mb-2 text-xl font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100">
+            <h2 className="mb-2 text-xl font-semibold text-foreground">
               No Active Sessions
             </h2>
-            <p className="text-charcoal-blue-500 dark:text-charcoal-blue-400">
+            <p className="text-muted-foreground">
               You don't have any active sessions
             </p>
           </div>
@@ -183,7 +181,7 @@ export default function ProfileSessionsPage() {
             return (
               <div
                 key={session.id}
-                className={`card p-6 ${isCurrent ? "border-2 border-brand-500" : ""}`}
+                className={`card p-6 ${isCurrent ? "border-2 border-teal" : ""}`}
               >
                 <div className="flex items-start gap-4">
                   <div className="w-11 h-11 rounded-[3px] border border-border bg-muted flex items-center justify-center shrink-0">
@@ -192,17 +190,17 @@ export default function ProfileSessionsPage() {
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100">
+                      <h3 className="font-semibold text-foreground">
                         {getDeviceInfo(session.userAgent)}
                       </h3>
                       {isCurrent && (
-                        <span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800 dark:bg-brand-950/60 dark:text-brand-200">
+                        <span className="rounded-full bg-teal-soft px-2 py-0.5 text-xs font-medium text-teal">
                           Current
                         </span>
                       )}
                     </div>
 
-                    <div className="space-y-1 text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+                    <div className="space-y-1 text-sm text-muted-foreground">
                       {session.ipAddress && (
                         <p className="flex items-center gap-2">
                           {session.ipAddress}
@@ -236,10 +234,8 @@ export default function ProfileSessionsPage() {
       <div className="card p-6">
         <div className="flex gap-3">
           <div>
-            <h3 className="mb-1 font-semibold text-blue-900 dark:text-blue-100">
-              Security Tip
-            </h3>
-            <p className="text-sm text-blue-800 dark:text-blue-200">
+            <h3 className="mb-1 font-semibold text-foreground">Security Tip</h3>
+            <p className="text-sm text-muted-foreground">
               If you see a session you don't recognize, revoke it and change
               your password.
             </p>

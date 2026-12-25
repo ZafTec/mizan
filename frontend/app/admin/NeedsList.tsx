@@ -78,7 +78,7 @@ function Row({ need, now }: { need: AdminNeed; now: string }) {
           {need.since ? ` Waiting ${since(need.since, now)}.` : ""}
         </span>
       </span>
-      <span className="flex items-center gap-1.5 text-[13px] font-medium text-chart-1">
+      <span className="flex items-center gap-1.5 text-[13px] font-medium text-teal">
         {need.linkText}
         <Icon name="arrowRight" size={16} />
       </span>

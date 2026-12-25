@@ -16,34 +16,30 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="block text-sm font-medium text-charcoal-blue-700 dark:text-charcoal-blue-300 mb-1.5"
+            className="block text-sm font-medium text-muted-foreground mb-1.5"
           >
             {label}
-            {props.required && <span className="text-red-500 ml-1">*</span>}
+            {props.required && <span className="text-destructive ml-1">*</span>}
           </label>
         )}
         <input
           ref={ref}
           id={inputId}
           className={twMerge(
-            "w-full rounded-md border border-charcoal-blue-300 bg-white px-4 py-3 text-charcoal-blue-900 placeholder-charcoal-blue-400 transition-[border-color,box-shadow] duration-fast ease-out",
-            "focus:outline-none focus:ring-2 focus:ring-brand-500/15 focus:border-brand-500 dark:border-white/10 dark:bg-charcoal-blue-900 dark:text-charcoal-blue-100 dark:placeholder-charcoal-blue-500",
-            error
-              ? "border-red-300 focus:ring-red-500/20 focus:border-red-500"
-              : "",
+            "w-full rounded-md border border-input bg-card px-4 py-3 text-foreground placeholder:text-muted-foreground transition-[border-color,box-shadow] duration-fast ease-out",
+            "focus:border-foreground focus:outline-none",
+            error ? "border-destructive focus:border-destructive" : "",
             className,
           )}
           {...props}
         />
         {error && (
-          <p className="mt-1.5 text-sm text-red-500 flex items-center gap-1">
+          <p className="mt-1.5 text-sm text-destructive flex items-center gap-1">
             {error}
           </p>
         )}
         {hint && !error && (
-          <p className="mt-1.5 text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
-            {hint}
-          </p>
+          <p className="mt-1.5 text-sm text-muted-foreground">{hint}</p>
         )}
       </div>
     );

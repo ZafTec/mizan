@@ -369,7 +369,7 @@ export default async function TodayPage({
                   {date === today && (
                     <span
                       aria-hidden="true"
-                      className="absolute -top-1 -bottom-1 w-[2px] bg-chart-1"
+                      className="absolute -top-1 -bottom-1 w-[2px] bg-teal"
                       style={{ left: `${pacePercent}%` }}
                     />
                   )}

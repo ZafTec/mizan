@@ -242,7 +242,7 @@ export default function NewPlanForm({
                 value={value}
                 checked={mode === value}
                 onChange={() => setMode(value)}
-                className="accent-brand-700"
+                className="accent-teal"
               />
               {label}
             </label>
@@ -265,7 +265,7 @@ export default function NewPlanForm({
                     value={item.id}
                     checked={templateId === item.id}
                     onChange={() => setTemplateId(item.id)}
-                    className="h-4 w-4 accent-brand-700"
+                    className="h-4 w-4 accent-teal"
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{item.name}</span>
@@ -339,7 +339,7 @@ export default function NewPlanForm({
           <label className="flex min-h-11 items-center gap-3 text-sm">
             <input
               type="checkbox"
-              className="h-5 w-5 accent-brand-700"
+              className="h-5 w-5 accent-teal"
               checked={shared}
               onChange={(event) => setShared(event.target.checked)}
             />

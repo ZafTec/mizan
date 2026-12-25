@@ -216,7 +216,7 @@ function EntryForm({
               <input
                 type="radio"
                 name={`${id}-kind`}
-                className="accent-brand-700"
+                className="accent-teal"
                 checked={selected}
                 onChange={() => set("kind", value)}
               />

@@ -134,7 +134,7 @@ export function ReminderSettings({
                 <button
                   type="button"
                   onClick={() => setDeleting(reminder)}
-                  className="rounded-md px-2 py-1 text-sm font-medium text-red-600 hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 dark:text-red-400 dark:hover:bg-red-950/40"
+                  className="rounded-md px-2 py-1 text-sm font-medium text-destructive hover:bg-danger-wash"
                 >
                   Delete <span className="sr-only">{reminder.title}</span>
                 </button>

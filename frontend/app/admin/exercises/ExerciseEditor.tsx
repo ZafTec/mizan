@@ -256,7 +256,7 @@ export default function ExerciseEditor({
                   className="object-cover"
                 />
               ) : (
-                <span className="flex h-full items-center justify-center text-xs text-charcoal-blue-500">
+                <span className="flex h-full items-center justify-center text-xs text-muted-foreground">
                   None
                 </span>
               )}
@@ -291,7 +291,7 @@ export default function ExerciseEditor({
 
         <fieldset className="space-y-2">
           <legend className="label">3D figure</legend>
-          <p className="text-xs text-charcoal-blue-600 dark:text-charcoal-blue-300">
+          <p className="text-xs text-muted-foreground">
             A rigged model exported from Blender as .glb, up to {MAX_MODEL_MB}{" "}
             MB.
           </p>
@@ -346,10 +346,7 @@ export default function ExerciseEditor({
         </fieldset>
 
         {error && (
-          <p
-            role="alert"
-            className="text-sm text-burnt-peach-700 dark:text-burnt-peach-300"
-          >
+          <p role="alert" className="text-sm text-destructive">
             {error}
           </p>
         )}

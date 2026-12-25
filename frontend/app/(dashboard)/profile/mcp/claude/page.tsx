@@ -59,14 +59,14 @@ export default function AddMizanToClaudePage() {
       <div className="space-y-2">
         <Link
           href="/profile/mcp"
-          className="text-sm text-charcoal-blue-500 hover:underline dark:text-charcoal-blue-400"
+          className="text-sm text-muted-foreground hover:underline"
         >
           Connected apps
         </Link>
-        <h1 className="text-3xl font-semibold tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50 sm:text-4xl">
+        <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
           Add Mizan to Claude
         </h1>
-        <p className="max-w-2xl text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+        <p className="max-w-2xl text-sm text-muted-foreground">
           The Mizan plugin adds the connector and the skills that tell Claude
           how to log meals, plan the week and review your progress. It holds no
           key: Claude signs in to your account and you choose what it may do.
@@ -75,11 +75,9 @@ export default function AddMizanToClaudePage() {
 
       <section className="card space-y-4 p-4">
         <div>
-          <h2 className="font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100">
-            Connector address
-          </h2>
+          <h2 className="font-semibold text-foreground">Connector address</h2>
           <div className="mt-2 flex items-center gap-2">
-            <code className="min-w-0 flex-1 break-all rounded-[3px] border border-charcoal-blue-200 bg-white px-3 py-2 text-sm dark:border-white/15 dark:bg-charcoal-blue-950">
+            <code className="min-w-0 flex-1 break-all rounded-[3px] border border-border bg-card px-3 py-2 text-sm">
               {url}
             </code>
             <button
@@ -104,18 +102,18 @@ export default function AddMizanToClaudePage() {
         >
           <h2
             id={`route-${route.id}`}
-            className="mb-3 font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100"
+            className="mb-3 font-semibold text-foreground"
           >
             {route.title}
           </h2>
-          <ol className="list-decimal space-y-2 pl-5 text-sm text-charcoal-blue-700 dark:text-charcoal-blue-200">
+          <ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
             {route.steps.map((step) => (
               <li key={step}>{step}</li>
             ))}
           </ol>
           {route.code && (
             <div className="mt-4 flex items-start gap-2">
-              <pre className="min-w-0 flex-1 overflow-x-auto rounded-[3px] border border-charcoal-blue-200 bg-white p-3 text-xs dark:border-white/15 dark:bg-charcoal-blue-950">
+              <pre className="min-w-0 flex-1 overflow-x-auto rounded-[3px] border border-border bg-card p-3 text-xs">
                 <code>{route.code}</code>
               </pre>
               <button
@@ -131,10 +129,10 @@ export default function AddMizanToClaudePage() {
       ))}
 
       <section className="card p-4">
-        <h2 className="mb-2 font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100">
+        <h2 className="mb-2 font-semibold text-foreground">
           Give it only what it needs
         </h2>
-        <p className="text-sm text-charcoal-blue-600 dark:text-charcoal-blue-300">
+        <p className="text-sm text-muted-foreground">
           When you connect, Mizan shows a permission screen. Set each area to No
           access, Read or Read and change, and choose which households Claude
           may see. Logging food needs only Read and change on food and

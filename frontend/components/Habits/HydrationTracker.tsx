@@ -42,15 +42,13 @@ export default function HydrationTracker() {
   return (
     <section className="card overflow-visible flex flex-col gap-4 p-6 sm:p-8">
       <header>
-        <h2 className="text-lg font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
-          Hydration
-        </h2>
-        <p className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+        <h2 className="text-lg font-semibold text-foreground">Hydration</h2>
+        <p className="text-xs text-muted-foreground">
           {mounted ? `${ml} ml of ${TARGET_GLASSES * GLASS_ML} ml` : "Loading…"}
         </p>
       </header>
 
-      <div className="relative mx-auto h-48 w-32 overflow-hidden rounded-b-[48px] rounded-t-md border border-charcoal-blue-200 bg-white/60 dark:border-white/10 dark:bg-charcoal-blue-950/60">
+      <div className="relative mx-auto h-48 w-32 overflow-hidden rounded-b-[48px] rounded-t-md border border-border bg-card">
         <div
           className="absolute inset-0 origin-bottom transition-transform duration-slow"
           style={{
@@ -60,10 +58,10 @@ export default function HydrationTracker() {
           aria-hidden="true"
         />
         <div className="relative flex h-full flex-col items-center justify-center gap-1">
-          <p className="text-3xl font-bold text-charcoal-blue-900 dark:text-charcoal-blue-50">
+          <p className="text-3xl font-bold text-foreground">
             {mounted ? glasses : "–"}
           </p>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-charcoal-blue-700 dark:text-charcoal-blue-100">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
             of {TARGET_GLASSES}
           </p>
         </div>
@@ -97,7 +95,7 @@ export default function HydrationTracker() {
           Reset
         </button>
       </div>
-      <p className="text-center text-[11px] text-charcoal-blue-500 dark:text-charcoal-blue-400">
+      <p className="text-center text-[11px] text-muted-foreground">
         Stored locally. A server-side hydration log is planned.
       </p>
     </section>

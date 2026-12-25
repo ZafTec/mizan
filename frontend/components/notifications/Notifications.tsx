@@ -112,7 +112,7 @@ export function NotificationBell() {
       {unread > 0 && (
         <span
           aria-hidden="true"
-          className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-burnt-peach-700 px-1 text-[10px] font-bold text-white tabular-nums transition-[opacity,scale] duration-fast ease-out starting:scale-90 starting:opacity-0 dark:bg-burnt-peach-400 dark:text-charcoal-blue-950"
+          className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-background tabular-nums transition-[opacity,scale] duration-fast ease-out starting:scale-90 starting:opacity-0"
         >
           {unread > 9 ? "9+" : unread}
         </span>
@@ -335,7 +335,7 @@ function NotificationsInbox({
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "mt-1.5 size-2 shrink-0 rounded-full bg-chart-1 transition-opacity duration-medium ease-out",
+                        "mt-1.5 size-2 shrink-0 rounded-full bg-teal transition-opacity duration-medium ease-out",
                         item.readAt && "opacity-0",
                       )}
                     />

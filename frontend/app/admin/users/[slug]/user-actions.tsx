@@ -372,7 +372,7 @@ function BanDialog({
           />
           <p
             id="suspend-ends-hint"
-            className="mt-1 text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400"
+            className="mt-1 text-xs text-muted-foreground"
           >
             Leave empty to suspend until someone lifts it.
           </p>

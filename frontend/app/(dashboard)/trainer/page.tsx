@@ -10,7 +10,7 @@ export default function TrainerDashboard() {
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
           <p className="eyebrow">Coaching</p>
-          <h1 className="text-3xl font-semibold tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50 sm:text-4xl">
+          <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
             Trainer dashboard
           </h1>
         </div>
@@ -24,9 +24,9 @@ export default function TrainerDashboard() {
 
       <section className="card overflow-visible p-6 sm:p-8">
         <header className="mb-4 flex items-center gap-3">
-          <span className="inline-flex items-center justify-center text-charcoal-blue-700 dark:text-charcoal-blue-300 h-10 w-10"></span>
+          <span className="inline-flex items-center justify-center text-muted-foreground h-10 w-10"></span>
           <div>
-            <h2 className="text-base font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
+            <h2 className="text-base font-semibold text-foreground">
               Pending requests
             </h2>
           </div>
@@ -36,9 +36,9 @@ export default function TrainerDashboard() {
 
       <section className="card overflow-visible p-6 sm:p-8">
         <header className="mb-4 flex items-center gap-3">
-          <span className="inline-flex items-center justify-center text-charcoal-blue-700 dark:text-charcoal-blue-300 h-10 w-10"></span>
+          <span className="inline-flex items-center justify-center text-muted-foreground h-10 w-10"></span>
           <div>
-            <h2 className="text-base font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
+            <h2 className="text-base font-semibold text-foreground">
               Your clients
             </h2>
           </div>

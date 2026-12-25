@@ -380,12 +380,10 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
         autoFocus={autoFocus}
         data-placeholder={selected ? undefined : ""}
         className={cn(
-          "flex min-h-11 w-full items-center gap-2 rounded-[3px] border border-charcoal-blue-300 bg-card pl-3 pr-2.5 text-left text-[15px] text-foreground",
-          "transition-colors duration-fast ease-out hover:border-charcoal-blue-400 focus:border-charcoal-blue-900 aria-expanded:border-foreground",
-          "dark:border-charcoal-blue-700 dark:hover:border-charcoal-blue-600 dark:focus:border-charcoal-blue-400 dark:aria-expanded:border-foreground",
+          "flex min-h-11 w-full items-center gap-2 rounded-[3px] border border-input bg-card pl-3 pr-2.5 text-left text-[15px] text-foreground",
+          "transition-colors duration-fast ease-out hover:border-muted-foreground focus:border-foreground aria-expanded:border-foreground",
           "disabled:cursor-not-allowed disabled:opacity-50",
-          invalid &&
-            "border-destructive hover:border-destructive dark:border-destructive dark:hover:border-destructive",
+          invalid && "border-destructive hover:border-destructive",
           className,
         )}
         onClick={() => (open ? hide(false) : show("selected"))}
@@ -499,7 +497,7 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
                     <Check
                       aria-hidden="true"
                       strokeWidth={2.2}
-                      className="size-4 text-brand-700 dark:text-brand-400"
+                      className="size-4 text-teal"
                     />
                   )}
                 </span>

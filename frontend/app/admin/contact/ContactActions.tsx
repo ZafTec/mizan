@@ -84,16 +84,13 @@ export default function ContactActions({
           }
         />
         {error ? (
-          <p
-            id="contact-reply-error"
-            className="mt-1 text-sm text-burnt-peach-700 dark:text-burnt-peach-400"
-          >
+          <p id="contact-reply-error" className="mt-1 text-sm text-destructive">
             {error}
           </p>
         ) : (
           <p
             id="contact-reply-hint"
-            className="mt-1 text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400"
+            className="mt-1 text-xs text-muted-foreground"
           >
             Sent from the site&apos;s address to {submission.email}. Replying
             marks the message handled.

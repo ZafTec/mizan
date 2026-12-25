@@ -43,7 +43,7 @@ function DataRows({
   columns: Array<{ key: string; label: string }>;
 }) {
   return (
-    <details className="mt-3 text-[12px] [&_:is(th,td)]:border-b [&_:is(th,td)]:border-border [&_:is(th,td)]:p-2 [&_:is(th,td)]:text-right [&_:is(th,td):first-child]:text-left [&_summary]:flex [&_summary]:min-h-8 [&_summary]:items-center [&_summary]:text-chart-1 [&_table]:w-full [&_table]:border-collapse">
+    <details className="mt-3 text-[12px] [&_:is(th,td)]:border-b [&_:is(th,td)]:border-border [&_:is(th,td)]:p-2 [&_:is(th,td)]:text-right [&_:is(th,td):first-child]:text-left [&_summary]:flex [&_summary]:min-h-8 [&_summary]:items-center [&_summary]:text-teal [&_table]:w-full [&_table]:border-collapse">
       <summary>View data</summary>
       <div className="overflow-x-auto">
         <table>
@@ -173,7 +173,7 @@ export default function ProgressCharts({
             )}
           </p>
           {avgCalories !== null && targets?.calories && (
-            <p className="tabular-nums mt-1.5 text-xs text-chart-1">
+            <p className="tabular-nums mt-1.5 text-xs text-teal">
               {avgCalories - targets.calories > 0 ? "+" : ""}
               {Math.round(
                 avgCalories - targets.calories,
@@ -192,7 +192,7 @@ export default function ProgressCharts({
             )}
           </p>
           {proteinHitDays !== null && loggedDays.length > 0 && (
-            <p className="tabular-nums mt-1.5 text-xs text-chart-1">
+            <p className="tabular-nums mt-1.5 text-xs text-teal">
               Hit target {proteinHitDays} / {loggedDays.length} days
             </p>
           )}
@@ -573,7 +573,7 @@ export default function ProgressCharts({
                   />
                 </div>
                 {bestStrength > 0 && (
-                  <span className="tabular-nums text-xs font-semibold text-chart-1">
+                  <span className="tabular-nums text-xs font-semibold text-teal">
                     Best: {Math.round(bestStrength * 10) / 10} kg
                   </span>
                 )}

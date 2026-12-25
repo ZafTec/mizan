@@ -88,7 +88,7 @@ function RowList({
                 aria-hidden="true"
                 size={18}
                 strokeWidth={1.7}
-                className="shrink-0 text-brand-700 dark:text-brand-300"
+                className="shrink-0 text-teal"
               />
             </button>
           </li>
@@ -332,7 +332,7 @@ function RecipesPanel({
     return (
       <div
         role="alert"
-        className="flex items-start justify-between gap-3 text-sm text-burnt-peach-700 dark:text-burnt-peach-300"
+        className="flex items-start justify-between gap-3 text-sm text-destructive"
       >
         <p>Recipes could not load.</p>
         <button
@@ -485,10 +485,7 @@ function FoodsPanel({
   return (
     <>
       {failed && (
-        <p
-          role="alert"
-          className="text-sm text-burnt-peach-700 dark:text-burnt-peach-300"
-        >
+        <p role="alert" className="text-sm text-destructive">
           Foods could not load. Search above, or add a custom food.
         </p>
       )}
@@ -529,7 +526,7 @@ function FoodsPanel({
           aria-expanded={manualOpen}
           aria-controls={`${id}-manual`}
           onClick={() => setManualOpen((value) => !value)}
-          className="flex min-h-11 items-center text-sm font-medium text-brand-700 underline-offset-4 hover:underline dark:text-brand-300"
+          className="flex min-h-11 items-center text-sm font-medium text-teal underline-offset-4 hover:underline"
         >
           {manualOpen ? "Close custom food" : "Add a custom food"}
         </button>

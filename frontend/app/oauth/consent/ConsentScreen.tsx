@@ -135,7 +135,7 @@ export function ConsentScreen() {
   if (shownProblem && !request) {
     return (
       <div className="mx-auto max-w-xl space-y-4 py-10">
-        <h1 className="text-2xl font-semibold tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           This request cannot continue
         </h1>
         <p role="alert" className="text-sm text-destructive">
@@ -156,14 +156,14 @@ export function ConsentScreen() {
     <div className="mx-auto max-w-2xl space-y-6 pb-10">
       <header className="space-y-2">
         <p className="eyebrow">Connect an app</p>
-        <h1 className="text-3xl font-semibold tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50">
+        <h1 className="text-3xl font-semibold tracking-tight text-foreground">
           {request.clientName} wants to connect to Mizan
         </h1>
         <Trust request={request} />
       </header>
 
       {request.isFirstParty ? (
-        <p className="text-sm text-charcoal-blue-600 dark:text-charcoal-blue-300">
+        <p className="text-sm text-muted-foreground">
           This is the Mizan app. Allowing it gives it the same access you have
           when you are signed in here.
         </p>
@@ -175,11 +175,11 @@ export function ConsentScreen() {
           >
             <h2
               id="permissions-heading"
-              className="text-lg font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100"
+              className="text-lg font-semibold text-foreground"
             >
               What it may do
             </h2>
-            <p className="mb-2 text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+            <p className="mb-2 text-sm text-muted-foreground">
               Choose for each area. Anything you leave at no access stays out of
               reach.
             </p>
@@ -235,7 +235,7 @@ export function ConsentScreen() {
         </button>
       </div>
 
-      <p className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+      <p className="text-xs text-muted-foreground">
         You can change or remove this any time in More, then Connected apps.
         After you choose, you return to{" "}
         <span className="font-medium">{request.redirectHost}</span>.
@@ -247,7 +247,7 @@ export function ConsentScreen() {
 function Trust({ request }: { request: AuthorizationRequest }) {
   if (request.isFirstParty) {
     return (
-      <p className="flex items-center gap-2 text-sm text-charcoal-blue-600 dark:text-charcoal-blue-300">
+      <p className="flex items-center gap-2 text-sm text-muted-foreground">
         A Mizan app
       </p>
     );
@@ -255,14 +255,14 @@ function Trust({ request }: { request: AuthorizationRequest }) {
 
   if (request.source === "metadata" && request.verifiedHost) {
     return (
-      <p className="flex items-center gap-2 text-sm text-charcoal-blue-600 dark:text-charcoal-blue-300">
+      <p className="flex items-center gap-2 text-sm text-muted-foreground">
         Published by {request.verifiedHost}
       </p>
     );
   }
 
   return (
-    <p className="flex items-start gap-2 text-sm text-charcoal-blue-600 dark:text-charcoal-blue-300">
+    <p className="flex items-start gap-2 text-sm text-muted-foreground">
       <span>
         This app registered itself and Mizan cannot confirm who made it. Only
         continue if you started this connection yourself.

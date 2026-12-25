@@ -30,7 +30,7 @@ export function PermissionPicker({
   ceiling?: AccessLevels;
 }) {
   return (
-    <div className="divide-y divide-charcoal-blue-100 dark:divide-white/10">
+    <div className="divide-y divide-border">
       {groups.map((group) => {
         const max =
           ceiling?.[group.group] ?? (group.hasWrite ? "write" : "read");
@@ -82,12 +82,8 @@ function PermissionRow({
     >
       <legend className="sr-only">{group.title}</legend>
       <div className="min-w-0 sm:flex-1">
-        <p className="text-sm font-medium text-charcoal-blue-900 dark:text-charcoal-blue-100">
-          {group.title}
-        </p>
-        <p className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
-          {group.description}
-        </p>
+        <p className="text-sm font-medium text-foreground">{group.title}</p>
+        <p className="text-xs text-muted-foreground">{group.description}</p>
       </div>
       <div
         className="mt-2 flex flex-wrap gap-1 sm:mt-0"
@@ -101,10 +97,10 @@ function PermissionRow({
             <label
               key={option}
               className={[
-                "cursor-pointer rounded-[3px] border px-3 py-2 text-sm has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-600",
+                "cursor-pointer rounded-[3px] border px-3 py-2 text-sm has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
                 selected
-                  ? "border-charcoal-blue-900 bg-charcoal-blue-900 text-white dark:border-charcoal-blue-50 dark:bg-charcoal-blue-50 dark:text-charcoal-blue-900"
-                  : "border-charcoal-blue-200 text-charcoal-blue-700 dark:border-white/15 dark:text-charcoal-blue-200",
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border text-muted-foreground",
                 allowed ? "" : "cursor-not-allowed opacity-40",
               ].join(" ")}
             >
@@ -168,7 +164,7 @@ export function HouseholdPicker({
 
   return (
     <fieldset>
-      <legend className="text-sm font-medium text-charcoal-blue-900 dark:text-charcoal-blue-100">
+      <legend className="text-sm font-medium text-foreground">
         Households
       </legend>
       <div className="mt-2 space-y-2">
@@ -193,10 +189,8 @@ export function HouseholdPicker({
                 }
               />
               <span>
-                <span className="block text-charcoal-blue-900 dark:text-charcoal-blue-100">
-                  {choice.label}
-                </span>
-                <span className="block text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+                <span className="block text-foreground">{choice.label}</span>
+                <span className="block text-xs text-muted-foreground">
                   {choice.hint}
                 </span>
               </span>
@@ -206,16 +200,16 @@ export function HouseholdPicker({
       </div>
 
       {mode === "selected" && (
-        <div className="mt-3 space-y-2 border-l border-charcoal-blue-200 pl-4 dark:border-white/15">
+        <div className="mt-3 space-y-2 border-l border-border pl-4">
           {offered.length === 0 && (
-            <p className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+            <p className="text-xs text-muted-foreground">
               You are not in any household yet.
             </p>
           )}
           {offered.map((household) => (
             <label
               key={household.id}
-              className="flex cursor-pointer items-center gap-3 text-sm text-charcoal-blue-900 dark:text-charcoal-blue-100"
+              className="flex cursor-pointer items-center gap-3 text-sm text-foreground"
             >
               <input
                 type="checkbox"

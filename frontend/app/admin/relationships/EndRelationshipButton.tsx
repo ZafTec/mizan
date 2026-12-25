@@ -32,7 +32,7 @@ export default function EndRelationshipButton({
       errorFallback="Could not end the relationship"
       details={
         <label className="block space-y-1">
-          <span className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+          <span className="text-xs text-muted-foreground">
             Reason (recorded in the audit log)
           </span>
           <input

@@ -28,9 +28,7 @@ const columns: Column<AdminHouseholdSummary>[] = [
     header: "Household",
     sortKey: "name",
     cell: (h) => (
-      <p className="truncate font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">
-        {h.name}
-      </p>
+      <p className="truncate font-medium text-foreground">{h.name}</p>
     ),
   },
   {
@@ -39,7 +37,7 @@ const columns: Column<AdminHouseholdSummary>[] = [
     cell: (h) => (
       <div className="min-w-0">
         <p className="truncate text-sm">{h.createdByName || "Unnamed"}</p>
-        <p className="truncate text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+        <p className="truncate text-xs text-muted-foreground">
           {h.createdByEmail}
         </p>
       </div>
@@ -69,7 +67,7 @@ const columns: Column<AdminHouseholdSummary>[] = [
     sortKey: "createdAt",
     secondary: true,
     cell: (h) => (
-      <span className="whitespace-nowrap text-xs tabular-nums text-charcoal-blue-500 dark:text-charcoal-blue-400">
+      <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
         {new Date(h.createdAt).toLocaleDateString()}
       </span>
     ),

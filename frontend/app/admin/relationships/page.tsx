@@ -49,8 +49,8 @@ function Grants({ r }: { r: AdminRelationship }) {
           title={`${label}: ${granted ? "shared" : "not shared"}`}
           className={
             granted
-              ? "flex h-5 w-5 items-center justify-center rounded-[3px] bg-verdigris-100 text-[11px] font-semibold text-verdigris-800 dark:bg-verdigris-500/20 dark:text-verdigris-300"
-              : "flex h-5 w-5 items-center justify-center rounded-[3px] bg-charcoal-blue-100 text-[11px] text-charcoal-blue-400 dark:bg-white/5 dark:text-charcoal-blue-600"
+              ? "flex h-5 w-5 items-center justify-center rounded-[3px] bg-teal-soft text-[11px] font-semibold text-teal"
+              : "flex h-5 w-5 items-center justify-center rounded-[3px] bg-hair text-[11px] text-muted-foreground"
           }
         >
           {letter}
@@ -69,11 +69,11 @@ const columns: Column<AdminRelationship>[] = [
       <div className="min-w-0">
         <Link
           href={`/admin/users/${r.trainerSlug || r.trainerId}`}
-          className="truncate font-medium text-charcoal-blue-900 hover:underline dark:text-charcoal-blue-50"
+          className="truncate font-medium text-foreground hover:underline"
         >
           {r.trainerName || "Unnamed"}
         </Link>
-        <p className="truncate text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+        <p className="truncate text-xs text-muted-foreground">
           {r.trainerEmail}
         </p>
       </div>
@@ -87,11 +87,11 @@ const columns: Column<AdminRelationship>[] = [
       <div className="min-w-0">
         <Link
           href={`/admin/users/${r.clientSlug || r.clientId}`}
-          className="truncate font-medium text-charcoal-blue-900 hover:underline dark:text-charcoal-blue-50"
+          className="truncate font-medium text-foreground hover:underline"
         >
           {r.clientName || "Unnamed"}
         </Link>
-        <p className="truncate text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+        <p className="truncate text-xs text-muted-foreground">
           {r.clientEmail}
         </p>
       </div>
@@ -117,7 +117,7 @@ const columns: Column<AdminRelationship>[] = [
     sortKey: "createdAt",
     secondary: true,
     cell: (r) => (
-      <span className="whitespace-nowrap text-xs tabular-nums text-charcoal-blue-500 dark:text-charcoal-blue-400">
+      <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
         {new Date(r.startedAt ?? r.createdAt).toLocaleDateString()}
       </span>
     ),

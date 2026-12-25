@@ -179,9 +179,7 @@ export default function ExercisePicker({
                       .join(" · ")}
                   </span>
                 </span>
-                <span className="px-2 text-sm font-medium text-chart-1">
-                  Add
-                </span>
+                <span className="px-2 text-sm font-medium text-teal">Add</span>
               </button>
             </li>
           ))}

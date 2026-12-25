@@ -29,7 +29,7 @@ export default async function SharePage({
         <div>
           <p className="eyebrow">Mizan training circle</p>
           <h1 className="mt-3 text-3xl font-semibold">{profile.displayName}</h1>
-          <p className="mt-3 text-charcoal-blue-500">
+          <p className="mt-3 text-muted-foreground">
             This profile shares workouts only with approved followers.
           </p>
           <div className="mt-6">

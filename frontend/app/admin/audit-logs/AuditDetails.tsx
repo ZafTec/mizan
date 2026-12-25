@@ -35,7 +35,7 @@ export default function AuditDetails({ details }: { details: string }) {
         size="xl"
         title="Audit entry"
       >
-        <pre className="whitespace-pre-wrap break-words bg-charcoal-blue-50 p-4 font-mono text-xs leading-relaxed text-charcoal-blue-800 dark:bg-charcoal-blue-950 dark:text-charcoal-blue-200">
+        <pre className="whitespace-pre-wrap break-words bg-background p-4 font-mono text-xs leading-relaxed text-foreground">
           {pretty}
         </pre>
       </Modal>

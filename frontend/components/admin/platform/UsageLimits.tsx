@@ -285,7 +285,7 @@ function EffectiveTable({ subject }: { subject: UsageLimitSubject }) {
           default.
         </caption>
         <thead>
-          <tr className="border-b border-charcoal-blue-900 dark:border-charcoal-blue-50">
+          <tr className="border-b border-foreground">
             <th
               scope="col"
               className="px-3 py-2 text-left text-xs font-semibold"

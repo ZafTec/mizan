@@ -46,10 +46,10 @@ export default function McpPage() {
     <div className="mx-auto max-w-5xl space-y-6 pb-10">
       <div className="space-y-2">
         <p className="eyebrow">Model Context Protocol</p>
-        <h1 className="text-3xl font-semibold tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50 sm:text-4xl">
+        <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
           Connected apps
         </h1>
-        <p className="max-w-2xl text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+        <p className="max-w-2xl text-sm text-muted-foreground">
           AI assistants you let work with your Mizan data. You choose what each
           one may do, and you can take it back at any time.
         </p>
@@ -76,16 +76,16 @@ export default function McpPage() {
             </div>
           ) : connections.length === 0 ? (
             <div className="card p-6 text-center">
-              <p className="font-medium text-charcoal-blue-900 dark:text-charcoal-blue-100">
+              <p className="font-medium text-foreground">
                 No apps connected yet
               </p>
-              <p className="mt-1 text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+              <p className="mt-1 text-sm text-muted-foreground">
                 Add Mizan to Claude, ChatGPT, Gemini or another assistant. The
                 Add an app tab shows how.
               </p>
             </div>
           ) : (
-            <ul className="card divide-y divide-charcoal-blue-100 dark:divide-white/10">
+            <ul className="card divide-y divide-border">
               {connections.map((connection) => (
                 <ConnectionRow
                   key={connection.id}
@@ -107,7 +107,7 @@ export default function McpPage() {
               <Skeleton className="h-28" />
             </div>
           ) : !analytics || (analytics.overview?.totalCalls ?? 0) === 0 ? (
-            <div className="card p-6 text-center text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+            <div className="card p-6 text-center text-sm text-muted-foreground">
               No activity in the last 30 days. Calls from your connected apps
               appear here.
             </div>
@@ -167,23 +167,23 @@ function ConnectionRow({
   return (
     <li className="space-y-3 p-4 sm:flex sm:items-start sm:justify-between sm:gap-6 sm:space-y-0">
       <div className="min-w-0 space-y-1">
-        <p className="flex flex-wrap items-center gap-2 font-medium text-charcoal-blue-900 dark:text-charcoal-blue-100">
+        <p className="flex flex-wrap items-center gap-2 font-medium text-foreground">
           {connection.clientName}
           {connection.verifiedHost && (
-            <span className="inline-flex items-center gap-1 text-xs font-normal text-charcoal-blue-500 dark:text-charcoal-blue-400">
+            <span className="inline-flex items-center gap-1 text-xs font-normal text-muted-foreground">
               <Icon name="circleCheck" size={14} /> {connection.verifiedHost}
             </span>
           )}
           {connection.source === "dynamic" && (
-            <span className="text-xs font-normal text-charcoal-blue-500 dark:text-charcoal-blue-400">
+            <span className="text-xs font-normal text-muted-foreground">
               Unverified
             </span>
           )}
         </p>
-        <p className="text-sm text-charcoal-blue-600 dark:text-charcoal-blue-300">
+        <p className="text-sm text-muted-foreground">
           {summary.length > 0 ? summary.join(" · ") : "No permissions"}
         </p>
-        <p className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+        <p className="text-xs text-muted-foreground">
           {householdSummary(connection.householdMode ?? "none", names)} · Last
           used {formatWhen(connection.lastUsedAt)} ·{" "}
           <span className="tabular-nums">{connection.calls30Days ?? 0}</span>{" "}
@@ -244,9 +244,7 @@ function UsagePanel({ analytics }: { analytics: Analytics }) {
       </dl>
 
       <div className="card p-4">
-        <h2 className="mb-3 font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100">
-          Calls per day
-        </h2>
+        <h2 className="mb-3 font-semibold text-foreground">Calls per day</h2>
         <div
           className="flex h-24 items-end gap-1"
           role="img"
@@ -256,7 +254,7 @@ function UsagePanel({ analytics }: { analytics: Analytics }) {
             <div
               key={day.date}
               title={`${day.date}: ${day.callCount} calls`}
-              className="min-w-[3px] flex-1 bg-brand-600/70"
+              className="min-w-[3px] flex-1 bg-teal/70"
               style={{
                 height: `${Math.max(4, ((day.callCount ?? 0) / busiest) * 100)}%`,
               }}
@@ -267,24 +265,22 @@ function UsagePanel({ analytics }: { analytics: Analytics }) {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="card p-4">
-          <h2 className="mb-3 font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100">
-            By app
-          </h2>
-          <ul className="divide-y divide-charcoal-blue-100 dark:divide-white/10">
+          <h2 className="mb-3 font-semibold text-foreground">By app</h2>
+          <ul className="divide-y divide-border">
             {apps.map((app) => (
               <li
                 key={app.grantId}
                 className="flex items-center justify-between py-3"
               >
                 <div>
-                  <p className="font-medium text-charcoal-blue-900 dark:text-charcoal-blue-100">
+                  <p className="font-medium text-foreground">
                     {app.clientName}
                   </p>
-                  <p className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+                  <p className="text-xs text-muted-foreground">
                     Last used {formatWhen(app.lastUsed)}
                   </p>
                 </div>
-                <p className="text-sm tabular-nums text-charcoal-blue-700 dark:text-charcoal-blue-300">
+                <p className="text-sm tabular-nums text-muted-foreground">
                   {app.callCount} calls
                   {(app.failureCount ?? 0) > 0
                     ? `, ${app.failureCount} failed`
@@ -296,19 +292,15 @@ function UsagePanel({ analytics }: { analytics: Analytics }) {
         </div>
 
         <div className="card p-4">
-          <h2 className="mb-3 font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100">
-            By tool
-          </h2>
-          <ul className="divide-y divide-charcoal-blue-100 dark:divide-white/10">
+          <h2 className="mb-3 font-semibold text-foreground">By tool</h2>
+          <ul className="divide-y divide-border">
             {tools.slice(0, 12).map((tool) => (
               <li
                 key={tool.toolName}
                 className="flex items-center justify-between py-3"
               >
-                <p className="font-medium text-charcoal-blue-900 dark:text-charcoal-blue-100">
-                  {tool.toolName}
-                </p>
-                <p className="text-sm tabular-nums text-charcoal-blue-700 dark:text-charcoal-blue-300">
+                <p className="font-medium text-foreground">{tool.toolName}</p>
+                <p className="text-sm tabular-nums text-muted-foreground">
                   {tool.callCount} calls · {tool.averageExecutionTimeMs} ms
                 </p>
               </li>
@@ -331,15 +323,13 @@ function Metric({
 }) {
   return (
     <div className="card p-4">
-      <dt className="text-xs font-semibold uppercase text-charcoal-blue-500 dark:text-charcoal-blue-400">
+      <dt className="text-xs font-semibold uppercase text-muted-foreground">
         {label}
       </dt>
-      <dd className="text-3xl font-semibold tracking-tight tabular-nums text-charcoal-blue-900 dark:text-charcoal-blue-50">
+      <dd className="text-3xl font-semibold tracking-tight tabular-nums text-foreground">
         {value}
       </dd>
-      <p className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
-        {note}
-      </p>
+      <p className="text-xs text-muted-foreground">{note}</p>
     </div>
   );
 }

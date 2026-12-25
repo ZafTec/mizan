@@ -39,7 +39,7 @@ const columns: Column<AuditLogRow>[] = [
     header: "When",
     sortKey: "timestamp",
     cell: (r) => (
-      <span className="whitespace-nowrap text-xs tabular-nums text-charcoal-blue-600 dark:text-charcoal-blue-300">
+      <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
         {new Date(r.timestamp).toLocaleString()}
       </span>
     ),
@@ -66,7 +66,7 @@ const columns: Column<AuditLogRow>[] = [
       <div className="min-w-0">
         <p className="truncate text-sm">{r.entityType}</p>
         {r.entityId && (
-          <p className="truncate font-mono text-[11px] text-charcoal-blue-400 dark:text-charcoal-blue-500">
+          <p className="truncate font-mono text-[11px] text-muted-foreground">
             {r.entityId}
           </p>
         )}
@@ -78,7 +78,7 @@ const columns: Column<AuditLogRow>[] = [
     header: "IP",
     secondary: true,
     cell: (r) => (
-      <span className="font-mono text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+      <span className="font-mono text-xs text-muted-foreground">
         {r.ipAddress || "—"}
       </span>
     ),

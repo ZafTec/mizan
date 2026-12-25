@@ -142,10 +142,7 @@ export default function ComposeAnnouncement() {
           {preview ? (
             <>
               <DialogBody className="space-y-4">
-                <p
-                  role="status"
-                  className="border border-charcoal-blue-200 p-3 text-sm dark:border-charcoal-blue-700"
-                >
+                <p role="status" className="border border-border p-3 text-sm">
                   <span className="font-medium">“{subject.trim()}”</span> goes
                   to{" "}
                   <strong className="tabular-nums">
@@ -155,15 +152,12 @@ export default function ComposeAnnouncement() {
                   ({preview.label}).
                 </p>
                 {preview.recipientCount === 0 && (
-                  <p className="text-sm text-burnt-peach-700 dark:text-burnt-peach-400">
+                  <p className="text-sm text-destructive">
                     Nobody in that audience can receive email.
                   </p>
                 )}
                 {errors.form && (
-                  <p
-                    role="alert"
-                    className="text-sm text-burnt-peach-700 dark:text-burnt-peach-400"
-                  >
+                  <p role="alert" className="text-sm text-destructive">
                     {errors.form}
                   </p>
                 )}
@@ -219,7 +213,7 @@ export default function ComposeAnnouncement() {
                   {errors.subject && (
                     <p
                       id="announcement-subject-error"
-                      className="mt-1 text-sm text-burnt-peach-700 dark:text-burnt-peach-400"
+                      className="mt-1 text-sm text-destructive"
                     >
                       {errors.subject}
                     </p>
@@ -243,7 +237,7 @@ export default function ComposeAnnouncement() {
                   {errors.body && (
                     <p
                       id="announcement-body-error"
-                      className="mt-1 text-sm text-burnt-peach-700 dark:text-burnt-peach-400"
+                      className="mt-1 text-sm text-destructive"
                     >
                       {errors.body}
                     </p>
@@ -282,10 +276,7 @@ export default function ComposeAnnouncement() {
                   />
                 )}
                 {errors.form && (
-                  <p
-                    role="alert"
-                    className="text-sm text-burnt-peach-700 dark:text-burnt-peach-400"
-                  >
+                  <p role="alert" className="text-sm text-destructive">
                     {errors.form}
                   </p>
                 )}
@@ -351,11 +342,11 @@ function TargetPicker({
 
   if (value)
     return (
-      <div className="flex items-center justify-between gap-3 border border-charcoal-blue-200 p-3 text-sm dark:border-charcoal-blue-700">
+      <div className="flex items-center justify-between gap-3 border border-border p-3 text-sm">
         <span className="min-w-0">
           <span className="block truncate font-medium">{value.label}</span>
           {value.detail && (
-            <span className="block truncate text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+            <span className="block truncate text-xs text-muted-foreground">
               {value.detail}
             </span>
           )}
@@ -386,26 +377,22 @@ function TargetPicker({
         onChange={(e) => setTerm(e.target.value)}
         aria-invalid={Boolean(error)}
       />
-      {error && (
-        <p className="mt-1 text-sm text-burnt-peach-700 dark:text-burnt-peach-400">
-          {error}
-        </p>
-      )}
+      {error && <p className="mt-1 text-sm text-destructive">{error}</p>}
       {shown.length > 0 && (
         <ul
           aria-label={`${label}: results`}
-          className="mt-2 divide-y divide-charcoal-blue-100 border border-charcoal-blue-200 dark:divide-white/10 dark:border-charcoal-blue-700"
+          className="mt-2 divide-y divide-border border border-border"
         >
           {shown.map((result) => (
             <li key={result.id}>
               <button
                 type="button"
-                className="flex w-full min-h-10 flex-col items-start px-3 py-2 text-left text-sm hover:bg-charcoal-blue-50 focus-visible:bg-charcoal-blue-50 focus-visible:-outline-offset-2 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
+                className="flex w-full min-h-10 flex-col items-start px-3 py-2 text-left text-sm hover:bg-surface-inset focus-visible:bg-surface-inset focus-visible:-outline-offset-2"
                 onClick={() => onChange(result)}
               >
                 <span className="font-medium">{result.label}</span>
                 {result.detail && (
-                  <span className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+                  <span className="text-xs text-muted-foreground">
                     {result.detail}
                   </span>
                 )}

@@ -73,10 +73,10 @@ export default function ContactForm() {
   if (state === "sent")
     return (
       <div role="status" className="card space-y-3 p-6">
-        <h2 className="text-lg font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
+        <h2 className="text-lg font-semibold text-foreground">
           Thanks, your message is on its way
         </h2>
-        <p className="text-sm text-charcoal-blue-600 dark:text-charcoal-blue-300">
+        <p className="text-sm text-muted-foreground">
           We reply to {values.email}, usually within two working days.
         </p>
         <button
@@ -131,10 +131,7 @@ export default function ContactForm() {
               />
             )}
             {error && (
-              <p
-                id={`${id}-error`}
-                className="mt-1 text-sm text-burnt-peach-700 dark:text-burnt-peach-400"
-              >
+              <p id={`${id}-error`} className="mt-1 text-sm text-destructive">
                 {error}
               </p>
             )}
@@ -160,10 +157,7 @@ export default function ContactForm() {
       </div>
 
       {errors.form && (
-        <p
-          role="alert"
-          className="text-sm text-burnt-peach-700 dark:text-burnt-peach-400"
-        >
+        <p role="alert" className="text-sm text-destructive">
           {errors.form}
         </p>
       )}

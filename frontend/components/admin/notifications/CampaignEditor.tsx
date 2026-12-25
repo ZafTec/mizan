@@ -33,7 +33,7 @@ import { appToast, getErrorMessage } from "@/lib/toast";
 import ChannelPreviews from "./ChannelPreviews";
 import { slugOf } from "@/lib/slug";
 
-const errorText = "mt-1 text-sm text-burnt-peach-700 dark:text-burnt-peach-400";
+const errorText = "mt-1 text-sm text-destructive";
 
 let zoneCache: { value: string; label: string }[] | null = null;
 const NO_ZONES: { value: string; label: string }[] = [
@@ -631,10 +631,7 @@ export default function CampaignEditor({
         </section>
 
         {errors.form && (
-          <p
-            role="alert"
-            className="text-sm text-burnt-peach-700 dark:text-burnt-peach-400"
-          >
+          <p role="alert" className="text-sm text-destructive">
             {errors.form}
           </p>
         )}

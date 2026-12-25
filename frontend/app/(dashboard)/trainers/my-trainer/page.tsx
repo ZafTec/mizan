@@ -190,10 +190,7 @@ export default function MyTrainerPage() {
           <section aria-labelledby="share-title">
             <header className="log-section-header">
               <h2 id="share-title">What you share</h2>
-              <span
-                role="status"
-                className="text-xs text-brand-700 dark:text-brand-300"
-              >
+              <span role="status" className="text-xs text-teal">
                 <span
                   key={status.text}
                   className="inline-block transition-opacity duration-fast ease-out starting:opacity-0"

@@ -28,15 +28,13 @@ export default function Switch({
         aria-hidden="true"
         className={cn(
           "relative block h-6 w-11 shrink-0 rounded-full transition-colors",
-          checked
-            ? "bg-brand-600"
-            : "bg-charcoal-blue-300 dark:bg-charcoal-blue-700",
+          checked ? "bg-teal" : "bg-input",
         )}
       >
         <span
           className={cn(
-            "absolute top-0.5 left-0 h-5 w-5 rounded-full bg-white transition-transform motion-reduce:transition-none",
-            checked ? "translate-x-5" : "translate-x-0.5",
+            "absolute top-0.5 left-0 h-5 w-5 rounded-full transition-transform motion-reduce:transition-none",
+            checked ? "translate-x-5 bg-card" : "translate-x-0.5 bg-foreground",
           )}
         />
       </span>

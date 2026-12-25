@@ -46,10 +46,7 @@ export default function MarketingOptOut({ token }: { token: string | null }) {
         account messages are not affected.
       </p>
       {error && (
-        <p
-          role="alert"
-          className="text-sm text-burnt-peach-700 dark:text-burnt-peach-400"
-        >
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}

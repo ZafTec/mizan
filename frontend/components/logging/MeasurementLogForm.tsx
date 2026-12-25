@@ -149,7 +149,7 @@ export default function MeasurementLogForm({
         <div className="space-y-1.5">
           <label htmlFor={`${id}-notes`} className="block text-sm font-medium">
             Notes{" "}
-            <span className="font-normal text-charcoal-blue-700 dark:text-charcoal-blue-300">
+            <span className="font-normal text-muted-foreground">
               (optional)
             </span>
           </label>
@@ -163,10 +163,7 @@ export default function MeasurementLogForm({
         </div>
       </fieldset>
       {error && (
-        <p
-          role="alert"
-          className="text-sm text-burnt-peach-700 dark:text-burnt-peach-300"
-        >
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}

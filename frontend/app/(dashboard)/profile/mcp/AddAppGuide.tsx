@@ -104,15 +104,13 @@ export function AddAppGuide() {
   return (
     <div className="space-y-5">
       <section className="card p-4">
-        <h2 className="font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100">
-          Mizan address
-        </h2>
-        <p className="mb-3 text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+        <h2 className="font-semibold text-foreground">Mizan address</h2>
+        <p className="mb-3 text-sm text-muted-foreground">
           Every app uses this address. There is no key to copy: each app signs
           in to Mizan and you choose what it may do.
         </p>
         <div className="flex items-center gap-2">
-          <code className="min-w-0 flex-1 break-all rounded-[3px] border border-charcoal-blue-200 bg-white px-3 py-2 text-sm dark:border-white/15 dark:bg-charcoal-blue-950">
+          <code className="min-w-0 flex-1 break-all rounded-[3px] border border-border bg-card px-3 py-2 text-sm">
             {url}
           </code>
           <button
@@ -140,8 +138,8 @@ export function AddAppGuide() {
               onClick={() => setActive(c.id)}
               className={`rounded-[3px] px-3 py-2 text-sm ${
                 c.id === active
-                  ? "bg-charcoal-blue-900 text-white dark:bg-charcoal-blue-50 dark:text-charcoal-blue-900"
-                  : "text-charcoal-blue-600 hover:bg-charcoal-blue-100 dark:text-charcoal-blue-300 dark:hover:bg-white/10"
+                  ? "bg-foreground text-background"
+                  : "text-muted-foreground hover:bg-hair"
               }`}
             >
               {c.name}
@@ -150,7 +148,7 @@ export function AddAppGuide() {
         </div>
 
         {client.id === "claude" && (
-          <p className="mb-3 text-sm text-charcoal-blue-600 dark:text-charcoal-blue-300">
+          <p className="mb-3 text-sm text-muted-foreground">
             The Mizan plugin adds the connector and its skills in one step.{" "}
             <Link href="/profile/mcp/claude" className="underline">
               Add Mizan to Claude
@@ -158,7 +156,7 @@ export function AddAppGuide() {
           </p>
         )}
 
-        <ol className="list-decimal space-y-2 pl-5 text-sm text-charcoal-blue-700 dark:text-charcoal-blue-200">
+        <ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
           {client.steps.map((step) => (
             <li key={step}>{step}</li>
           ))}
@@ -167,7 +165,7 @@ export function AddAppGuide() {
         {client.snippet && (
           <div className="mt-4">
             <div className="mb-1 flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase text-charcoal-blue-500 dark:text-charcoal-blue-400">
+              <p className="text-xs font-semibold uppercase text-muted-foreground">
                 {client.snippet.label}
               </p>
               <button
@@ -178,7 +176,7 @@ export function AddAppGuide() {
                 Copy
               </button>
             </div>
-            <pre className="overflow-x-auto rounded-[3px] border border-charcoal-blue-200 bg-white p-3 text-xs dark:border-white/15 dark:bg-charcoal-blue-950">
+            <pre className="overflow-x-auto rounded-[3px] border border-border bg-card p-3 text-xs">
               <code>{client.snippet.code}</code>
             </pre>
           </div>

@@ -40,7 +40,7 @@ export default async function SocialPage() {
           <h1 className="mt-3 text-3xl font-semibold">
             Share training with people you approve
           </h1>
-          <p className="mt-3 text-charcoal-blue-500">
+          <p className="mt-3 text-muted-foreground">
             Create a profile, share a private link, and approve every follower
             before they can see a workout.
           </p>

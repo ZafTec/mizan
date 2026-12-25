@@ -126,10 +126,10 @@ export function TrainerPendingRequests() {
       <div className="space-y-4">
         {[1, 2].map((i) => (
           <div key={i} className="animate-pulse flex items-center space-x-4">
-            <div className="w-12 h-12 bg-gray-200 dark:bg-charcoal-blue-700 rounded-md"></div>
+            <div className="w-12 h-12 bg-border rounded-md"></div>
             <div className="flex-1">
-              <div className="h-4 bg-gray-200 dark:bg-charcoal-blue-700 rounded w-1/3 mb-2"></div>
-              <div className="h-3 bg-gray-200 dark:bg-charcoal-blue-700 rounded w-1/4"></div>
+              <div className="h-4 bg-border rounded w-1/3 mb-2"></div>
+              <div className="h-3 bg-border rounded w-1/4"></div>
             </div>
           </div>
         ))}
@@ -139,7 +139,7 @@ export function TrainerPendingRequests() {
 
   if (requests.length === 0) {
     return (
-      <p className="text-center text-gray-500 dark:text-gray-400 py-8">
+      <p className="text-center text-muted-foreground py-8">
         No pending requests
       </p>
     );
@@ -153,11 +153,11 @@ export function TrainerPendingRequests() {
             key={
               request.relationshipId || request.clientId || "pending-request"
             }
-            className="flex items-center justify-between p-4 bg-gray-50 dark:bg-charcoal-blue-900 rounded-lg"
+            className="flex items-center justify-between p-4 bg-surface-inset rounded-lg"
           >
             <div className="flex items-center space-x-3">
-              <div className="w-12 h-12 bg-yellow-100 dark:bg-yellow-900/30 rounded-md flex items-center justify-center">
-                <span className="text-yellow-700 dark:text-yellow-300 font-semibold text-lg">
+              <div className="w-12 h-12 bg-warning-wash rounded-md flex items-center justify-center">
+                <span className="text-warning font-semibold text-lg">
                   {request.clientName?.[0] || request.clientEmail?.[0] || "?"}
                 </span>
               </div>
@@ -167,7 +167,7 @@ export function TrainerPendingRequests() {
                     request.clientEmail ||
                     "Unknown Client"}
                 </p>
-                <p className="text-sm text-gray-500 dark:text-gray-400">
+                <p className="text-sm text-muted-foreground">
                   Requested{" "}
                   {request.requestedAt
                     ? new Date(request.requestedAt).toLocaleDateString()

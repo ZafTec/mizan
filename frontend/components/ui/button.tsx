@@ -7,16 +7,14 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default:
-          "bg-brand-600 text-white hover:-translate-y-0.5 hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-400",
-        destructive:
-          "bg-destructive text-white hover:bg-burnt-peach-800 dark:text-charcoal-blue-950 dark:hover:bg-burnt-peach-300",
+        default: "bg-teal text-background hover:bg-teal/90",
+        destructive: "bg-destructive text-background hover:bg-destructive/90",
         outline:
-          "border border-charcoal-blue-300 bg-white text-charcoal-blue-700 hover:-translate-y-0.5 hover:bg-charcoal-blue-50 hover:border-charcoal-blue-400 dark:border-white/10 dark:bg-charcoal-blue-950/75 dark:text-charcoal-blue-200 dark:hover:bg-charcoal-blue-900 dark:hover:border-white/20",
+          "border border-input bg-card text-muted-foreground hover:bg-surface-inset hover:border-muted-foreground",
         secondary:
-          "border border-charcoal-blue-200 bg-secondary text-secondary-foreground hover:-translate-y-0.5 hover:bg-charcoal-blue-100 hover:border-charcoal-blue-300 dark:border-white/10 dark:hover:border-white/15 dark:hover:bg-white/5",
+          "border border-border bg-secondary text-secondary-foreground hover:bg-hair hover:border-input",
         ghost:
-          "border border-charcoal-blue-200 text-charcoal-blue-600 hover:bg-charcoal-blue-50 hover:border-charcoal-blue-300 hover:text-charcoal-blue-900 dark:border-white/10 dark:text-charcoal-blue-300 dark:hover:bg-white/5 dark:hover:border-white/15 dark:hover:text-white",
+          "border border-border text-muted-foreground hover:bg-surface-inset hover:border-input hover:text-foreground",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

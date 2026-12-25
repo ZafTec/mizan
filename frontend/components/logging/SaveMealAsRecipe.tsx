@@ -142,7 +142,7 @@ export function SaveMealAsRecipe({
             </label>
             <p
               id={`${id}-${item.id}-hint`}
-              className="text-xs leading-relaxed text-charcoal-blue-700 dark:text-charcoal-blue-300"
+              className="text-xs leading-relaxed text-muted-foreground"
             >
               {item.kind === "recipe"
                 ? "Finished weight of the entire recipe, before dividing into servings."
@@ -163,10 +163,7 @@ export function SaveMealAsRecipe({
         ))}
       </fieldset>
       {error && (
-        <p
-          role="alert"
-          className="text-sm text-burnt-peach-700 dark:text-burnt-peach-300"
-        >
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
@@ -188,7 +185,7 @@ export function SaveMealAsRecipe({
       <button
         type="button"
         onClick={openForm}
-        className="flex min-h-11 items-center text-sm font-medium text-brand-700 underline-offset-4 hover:underline dark:text-brand-300"
+        className="flex min-h-11 items-center text-sm font-medium text-teal underline-offset-4 hover:underline"
       >
         Save as recipe
       </button>

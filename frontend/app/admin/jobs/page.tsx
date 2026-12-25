@@ -64,10 +64,10 @@ const columns: Column<AdminJob>[] = [
     sortKey: "type",
     cell: (j) => (
       <div className="min-w-0">
-        <p className="font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">
+        <p className="font-medium text-foreground">
           {TYPE_LABEL[j.type] ?? j.type}
         </p>
-        <p className="truncate font-mono text-[11px] text-charcoal-blue-400 dark:text-charcoal-blue-500">
+        <p className="truncate font-mono text-[11px] text-muted-foreground">
           {j.id.slice(0, 8)}
         </p>
       </div>
@@ -97,12 +97,12 @@ const columns: Column<AdminJob>[] = [
       j.lastError ? (
         <p
           title={j.lastError}
-          className="line-clamp-2 max-w-md text-xs text-red-700 dark:text-red-400"
+          className="line-clamp-2 max-w-md text-xs text-destructive"
         >
           {j.lastError}
         </p>
       ) : (
-        <span className="text-xs text-charcoal-blue-400">—</span>
+        <span className="text-xs text-muted-foreground">—</span>
       ),
   },
   {
@@ -111,7 +111,7 @@ const columns: Column<AdminJob>[] = [
     sortKey: "createdAt",
     secondary: true,
     cell: (j) => (
-      <span className="whitespace-nowrap text-xs tabular-nums text-charcoal-blue-500 dark:text-charcoal-blue-400">
+      <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
         {when(j.createdAt)}
       </span>
     ),
@@ -122,7 +122,7 @@ const columns: Column<AdminJob>[] = [
     sortKey: "runAfter",
     secondary: true,
     cell: (j) => (
-      <span className="whitespace-nowrap text-xs tabular-nums text-charcoal-blue-500 dark:text-charcoal-blue-400">
+      <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
         {j.status === "Pending" || j.status === "Failed"
           ? when(j.runAfter)
           : "—"}

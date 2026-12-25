@@ -93,10 +93,7 @@ export default function QuickRow({
                 onClick={() => void log(suggestion, key)}
                 className="flex min-h-11 items-center gap-2 rounded-sm border border-border px-3 text-sm whitespace-nowrap hover:bg-muted disabled:opacity-60"
               >
-                <span
-                  aria-hidden="true"
-                  className="text-brand-700 dark:text-brand-300"
-                >
+                <span aria-hidden="true" className="text-teal">
                   +
                 </span>
                 <span className="font-medium">{suggestion.name}</span>

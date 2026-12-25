@@ -143,7 +143,7 @@ export default function FoodPicker({
           aria-hidden="true"
           size={18}
           strokeWidth={1.7}
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-charcoal-blue-700 dark:text-charcoal-blue-300"
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
         />
         <input
           id={id}
@@ -163,7 +163,7 @@ export default function FoodPicker({
       <p
         id={`${id}-status`}
         role="status"
-        className="text-xs text-charcoal-blue-700 dark:text-charcoal-blue-300"
+        className="text-xs text-muted-foreground"
       >
         {loading
           ? "Searching…"
@@ -174,7 +174,7 @@ export default function FoodPicker({
       {result?.error && !loading && (
         <div
           role="alert"
-          className="flex items-start justify-between gap-3 text-sm text-burnt-peach-700 dark:text-burnt-peach-300"
+          className="flex items-start justify-between gap-3 text-sm text-destructive"
         >
           <p>{result.error}</p>
           <button
@@ -223,11 +223,11 @@ export default function FoodPicker({
                         aria-label="Pinned recipe"
                         size={13}
                         strokeWidth={1.7}
-                        className="shrink-0 text-brand-700 dark:text-brand-300"
+                        className="shrink-0 text-teal"
                       />
                     )}
                   </span>
-                  <span className="mt-0.5 block text-xs text-charcoal-blue-700 dark:text-charcoal-blue-300">
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
                     {item.detail} ·{" "}
                     {item.calories === null
                       ? "Nutrition unavailable"
@@ -244,7 +244,7 @@ export default function FoodPicker({
             </li>
           ))
         ) : (
-          <li className="py-6 text-sm text-charcoal-blue-700 dark:text-charcoal-blue-300">
+          <li className="py-6 text-sm text-muted-foreground">
             {result?.error
               ? "Your manual entry is still available below."
               : "No matches yet. Try another name or enter the food below."}

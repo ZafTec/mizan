@@ -62,7 +62,7 @@ async function LayoutContent({
           AppShell and the admin console are exactly the viewport's height and
           scroll inside, PublicChrome (components/Navbar) is at least that tall
           and the Telegram Mini App has neither. */}
-      <body className="min-h-0 antialiased selection:bg-brand-500/15 selection:text-charcoal-blue-900 dark:selection:text-charcoal-blue-50">
+      <body className="min-h-0 antialiased selection:bg-teal-soft selection:text-foreground">
         <SessionProvider user={user}>
           <AppearanceSync />
           <Toaster position="top-right" />

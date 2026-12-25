@@ -122,10 +122,7 @@ export default function EditIngredientForm({
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
           <div>
             <label htmlFor="calories" className="label">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-md bg-orange-500" />
-                Calories (kcal)
-              </span>
+              Calories (kcal)
             </label>
             <input
               type="number"
@@ -138,10 +135,7 @@ export default function EditIngredientForm({
           </div>
           <div>
             <label htmlFor="protein" className="label">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-md bg-red-500" />
-                Protein (g)
-              </span>
+              Protein (g)
             </label>
             <input
               type="number"
@@ -155,10 +149,7 @@ export default function EditIngredientForm({
           </div>
           <div>
             <label htmlFor="carbs" className="label">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-md bg-amber-500" />
-                Carbs (g)
-              </span>
+              Carbs (g)
             </label>
             <input
               type="number"
@@ -172,10 +163,7 @@ export default function EditIngredientForm({
           </div>
           <div>
             <label htmlFor="fat" className="label">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-md bg-yellow-500" />
-                Fat (g)
-              </span>
+              Fat (g)
             </label>
             <input
               type="number"
@@ -189,10 +177,7 @@ export default function EditIngredientForm({
           </div>
           <div>
             <label htmlFor="fiber" className="label">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-md bg-green-500" />
-                Fiber (g)
-              </span>
+              Fiber (g)
             </label>
             <input
               type="number"
@@ -206,10 +191,7 @@ export default function EditIngredientForm({
           </div>
           <div>
             <label htmlFor="servingSize" className="label">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-md bg-muted-foreground" />
-                Serving Size (g)
-              </span>
+              Serving Size (g)
             </label>
             <input
               type="number"
@@ -229,7 +211,7 @@ export default function EditIngredientForm({
             type="checkbox"
             name="isVerified"
             defaultChecked={ingredient.isVerified}
-            className="w-4 h-4 rounded border-input text-brand-600 focus:ring-brand-500"
+            className="w-4 h-4 rounded border-input accent-teal"
           />
           <span className="text-sm font-medium text-muted-foreground">
             Mark as verified
@@ -238,13 +220,13 @@ export default function EditIngredientForm({
       </div>
 
       {success && (
-        <div className="flex items-center gap-2 p-4 rounded-md bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300">
+        <div className="flex items-center gap-2 p-4 rounded-md bg-teal-soft text-teal">
           <span>Ingredient updated successfully! Redirecting...</span>
         </div>
       )}
 
       {error && (
-        <div className="flex items-center gap-2 p-4 rounded-md bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300">
+        <div className="flex items-center gap-2 p-4 rounded-md bg-danger-wash text-destructive">
           <span>{error}</span>
         </div>
       )}

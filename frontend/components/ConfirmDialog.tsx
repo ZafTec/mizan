@@ -118,7 +118,7 @@ export function ConfirmDialog({
         </>
       }
     >
-      <div className="space-y-3 text-sm text-charcoal-blue-700 dark:text-charcoal-blue-300">
+      <div className="space-y-3 text-sm text-muted-foreground">
         <div>{description}</div>
         {children}
         {shownError && (

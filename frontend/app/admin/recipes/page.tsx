@@ -21,11 +21,9 @@ const columns: Column<RecipeDto>[] = [
     sortKey: "title",
     cell: (r) => (
       <div className="min-w-0">
-        <p className="truncate font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">
-          {r.title}
-        </p>
+        <p className="truncate font-medium text-foreground">{r.title}</p>
         {r.description && (
-          <p className="line-clamp-1 text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+          <p className="line-clamp-1 text-xs text-muted-foreground">
             {r.description}
           </p>
         )}

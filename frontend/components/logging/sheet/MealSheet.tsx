@@ -560,7 +560,7 @@ export default function MealSheet({
             aria-expanded={changing}
             aria-controls={`${id}-when`}
             onClick={() => setChanging((value) => !value)}
-            className="min-h-11 shrink-0 text-sm font-medium text-brand-700 underline-offset-4 hover:underline dark:text-brand-300"
+            className="min-h-11 shrink-0 text-sm font-medium text-teal underline-offset-4 hover:underline"
           >
             {changing ? "Done" : "Change"}
           </button>
@@ -697,10 +697,7 @@ export default function MealSheet({
         className={`shrink-0 space-y-3 border-t border-border bg-background pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-6 ${standalone ? "sticky bottom-0 z-10" : ""}`}
       >
         {error && (
-          <p
-            role="alert"
-            className="text-sm text-burnt-peach-700 dark:text-burnt-peach-300"
-          >
+          <p role="alert" className="text-sm text-destructive">
             {error}
           </p>
         )}

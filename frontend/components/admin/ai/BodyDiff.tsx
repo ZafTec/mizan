@@ -49,7 +49,7 @@ export default function BodyDiff({
       </h2>
 
       {!changed ? (
-        <p className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+        <p className="text-xs text-muted-foreground">
           The body is identical. Any difference is in the soft policy.
         </p>
       ) : (
@@ -60,12 +60,10 @@ export default function BodyDiff({
                 key={`${row.kind}-${i}`}
                 className={cn(
                   "whitespace-pre-wrap px-2",
-                  row.kind === "added" &&
-                    "bg-verdigris-50 text-verdigris-900 dark:bg-verdigris-500/10 dark:text-verdigris-200",
+                  row.kind === "added" && "bg-teal-soft text-teal",
                   row.kind === "removed" &&
-                    "bg-red-50 text-red-800 line-through dark:bg-red-500/10 dark:text-red-300",
-                  row.kind === "same" &&
-                    "text-charcoal-blue-500 dark:text-charcoal-blue-400",
+                    "bg-danger-wash text-destructive line-through",
+                  row.kind === "same" && "text-muted-foreground",
                 )}
               >
                 {row.kind === "added"

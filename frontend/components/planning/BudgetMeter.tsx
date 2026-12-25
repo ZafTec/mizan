@@ -33,7 +33,7 @@ export default function BudgetMeter({
         )}
       >
         <div
-          className="h-full origin-left bg-chart-1 transition-transform duration-slow ease-out"
+          className="h-full origin-left bg-teal transition-transform duration-slow ease-out"
           style={{ transform: `scaleX(${scale})` }}
         />
       </div>

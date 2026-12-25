@@ -46,10 +46,10 @@ export function ClientList() {
       <div className="space-y-4">
         {[1, 2, 3].map((i) => (
           <div key={i} className="animate-pulse flex items-center space-x-4">
-            <div className="w-12 h-12 bg-gray-200 dark:bg-charcoal-blue-700 rounded-md"></div>
+            <div className="w-12 h-12 bg-border rounded-md"></div>
             <div className="flex-1">
-              <div className="h-4 bg-gray-200 dark:bg-charcoal-blue-700 rounded w-1/4 mb-2"></div>
-              <div className="h-3 bg-gray-200 dark:bg-charcoal-blue-700 rounded w-1/3"></div>
+              <div className="h-4 bg-border rounded w-1/4 mb-2"></div>
+              <div className="h-3 bg-border rounded w-1/3"></div>
             </div>
           </div>
         ))}
@@ -66,8 +66,8 @@ export function ClientList() {
             onClick={() => setFilter(f)}
             className={`px-3 py-1 rounded-full text-sm capitalize ${
               filter === f
-                ? "bg-green-600 text-white"
-                : "bg-gray-100 dark:bg-charcoal-blue-900 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-charcoal-blue-700"
+                ? "bg-teal text-background"
+                : "bg-hair text-muted-foreground hover:bg-border"
             }`}
           >
             {f}
@@ -79,11 +79,11 @@ export function ClientList() {
         {filteredClients.map((client) => (
           <div
             key={client.relationshipId || client.clientId || "trainer-client"}
-            className="flex items-center justify-between p-3 bg-gray-50 dark:bg-charcoal-blue-900 rounded-lg hover:bg-gray-100 dark:hover:bg-charcoal-blue-700 transition-colors"
+            className="flex items-center justify-between p-3 bg-surface-inset rounded-lg hover:bg-hair transition-colors"
           >
             <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-green-100 dark:bg-green-900/30 rounded-md flex items-center justify-center">
-                <span className="text-green-600 dark:text-green-400 font-semibold">
+              <div className="w-10 h-10 bg-teal-soft rounded-md flex items-center justify-center">
+                <span className="text-teal font-semibold">
                   {(client.clientName || client.clientEmail || "?").charAt(0)}
                 </span>
               </div>
@@ -91,7 +91,7 @@ export function ClientList() {
                 <p className="font-medium">
                   {client.clientName || client.clientEmail || "Unknown Client"}
                 </p>
-                <p className="text-sm text-gray-500 dark:text-gray-400">
+                <p className="text-sm text-muted-foreground">
                   Started:{" "}
                   {client.startedAt
                     ? new Date(client.startedAt).toLocaleDateString()
@@ -101,7 +101,7 @@ export function ClientList() {
             </div>
 
             <div className="flex items-center space-x-4">
-              <div className="text-right text-xs text-gray-500 dark:text-gray-400">
+              <div className="text-right text-xs text-muted-foreground">
                 {client.canViewNutrition && <div>✓ Nutrition</div>}
                 {client.canViewWorkouts && <div>✓ Workouts</div>}
               </div>
@@ -109,7 +109,7 @@ export function ClientList() {
               {client.clientId ? (
                 <Link
                   href={`/trainer/clients/${client.clientId}`}
-                  className="p-2 hover:bg-gray-200 dark:hover:bg-charcoal-blue-700 rounded-full"
+                  className="p-2 hover:bg-border rounded-full"
                 >
                   <ChevronRight
                     className="size-4 text-muted-foreground"
@@ -122,7 +122,7 @@ export function ClientList() {
         ))}
 
         {filteredClients.length === 0 && (
-          <p className="text-center text-gray-500 dark:text-gray-400 py-8">
+          <p className="text-center text-muted-foreground py-8">
             No clients found matching the filter.
           </p>
         )}

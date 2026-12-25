@@ -224,7 +224,7 @@ function SavedNote({ text }: { text: string }) {
   return (
     <span
       role="status"
-      className="min-w-12 shrink-0 text-xs whitespace-nowrap text-brand-700 dark:text-brand-300"
+      className="min-w-12 shrink-0 text-xs whitespace-nowrap text-teal"
     >
       <span
         key={text}

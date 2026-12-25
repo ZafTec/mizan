@@ -90,7 +90,7 @@ export function AuthNotice({
         "flex flex-wrap items-center gap-x-3 gap-y-1 border-l-2 py-2.5 pr-2 pl-3 text-sm",
         tone === "error"
           ? "border-destructive bg-danger-wash text-destructive"
-          : "border-chart-1 bg-teal-soft text-foreground",
+          : "border-teal bg-teal-soft text-foreground",
       )}
     >
       <span className="min-w-0 flex-1">{children}</span>
@@ -101,4 +101,4 @@ export function AuthNotice({
 
 /** A quiet text link that is still a 44px target. */
 export const AUTH_LINK =
-  "inline-flex min-h-11 items-center font-medium text-chart-1 underline-offset-4 hover:underline";
+  "inline-flex min-h-11 items-center font-medium text-teal underline-offset-4 hover:underline";

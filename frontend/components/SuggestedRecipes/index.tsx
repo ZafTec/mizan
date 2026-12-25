@@ -20,8 +20,8 @@ export default function SuggestedRecipes({
 }: SuggestedRecipesProps) {
   if (serverError) {
     return (
-      <div className="bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-6">
-        <p className="text-red-600 dark:text-red-400">{serverError}</p>
+      <div className="bg-danger-wash border border-destructive/40 rounded-lg p-4 mb-6">
+        <p className="text-destructive">{serverError}</p>
       </div>
     );
   }
@@ -31,10 +31,8 @@ export default function SuggestedRecipes({
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-charcoal-blue-900 dark:text-charcoal-blue-100">
-            Suggestions
-          </h1>
-          <p className="text-charcoal-blue-500 dark:text-charcoal-blue-400 mt-1">
+          <h1 className="text-2xl font-bold text-foreground">Suggestions</h1>
+          <p className="text-muted-foreground mt-1">
             Based on your remaining macros
           </p>
         </div>
@@ -47,10 +45,10 @@ export default function SuggestedRecipes({
 
       {!suggestions || suggestions.length === 0 ? (
         <div className="card p-8 text-center">
-          <h3 className="text-lg font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100 mb-2">
+          <h3 className="text-lg font-semibold text-foreground mb-2">
             No suggestions yet
           </h3>
-          <p className="text-charcoal-blue-500 dark:text-charcoal-blue-400 mb-4">
+          <p className="text-muted-foreground mb-4">
             Log more meals to get personalized suggestions.
           </p>
           <Link href="/today" className="btn-primary">
@@ -62,29 +60,27 @@ export default function SuggestedRecipes({
           {suggestions.map((recipe) => (
             <article key={recipe.title} className="card p-6">
               <div className="mb-4">
-                <h3 className="text-lg font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100 mb-2">
+                <h3 className="text-lg font-semibold text-foreground mb-2">
                   {recipe.title}
                 </h3>
-                <p className="text-charcoal-blue-600 dark:text-charcoal-blue-400 text-sm">
+                <p className="text-muted-foreground text-sm">
                   {recipe.description}
                 </p>
                 {recipe.reason && (
-                  <p className="mt-2 text-sm text-verdigris-700 dark:text-verdigris-300">
-                    {recipe.reason}
-                  </p>
+                  <p className="mt-2 text-sm text-teal">{recipe.reason}</p>
                 )}
               </div>
               <div className="flex flex-wrap gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 text-sm font-medium">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-warning-wash text-warning text-sm font-medium">
                   {recipe.calories} kcal
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-sm font-medium">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-danger-wash text-destructive text-sm font-medium">
                   {recipe.protein}g protein
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 text-sm font-medium">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-warning-wash text-warning text-sm font-medium">
                   {recipe.carbs}g carbs
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 text-sm font-medium">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-warning-wash text-warning text-sm font-medium">
                   {recipe.fat}g fat
                 </span>
               </div>

@@ -56,6 +56,19 @@ describe("design tokens", () => {
     expect(offenders(/\bease-\[/, stylesheet)).toEqual([]);
   });
 
+  // A colour is a role (`text-muted-foreground`, `bg-danger-wash`), so it is
+  // right in both themes; a palette step or a hex value is right in one (#150).
+  it("takes colours from the semantic tokens", () => {
+    const palette =
+      "gray|slate|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|charcoal-blue|verdigris|tuscan-sun|sandy-brown|burnt-peach|brand|accent";
+    const brandMarks = (file: string) =>
+      stylesheet(file) || file.endsWith("brand-icons.tsx");
+    expect(
+      offenders(new RegExp(`-(${palette})-\\d{2,3}\\b`), stylesheet),
+    ).toEqual([]);
+    expect(offenders(/["'[]#[0-9a-fA-F]{3,8}["'\]]/, brandMarks)).toEqual([]);
+  });
+
   it("names the properties a transition animates", () => {
     expect(offenders(/\btransition-all\b/, stylesheet)).toEqual([]);
   });

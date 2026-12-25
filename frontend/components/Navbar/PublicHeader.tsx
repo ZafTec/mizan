@@ -92,7 +92,7 @@ export function PublicHeader() {
             <>
               <Link
                 href="/login"
-                className="flex min-h-11 items-center px-3 text-sm font-medium text-foreground hover:text-chart-1"
+                className="flex min-h-11 items-center px-3 text-sm font-medium text-foreground hover:text-teal"
               >
                 Sign in
               </Link>

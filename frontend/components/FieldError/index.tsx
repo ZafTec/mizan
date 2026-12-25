@@ -9,5 +9,5 @@ export function FieldError({ formState, name }: FieldErrorProps) {
   const error = getFieldError(formState, name);
   if (!error) return null;
 
-  return <span className="text-xs text-red-400">{error}</span>;
+  return <span className="text-xs text-destructive">{error}</span>;
 }

@@ -311,7 +311,7 @@ function CircumferenceChart({
       {/* Grouped toggles */}
       {coreAvail.length > 0 && (
         <div className="mb-3">
-          <p className="text-[10px] uppercase tracking-wider text-charcoal-blue-400 dark:text-charcoal-blue-500 font-semibold mb-1.5">
+          <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-1.5">
             Core
           </p>
           <div className="flex flex-wrap gap-2">
@@ -325,7 +325,7 @@ function CircumferenceChart({
       )}
       {limbsAvail.length > 0 && (
         <div className="mb-4">
-          <p className="text-[10px] uppercase tracking-wider text-charcoal-blue-400 dark:text-charcoal-blue-500 font-semibold mb-1.5">
+          <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-1.5">
             Limbs
           </p>
           <div className="flex flex-wrap gap-2">
@@ -339,7 +339,7 @@ function CircumferenceChart({
       )}
 
       {visible.length === 0 ? (
-        <div className="text-center py-8 text-charcoal-blue-500 dark:text-charcoal-blue-400 text-sm">
+        <div className="text-center py-8 text-muted-foreground text-sm">
           Select a measurement above to display it.
         </div>
       ) : (
@@ -416,7 +416,7 @@ function ToggleGroup({
 
 function EmptyChart({ message }: { message: string }) {
   return (
-    <div className="text-center py-10 text-charcoal-blue-500 dark:text-charcoal-blue-400 text-sm">
+    <div className="text-center py-10 text-muted-foreground text-sm">
       {message}
     </div>
   );

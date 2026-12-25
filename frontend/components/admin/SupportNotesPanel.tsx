@@ -135,10 +135,7 @@ export default function SupportNotesPanel({
           aria-describedby={error ? "support-note-new-error" : undefined}
         />
         {error && (
-          <p
-            id="support-note-new-error"
-            className="text-sm text-burnt-peach-700 dark:text-burnt-peach-400"
-          >
+          <p id="support-note-new-error" className="text-sm text-destructive">
             {error}
           </p>
         )}
@@ -150,14 +147,12 @@ export default function SupportNotesPanel({
       </form>
 
       {notes.length === 0 ? (
-        <p className="mt-4 text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
-          No notes yet.
-        </p>
+        <p className="mt-4 text-sm text-muted-foreground">No notes yet.</p>
       ) : (
         <ul aria-label="Notes" className="mt-4 border-t border-border">
           {notes.map((note) => (
             <li key={note.id} className="border-b border-border py-3">
-              <p className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+              <p className="text-xs text-muted-foreground">
                 {note.authorName ||
                   note.authorEmail ||
                   "A former administrator"}{" "}
@@ -200,13 +195,13 @@ export default function SupportNotesPanel({
                 </div>
               ) : (
                 <>
-                  <p className="mt-1 whitespace-pre-wrap break-words text-sm text-charcoal-blue-900 dark:text-charcoal-blue-50">
+                  <p className="mt-1 whitespace-pre-wrap break-words text-sm text-foreground">
                     {note.body}
                   </p>
                   <div className="mt-1 flex gap-3">
                     <button
                       type="button"
-                      className="text-xs text-charcoal-blue-600 hover:underline dark:text-charcoal-blue-300"
+                      className="text-xs text-muted-foreground hover:underline"
                       onClick={() =>
                         setEditing({ id: note.id, body: note.body })
                       }

@@ -1050,10 +1050,7 @@ export default function AiChat({
             )}
 
             {error && (
-              <p
-                role="alert"
-                className="text-sm text-burnt-peach-700 dark:text-burnt-peach-300"
-              >
+              <p role="alert" className="text-sm text-destructive">
                 {error}
               </p>
             )}
@@ -1139,7 +1136,7 @@ export default function AiChat({
                   type="submit"
                   disabled={pending || (!input.trim() && !attachment)}
                   aria-label="Send"
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-700 text-white transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-brand-300 dark:text-charcoal-blue-950 dark:hover:bg-brand-200"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-teal text-background transition-colors hover:bg-teal disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <ArrowUp aria-hidden="true" size={18} strokeWidth={2} />
                 </button>
@@ -1546,7 +1543,7 @@ function MessageView({
               type="button"
               onClick={() => onOpenImage(message.imageUrl!)}
               aria-label="Open photo"
-              className="block overflow-hidden rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+              className="block overflow-hidden rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <PictureImage
                 src={message.imageUrl}
@@ -1583,9 +1580,7 @@ function MessageView({
               key={action.callId}
               className={cn(
                 "flex items-start gap-2 text-xs",
-                action.succeeded
-                  ? "text-brand-700 dark:text-brand-300"
-                  : "text-burnt-peach-700 dark:text-burnt-peach-300",
+                action.succeeded ? "text-teal" : "text-destructive",
               )}
             >
               {action.succeeded ? (

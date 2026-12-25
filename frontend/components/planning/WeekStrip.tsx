@@ -71,12 +71,12 @@ export default function WeekStrip({
                 className="group flex min-h-11 flex-col items-center px-0.5 pt-2 pb-2.5 text-center transition-colors duration-instant hover:bg-muted"
               >
                 <span
-                  className={`text-xs ${isToday ? "font-semibold text-chart-1" : "text-muted-foreground"}`}
+                  className={`text-xs ${isToday ? "font-semibold text-teal" : "text-muted-foreground"}`}
                 >
                   {label.weekday}
                 </span>
                 <span
-                  className={`text-sm tabular-nums ${isToday ? "font-semibold text-chart-1" : ""}`}
+                  className={`text-sm tabular-nums ${isToday ? "font-semibold text-teal" : ""}`}
                 >
                   {label.day}
                 </span>
@@ -91,7 +91,7 @@ export default function WeekStrip({
                   {planned && (
                     <span
                       aria-hidden="true"
-                      className={`w-3 max-w-[40%] rounded-t-[3px] md:w-6 ${isToday ? "bg-chart-1" : "bg-foreground/60"}`}
+                      className={`w-3 max-w-[40%] rounded-t-[3px] md:w-6 ${isToday ? "bg-teal" : "bg-foreground/60"}`}
                       style={{ height: `${share(day.totals.calories)}%` }}
                     />
                   )}

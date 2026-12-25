@@ -194,8 +194,7 @@ function SectionLink({
       onClick={onNavigate}
       className={cn(
         "flex items-center justify-between gap-3 px-2 text-[14px] text-muted-foreground transition-colors duration-fast hover:bg-muted hover:text-foreground",
-        current &&
-          "bg-muted font-semibold text-foreground dark:text-foreground",
+        current && "bg-muted font-semibold text-foreground ",
         className,
       )}
     >
