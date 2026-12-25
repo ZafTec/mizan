@@ -54,7 +54,6 @@ export default function LogSheet({
   const expand = useCallback(() => setExpanded(true), []);
   const dragStart = useRef<number | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const returnFocusRef = useRef<HTMLElement | null>(null);
   const title =
     kind === "meal"
       ? "Log a meal"
@@ -99,16 +98,8 @@ export default function LogSheet({
 
   const surface = {
     onOpenAutoFocus: (event: Event) => {
-      returnFocusRef.current =
-        document.activeElement instanceof HTMLElement
-          ? document.activeElement
-          : null;
       event.preventDefault();
       titleRef.current?.focus();
-    },
-    onCloseAutoFocus: (event: Event) => {
-      event.preventDefault();
-      returnFocusRef.current?.focus();
     },
     onEscapeKeyDown: (event: KeyboardEvent) => {
       if (busy) event.preventDefault();
