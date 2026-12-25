@@ -10,7 +10,8 @@ namespace Mizan.Application.Commands;
 /// Logs a template's next session as done exactly as planned, on the person's today: every set at its
 /// planned weight and reps, time or distance. For a quick "did it" from Telegram.
 /// </summary>
-public sealed record LogPlannedSessionCommand(Guid TemplateId) : IRequest<LogWorkoutResult>;
+/// <param name="Publish">Whether it goes to the feed; the person's own setting when null.</param>
+public sealed record LogPlannedSessionCommand(Guid TemplateId, bool? Publish = null) : IRequest<LogWorkoutResult>;
 
 public sealed class LogPlannedSessionCommandHandler : IRequestHandler<LogPlannedSessionCommand, LogWorkoutResult>
 {
@@ -37,6 +38,7 @@ public sealed class LogPlannedSessionCommandHandler : IRequestHandler<LogPlanned
             WorkoutDate = await _clock.TodayAsync(userId, cancellationToken),
             TemplateId = session.TemplateId,
             CompletedAt = now,
+            Publish = request.Publish,
             Exercises = session.Exercises.Select(exercise => new WorkoutExerciseDto
             {
                 ExerciseId = exercise.ExerciseId,

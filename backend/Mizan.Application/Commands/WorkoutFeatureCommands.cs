@@ -25,12 +25,12 @@ public sealed class DeleteWorkoutCommandHandler : IRequestHandler<DeleteWorkoutC
     }
 }
 
-public record UpdateWorkoutCommand : LogWorkoutRequest, IRequest
+public record UpdateWorkoutCommand : WorkoutBody, IRequest
 {
     public Guid Id { get; init; }
 }
 
-public sealed class UpdateWorkoutCommandValidator : LogWorkoutRequestValidator<UpdateWorkoutCommand>
+public sealed class UpdateWorkoutCommandValidator : WorkoutBodyValidator<UpdateWorkoutCommand>
 {
     public UpdateWorkoutCommandValidator()
     {

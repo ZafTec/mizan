@@ -27,6 +27,7 @@ public enum NamedWorkoutAction
 /// or ambiguous: the error lists each one with its candidates.
 /// </summary>
 /// <param name="WorkoutDate">The day; today for a new workout, and the workout's own day for an update.</param>
+/// <param name="Publish">A new workout only: whether it goes to the feed; the person's own setting when null.</param>
 public sealed record SaveNamedWorkoutCommand(
     NamedWorkoutAction Action,
     Guid? WorkoutId,
@@ -37,7 +38,8 @@ public sealed record SaveNamedWorkoutCommand(
     int? CaloriesBurned,
     string? Notes,
     Guid? TemplateId,
-    IReadOnlyList<NamedWorkoutExercise> Exercises) : IRequest<NamedWorkoutResult>;
+    IReadOnlyList<NamedWorkoutExercise> Exercises,
+    bool? Publish = null) : IRequest<NamedWorkoutResult>;
 
 /// <summary>What was saved: the workout (none for a draft), and the exercise each item was saved against.</summary>
 public sealed record NamedWorkoutResult(
@@ -90,6 +92,7 @@ public sealed class SaveNamedWorkoutCommandHandler : IRequestHandler<SaveNamedWo
                         Notes = request.Notes,
                         TemplateId = request.TemplateId,
                         Exercises = exercises,
+                        Publish = request.Publish,
                     }, cancellationToken);
                     return new NamedWorkoutResult("logged", logged.Id, resolved, logged);
                 }

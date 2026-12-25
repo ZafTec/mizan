@@ -39,10 +39,13 @@ public sealed class WorkoutTemplatesController : ControllerBase
     [HttpPost("{id:guid}/duplicate")]
     public async Task<ActionResult<object>> Duplicate(Guid id) => Ok(new { id = await _mediator.Send(new DuplicateWorkoutTemplateCommand(id)) });
 
-    /// <summary>Logs the template's next session as done as planned, on the person's today.</summary>
+    /// <summary>
+    /// Logs the template's next session as done as planned, on the person's today. publish=false keeps it off
+    /// their feed; left out, their social profile's setting decides.
+    /// </summary>
     [HttpPost("{id:guid}/log-planned")]
-    public async Task<ActionResult<LogWorkoutResult>> LogPlanned(Guid id)
-        => Ok(await _mediator.Send(new LogPlannedSessionCommand(id)));
+    public async Task<ActionResult<LogWorkoutResult>> LogPlanned(Guid id, [FromQuery] bool? publish = null)
+        => Ok(await _mediator.Send(new LogPlannedSessionCommand(id, publish)));
 
     [HttpGet("{id:guid}/next-session")]
     public async Task<ActionResult<NextSessionDto>> Next(Guid id)

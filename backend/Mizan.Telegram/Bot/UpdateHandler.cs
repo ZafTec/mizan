@@ -634,7 +634,8 @@ public sealed class UpdateHandler
             return;
         }
 
-        if (data.StartsWith(WorkoutHandler.LogPrefix, StringComparison.Ordinal))
+        if (data.StartsWith(WorkoutHandler.LogPrefix, StringComparison.Ordinal)
+            || data.StartsWith(WorkoutHandler.LogPrivatelyPrefix, StringComparison.Ordinal))
         {
             await _workout.LogAsync(chatId, user, data, ct);
             return;
