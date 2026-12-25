@@ -1,5 +1,3 @@
-"use client";
-
 import type { PlanEntry } from "@/lib/api/mealPlans";
 import { entryQuantity, entryTitle } from "@/lib/planning/rules";
 import LogPlanEntryButton from "./LogPlanEntryButton";

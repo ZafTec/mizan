@@ -127,6 +127,7 @@ export function CreateDiscount({
               <input
                 className="input w-full tabular-nums"
                 type="number"
+                inputMode="decimal"
                 min={1}
                 max={120}
                 value={periods}

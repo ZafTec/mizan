@@ -84,6 +84,7 @@ export function CreatePlan({
           <input
             className="input w-full tabular-nums"
             type="number"
+            inputMode="decimal"
             min={0}
             max={90}
             value={trial}
@@ -94,6 +95,7 @@ export function CreatePlan({
           <input
             className="input w-full tabular-nums"
             type="number"
+            inputMode="decimal"
             min={0}
             max={1000}
             value={sortOrder}
@@ -177,6 +179,7 @@ export function Reprice({
         <input
           className="input w-full tabular-nums"
           type="number"
+          inputMode="decimal"
           min={0}
           max={90}
           value={trial}
@@ -240,6 +243,7 @@ export function EditPlan({
         <input
           className="input w-full tabular-nums"
           type="number"
+          inputMode="decimal"
           min={0}
           max={1000}
           value={sortOrder}

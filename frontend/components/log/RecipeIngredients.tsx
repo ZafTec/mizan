@@ -115,6 +115,7 @@ export default function RecipeIngredients({ recipe }: { recipe: Recipe }) {
                 id="recipe-servings"
                 className="input max-w-28 tabular-nums"
                 type="number"
+                inputMode="decimal"
                 name="servings"
                 min={1}
                 step={1}
@@ -147,6 +148,7 @@ export default function RecipeIngredients({ recipe }: { recipe: Recipe }) {
                           id={`recipe-amount-${index}`}
                           className="input w-28! tabular-nums"
                           type="number"
+                          inputMode="decimal"
                           min="0.01"
                           step="any"
                           name={`amount-${index}`}

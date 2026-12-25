@@ -1,5 +1,3 @@
-"use client";
-
 import type { MealPreviewResult } from "@/lib/api/meals";
 
 const tenth = (value: number) => Math.round(value * 10) / 10;

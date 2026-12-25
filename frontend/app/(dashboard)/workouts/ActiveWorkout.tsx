@@ -149,6 +149,7 @@ export default function ActiveWorkout({
               <input
                 className="input"
                 type="number"
+                inputMode="decimal"
                 min={20}
                 max={500}
                 step="0.1"

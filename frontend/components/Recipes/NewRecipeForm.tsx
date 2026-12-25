@@ -185,6 +185,7 @@ export default function NewRecipeForm() {
               name="servings"
               className="input max-w-28 tabular-nums"
               type="number"
+              inputMode="decimal"
               min={1}
               step={1}
               required
@@ -217,6 +218,7 @@ export default function NewRecipeForm() {
                           aria-label={`Grams of ${line.name}`}
                           className="input w-28! tabular-nums"
                           type="number"
+                          inputMode="decimal"
                           min="0.01"
                           step="any"
                           required
@@ -351,6 +353,7 @@ export default function NewRecipeForm() {
                   name={nutrient.name}
                   className="input tabular-nums"
                   type="number"
+                  inputMode="decimal"
                   min={0}
                   step="any"
                 />

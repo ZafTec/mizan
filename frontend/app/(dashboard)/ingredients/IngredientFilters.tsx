@@ -44,6 +44,7 @@ export default function IngredientFilters({
       <div className="relative w-20">
         <input
           type="number"
+          inputMode="decimal"
           min={0}
           max={100}
           placeholder="0"

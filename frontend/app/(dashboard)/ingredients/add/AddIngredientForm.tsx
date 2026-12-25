@@ -130,6 +130,7 @@ export default function AddIngredientForm() {
             <Field label="Calories (kcal)">
               <input
                 type="number"
+                inputMode="decimal"
                 id="calories"
                 name="calories"
                 min={0}
@@ -140,6 +141,7 @@ export default function AddIngredientForm() {
             <Field label="Protein (g)">
               <input
                 type="number"
+                inputMode="decimal"
                 id="protein"
                 name="protein"
                 min={0}
@@ -151,6 +153,7 @@ export default function AddIngredientForm() {
             <Field label="Carbs (g)">
               <input
                 type="number"
+                inputMode="decimal"
                 id="carbs"
                 name="carbs"
                 min={0}
@@ -162,6 +165,7 @@ export default function AddIngredientForm() {
             <Field label="Fat (g)">
               <input
                 type="number"
+                inputMode="decimal"
                 id="fat"
                 name="fat"
                 min={0}
@@ -173,6 +177,7 @@ export default function AddIngredientForm() {
             <Field label="Fiber (g)">
               <input
                 type="number"
+                inputMode="decimal"
                 id="fiber"
                 name="fiber"
                 min={0}
@@ -184,6 +189,7 @@ export default function AddIngredientForm() {
             <Field label="Serving Size (g)">
               <input
                 type="number"
+                inputMode="decimal"
                 id="servingSize"
                 name="servingSize"
                 min={1}

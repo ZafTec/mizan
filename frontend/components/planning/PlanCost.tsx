@@ -1,5 +1,3 @@
-"use client";
-
 import type { MealPlanDetail } from "@/lib/api/mealPlans";
 import {
   NO_PRICES,

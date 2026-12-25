@@ -34,7 +34,7 @@ export function CookieConsentBanner({
       role="dialog"
       aria-modal="false"
       aria-label="Cookie and analytics consent"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-4 pb-4 sm:px-6 sm:pb-6"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:px-6 sm:pb-6"
     >
       <div
         style={{

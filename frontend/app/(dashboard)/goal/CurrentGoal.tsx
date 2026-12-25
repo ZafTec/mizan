@@ -1,5 +1,3 @@
-"use client";
-
 import type { FormState } from "@/helper/FormErrorHandler";
 import { ErrorNote } from "@/components/ui/states";
 import { type Goal, dateLabel } from "./GoalRecord";

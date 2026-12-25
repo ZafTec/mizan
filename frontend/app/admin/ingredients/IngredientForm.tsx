@@ -71,6 +71,7 @@ export default function IngredientForm({
           >
             <input
               type="number"
+              inputMode="decimal"
               id="servingSize"
               name="servingSize"
               defaultValue={initialData?.servingSize || 100}
@@ -115,6 +116,7 @@ export default function IngredientForm({
           <Field label="Calories">
             <input
               type="number"
+              inputMode="decimal"
               id="calories"
               name="calories"
               defaultValue={initialData?.caloriesPer100g}
@@ -126,6 +128,7 @@ export default function IngredientForm({
           <Field label="Protein (g)" labelClassName="text-protein">
             <input
               type="number"
+              inputMode="decimal"
               id="protein"
               name="protein"
               defaultValue={initialData?.proteinPer100g}
@@ -138,6 +141,7 @@ export default function IngredientForm({
           <Field label="Carbs (g)" labelClassName="text-carbs">
             <input
               type="number"
+              inputMode="decimal"
               id="carbs"
               name="carbs"
               defaultValue={initialData?.carbsPer100g}
@@ -150,6 +154,7 @@ export default function IngredientForm({
           <Field label="Fat (g)" labelClassName="text-fat">
             <input
               type="number"
+              inputMode="decimal"
               id="fat"
               name="fat"
               defaultValue={initialData?.fatPer100g}
@@ -162,6 +167,7 @@ export default function IngredientForm({
           <Field label="Fiber (g)">
             <input
               type="number"
+              inputMode="decimal"
               id="fiber"
               name="fiber"
               defaultValue={initialData?.fiberPer100g}

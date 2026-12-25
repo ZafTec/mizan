@@ -220,6 +220,7 @@ export default function AchievementForm({
           <Field label="Points" hint="Counts toward the user's level.">
             <input
               type="number"
+              inputMode="decimal"
               min={0}
               max={10000}
               value={draft.points}
@@ -253,6 +254,7 @@ export default function AchievementForm({
           <Field label="Threshold">
             <input
               type="number"
+              inputMode="decimal"
               min={1}
               value={draft.threshold}
               onChange={(e) => set("threshold", Number(e.target.value) || 1)}

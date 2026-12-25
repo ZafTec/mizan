@@ -1,5 +1,3 @@
-"use client";
-
 import { WeightTrendLine } from "@/components/charts";
 import { LogEntryButton } from "@/components/logging/LogEntryButton";
 import { EmptyState } from "@/components/ui/states";

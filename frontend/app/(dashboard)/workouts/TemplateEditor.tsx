@@ -269,6 +269,7 @@ export default function TemplateEditor({
             <input
               className="input"
               type="number"
+              inputMode="decimal"
               min={1}
               max={20}
               disabled={!programName.trim()}

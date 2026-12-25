@@ -113,6 +113,7 @@ export default function RecipeActions({
               id="batch-weight"
               name="yield"
               type="number"
+              inputMode="decimal"
               min="0.1"
               step="any"
               required
