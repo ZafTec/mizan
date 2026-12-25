@@ -1,211 +1,82 @@
 "use client";
 
-import Image from "next/image";
+import { useRouter } from "next/navigation";
 import {
-  addTransitionType,
-  startTransition as startViewChange,
+  useState,
+  useRef,
   useCallback,
   useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
   useTransition,
+  useLayoutEffect,
+  startTransition as startViewChange,
+  addTransitionType,
   type FormEvent,
   type KeyboardEvent,
-  type MouseEvent,
-  type ReactNode,
   ViewTransition,
 } from "react";
-import { useRouter } from "next/navigation";
-import * as Dialog from "@radix-ui/react-dialog";
 import {
   ArrowLeft,
-  ArrowUp,
-  Check,
-  ChevronDown,
-  CircleAlert,
-  Copy,
   History,
-  Plus,
   SquarePen,
+  ChevronDown,
   X,
+  Plus,
+  ArrowUp,
 } from "lucide-react";
-import AiMarkdown from "@/components/ai/AiMarkdown";
-import AiCardList from "@/components/ai/cards/AiCardView";
-import AiPermissionGate, {
-  consentMissing,
-  describeRequirement,
-  grantRequirement,
-} from "@/components/ai/AiPermissionGate";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
 import {
-  getAiConsent,
-  updateAiConsent,
-  type AiCard,
-  type AiChatMessage,
+  mizanChatTransport,
+  type ChatTransport,
+  type ChatEvent,
+  chatErrorFrom,
+  type ChatError,
+} from "@/lib/ai/chat-transport";
+import {
   type AiChatThread,
+  type AiChatMessage,
   type AiChatThreadDetail,
   type AiConsent,
+  getAiConsent,
   type AiConsentRequirement,
+  updateAiConsent,
 } from "@/lib/api/ai";
-import {
-  chatErrorFrom,
-  mizanChatTransport,
-  type ChatConfirmationField,
-  type ChatError,
-  type ChatEvent,
-  type ChatTransport,
-} from "@/lib/ai/chat-transport";
 import { getErrorMessage } from "@/lib/toast";
-import { cn } from "@/lib/utils";
-import { Field } from "@/components/ui/field";
+import AiPermissionGate, {
+  grantRequirement,
+  consentMissing,
+} from "@/components/ai/AiPermissionGate";
 import { ErrorNote } from "@/components/ui/states";
-
-const QUICK_PROMPTS = [
-  {
-    id: "fit-remaining",
-    label: "Ideas for my remaining macros today",
-    prompt:
-      "What are 3 quick meal ideas that fit my remaining macros for today?",
-  },
-  {
-    id: "weekly-review",
-    label: "Review my last 7 days",
-    prompt:
-      "Summarise my nutrition and training over the past 7 days and flag any trends.",
-  },
-  {
-    id: "protein-gap",
-    label: "High-protein snack ideas",
-    prompt:
-      "Give me 5 high-protein snacks under 250 calories I can keep on hand.",
-  },
-  {
-    id: "workout-plan",
-    label: "What to focus on in my next workout",
-    prompt:
-      "Based on my recent workouts, what should I focus on in my next session?",
-  },
-];
-
-/** Said once the person chose Not now, so the assistant's silence about their log has a reason. */
-export const NO_ACCESS_LINE =
-  "I can't see your log yet. Allow access to get answers about your data.";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import {
+  type ReplyExtras,
+  readNotNow,
+  writeNotNow,
+  NO_EXTRAS,
+  type Confirmation,
+  chatErrorLine,
+  hasPassed,
+  allows,
+  NO_ACCESS_LINE,
+} from "./chat";
+import { MessageView } from "./MessageView";
+import {
+  PermissionNeeded,
+  ConfirmationCard,
+  PictureImage,
+  Lightbox,
+} from "./cards";
+import { ConversationList } from "./ConversationList";
+import { EmptyState } from "./EmptyChat";
 
 const MAX_ROWS = 6;
 
 /** The conversation and the list of conversations replace each other with a short fade. */
 const PANEL_VIEW = "panel-view";
+
 const viewMotion = {
   enter: { [PANEL_VIEW]: "view-in", default: "none" },
   exit: { [PANEL_VIEW]: "view-out", default: "none" },
   default: "none",
 } as const;
-const NOT_NOW_KEY = "mizan.assistant.permission-later";
-
-function timeLabel(iso: string) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
-
-function sameDay(iso: string, now: Date) {
-  const date = new Date(iso);
-  return (
-    date.getFullYear() === now.getFullYear() &&
-    date.getMonth() === now.getMonth() &&
-    date.getDate() === now.getDate()
-  );
-}
-
-/** Whether a time the API gave has gone by. Kept out of the component: it reads the clock. */
-function hasPassed(at: string | null | undefined) {
-  return Boolean(at) && Date.parse(at!) <= Date.now();
-}
-
-function readNotNow() {
-  try {
-    return window.localStorage.getItem(NOT_NOW_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function writeNotNow(value: boolean) {
-  try {
-    if (value) window.localStorage.setItem(NOT_NOW_KEY, "1");
-    else window.localStorage.removeItem(NOT_NOW_KEY);
-  } catch {
-    // Without storage the step simply asks again next time.
-  }
-}
-
-/** What a tool call in a reply did, in the transport's plain words. */
-interface ToolActivity {
-  callId: string;
-  succeeded: boolean;
-  label: string;
-}
-
-/** A question the assistant put to the person before acting, and what became of it. */
-interface Confirmation {
-  callId: string;
-  question: string;
-  fields: ChatConfirmationField[];
-  expiresAt: string | null;
-  state: "open" | "sending" | "approved" | "declined" | "closed";
-}
-
-/**
- * What came with a reply besides its words. Kept only for this visit: these are echoes of a turn,
- * not part of the stored transcript.
- */
-interface ReplyExtras {
-  actions: ToolActivity[];
-  cards: AiCard[];
-  refusals: AiConsentRequirement[];
-  confirmations: Confirmation[];
-}
-
-const NO_EXTRAS: ReplyExtras = {
-  actions: [],
-  cards: [],
-  refusals: [],
-  confirmations: [],
-};
-
-const BLOCKED_LINE = "I can't help with that.";
-
-/**
- * The line shown where the turn failed. A refusal gives no hint to retry; otherwise the API's own
- * words, which already say when a limit resets or how long to wait.
- */
-function chatErrorLine(error: ChatError) {
-  return error.kind === "blocked" ? BLOCKED_LINE : error.message;
-}
-
-/** Whether the consent the person holds now already allows what a refusal asked for. */
-function allows(consent: AiConsent | null, requirement: AiConsentRequirement) {
-  if (!consent) return false;
-  const axis = requirement.axis;
-  if (requirement.access === "write")
-    return (
-      consent.allowWrites &&
-      (axis === "training"
-        ? consent.writeTraining
-        : axis === "body"
-          ? consent.writeBody
-          : consent.writeNutrition)
-    );
-  return (
-    consent.enabled &&
-    (axis === "training"
-      ? consent.shareTraining
-      : axis === "body"
-        ? consent.shareBody
-        : consent.shareNutrition)
-  );
-}
 
 /**
  * The assistant's conversation, as the shell's panel holds it (components/ai/Assistant.tsx). The
@@ -1166,485 +1037,5 @@ export default function AiChat({
         pendingLabel="Deleting…"
       />
     </div>
-  );
-}
-
-function ConversationList({
-  threads,
-  activeId,
-  search,
-  onSearch,
-  onOpen,
-  onDelete,
-}: {
-  threads: AiChatThread[];
-  activeId: string | null;
-  search: string;
-  onSearch: (value: string) => void;
-  onOpen: (id: string) => void;
-  onDelete: (thread: AiChatThread) => void;
-}) {
-  const query = search.trim().toLowerCase();
-  const shown = query
-    ? threads.filter((t) => t.title.toLowerCase().includes(query))
-    : threads;
-  const now = new Date();
-  const groups = [
-    { label: "Today", items: shown.filter((t) => sameDay(t.updatedAt, now)) },
-    {
-      label: "Earlier",
-      items: shown.filter((t) => !sameDay(t.updatedAt, now)),
-    },
-  ].filter((group) => group.items.length > 0);
-
-  return (
-    <section
-      aria-label="Conversations"
-      className="flex min-h-0 flex-1 flex-col"
-    >
-      <Field className="px-4 pb-2 pt-3" label="Search conversations" hideLabel>
-        <input
-          id="assistant-search"
-          type="search"
-          value={search}
-          onChange={(event) => onSearch(event.target.value)}
-          placeholder="Search conversations"
-          className="input min-h-11 w-full"
-        />
-      </Field>
-      {threads.length === 0 ? (
-        <p className="px-4 py-3 text-sm text-muted-foreground">
-          Your conversations will be listed here.
-        </p>
-      ) : groups.length === 0 ? (
-        <p className="px-4 py-3 text-sm text-muted-foreground">
-          No conversation matches that.
-        </p>
-      ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
-          {groups.map((group) => (
-            <div key={group.label} className="pt-3">
-              <h3 className="eyebrow px-2 pb-1">{group.label}</h3>
-              <ul className="divide-y divide-border border-y border-border">
-                {group.items.map((thread) => (
-                  <li key={thread.id} className="flex items-center">
-                    <button
-                      type="button"
-                      onClick={() => onOpen(thread.id)}
-                      aria-current={thread.id === activeId ? "true" : undefined}
-                      className={cn(
-                        "min-h-11 min-w-0 flex-1 truncate px-2 py-2.5 text-left text-sm transition-colors hover:bg-muted",
-                        thread.id === activeId
-                          ? "bg-muted font-semibold"
-                          : "text-foreground",
-                      )}
-                    >
-                      {thread.title}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDelete(thread)}
-                      aria-label={`Delete ${thread.title}`}
-                      className="min-h-11 shrink-0 px-2 text-xs text-destructive transition-colors hover:bg-danger-wash"
-                    >
-                      Delete
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
-
-/**
- * A reply whose tool call the person's consent refused. One button turns on the switch it named
- * and nothing else; once on, the question can go again.
- */
-function PermissionNeeded({
-  requirement,
-  allowed,
-  busy,
-  onAllow,
-  onSendAgain,
-}: {
-  requirement: AiConsentRequirement;
-  allowed: boolean;
-  busy: boolean;
-  onAllow: () => void;
-  onSendAgain: () => void;
-}) {
-  const words = describeRequirement(requirement);
-  return (
-    <div
-      role="group"
-      aria-label="Permission needed"
-      className="w-full max-w-[92%] space-y-2 rounded-md border border-border bg-muted/40 px-3.5 py-3 text-sm transition-opacity duration-medium ease-out starting:opacity-0"
-    >
-      <p className="font-medium">{allowed ? "Allowed" : words.title}</p>
-      <p className="text-muted-foreground">
-        {allowed
-          ? "Send the question again and it can do it now."
-          : "Turn on just this, and ask again. You can change it any time in Settings."}
-      </p>
-      {allowed ? (
-        <button
-          type="button"
-          onClick={onSendAgain}
-          disabled={busy}
-          className="btn-secondary"
-        >
-          Send again
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={onAllow}
-          disabled={busy}
-          className="btn-primary"
-        >
-          {words.action}
-        </button>
-      )}
-    </div>
-  );
-}
-
-/**
- * The assistant asks before it acts. The run waits for this answer; once given, or once the reply
- * has finished without it, the card only says what happened.
- */
-function ConfirmationCard({
-  confirmation,
-  onAnswer,
-}: {
-  confirmation: Confirmation;
-  onAnswer: (approve: boolean) => void;
-}) {
-  const { question, fields, state } = confirmation;
-  const answerable = state === "open" || state === "sending";
-  return (
-    <div
-      role="group"
-      aria-label="Confirm before it acts"
-      className="w-full max-w-[92%] space-y-2 rounded-md border border-border bg-muted/40 px-3.5 py-3 text-sm transition-opacity duration-medium ease-out starting:opacity-0"
-    >
-      <p className="font-medium">{question}</p>
-      {fields.length > 0 && (
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-          {fields.map((field) => (
-            <div key={field.label} className="contents">
-              <dt className="text-muted-foreground">{field.label}</dt>
-              <dd className="min-w-0 break-words">{field.value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      {answerable ? (
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => onAnswer(true)}
-            disabled={state === "sending"}
-            className="btn-primary"
-          >
-            Approve
-          </button>
-          <button
-            type="button"
-            onClick={() => onAnswer(false)}
-            disabled={state === "sending"}
-            className="btn-secondary"
-          >
-            Decline
-          </button>
-        </div>
-      ) : (
-        <p className="text-muted-foreground">
-          {state === "approved"
-            ? "Approved."
-            : state === "declined"
-              ? "Declined."
-              : "No longer waiting for an answer."}
-        </p>
-      )}
-    </div>
-  );
-}
-
-/**
- * Only addresses a browser can show as a picture reach an image: the preview blob, an inline image, a hosted
- * photo, or a path on this site. Rendered through next/image without optimization, since these are the
- * person's own photos and previews rather than site assets. By default the parent sets the box and `fill`
- * fits it; `inline` keeps the photo's own proportions for a transcript line, bounded by its class names.
- */
-function PictureImage({
-  src,
-  alt,
-  className,
-  inline = false,
-  onClick,
-}: {
-  src: string;
-  alt: string;
-  className?: string;
-  inline?: boolean;
-  onClick?: (event: MouseEvent<HTMLImageElement>) => void;
-}) {
-  if (!(
-    src.startsWith("blob:") ||
-    src.startsWith("data:image/") ||
-    src.startsWith("https://") ||
-    src.startsWith("http://") ||
-    src.startsWith("/")
-  ))
-    return null;
-  if (inline)
-    return (
-      <Image
-        src={src}
-        alt={alt}
-        width={640}
-        height={480}
-        unoptimized
-        loading="lazy"
-        className={cn("h-auto w-auto", className)}
-        onClick={onClick}
-      />
-    );
-  return (
-    <Image
-      src={src}
-      alt={alt}
-      fill
-      unoptimized
-      sizes="100vw"
-      className={className}
-      onClick={onClick}
-    />
-  );
-}
-
-function EmptyState({
-  onPick,
-  disabled,
-}: {
-  onPick: (prompt: string) => void;
-  disabled: boolean;
-}) {
-  return (
-    <div className="flex flex-col gap-4 py-2">
-      <div className="space-y-2">
-        <h3 className="text-xl font-semibold tracking-tight">
-          What would you like to know?
-        </h3>
-        <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
-          Ask about your day, your week, or your training. You can also send a
-          photo of a meal.
-        </p>
-      </div>
-      <div>
-        <p className="border-b border-foreground pb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-          Try asking
-        </p>
-        <ul className="divide-y divide-border">
-          {QUICK_PROMPTS.map((quick, index) => (
-            <li key={quick.id}>
-              <button
-                type="button"
-                disabled={disabled}
-                onClick={() => onPick(quick.prompt)}
-                className="flex min-h-14 w-full items-baseline gap-4 py-3 text-left text-sm transition-colors hover:bg-muted disabled:opacity-60"
-              >
-                <span
-                  aria-hidden="true"
-                  className="tabular-nums w-6 shrink-0 text-xs text-muted-foreground"
-                >
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <span className="flex-1">{quick.label}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  );
-}
-
-function MessageView({
-  message,
-  streaming = false,
-  actions,
-  cards,
-  onOpenImage,
-  children,
-}: {
-  message: AiChatMessage;
-  /** Still arriving: no copy button yet, and no empty bubble before the first words. */
-  streaming?: boolean;
-  actions?: ToolActivity[];
-  cards?: AiCard[];
-  onOpenImage: (src: string) => void;
-  children?: ReactNode;
-}) {
-  const [copied, setCopied] = useState(false);
-  const mine = message.fromUser;
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(message.content);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // Copying is a courtesy; a browser that refuses leaves the text selectable.
-    }
-  }
-
-  return (
-    <article
-      aria-label={mine ? "You said" : "The assistant replied"}
-      className={cn(
-        "flex flex-col gap-1 transition-[opacity,translate] duration-medium ease-out starting:translate-y-1 starting:opacity-0",
-        mine ? "items-end" : "items-start",
-      )}
-    >
-      <p className="text-xs text-muted-foreground">
-        {mine ? "You" : "Assistant"}
-        {timeLabel(message.createdAt) && (
-          <>
-            {" "}
-            ·{" "}
-            <time dateTime={message.createdAt}>
-              {timeLabel(message.createdAt)}
-            </time>
-          </>
-        )}
-      </p>
-      {(!streaming || message.content) && (
-        <div
-          className={cn(
-            "max-w-[92%] space-y-2 rounded-md px-3.5 py-2.5 text-sm leading-relaxed",
-            mine
-              ? "whitespace-pre-wrap bg-primary text-primary-foreground"
-              : "border border-border bg-background",
-          )}
-        >
-          {message.imageUrl && (
-            <button
-              type="button"
-              onClick={() => onOpenImage(message.imageUrl!)}
-              aria-label="Open photo"
-              className="block overflow-hidden rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              <PictureImage
-                src={message.imageUrl}
-                alt="Photo in the conversation"
-                inline
-                className="max-h-60 w-auto max-w-full cursor-zoom-in object-contain"
-              />
-            </button>
-          )}
-          {/* Only the assistant writes markdown. A user's asterisks are asterisks. */}
-          {message.content &&
-            (mine ? message.content : <AiMarkdown content={message.content} />)}
-        </div>
-      )}
-      {!mine && !streaming && message.content && (
-        <button
-          type="button"
-          onClick={copy}
-          className="tap flex items-center gap-1.5 px-1 text-xs text-muted-foreground hover:text-foreground"
-        >
-          {copied ? (
-            <Check aria-hidden="true" size={13} strokeWidth={1.9} />
-          ) : (
-            <Copy aria-hidden="true" size={13} strokeWidth={1.7} />
-          )}
-          {copied ? "Copied" : "Copy"}
-        </button>
-      )}
-      {cards && cards.length > 0 && <AiCardList cards={cards} />}
-      {actions && actions.length > 0 && (
-        <ul className="space-y-1">
-          {actions.map((action) => (
-            <li
-              key={action.callId}
-              className={cn(
-                "flex items-start gap-2 text-xs",
-                action.succeeded ? "text-teal" : "text-destructive",
-              )}
-            >
-              {action.succeeded ? (
-                <Check
-                  aria-hidden="true"
-                  size={13}
-                  strokeWidth={1.9}
-                  className="mt-0.5 shrink-0"
-                />
-              ) : (
-                <CircleAlert
-                  aria-hidden="true"
-                  size={13}
-                  strokeWidth={1.7}
-                  className="mt-0.5 shrink-0"
-                />
-              )}
-              <span>{action.label}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {children}
-    </article>
-  );
-}
-
-function Lightbox({
-  image,
-  onClose,
-}: {
-  image: { src: string; label: string } | null;
-  onClose: () => void;
-}) {
-  return (
-    <Dialog.Root
-      open={image !== null}
-      onOpenChange={(open) => !open && onClose()}
-    >
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[110] bg-black/80" />
-        <Dialog.Content
-          aria-describedby={undefined}
-          className="fixed inset-0 z-[111] flex items-center justify-center p-4"
-          onClick={onClose}
-        >
-          <Dialog.Title className="sr-only">
-            {image?.label ?? "Photo"}
-          </Dialog.Title>
-          {image && (
-            <div
-              className="relative h-[90dvh] w-[92vw] max-w-5xl"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <PictureImage
-                src={image.src}
-                alt={image.label}
-                className="rounded-sm object-contain"
-              />
-            </div>
-          )}
-          <Dialog.Close
-            aria-label="Close photo"
-            className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-sm bg-black/60 text-white hover:bg-black/80"
-          >
-            <X aria-hidden="true" size={22} strokeWidth={1.7} />
-          </Dialog.Close>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
   );
 }
