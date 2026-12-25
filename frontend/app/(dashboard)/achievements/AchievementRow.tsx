@@ -47,9 +47,7 @@ function BadgeMark({
         strokeWidth={1.6}
         className={cn(
           "size-7 shrink-0 p-0.5",
-          earned
-            ? "text-brand-600 dark:text-brand-400"
-            : "text-muted-foreground",
+          earned ? "text-teal" : "text-muted-foreground",
         )}
       />
     );
