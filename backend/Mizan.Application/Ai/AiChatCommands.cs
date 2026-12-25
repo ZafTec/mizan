@@ -5,6 +5,7 @@ using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
 using Mizan.Application.Ai.Tools;
 using Mizan.Contracts.Ai;
+using Mizan.Domain.Ai;
 using Mizan.Domain.Entities;
 using Mizan.Application.Features;
 using Mizan.Domain.Features;
@@ -51,14 +52,16 @@ public class SendAiChatMessageCommandHandler : IRequestHandler<SendAiChatMessage
     private readonly ICurrentUserService _currentUser;
     private readonly INutritionAiService _ai;
     private readonly AiConversations _conversations;
+    private readonly IOutbox _outbox;
 
     public SendAiChatMessageCommandHandler(
-        IMizanDbContext context, ICurrentUserService currentUser, INutritionAiService ai, AiConversations conversations)
+        IMizanDbContext context, ICurrentUserService currentUser, INutritionAiService ai, AiConversations conversations, IOutbox outbox)
     {
         _context = context;
         _currentUser = currentUser;
         _ai = ai;
         _conversations = conversations;
+        _outbox = outbox;
     }
 
     public async Task<AiChatTurnDto> Handle(
@@ -115,7 +118,14 @@ public class SendAiChatMessageCommandHandler : IRequestHandler<SendAiChatMessage
             thread.PendingContext = null;
             thread.PendingContextUntil = null;
         }
-        if (thread.Title == AddAiContextNoteCommandHandler.UntitledThread) thread.Title = Title(message);
+        // The opening message names the conversation until a short name is written from it (#369).
+        var firstAnswer = isNew || thread.Title == AddAiContextNoteCommandHandler.UntitledThread;
+        if (firstAnswer)
+        {
+            thread.Title = ChatTitle.FromMessage(message);
+            await _outbox.EnqueueAsync(
+                OutboxJobTypes.AiChatName, new AiChatNameJob(thread.Id), $"{OutboxJobTypes.AiChatName}:{thread.Id}", cancellationToken);
+        }
 
         await _context.SaveChangesAsync(cancellationToken);
         await RefreshSummaryAsync(userId, thread, cancellationToken);
@@ -186,7 +196,7 @@ public class SendAiChatMessageCommandHandler : IRequestHandler<SendAiChatMessage
         {
             Id = Guid.CreateVersion7(),
             UserId = userId,
-            Title = Title(firstMessage),
+            Title = ChatTitle.FromMessage(firstMessage),
             CreatedAt = _conversations.Now,
             UpdatedAt = _conversations.Now,
         };
@@ -208,13 +218,6 @@ public class SendAiChatMessageCommandHandler : IRequestHandler<SendAiChatMessage
             .OrderBy(m => m.CreatedAt)
             .Select(m => new AiChatHistoryTurn(m.Role == AiChatRole.User, m.Content, m.Role == AiChatRole.Context))
             .ToList();
-    }
-
-    /// <summary>The opening question, trimmed to something that fits a list.</summary>
-    private static string Title(string message)
-    {
-        var single = string.Join(' ', message.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        return single.Length <= 60 ? single : single[..57].TrimEnd() + "…";
     }
 }
 

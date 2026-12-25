@@ -108,6 +108,7 @@ Every provider call reserves capacity through `IAiQuotaService`, then settles ac
 | Pro estimates | 100 | 400,000 |
 | Free planning | 1 | 30,000 |
 | Pro planning | 20 | 400,000 |
+| Conversation names | 50 | 50,000 |
 | Evaluation | 400 | 400,000 |
 
 Defaults come from `AiOptions` and are configurable. An administrator can override them per user, household or billing plan ([administration](ADMIN.md#usage-limits)): each cap is taken from the user's override, then the household's, then the plan's, then the tier default, field by field, and `IAiQuotaService` enforces the result. Overrides may add a daily and a monthly cost cap, checked next to the request and token caps. A refusal answers `429 ai_quota_exceeded` with `cap` (`daily_requests`, `daily_tokens`, `daily_cost`, `monthly_cost`) and a message naming it, and is written to the ledger as a zero-cost `Refused` row that counts toward no allowance. Every line shares the global default ceilings of 5,000,000 tokens and 20,000,000 cost micros per UTC day. Trainer usage belongs to the trainer, so a coach cannot consume a client's allowance; that includes the task tool `ask_about_client`, which spends the trainer-client line. Chat is quota-limited on Free; it is not uniformly Pro-only. Photo and text estimates are on the estimates line, so a Free account can log a few meals by photo or description without spending its chat, and `GET /api/Ai/usage` reports them under `estimates`.
@@ -121,6 +122,7 @@ A planning request is one meal plan draft for one budget ceiling, so Free gets o
 | `POST /api/Ai/chat` | Shared persistent chat |
 | `POST /api/Ai/chat/image` | Image in a chat turn |
 | `GET /api/Ai/threads`, `/threads/{id}` | Conversation history. One conversation comes a page at a time: the newest 50 messages and `hasOlder`, then `?before={messageId}` for the page before it. The panel shows **Show earlier messages** |
+| `PUT /api/Ai/threads/{id}`, `DELETE` | Rename or delete a conversation ([names](#conversation-names)) |
 | `GET /api/Ai/conversation`, `POST /api/Ai/conversation/context` | The current conversation and app context ([app context](#app-context)) |
 | `POST /api/Ai/suggestions` | Structured meal suggestions. Besides the goal and today's totals, the model is given the person's recipes and the foods priced in their region, as a plan is (`MealPlanContextBuilder`, the same consent) |
 | `GET/POST /api/Ai/onboarding` | Setup conversation and state |
@@ -135,6 +137,12 @@ Structured responses must pass their declared schema before use.
 ### The web panel
 
 On the web the assistant is a side panel in the app shell (`components/ai/Assistant.tsx` on the shared host `components/panels/SidePanel.tsx`), opened by **Ask Mizan** in the top bar on every signed-in screen. It shares its place with the notifications panel: opening one closes the other. From 1280px it docks on the right and leaves the page usable. From 768px to 1279px it is a 420px drawer over the page, which keeps its width, with a scrim and focus held inside; below 768px it is a full-height sheet that holds focus. A reload reopens a remembered panel only where it docks. Escape closes it and focus returns to the launcher. The shell keeps the panel and its conversation across client navigation, and remembers both per person in the browser. `/ai` redirects to `/today?panel=assistant`, and `/ai?thread=<id>` opens that conversation. Until the person has chosen what it may use (both master switches off), the panel asks in place of the suggestions with the same step onboarding uses (`AiPermissionGate`); **Not now** leaves everything off and keeps chat open with a line saying it cannot see the log. A chat turn may write, so each attempt sends a new `Idempotency-Key`.
+
+### Conversation names
+
+A new conversation shows its opening message as its name, or "Photo" when it opened with a photo alone. With the first answer, an `ai-chat-name` outbox job is saved in the same transaction. The job asks the model for a name of two to six words from the first question and answer, in the person's language, and tells it the person's 20 latest names so the new one differs (`AiChatNaming`). `ChatTitle` (Domain) cleans the answer: one line, no quotes, at most 60 characters. The call is on its own allowance line, so it costs the person none of their messages, and nobody waits for it: the web panel reads the list again a few seconds after the first answer. When no name can be written, the opening message stays.
+
+`PUT /api/Ai/threads/{id}` sets the person's own name (up to 80 characters), which Mizan never replaces; the panel has a rename button beside each conversation. A name does not change the conversation's slug or its place in the list. A conversation that starts in Telegram is named the same way. Connected apps have no tool to rename one.
 
 ### The week report
 

@@ -133,6 +133,7 @@ public class McpParityCoverageTests
         ["POST api/recipes"] = "Writing out a recipe is the task tool save_food (kind recipe); the legacy tools save one from the meal log (promote_to_recipe).",
         ["POST api/workouttemplates/*/log-planned"] = "Telegram's one-tap \"log it as planned\"; an app reads get_training next_session and logs it with log_workout and templateId.",
         ["POST api/ai/chat/image"] = "The web chat's photo upload; upload_image and analyze_food_image do it for an app.",
+        ["PUT api/ai/threads/*"] = "Naming a chat with Mizan's own assistant tidies the person's list in the web; a connected app keeps its conversations itself.",
         ["GET api/ai/onboarding"] = Onboarding,
         ["GET api/ai/onboarding/tools"] = Onboarding,
         ["POST api/ai/onboarding"] = Onboarding,

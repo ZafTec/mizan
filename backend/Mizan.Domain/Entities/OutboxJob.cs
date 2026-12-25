@@ -69,6 +69,9 @@ public static class OutboxJobTypes
     public const string AnalysisPhotoExpiry = "analysis-photo-expiry";
     public const string TelegramMessage = "telegram-message";
     public const string NotificationDelivery = "notification-delivery";
+
+    /// <summary>Names a conversation with the assistant after its first answer.</summary>
+    public const string AiChatName = "ai-chat-name";
 }
 
 /// <summary>

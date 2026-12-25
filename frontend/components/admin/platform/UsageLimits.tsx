@@ -27,6 +27,7 @@ const LINE_LABEL: Record<string, string> = {
   Planning: "Meal planning",
   Onboarding: "Onboarding",
   TrainerClient: "Coaching",
+  ChatNames: "Conversation names",
   Eval: "Evaluation",
 };
 

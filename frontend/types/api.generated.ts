@@ -4555,7 +4555,37 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The aichatthread's slug or id. */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RenameAiChatThreadRequest"];
+                    "text/json": components["schemas"]["RenameAiChatThreadRequest"];
+                    "application/*+json": components["schemas"]["RenameAiChatThreadRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AiChatThreadDto"];
+                        "application/json": components["schemas"]["AiChatThreadDto"];
+                        "text/json": components["schemas"]["AiChatThreadDto"];
+                    };
+                };
+            };
+        };
         post?: never;
         delete: {
             parameters: {
@@ -17956,6 +17986,9 @@ export interface components {
         RemoveHouseholdMemberResult: {
             success: boolean;
             message?: string | null;
+        };
+        RenameAiChatThreadRequest: {
+            title: string;
         };
         ReplaceBillingPlanPriceCommand: {
             /** Format: uuid */
