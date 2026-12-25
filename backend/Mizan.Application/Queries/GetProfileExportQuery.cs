@@ -1,3 +1,4 @@
+using Mizan.Contracts.Nutrition;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Mizan.Application.Interfaces;
@@ -62,6 +63,7 @@ public record ProfileExportDataDto(
     List<ProfileExportGoalDto> Goals,
     List<ProfileExportGoalProgressDto> GoalProgressEntries,
     List<ProfileExportMealDto> Meals,
+    List<DrinkDto> Drinks,
     List<ProfileExportMealPlanDto> MealPlans,
     List<ProfileExportBodyMeasurementDto> BodyMeasurements,
     List<ProfileExportWorkoutDto> Workouts,
@@ -311,6 +313,14 @@ public class GetProfileExportQueryHandler : IRequestHandler<GetProfileExportQuer
             ))
             .ToListAsync(cancellationToken);
 
+        var drinks = await _context.DrinkEntries
+            .AsNoTracking()
+            .Where(drink => drink.UserId == request.UserId)
+            .OrderByDescending(drink => drink.EntryDate)
+            .ThenByDescending(drink => drink.LoggedAt)
+            .Select(drink => new DrinkDto(drink.Id, drink.Name, drink.VolumeMl, drink.EntryDate, drink.LoggedAt, drink.DiaryEntryId))
+            .ToListAsync(cancellationToken);
+
         var mealPlans = (await _context.MealPlans
             .AsNoTracking()
             .Include(plan => plan.Entries)
@@ -505,6 +515,7 @@ public class GetProfileExportQueryHandler : IRequestHandler<GetProfileExportQuer
                 goals,
                 goalProgressEntries,
                 meals,
+                drinks,
                 mealPlans,
                 bodyMeasurements,
                 workouts,

@@ -34,6 +34,7 @@ public static class ImpersonationPolicy
         [typeof(FoodsController)] = new("/api/Foods", ImpersonationAccess.Allowed),
         [typeof(GoalsController)] = new("/api/Goals", ImpersonationAccess.Allowed),
         [typeof(HealthController)] = new("/health", ImpersonationAccess.Allowed),
+        [typeof(HydrationController)] = new("/api/Hydration", ImpersonationAccess.Allowed),
         [typeof(HouseholdsController)] = new("/api/Households", ImpersonationAccess.Allowed),
         [typeof(MealPlansController)] = new("/api/MealPlans", ImpersonationAccess.Allowed),
         [typeof(MealsController)] = new("/api/Meals", ImpersonationAccess.Allowed),

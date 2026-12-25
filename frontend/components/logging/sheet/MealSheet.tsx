@@ -45,7 +45,8 @@ import {
   type ManualItem,
   type ProposedItem,
 } from "../mealDraft";
-import type { LoggedRef } from "../loggedToast";
+import { drinkRef, type LoggedRef } from "../loggedToast";
+import { drinkVolume, logDrink } from "@/lib/api/hydration";
 import AddBox from "./AddBox";
 import MacroBalance from "./MacroBalance";
 import MealLedger from "./MealLedger";
@@ -75,6 +76,7 @@ function suggestionItem(suggestion: MealLogSuggestion): PickerItem {
       (food ? suggestion.grams : suggestion.servings) ?? (food ? 100 : 1),
     calories: suggestion.calories ?? null,
     protein: suggestion.proteinGrams ?? null,
+    drink: suggestion.volumeMl != null,
   };
 }
 
@@ -197,6 +199,9 @@ export default function MealSheet({
   const [error, setError] = useState("");
   const savingRef = useRef(false);
   const count = selected.length + proposed.length + manual.length;
+  // Water is no part of a meal: it goes to the hydration log, so a sheet of only water logs drinks.
+  const onlyWater =
+    count > 0 && proposed.filter((entry) => !entry.per100g).length === count;
   const busy = saving || assistantBusy;
 
   // The meal is kept as it is built; an empty meal clears it.
@@ -230,11 +235,9 @@ export default function MealSheet({
               servings: Number(entry.amount) || 0,
             },
       ),
-      ...proposed.map((entry) => ({
-        key: entry.key,
-        per100g: entry.per100g,
-        grams: Number(entry.grams) || 0,
-      })),
+      ...proposed.flatMap(({ key, per100g, grams }) =>
+        per100g ? [{ key, per100g, grams: Number(grams) || 0 }] : [],
+      ),
       ...manual.map((entry) => ({
         key: entry.key,
         calories: entry.calories,
@@ -361,7 +364,11 @@ export default function MealSheet({
     );
     const foods = analysis.foods
       .filter((food) => !recipes.includes(food))
-      .filter((food) => food.per100g && food.portionGrams > 0);
+      .filter(
+        (food) => food.hydrationOnly || (food.per100g && food.portionGrams > 0),
+      );
+    // The recipe holds the nutrition of a drink made from it; its volume is a line of its own.
+    const volumes = recipes.filter((food) => food.volumeMl);
     setSelected((list) => [
       ...list,
       ...recipes.map((food) => ({
@@ -376,8 +383,21 @@ export default function MealSheet({
         key: crypto.randomUUID(),
         idempotencyKey: crypto.randomUUID(),
         name: food.name,
-        grams: String(Math.round(food.portionGrams)),
-        per100g: food.per100g!,
+        // A volume nobody knows is left blank for the person to give.
+        grams: String(
+          Math.round((food.isDrink ? food.volumeMl : food.portionGrams) ?? 0) ||
+            "",
+        ),
+        per100g: food.hydrationOnly ? null : food.per100g!,
+        drink: food.isDrink,
+      })),
+      ...volumes.map((food) => ({
+        key: crypto.randomUUID(),
+        idempotencyKey: crypto.randomUUID(),
+        name: food.name,
+        grams: String(food.volumeMl),
+        per100g: null,
+        drink: true,
       })),
     ]);
     const total = recipes.length + foods.length;
@@ -411,6 +431,18 @@ export default function MealSheet({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (savingRef.current || count === 0) return;
+    const unclear = [
+      ...selected
+        .filter((entry) => entry.item.drink)
+        .map((entry) => ({ name: entry.item.name, amount: entry.amount })),
+      ...proposed
+        .filter((entry) => entry.drink)
+        .map((entry) => ({ name: entry.name, amount: entry.grams })),
+    ].find((entry) => drinkVolume(entry.amount) === null);
+    if (unclear) {
+      setError(`Give ${unclear.name} an amount from 1 to 5,000 ml.`);
+      return;
+    }
     const amounts = [
       ...selected.map((entry) => entry.amount),
       ...proposed.map((entry) => entry.grams),
@@ -432,6 +464,7 @@ export default function MealSheet({
             ? {
                 foodId: entry.item.id,
                 amountGrams: Number(entry.amount),
+                volumeMl: entry.item.drink ? drinkVolume(entry.amount) : null,
               }
             : { recipeId: entry.item.id, servings: Number(entry.amount) }),
           entryDate: date,
@@ -444,12 +477,23 @@ export default function MealSheet({
           name: entry.item.name,
           amountGrams: food ? Number(entry.amount) : null,
           servings: food ? undefined : Number(entry.amount),
+          volumeMl: entry.item.drink ? drinkVolume(entry.amount) : null,
           mealType,
           date,
         });
         setSelected((list) => list.filter((item) => item.key !== entry.key));
       }
       for (const entry of proposed) {
+        const volumeMl = entry.drink ? drinkVolume(entry.grams) : null;
+        if (!entry.per100g) {
+          const { drink } = await logDrink(
+            { name: entry.name.trim(), volumeMl: volumeMl!, date },
+            entry.idempotencyKey,
+          );
+          refs.push(drinkRef(drink));
+          setProposed((list) => list.filter((item) => item.key !== entry.key));
+          continue;
+        }
         const result = await clientApi<
           { id: string; groupId?: string | null } & GamificationFeedback
         >("/api/Meals", {
@@ -460,6 +504,7 @@ export default function MealSheet({
             mealType,
             servings: 1,
             amountGrams: Number(entry.grams),
+            volumeMl,
             per100g: entry.per100g,
           },
           headers: { "Idempotency-Key": entry.idempotencyKey },
@@ -470,6 +515,7 @@ export default function MealSheet({
           groupId: result.groupId,
           name: entry.name.trim(),
           amountGrams: Number(entry.grams),
+          volumeMl,
           mealType,
           date,
         });
@@ -693,7 +739,7 @@ export default function MealSheet({
           disabled={busy || count === 0}
           className="btn-primary min-h-11 w-full"
         >
-          {saving ? "Saving…" : "Log meal"}
+          {saving ? "Saving…" : onlyWater ? "Log water" : "Log meal"}
         </button>
       </form>
     </div>

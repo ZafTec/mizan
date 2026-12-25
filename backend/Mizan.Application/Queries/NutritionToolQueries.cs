@@ -1,8 +1,10 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Mizan.Application.Exceptions;
+using Mizan.Application.Drinks;
 using Mizan.Application.Interfaces;
 using Mizan.Application.Prices;
+using Mizan.Contracts.Nutrition;
 using Mizan.Contracts.Prices;
 
 namespace Mizan.Application.Queries;
@@ -26,6 +28,9 @@ public sealed record NutritionDayResult : DailyNutritionResult
     public UserGoalDto? Goal { get; init; }
 
     public bool? HasGoal { get; init; }
+
+    /// <summary>What was drunk that day against the water target.</summary>
+    public HydrationDayDto? Hydration { get; init; }
 }
 
 public sealed class GetNutritionDayQueryHandler : IRequestHandler<GetNutritionDayQuery, NutritionDayResult>
@@ -41,6 +46,7 @@ public sealed class GetNutritionDayQueryHandler : IRequestHandler<GetNutritionDa
         var goal = request.IncludeGoal ? await _sender.Send(new GetUserGoalQuery(), cancellationToken) : null;
         return new NutritionDayResult(day)
         {
+            Hydration = await _sender.Send(new GetHydrationDayQuery(request.Date), cancellationToken),
             Diary = diary,
             Goal = goal,
             HasGoal = request.IncludeGoal ? goal is not null : null,

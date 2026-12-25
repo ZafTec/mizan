@@ -7165,6 +7165,199 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Hydration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    date?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["HydrationDayDto"];
+                        "application/json": components["schemas"]["HydrationDayDto"];
+                        "text/json": components["schemas"]["HydrationDayDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Hydration/drinks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["LogDrinkCommand"];
+                    "text/json": components["schemas"]["LogDrinkCommand"];
+                    "application/*+json": components["schemas"]["LogDrinkCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DrinkResult"];
+                        "application/json": components["schemas"]["DrinkResult"];
+                        "text/json": components["schemas"]["DrinkResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Hydration/drinks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateDrinkRequest"];
+                    "text/json": components["schemas"]["UpdateDrinkRequest"];
+                    "application/*+json": components["schemas"]["UpdateDrinkRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DrinkResult"];
+                        "application/json": components["schemas"]["DrinkResult"];
+                        "text/json": components["schemas"]["DrinkResult"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["HydrationDayDto"];
+                        "application/json": components["schemas"]["HydrationDayDto"];
+                        "text/json": components["schemas"]["HydrationDayDto"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Hydration/target": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SetHydrationTargetRequest"];
+                    "text/json": components["schemas"]["SetHydrationTargetRequest"];
+                    "application/*+json": components["schemas"]["SetHydrationTargetRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["HydrationDayDto"];
+                        "application/json": components["schemas"]["HydrationDayDto"];
+                        "text/json": components["schemas"]["HydrationDayDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/internal/prices/sources": {
         parameters: {
             query?: never;
@@ -15288,6 +15481,8 @@ export interface components {
             /** Format: int32 */
             sharedBetween?: number | null;
             per100g?: components["schemas"]["NutritionPer100g"];
+            /** Format: int32 */
+            volumeMl?: number | null;
         };
         CreateFoodDiaryEntryResult: {
             /** Format: uuid */
@@ -15596,6 +15791,23 @@ export interface components {
         };
         DismissAdminNeedRequest: {
             needKey: string;
+        };
+        DrinkDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int32 */
+            volumeMl: number;
+            /** Format: date */
+            date: string;
+            /** Format: date-time */
+            loggedAt: string;
+            /** Format: uuid */
+            diaryEntryId?: string | null;
+        };
+        DrinkResult: {
+            drink: components["schemas"]["DrinkDto"];
+            day: components["schemas"]["HydrationDayDto"];
         };
         EffectiveUsageLimitDto: {
             line: string;
@@ -16223,6 +16435,19 @@ export interface components {
             /** Format: date-time */
             joinedAt: string;
         };
+        HydrationDayDto: {
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            totalMl: number;
+            /** Format: int32 */
+            targetMl: number;
+            /** Format: int32 */
+            remainingMl: number;
+            /** Format: int32 */
+            percent: number;
+            drinks: components["schemas"]["DrinkDto"][];
+        };
         ImageUrlRequest: {
             imageUrl: string;
         };
@@ -16270,6 +16495,15 @@ export interface components {
             id: string;
             unlockedAchievements: components["schemas"]["UnlockedAchievement"][];
         };
+        LogDrinkCommand: {
+            /** Format: int32 */
+            volumeMl: number;
+            name?: string | null;
+            /** Format: date */
+            date?: string | null;
+            /** Format: date-time */
+            loggedAt?: string | null;
+        };
         LogFoodCommand: {
             /** Format: uuid */
             foodId?: string | null;
@@ -16282,6 +16516,8 @@ export interface components {
             servings: number;
             /** Format: double */
             amountGrams?: number | null;
+            /** Format: int32 */
+            volumeMl?: number | null;
         };
         LogFoodResult: {
             /** Format: uuid */
@@ -16511,6 +16747,8 @@ export interface components {
             calories?: number | null;
             /** Format: double */
             proteinGrams?: number | null;
+            /** Format: int32 */
+            volumeMl?: number | null;
             /** Format: int32 */
             timesLogged: number;
         };
@@ -17839,6 +18077,10 @@ export interface components {
             fat: number;
             /** Format: double */
             fiber?: number | null;
+            isDrink: boolean;
+            /** Format: double */
+            volumeMl?: number | null;
+            hydrationOnly: boolean;
             per100g?: components["schemas"]["NutritionPer100g"];
         };
         RecordGoalProgressCommand: {
@@ -18147,6 +18389,10 @@ export interface components {
         };
         SetFeatureFlagRequest: {
             enabled: boolean;
+        };
+        SetHydrationTargetRequest: {
+            /** Format: int32 */
+            targetMl?: number | null;
         };
         SetMealPlanStatusRequest: {
             status: string;
@@ -18461,6 +18707,7 @@ export interface components {
             diaryEntries: components["schemas"]["SyncDiaryEntryDto"][];
             workouts: components["schemas"]["WorkoutSummaryDto"][];
             bodyMeasurements: components["schemas"]["BodyMeasurementDto"][];
+            drinks: components["schemas"]["DrinkDto"][];
             notifications: components["schemas"]["NotificationDto"][];
             deleted: components["schemas"]["SyncDeletionDto"][];
         };
@@ -18840,6 +19087,13 @@ export interface components {
             body: string;
             softPolicy: string;
             notes?: string | null;
+        };
+        UpdateDrinkRequest: {
+            /** Format: int32 */
+            volumeMl?: number | null;
+            name?: string | null;
+            /** Format: date */
+            date?: string | null;
         };
         UpdateExerciseCommand: {
             /** Format: uuid */

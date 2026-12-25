@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
 using Mizan.Application.Common;
 using Mizan.Application.Exceptions;
+using Mizan.Application.Drinks;
 using Mizan.Application.Interfaces;
 using Mizan.Contracts.Meals;
 using Mizan.Domain.Constants;
@@ -47,9 +48,11 @@ public class UpdateFoodDiaryEntryCommandHandler : IRequestHandler<UpdateFoodDiar
     private readonly IMizanDbContext _context;
     private readonly ICurrentUserService _currentUser;
     private readonly HybridCache _cache;
+    private readonly HydrationDays _hydration;
 
-    public UpdateFoodDiaryEntryCommandHandler(IMizanDbContext context, ICurrentUserService currentUser, HybridCache cache)
+    public UpdateFoodDiaryEntryCommandHandler(IMizanDbContext context, ICurrentUserService currentUser, HybridCache cache, HydrationDays hydration)
     {
+        _hydration = hydration;
         _context = context;
         _currentUser = currentUser;
         _cache = cache;
@@ -67,14 +70,7 @@ public class UpdateFoodDiaryEntryCommandHandler : IRequestHandler<UpdateFoodDiar
         if (problem is not null) throw new DomainValidationException(problem);
         if (factor is { } f && f != 1m)
         {
-            var scaled = DiaryEntryScaling.Scale(
-                new LoggedNutrition(entry.Calories, entry.ProteinGrams, entry.CarbsGrams, entry.FatGrams, entry.FiberGrams), f);
-            entry.Calories = scaled.Calories;
-            entry.ProteinGrams = scaled.Protein;
-            entry.CarbsGrams = scaled.Carbs;
-            entry.FatGrams = scaled.Fat;
-            entry.FiberGrams = scaled.Fiber;
-            entry.ProteinCalorieRatio = Food.ComputeProteinCalorieRatio(entry.Calories ?? 0, entry.ProteinGrams ?? 0);
+            DiaryEntryScaling.Apply(entry, f);
             if (change.AmountGrams is { } grams) entry.AmountGrams = grams;
             if (change.Servings is { } servings) entry.Servings = servings;
             entry.UpdatedAt = now;
@@ -89,6 +85,13 @@ public class UpdateFoodDiaryEntryCommandHandler : IRequestHandler<UpdateFoodDiar
             if (change.MealType is { } meal) row.MealType = MealTypes.Normalize(meal);
             if (change.EntryDate is { } date) row.EntryDate = date;
             if (change.MealType is not null || change.EntryDate.HasValue) row.UpdatedAt = now;
+        }
+
+        // A drink's volume is resized and moved with its row (docs/ARCHITECTURE.md#hydration).
+        foreach (var drink in await _hydration.OfRowsAsync(userId, rows.Select(r => r.Id).ToList(), cancellationToken))
+        {
+            if (drink.DiaryEntryId == entry.Id && factor is { } resized) drink.VolumeMl = Hydration.Scale(drink.VolumeMl, resized);
+            if (change.EntryDate is { } day) drink.EntryDate = day;
         }
 
         await _context.SaveChangesAsync(cancellationToken);

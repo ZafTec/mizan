@@ -81,6 +81,21 @@ public record RecognizedFood
     /// <summary>Fiber in the portion, g; null when neither the catalogue nor the model knows it.</summary>
     public decimal? Fiber { get; init; }
 
+    /// <summary>A drink rather than a food. The person can correct it before anything is saved.</summary>
+    public bool IsDrink { get; init; }
+
+    /// <summary>
+    /// How much of a drink there is, in ml, when the photo or the words make it plain (a stated amount, a
+    /// printed label, a standard can). Null when they do not: ask the person, never fill one in.
+    /// </summary>
+    public decimal? VolumeMl { get; init; }
+
+    /// <summary>
+    /// A drink with no nutrition to speak of, such as water: it is logged with POST /api/Hydration/drinks
+    /// alone. Any other drink is logged as a meal row with its <c>volumeMl</c>.
+    /// </summary>
+    public bool HydrationOnly { get; init; }
+
     /// <summary>
     /// The same numbers for 100 g, derived from the portion. A client sends
     /// these with the grams the person confirmed and the server does the

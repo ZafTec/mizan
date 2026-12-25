@@ -269,6 +269,62 @@ test.describe("MCP apps, inside a stand-in host", () => {
     ).toBeDisabled();
   });
 
+  test("the photo review asks for a drink nobody can measure, and logs water by its volume", async ({
+    page,
+  }) => {
+    const analysis = {
+      foods: [
+        {
+          name: "Cola",
+          portionGrams: 330,
+          calories: 139,
+          per100g: {
+            calories: 42,
+            proteinGrams: 0,
+            carbsGrams: 10.6,
+            fatGrams: 0,
+          },
+          isDrink: true,
+          volumeMl: 330,
+          hydrationOnly: false,
+        },
+        {
+          name: "Water",
+          portionGrams: 0,
+          calories: 0,
+          isDrink: true,
+          volumeMl: null,
+          hydrationOnly: true,
+        },
+      ],
+    };
+    const app = await openApp(
+      page,
+      "food-photo",
+      text(analysis),
+      () => text({ completed: [{ index: 0 }, { index: 1 }], remaining: [] }),
+      "tasks",
+    );
+    await app.getByRole("button", { name: "Log selected" }).click();
+    await expect(app.getByRole("status")).toContainText("how much Water");
+    expect(await calls(page)).toEqual([]);
+
+    await app.getByLabel("Ml of Water").fill("250");
+    await app.getByRole("button", { name: "Log selected" }).click();
+    await expect(app.getByRole("status")).toContainText("2 items logged");
+    expect((await calls(page)).map((c) => c.arguments.items)).toEqual([
+      [
+        expect.objectContaining({
+          name: "Cola",
+          volumeMl: 330,
+          amountGrams: 330,
+          caloriesPer100g: 42,
+        }),
+        { name: "Water", volumeMl: 250 },
+      ],
+    ]);
+  });
+
   test("the photo review stops at the first failure, so a retry cannot log anything twice", async ({
     page,
   }) => {

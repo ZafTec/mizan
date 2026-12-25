@@ -1,3 +1,5 @@
+using Mizan.Domain.Entities;
+
 namespace Mizan.Domain.Nutrition;
 
 /// <summary>The nutrition a logged row carries, as one value.</summary>
@@ -40,6 +42,18 @@ public static class DiaryEntryScaling
         Round(logged.Carbs, factor),
         Round(logged.Fat, factor),
         Round(logged.Fiber, factor));
+
+    /// <summary>Scales the nutrition a row carries. The caller sets the new portion.</summary>
+    public static void Apply(FoodDiaryEntry row, decimal factor)
+    {
+        var scaled = Scale(new LoggedNutrition(row.Calories, row.ProteinGrams, row.CarbsGrams, row.FatGrams, row.FiberGrams), factor);
+        row.Calories = scaled.Calories;
+        row.ProteinGrams = scaled.Protein;
+        row.CarbsGrams = scaled.Carbs;
+        row.FatGrams = scaled.Fat;
+        row.FiberGrams = scaled.Fiber;
+        row.ProteinCalorieRatio = Food.ComputeProteinCalorieRatio(row.Calories ?? 0, row.ProteinGrams ?? 0);
+    }
 
     private static decimal? Round(decimal? value, decimal factor) => value is { } v ? Math.Round(v * factor, 2) : null;
 }

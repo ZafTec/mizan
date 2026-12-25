@@ -9,6 +9,7 @@ public class DeletedRecord
     public const string DiaryEntry = "diary_entry";
     public const string Workout = "workout";
     public const string BodyMeasurement = "body_measurement";
+    public const string Drink = "drink";
 
     public Guid Id { get; set; }
     public Guid UserId { get; set; }

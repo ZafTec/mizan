@@ -4,6 +4,7 @@ using Mizan.Application.Commands;
 using Mizan.Application.Interfaces;
 using Mizan.Domain;
 using Mizan.Domain.Entities;
+using Mizan.Domain.Nutrition;
 using Mizan.Domain.Pricing;
 using Mizan.Domain.Recipes;
 
@@ -59,6 +60,7 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
     public DbSet<WorkoutTemplate> WorkoutTemplates => Set<WorkoutTemplate>();
     public DbSet<WorkoutTemplateExercise> WorkoutTemplateExercises => Set<WorkoutTemplateExercise>();
     public DbSet<WorkoutDraft> WorkoutDrafts => Set<WorkoutDraft>();
+    public DbSet<DrinkEntry> DrinkEntries => Set<DrinkEntry>();
     public DbSet<BodyMeasurement> BodyMeasurements => Set<BodyMeasurement>();
 
     // Trainer/Client
@@ -237,6 +239,7 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
         [typeof(FoodDiaryEntry)] = DeletedRecord.DiaryEntry,
         [typeof(Workout)] = DeletedRecord.Workout,
         [typeof(BodyMeasurement)] = DeletedRecord.BodyMeasurement,
+        [typeof(DrinkEntry)] = DeletedRecord.Drink,
     };
 
     /// <summary>
@@ -320,6 +323,7 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.Property(e => e.Name).HasColumnName("name");
             entity.Property(e => e.Image).HasColumnName("image");
             entity.Property(e => e.TimeZoneId).HasColumnName("time_zone_id").HasMaxLength(64);
+            entity.Property(e => e.WaterTargetMl).HasColumnName("water_target_ml");
             entity.Property(e => e.PriceRegionCode).HasColumnName("price_region_code").HasMaxLength(16);
             entity.Property(e => e.ThemePreference).HasColumnName("theme_preference");
             entity.Property(e => e.CompactMode).HasColumnName("compact_mode");
@@ -721,6 +725,26 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.HasOne(e => e.Recipe).WithMany(r => r.DiaryEntries).HasForeignKey(e => e.RecipeId).OnDelete(DeleteBehavior.SetNull);
             entity.Property(e => e.PlanEntryId).HasColumnName("plan_entry_id");
             entity.HasOne(e => e.PlanEntry).WithMany().HasForeignKey(e => e.PlanEntryId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<DrinkEntry>(entity =>
+        {
+            entity.ToTable("drink_entries");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.DiaryEntryId).HasColumnName("diary_entry_id");
+            entity.Property(e => e.EntryDate).HasColumnName("entry_date").IsRequired();
+            entity.Property(e => e.Name).HasColumnName("name").HasMaxLength(Hydration.MaxNameLength).IsRequired();
+            entity.Property(e => e.VolumeMl).HasColumnName("volume_ml").IsRequired();
+            entity.Property(e => e.LoggedAt).HasColumnName("logged_at").HasDefaultValueSql("NOW()");
+            entity.Property(e => e.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("NOW()");
+            entity.HasIndex(e => new { e.UserId, e.EntryDate });
+            entity.HasIndex(e => new { e.UserId, e.UpdatedAt });
+            // One meal row is one drink, so a retry cannot give a row two volumes.
+            entity.HasIndex(e => e.DiaryEntryId).IsUnique();
+            entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(e => e.DiaryEntry).WithMany().HasForeignKey(e => e.DiaryEntryId).OnDelete(DeleteBehavior.Cascade);
         });
 
         // MealPlan configuration

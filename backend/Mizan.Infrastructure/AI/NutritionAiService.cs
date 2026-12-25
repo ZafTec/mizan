@@ -30,7 +30,7 @@ public class NutritionAiService : INutritionAiService
     /// Versioned with the DTO it fills. A response that does not match is a
     /// failed call, not something to scrape with a regex.
     /// </summary>
-    private const string AnalysisSchemaV2 = """
+    private const string AnalysisSchemaV3 = """
         {
           "type": "object",
           "additionalProperties": false,
@@ -41,7 +41,7 @@ public class NutritionAiService : INutritionAiService
               "items": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["name", "portionGrams", "calories", "protein", "carbs", "fat", "fiber"],
+                "required": ["name", "portionGrams", "calories", "protein", "carbs", "fat", "fiber", "isDrink", "volumeMl"],
                 "properties": {
                   "name": { "type": "string" },
                   "portionGrams": { "type": "number" },
@@ -49,7 +49,9 @@ public class NutritionAiService : INutritionAiService
                   "protein": { "type": "number" },
                   "carbs": { "type": "number" },
                   "fat": { "type": "number" },
-                  "fiber": { "type": ["number", "null"] }
+                  "fiber": { "type": ["number", "null"] },
+                  "isDrink": { "type": "boolean" },
+                  "volumeMl": { "type": ["number", "null"] }
                 }
               }
             },
@@ -59,6 +61,18 @@ public class NutritionAiService : INutritionAiService
           }
         }
         """;
+
+    /// <summary>
+    /// How a drink is told from a food (#88). Code owns it, beside the schema, so an edited prompt cannot start
+    /// inventing volumes: an amount nobody stated or printed is left for the person to give.
+    /// </summary>
+    private const string DrinkContract =
+        "List each drink as its own item with isDrink true: water, coffee, tea, juice, soda, milk, a smoothie, beer. "
+        + "Soup, yoghurt, sauce and ice are food. Water has 0 calories. "
+        + "Set volumeMl only when the amount is plain: the person said it, a label shows it, or it is a sealed can or bottle of a standard size. "
+        + "For a glass, a cup or a jug of unknown size set volumeMl to null and say in the note that the amount is needed; never estimate it. "
+        + "A drink with calories still gets portionGrams and nutrition estimated the way food does, also when volumeMl is null. "
+        + "For food set isDrink false and volumeMl null.";
 
     /// <summary>
     /// The model names what to eat by a recipe id from the context or a catalogue food's name, with
@@ -300,9 +314,10 @@ public class NutritionAiService : INutritionAiService
             Messages =
             [
                 new AiMessage(AiRole.System, prompt.SystemPrompt),
+                new AiMessage(AiRole.System, DrinkContract),
                 new AiMessage(AiRole.User, "Analyse this meal photo.", new AiImage(imageBytes, contentType)),
             ],
-            ResponseSchema = new AiJsonSchema("food_analysis_v2", AnalysisSchemaV2),
+            ResponseSchema = new AiJsonSchema("food_analysis_v3", AnalysisSchemaV3),
             Temperature = 0.2,
         };
 
@@ -335,9 +350,10 @@ public class NutritionAiService : INutritionAiService
             [
                 new AiMessage(AiRole.System, prompt.SystemPrompt),
                 new AiMessage(AiRole.System, fromWords),
+                new AiMessage(AiRole.System, DrinkContract),
                 new AiMessage(AiRole.User, description),
             ],
-            ResponseSchema = new AiJsonSchema("food_analysis_v2", AnalysisSchemaV2),
+            ResponseSchema = new AiJsonSchema("food_analysis_v3", AnalysisSchemaV3),
             Temperature = 0.2,
         };
 

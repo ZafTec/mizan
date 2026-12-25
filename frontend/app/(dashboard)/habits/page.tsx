@@ -4,7 +4,9 @@ import { getUserServer } from "@/helper/session";
 import { getStreak } from "@/data/achievement";
 import { getDailyTotals, getTodayMeal } from "@/data/meal";
 import { getCurrentGoal } from "@/data/goal";
-import HydrationTracker from "@/components/Habits/HydrationTracker";
+import { getHydrationDay } from "@/data/log";
+import { dateInTimeZone } from "@/lib/log-date";
+import WaterLog from "@/components/hydration/WaterLog";
 
 export const dynamic = "force-dynamic";
 
@@ -18,12 +20,14 @@ interface HabitRow {
 }
 
 export default async function HabitsPage() {
-  await getUserServer();
-  const [goal, meals, totals, streak] = await Promise.all([
+  const user = await getUserServer();
+  const today = dateInTimeZone(user.timeZoneId || "UTC");
+  const [goal, meals, totals, streak, water] = await Promise.all([
     getCurrentGoal(),
     getTodayMeal(),
     getDailyTotals(),
     getStreak(),
+    getHydrationDay(today),
   ]);
 
   const mealsByType = new Set(
@@ -201,7 +205,12 @@ export default async function HabitsPage() {
           </ul>
         </section>
 
-        <HydrationTracker />
+        <WaterLog
+          day={water}
+          today={today}
+          moveGlasses={!user.impersonation}
+          className="card self-start overflow-visible p-6 sm:p-8"
+        />
       </div>
     </div>
   );

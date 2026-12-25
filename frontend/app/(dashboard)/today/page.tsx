@@ -8,6 +8,7 @@ import {
 } from "@/lib/utils/mealType";
 import {
   getDayDiary,
+  getHydrationDay,
   getLogGoal,
   getLogWorkouts,
   getLogMeasurements,
@@ -18,6 +19,7 @@ import ResumeWorkoutBanner from "@/components/context/ResumeWorkoutBanner";
 import TrainerStrip from "@/components/context/TrainerStrip";
 import { LogEntryButton } from "@/components/logging/LogEntryButton";
 import QuickRow from "@/components/log/QuickRow";
+import WaterLog from "@/components/hydration/WaterLog";
 import TodayPlan from "@/components/planning/TodayPlan";
 import { EmptyState } from "@/components/ui/states";
 import { SaveMealAsRecipe } from "@/components/logging/SaveMealAsRecipe";
@@ -49,13 +51,16 @@ export default async function TodayPage({
   );
   // The slot the person is in now, for Today's quick row.
   const slot = defaultMealTypeForHour(hour);
-  const [diary, goal, workouts, measurements, quick] = await Promise.all([
-    getDayDiary(date),
-    getLogGoal(),
-    getLogWorkouts(date, date),
-    getLogMeasurements(date, date),
-    date === today ? getQuickItems(slot, today) : Promise.resolve([]),
-  ]);
+  const [diary, goal, workouts, measurements, water, quick] = await Promise.all(
+    [
+      getDayDiary(date),
+      getLogGoal(),
+      getLogWorkouts(date, date),
+      getLogMeasurements(date, date),
+      getHydrationDay(date),
+      date === today ? getQuickItems(slot, today) : Promise.resolve([]),
+    ],
+  );
   const isCompletelyEmpty =
     diary.entries.length === 0 &&
     workouts.length === 0 &&
@@ -209,6 +214,11 @@ export default async function TodayPage({
           )}
         </section>
         <div className="grid content-start gap-8 max-sm:gap-7">
+          <WaterLog
+            day={water}
+            today={today}
+            moveGlasses={!user.impersonation}
+          />
           <DayTraining workouts={workouts} date={date} />
           <DayMeasurements measurements={measurements} date={date} />
         </div>

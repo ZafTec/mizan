@@ -284,6 +284,7 @@ public sealed class TelegramClient
             {
                 new { command = "today", description = "Today's totals against your targets" },
                 new { command = "weight", description = "Log a weigh-in, e.g. /weight 82.4" },
+                new { command = "water", description = "Your water today, or add some, e.g. /water 300" },
                 new { command = "plan", description = "Today's meal plan, or /plan tomorrow" },
                 new { command = "shop", description = "Your shopping list, ten items at a time" },
                 new { command = "fit", description = "Your recipes that best fit what is left today" },

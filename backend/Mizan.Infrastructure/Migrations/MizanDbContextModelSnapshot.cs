@@ -17,7 +17,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225044454_TelegramUpdates";
+    public override string LastMigrationId => "20261225191348_HydrationLog";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1432,6 +1432,60 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UserId");
 
                 b.ToTable("device_tokens");
+            });
+
+        modelBuilder.Entity("Mizan.Domain.Entities.DrinkEntry", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id")
+                    .HasDefaultValueSql("gen_random_uuid()");
+
+                b.Property<Guid?>("DiaryEntryId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("diary_entry_id");
+
+                b.Property<DateOnly>("EntryDate")
+                    .HasColumnType("date")
+                    .HasColumnName("entry_date");
+
+                b.Property<DateTime>("LoggedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("logged_at")
+                    .HasDefaultValueSql("NOW()");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)")
+                    .HasColumnName("name");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at")
+                    .HasDefaultValueSql("NOW()");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<int>("VolumeMl")
+                    .HasColumnType("integer")
+                    .HasColumnName("volume_ml");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DiaryEntryId")
+                    .IsUnique();
+
+                b.HasIndex("UserId", "EntryDate");
+
+                b.HasIndex("UserId", "UpdatedAt");
+
+                b.ToTable("drink_entries");
             });
 
         modelBuilder.Entity("Mizan.Domain.Entities.EmailMessage", b =>
@@ -5069,6 +5123,10 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("updated_at")
                     .HasDefaultValueSql("NOW()");
 
+                b.Property<int?>("WaterTargetMl")
+                    .HasColumnType("integer")
+                    .HasColumnName("water_target_ml");
+
                 b.HasKey("Id");
 
                 b.HasIndex("Email")
@@ -5884,6 +5942,24 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+
+                b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Mizan.Domain.Entities.DrinkEntry", b =>
+            {
+                b.HasOne("Mizan.Domain.Entities.FoodDiaryEntry", "DiaryEntry")
+                    .WithMany()
+                    .HasForeignKey("DiaryEntryId")
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                b.HasOne("Mizan.Domain.Entities.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("DiaryEntry");
 
                 b.Navigation("User");
             });

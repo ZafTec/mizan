@@ -3,7 +3,7 @@
 import type { ButtonHTMLAttributes } from "react";
 import type { RecipeResult } from "./logging";
 
-export type LogKind = "meal" | "workout" | "measurement";
+export type LogKind = "meal" | "drink" | "workout" | "measurement";
 export type LogEntryOptions = {
   kind?: LogKind;
   date?: string;

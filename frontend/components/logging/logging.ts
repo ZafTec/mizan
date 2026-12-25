@@ -35,6 +35,8 @@ export type PickerItem = {
   calories: number | null;
   protein: number | null;
   pinned?: boolean;
+  /** Counted in ml: its volume goes into hydration as well (#88). */
+  drink?: boolean;
   lastUsedAt?: string | null;
 };
 
@@ -47,6 +49,7 @@ export function foodItem(food: FoodResult): PickerItem {
     servingSize: food.servingSize > 0 ? food.servingSize : 100,
     calories: food.caloriesPer100g,
     protein: food.proteinPer100g,
+    drink: food.servingUnit?.toLowerCase() === "ml",
     lastUsedAt: food.lastUsedAt,
   };
 }
@@ -71,5 +74,6 @@ export function recipeItem(
 export type MealSelection = {
   key: string;
   item: PickerItem;
+  /** Grams of a food, ml of a drink, servings of a recipe. */
   amount: string;
 };

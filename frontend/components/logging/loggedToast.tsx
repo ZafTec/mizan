@@ -2,6 +2,7 @@
 
 import { toast } from "sonner";
 import { deleteLogged } from "@/lib/api/meals";
+import { formatMl, type Drink } from "@/lib/api/hydration";
 import { appToast } from "@/lib/toast";
 
 /** One thing just logged, as the API named it: a row, or a recipe's group of rows. */
@@ -11,9 +12,31 @@ export type LoggedRef = {
   name: string;
   amountGrams?: number | null;
   servings?: number;
+  /** A drink's ml. */
+  volumeMl?: number | null;
+  /** Volume only (#88): it is in the hydration log and in no meal. */
+  drink?: boolean;
   mealType: string;
   date: string;
 };
+
+/** A drink logged by its volume, as the toast and its Undo take it. */
+export const drinkRef = (drink: Drink): LoggedRef => ({
+  id: drink.id,
+  name: drink.name,
+  volumeMl: drink.volumeMl,
+  drink: true,
+  mealType: "",
+  date: drink.date,
+});
+
+/** "Greek yogurt, 150 g" or "Cola, 330 ml". */
+export const loggedName = ({ name, volumeMl, amountGrams }: LoggedRef) =>
+  volumeMl
+    ? `${name}, ${formatMl(volumeMl)}`
+    : amountGrams
+      ? `${name}, ${Math.round(amountGrams * 10) / 10} g`
+      : name;
 
 export const EDIT_LOGGED_EVENT = "mizan:edit-logged";
 

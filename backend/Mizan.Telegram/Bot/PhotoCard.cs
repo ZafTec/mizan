@@ -6,7 +6,8 @@ namespace Mizan.Telegram.Bot;
 /// <summary>
 /// The buttons under a photo estimate. A food the API matched to one of the person's recipes is logged as
 /// that recipe at the servings the API proposed (<c>lr:</c>); the other foods are logged together as one
-/// meal (<c>log:</c>, <c>split:</c>). A stored photo gets <b>Delete the photo</b> (<c>dp</c>), whose address
+/// meal (<c>log:</c>, <c>split:</c>). A drink gets a button that adds its volume to the hydration log (<c>dr:</c>), or a choice of
+/// amounts when the photo did not show how much; its nutrition, if any, stays with the meal, so it is counted once. A stored photo gets <b>Delete the photo</b> (<c>dp</c>), whose address
 /// rides in the card's text as a link, because a URL does not fit in 64 bytes of callback data.
 ///
 /// The bot keeps no state: a pressed card says what else it offered (<see cref="Message.ReplyMarkup"/>), and
@@ -19,6 +20,7 @@ internal static class PhotoCard
     public const string SplitPrefix = "split:";
     public const string SharePrefix = "share:";
     public const string RecipePrefix = "lr:";
+    public const string DrinkPrefix = "dr:";
     public const string DeletePhoto = "dp";
     public const string Discard = "discard";
     public const string Done = "done";
@@ -26,6 +28,30 @@ internal static class PhotoCard
     /// <summary>The foods the API matched to one of the person's recipes, with the servings it proposed.</summary>
     public static List<RecognizedFood> Recipes(FoodAnalysisResult analysis) =>
         analysis.Foods.Where(f => f.Source == RecognizedFood.FromRecipeSource && f.RecipeId is not null && f.Servings is > 0).ToList();
+
+    /// <summary>The drinks in the estimate, water included.</summary>
+    public static List<RecognizedFood> Drinks(FoodAnalysisResult analysis) => analysis.Foods.Where(f => f.IsDrink).ToList();
+
+    /// <summary><c>dr:{ml}|{name}</c>, the name cut by bytes to stay inside Telegram's 64.</summary>
+    public static string DrinkData(string name, int volumeMl)
+    {
+        var amount = $"{DrinkPrefix}{volumeMl.ToString(CultureInfo.InvariantCulture)}|";
+        return amount + UpdateHandler.TruncateUtf8(name.Replace('|', '/'), 64 - amount.Length);
+    }
+
+    public static bool TryParseDrink(string data, out int volumeMl, out string name)
+    {
+        var bar = data.IndexOf('|');
+        name = bar < 0 ? string.Empty : data[(bar + 1)..];
+        volumeMl = 0;
+        return bar > DrinkPrefix.Length && int.TryParse(data[DrinkPrefix.Length..bar], NumberStyles.None, CultureInfo.InvariantCulture, out volumeMl);
+    }
+
+    /// <summary>One button for a known amount; two usual ones when the photo did not show how much. Mizan proposes none itself.</summary>
+    private static List<InlineKeyboardButton> DrinkButtons(RecognizedFood drink) =>
+        (drink.VolumeMl is { } known ? [(int)known] : new[] { Domain.Nutrition.DrinkText.GlassMl, Domain.Nutrition.DrinkText.BottleMl })
+        .Select(volume => InlineKeyboardButton.Callback($"{UpdateHandler.TruncateUtf8(drink.Name, 28)}: {WaterHandler.Ml(volume)}", DrinkData(drink.Name, volume)))
+        .ToList();
 
     /// <summary>The photo's address when Telegram can link to it: https only, like every other button target.</summary>
     public static string? PhotoUrl(FoodAnalysisResult analysis) =>
@@ -75,6 +101,8 @@ internal static class PhotoCard
             rows.Add([InlineKeyboardButton.Callback(RecipeLabel(recipe.Name, recipe.Servings!.Value), RecipeData(recipe.RecipeId!.Value, recipe.Servings.Value))]);
         }
 
+        foreach (var drink in Drinks(analysis)) rows.Add(DrinkButtons(drink));
+
         var rest = recipes.Count > 0 ? " the rest" : string.Empty;
         rows.Add(restData is null
             ? [InlineKeyboardButton.Callback("Discard", Discard)]
@@ -101,7 +129,11 @@ internal static class PhotoCard
 
         static bool IsRest(string data) => data.StartsWith(LogPrefix, StringComparison.Ordinal)
             || data.StartsWith(SplitPrefix, StringComparison.Ordinal) || data.StartsWith(SharePrefix, StringComparison.Ordinal);
-        static bool IsLogging(string data) => IsRest(data) || data.StartsWith(RecipePrefix, StringComparison.Ordinal);
+        static bool IsLogging(string data) => IsRest(data) || data.StartsWith(RecipePrefix, StringComparison.Ordinal) || IsDrink(data);
+        static bool IsDrink(string data) => data.StartsWith(DrinkPrefix, StringComparison.Ordinal);
+        // A drink is logged once, whichever of its amounts was pressed.
+        static bool SameDrink(string a, string b) => IsDrink(a) && IsDrink(b)
+            && TryParseDrink(a, out _, out var one) && TryParseDrink(b, out _, out var other) && one == other;
         static bool IsEnd(string data) => data is Discard or Done;
 
         var logged = IsLogging(pressed);
@@ -109,6 +141,7 @@ internal static class PhotoCard
             .Select(row => row.Where(b => b.CallbackData is { } data
                 && data != pressed
                 && !(IsRest(pressed) && IsRest(data))
+                && !SameDrink(pressed, data)
                 && !(IsEnd(pressed) && IsLogging(data))).ToList())
             .ToList();
 
@@ -128,8 +161,8 @@ internal static class PhotoCard
     public static bool HasDelete(InlineKeyboardMarkup? keyboard) =>
         keyboard?.InlineKeyboard.SelectMany(r => r).Any(b => b.CallbackData == DeletePhoto) == true;
 
-    /// <summary>The rows of <paramref name="card"/> that are recipe or photo buttons, carried under the Split picker.</summary>
+    /// <summary>The rows of <paramref name="card"/> that are recipe, drink or photo buttons, carried under the Split picker.</summary>
     public static IEnumerable<IReadOnlyList<InlineKeyboardButton>> CarriedUnderSplit(InlineKeyboardMarkup? card) =>
         card?.InlineKeyboard.Where(row => row.Any(b => b.CallbackData is { } data
-            && (data.StartsWith(RecipePrefix, StringComparison.Ordinal) || data == DeletePhoto))) ?? [];
+            && (data.StartsWith(RecipePrefix, StringComparison.Ordinal) || data.StartsWith(DrinkPrefix, StringComparison.Ordinal) || data == DeletePhoto))) ?? [];
 }

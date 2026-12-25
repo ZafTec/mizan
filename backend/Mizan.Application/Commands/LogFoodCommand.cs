@@ -42,6 +42,10 @@ public class LogFoodCommandValidator : AbstractValidator<LogFoodCommand>
             .WithMessage("A recipe is logged by servings, not grams");
         RuleFor(x => x.MealType).Must(x => MealTypes.IsValid(x))
             .WithMessage($"Meal type must be one of: {string.Join(", ", MealTypes.All)}");
+        RuleFor(x => x.VolumeMl).Must(v => Hydration.VolumeProblem(v!.Value) is null).When(x => x.VolumeMl.HasValue)
+            .WithMessage(x => Hydration.VolumeProblem(x.VolumeMl!.Value) ?? string.Empty);
+        RuleFor(x => x.VolumeMl).Null().When(x => x.RecipeId.HasValue)
+            .WithMessage("A recipe takes no volume. Log the drink on its own as well.");
         RuleFor(x => x).Must(x => x.FoodId.HasValue != x.RecipeId.HasValue)
             .WithMessage("Exactly one of FoodId or RecipeId must be provided");
         RuleFor(x => x.EntryDate)
@@ -97,11 +101,14 @@ public class LogFoodCommandHandler : IRequestHandler<LogFoodCommand, LogFoodResu
                 ?? throw new EntityNotFoundException("Food", request.FoodId.Value);
             itemName = food.Name;
             // The weight the person typed, or servings of the food's serving size: the server converts.
-            var grams = request.AmountGrams ?? food.ServingSize * request.Servings;
-            amount = request.AmountGrams.HasValue
+            var grams = request.AmountGrams ?? request.VolumeMl ?? food.ServingSize * request.Servings;
+            amount = request.VolumeMl is { } ml
+                ? $"{ml} ml"
+                : request.AmountGrams.HasValue
                 ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{grams:0.##} g")
                 : $"{request.Servings} serving(s)";
             entries.Add(DiaryEntryFactory.FromFood(food, grams, userId, entryDate, request.MealType, now));
+            if (request.VolumeMl is { } volume) _context.DrinkEntries.Add(DiaryEntryFactory.DrinkOf(entries[0], volume));
         }
         else if (request.RecipeId.HasValue)
         {

@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { ChevronDown, Trash2 } from "lucide-react";
 import { useNarrowScreen } from "@/lib/hooks/useMediaQuery";
 import type { MealPreviewResult, MealLogSuggestion } from "@/lib/api/meals";
+import { UsualVolumes } from "@/components/hydration/VolumeField";
 import type { MealSelection } from "../logging";
 import type { ManualItem, ProposedItem } from "../mealDraft";
 
@@ -18,6 +19,11 @@ type Row = {
   unit: string;
   unitLabel: string;
   estimated?: boolean;
+  /** Counted in ml, so its volume goes into hydration too (#88). */
+  drink?: boolean;
+  /** Volume alone: water has no nutrition to show. */
+  volumeOnly?: boolean;
+  onDrink?: (drink: boolean) => void;
   onAmount?: (value: string) => void;
   onName?: (value: string) => void;
   onRemove: () => void;
@@ -73,16 +79,25 @@ export default function MealLedger({
   if (count === 0) return null;
   const collapsible =
     count > (narrow ? LEDGER_COLLAPSE_AFTER : LEDGER_COLLAPSE_AFTER_DESKTOP);
-  const showRows = !collapsible || open;
 
   const rows: Row[] = [
     ...proposed.map((entry) => ({
       key: entry.key,
       name: entry.name,
       amount: entry.grams,
-      unit: "g",
-      unitLabel: "grams",
+      unit: entry.drink ? "ml" : "g",
+      unitLabel: entry.drink ? "ml" : "grams",
       estimated: true,
+      drink: entry.drink,
+      volumeOnly: !entry.per100g,
+      onDrink: entry.per100g
+        ? (drink: boolean) =>
+            onProposedChange(
+              proposed.map((item) =>
+                item.key === entry.key ? { ...item, drink } : item,
+              ),
+            )
+        : undefined,
       onAmount: (value: string) =>
         onProposedChange(
           proposed.map((item) =>
@@ -102,8 +117,25 @@ export default function MealLedger({
       key: entry.key,
       name: entry.item.name,
       amount: entry.amount,
-      unit: entry.item.kind === "food" ? "g" : "srv",
-      unitLabel: entry.item.kind === "food" ? "grams" : "servings",
+      unit: entry.item.kind !== "food" ? "srv" : entry.item.drink ? "ml" : "g",
+      unitLabel:
+        entry.item.kind !== "food"
+          ? "servings"
+          : entry.item.drink
+            ? "ml"
+            : "grams",
+      drink: entry.item.drink,
+      onDrink:
+        entry.item.kind === "food"
+          ? (drink: boolean) =>
+              onSelectedChange(
+                selected.map((item) =>
+                  item.key === entry.key
+                    ? { ...item, item: { ...item.item, drink } }
+                    : item,
+                ),
+              )
+          : undefined,
       onAmount: (value: string) =>
         onSelectedChange(
           selected.map((item) =>
@@ -123,6 +155,10 @@ export default function MealLedger({
         onManualChange(manual.filter((item) => item.key !== entry.key)),
     })),
   ];
+
+  // An amount only the person can give is never behind the summary line.
+  const missing = (row: Row) => Boolean(row.drink) && !(Number(row.amount) > 0);
+  const showRows = !collapsible || open || rows.some(missing);
 
   const summary = preview
     ? `${count} items · ${Math.round(preview.calories).toLocaleString()}${preview.complete ? "" : "+"} kcal · ${Math.round(preview.proteinGrams)} g protein`
@@ -189,12 +225,15 @@ export default function MealLedger({
                     <p className="truncate text-sm font-medium">{row.name}</p>
                   )}
                   <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                    {line === null
-                      ? "…"
-                      : line.calories === null
-                        ? "Nutrition unknown"
-                        : `${Math.round(line.calories)} kcal · ${tenth(line.protein ?? 0)} g protein`}
-                    {row.estimated && " · Estimated"}
+                    {row.volumeOnly
+                      ? "Counts as water"
+                      : line === null
+                        ? "…"
+                        : line.calories === null
+                          ? "Nutrition unknown"
+                          : `${Math.round(line.calories)} kcal · ${tenth(line.protein ?? 0)} g protein`}
+                    {row.drink && !row.volumeOnly && " · Drink"}
+                    {row.estimated && !row.volumeOnly && " · Estimated"}
                     {row.amount === null && " · Custom"}
                   </p>
                 </div>
@@ -216,7 +255,28 @@ export default function MealLedger({
                         onChange={(event) => row.onAmount?.(event.target.value)}
                         className="tap w-[72px] rounded-[2px] border border-transparent border-b-[1.5px] border-b-teal/60 bg-teal-soft px-1.5 text-right font-semibold tabular-nums text-teal hover:border-border focus:border-input focus:bg-card"
                       />
-                      <span className="w-6 text-xs text-teal">{row.unit}</span>
+                      {row.onDrink ? (
+                        // The unit says which it is, and turns a food into a drink and back.
+                        <button
+                          type="button"
+                          disabled={disabled}
+                          aria-pressed={Boolean(row.drink)}
+                          aria-label={`${row.name} is a drink`}
+                          title={
+                            row.drink
+                              ? "A drink, in ml. Press to weigh it in grams."
+                              : "In grams. Press if it is a drink."
+                          }
+                          onClick={() => row.onDrink?.(!row.drink)}
+                          className="tap w-8 rounded-sm text-xs text-teal underline decoration-dotted underline-offset-4 hover:bg-muted"
+                        >
+                          {row.unit}
+                        </button>
+                      ) : (
+                        <span className="w-8 text-center text-xs text-teal">
+                          {row.unit}
+                        </span>
+                      )}
                     </div>
                   ) : null}
                   {line && line.protein !== null && (
@@ -241,6 +301,18 @@ export default function MealLedger({
                 >
                   <Trash2 aria-hidden="true" size={16} strokeWidth={1.7} />
                 </button>
+                {missing(row) && row.onAmount && (
+                  <div className="col-span-full pt-1 pb-1">
+                    <p className="mb-1.5 text-xs text-muted-foreground">
+                      How much was it?
+                    </p>
+                    <UsualVolumes
+                      name={row.name}
+                      disabled={disabled}
+                      onPick={(volume) => row.onAmount?.(String(volume))}
+                    />
+                  </div>
+                )}
               </li>
             );
           })}
