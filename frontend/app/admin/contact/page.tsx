@@ -70,10 +70,10 @@ export default async function AdminContactPage({
       header: "Message",
       cell: (c) => (
         <span className="block min-w-0">
-          <span className="block truncate font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">
+          <span className="block truncate font-medium text-foreground">
             {c.subject}
           </span>
-          <span className="block truncate text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+          <span className="block truncate text-xs text-muted-foreground">
             {c.name} · {c.email}
           </span>
         </span>
@@ -97,7 +97,7 @@ export default async function AdminContactPage({
       header: "Received (UTC)",
       secondary: true,
       cell: (c) => (
-        <span className="whitespace-nowrap text-xs tabular-nums text-charcoal-blue-500 dark:text-charcoal-blue-400">
+        <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
           {when(c.createdAt)}
         </span>
       ),

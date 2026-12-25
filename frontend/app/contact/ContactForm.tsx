@@ -10,6 +10,8 @@ import {
   type ContactForm as ContactValues,
 } from "@/lib/admin-ops/schema";
 import { getErrorMessage } from "@/lib/toast";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 type Field = keyof ContactValues;
 
@@ -73,10 +75,10 @@ export default function ContactForm() {
   if (state === "sent")
     return (
       <div role="status" className="card space-y-3 p-6">
-        <h2 className="text-lg font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
+        <h2 className="text-lg font-semibold text-foreground">
           Thanks, your message is on its way
         </h2>
-        <p className="text-sm text-charcoal-blue-600 dark:text-charcoal-blue-300">
+        <p className="text-sm text-muted-foreground">
           We reply to {values.email}, usually within two working days.
         </p>
         <button
@@ -109,18 +111,13 @@ export default function ContactForm() {
           name: field.name,
           value: values[field.name],
           maxLength: CONTACT_LIMITS[field.name],
-          className: `input ${error ? "input-error" : ""}`,
-          "aria-invalid": Boolean(error),
-          "aria-describedby": error ? `${id}-error` : undefined,
+          className: "input",
           onChange: (
             e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
           ) => setValues((v) => ({ ...v, [field.name]: e.target.value })),
         };
         return (
-          <div key={field.name}>
-            <label className="label" htmlFor={id}>
-              {field.label}
-            </label>
+          <Field key={field.name} label={field.label} error={error}>
             {field.multiline ? (
               <textarea rows={7} {...common} />
             ) : (
@@ -130,15 +127,7 @@ export default function ContactForm() {
                 {...common}
               />
             )}
-            {error && (
-              <p
-                id={`${id}-error`}
-                className="mt-1 text-sm text-burnt-peach-700 dark:text-burnt-peach-400"
-              >
-                {error}
-              </p>
-            )}
-          </div>
+          </Field>
         );
       })}
 
@@ -159,14 +148,7 @@ export default function ContactForm() {
         />
       </div>
 
-      {errors.form && (
-        <p
-          role="alert"
-          className="text-sm text-burnt-peach-700 dark:text-burnt-peach-400"
-        >
-          {errors.form}
-        </p>
-      )}
+      {errors.form && <ErrorNote>{errors.form}</ErrorNote>}
 
       <div className="flex justify-end">
         <button

@@ -34,13 +34,9 @@ const columns: Column<Ingredient>[] = [
     sortKey: "name",
     cell: (i) => (
       <div className="min-w-0">
-        <p className="truncate font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">
-          {i.name}
-        </p>
+        <p className="truncate font-medium text-foreground">{i.name}</p>
         {i.brand && (
-          <p className="truncate text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
-            {i.brand}
-          </p>
+          <p className="truncate text-xs text-muted-foreground">{i.brand}</p>
         )}
       </div>
     ),

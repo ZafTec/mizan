@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { Field } from "@/components/ui/field";
 
 export type SourceDraft = { key: number; url: string; label: string };
 
@@ -46,10 +47,7 @@ export default function SourceFields({
           key={source.key}
           className="grid items-end gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_auto]"
         >
-          <div>
-            <label htmlFor={`${id}-url-${source.key}`} className="label">
-              Link{sources.length > 1 ? ` ${index + 1}` : ""}
-            </label>
+          <Field label={<>Link{sources.length > 1 ? ` ${index + 1}` : ""}</>}>
             <input
               id={`${id}-url-${source.key}`}
               className="input"
@@ -62,11 +60,12 @@ export default function SourceFields({
               onChange={(e) => set(source.key, { url: e.target.value })}
               placeholder="https://youtu.be/…"
             />
-          </div>
-          <div>
-            <label htmlFor={`${id}-label-${source.key}`} className="label">
-              Made by{sources.length > 1 ? ` ${index + 1}` : ""} (optional)
-            </label>
+          </Field>
+          <Field
+            label={
+              <>Made by{sources.length > 1 ? ` ${index + 1}` : ""} (optional)</>
+            }
+          >
             <input
               id={`${id}-label-${source.key}`}
               className="input"
@@ -75,7 +74,7 @@ export default function SourceFields({
               onChange={(e) => set(source.key, { label: e.target.value })}
               placeholder="e.g. Cooking from Spain"
             />
-          </div>
+          </Field>
           <button
             type="button"
             className="text-link min-h-11! justify-self-start"

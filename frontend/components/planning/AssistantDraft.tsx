@@ -24,6 +24,8 @@ import { getErrorMessage } from "@/lib/toast";
 import DraftPreview from "./DraftPreview";
 import PlanBasics from "./PlanBasics";
 import PlanRefusal from "./PlanRefusal";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 function resetTime(iso: string | null): string | null {
   if (!iso) return null;
@@ -200,11 +202,7 @@ export default function AssistantDraft({ today }: { today: string }) {
               ))}
             </ul>
           )}
-          {error && (
-            <p role="alert" className="input-error text-sm">
-              {error}
-            </p>
-          )}
+          {error && <ErrorNote>{error}</ErrorNote>}
         </div>
       ) : refusal ? (
         <PlanRefusal
@@ -251,10 +249,10 @@ export default function AssistantDraft({ today }: { today: string }) {
             targets={values}
             firstField={firstField}
           />
-          <div>
-            <label htmlFor={`${id}-preference`} className="label">
-              What you would like (optional)
-            </label>
+          <Field
+            label="What you would like (optional)"
+            error={errors.preference}
+          >
             <textarea
               id={`${id}-preference`}
               rows={2}
@@ -262,12 +260,8 @@ export default function AssistantDraft({ today }: { today: string }) {
               value={values.preference}
               placeholder="High protein, no pork, cook twice a week"
               onChange={(event) => set("preference")(event.target.value)}
-              aria-invalid={errors.preference ? true : undefined}
             />
-            {errors.preference && (
-              <p className="input-error mt-1 text-sm">{errors.preference}</p>
-            )}
-          </div>
+          </Field>
           <fieldset
             className="space-y-3"
             aria-describedby={`${id}-targets-hint`}
@@ -280,10 +274,7 @@ export default function AssistantDraft({ today }: { today: string }) {
               Leave them empty and the draft follows the calories and protein of
               your goal.
             </p>
-            <div>
-              <label htmlFor={`${id}-mode`} className="sr-only">
-                Macro mode
-              </label>
+            <Field label="Macro mode" hideLabel>
               <Select
                 id={`${id}-mode`}
                 value={values.macroMode}
@@ -296,12 +287,9 @@ export default function AssistantDraft({ today }: { today: string }) {
                       : MACRO_MODE_LABELS[mode],
                 }))}
               />
-            </div>
+            </Field>
             <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label htmlFor={`${id}-kcal`} className="label">
-                  Calories (kcal)
-                </label>
+              <Field label="Calories (kcal)" error={errors.targetCalories}>
                 <input
                   id={`${id}-kcal`}
                   type="text"
@@ -312,18 +300,9 @@ export default function AssistantDraft({ today }: { today: string }) {
                   onChange={(event) =>
                     set("targetCalories")(event.target.value)
                   }
-                  aria-invalid={errors.targetCalories ? true : undefined}
                 />
-                {errors.targetCalories && (
-                  <p className="input-error mt-1 text-sm">
-                    {errors.targetCalories}
-                  </p>
-                )}
-              </div>
-              <div>
-                <label htmlFor={`${id}-protein`} className="label">
-                  Protein (g)
-                </label>
+              </Field>
+              <Field label="Protein (g)" error={errors.targetProtein}>
                 <input
                   id={`${id}-protein`}
                   type="text"
@@ -332,32 +311,19 @@ export default function AssistantDraft({ today }: { today: string }) {
                   value={values.targetProtein}
                   placeholder="From your goal"
                   onChange={(event) => set("targetProtein")(event.target.value)}
-                  aria-invalid={errors.targetProtein ? true : undefined}
                 />
-                {errors.targetProtein && (
-                  <p className="input-error mt-1 text-sm">
-                    {errors.targetProtein}
-                  </p>
-                )}
-              </div>
+              </Field>
             </div>
           </fieldset>
-          <div>
-            <label htmlFor={`${id}-name`} className="label">
-              Name (optional)
-            </label>
+          <Field label="Name (optional)" error={errors.name}>
             <input
               id={`${id}-name`}
               type="text"
               className="input w-full"
               value={values.name}
               onChange={(event) => set("name")(event.target.value)}
-              aria-invalid={errors.name ? true : undefined}
             />
-            {errors.name && (
-              <p className="input-error mt-1 text-sm">{errors.name}</p>
-            )}
-          </div>
+          </Field>
 
           {pending && (
             <p role="status" className="text-sm text-muted-foreground">
@@ -381,11 +347,7 @@ export default function AssistantDraft({ today }: { today: string }) {
               )}
             </div>
           )}
-          {error && (
-            <p role="alert" className="input-error text-sm">
-              {error}
-            </p>
-          )}
+          {error && <ErrorNote>{error}</ErrorNote>}
 
           <div className="flex flex-wrap gap-3">
             <button

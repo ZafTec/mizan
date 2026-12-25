@@ -17,6 +17,7 @@ import { ConfirmButton } from "@/components/ConfirmDialog";
 import { Select } from "@/components/ui/select";
 import { useSectionInView } from "@/lib/hooks/useSectionInView";
 import { cn } from "@/lib/utils";
+import { Field } from "@/components/ui/field";
 
 /** Where the value comes from, in one word at the right of the row. */
 const SOURCE: Record<string, string> = {
@@ -90,7 +91,7 @@ export default function RuntimeSettingsAdmin({
             href={`#${group.id}`}
             aria-current={active === group.id ? "location" : undefined}
             className={cn(
-              "flex min-h-9 items-center rounded-[3px] px-2.5 text-[14px] transition-colors hover:bg-hair",
+              "tap flex items-center rounded-[3px] px-2.5 text-[14px] transition-colors hover:bg-hair",
               active === group.id
                 ? "bg-hair font-medium text-foreground"
                 : "text-muted-foreground",
@@ -191,13 +192,16 @@ function SettingRow({
     }
   };
 
-  const errorId = `${id}-error`;
+  const action = !setting.isSecret
+    ? "Edit"
+    : setting.hasValue
+      ? "Replace"
+      : "Set";
   const control = {
     id: `${id}-value`,
     value: draft,
-    "aria-invalid": error ? true : undefined,
-    "aria-describedby": error ? errorId : `${id}-help`,
-    className: `input w-full ${error ? "input-error" : ""}`,
+    "aria-describedby": `${id}-help`,
+    className: "input w-full",
   };
 
   return (
@@ -228,21 +232,17 @@ function SettingRow({
           {!editing && (
             <button
               type="button"
-              className="btn-secondary btn-sm min-h-9"
-              aria-label={`Edit ${setting.label}`}
+              className="btn-secondary btn-sm"
+              aria-label={`${action} ${setting.label}`}
               disabled={busy}
               onClick={open}
             >
-              {setting.isSecret
-                ? setting.hasValue
-                  ? "Replace"
-                  : "Set"
-                : "Edit"}
+              {action}
             </button>
           )}
           {setting.source === "database" && (
             <ConfirmButton
-              className="btn-ghost-destructive btn-sm min-h-9"
+              className="btn-ghost-destructive btn-sm"
               aria-label={`Clear ${setting.label}`}
               disabled={busy}
               title={`Clear ${setting.label}?`}
@@ -268,17 +268,19 @@ function SettingRow({
             aria-label={`Edit ${setting.label}`}
             className="flex flex-wrap items-end gap-3"
           >
-            <div className="min-w-0 flex-1 basis-56">
-              <label htmlFor={control.id} className="label">
-                {setting.isSecret
+            <Field
+              className="min-w-0 flex-1 basis-56"
+              error={error}
+              label={
+                setting.isSecret
                   ? `New ${setting.label.toLowerCase()}`
-                  : setting.label}
-              </label>
+                  : setting.label
+              }
+            >
               {setting.type === "enum" || setting.type === "bool" ? (
                 <Select
                   id={control.id}
                   value={control.value}
-                  aria-invalid={control["aria-invalid"]}
                   aria-describedby={control["aria-describedby"]}
                   autoFocus
                   onChange={setDraft}
@@ -321,7 +323,7 @@ function SettingRow({
                   onChange={(event) => setDraft(event.target.value)}
                 />
               )}
-            </div>
+            </Field>
             <div className="flex gap-2">
               <button
                 type="submit"
@@ -338,15 +340,6 @@ function SettingRow({
                 Cancel
               </button>
             </div>
-            {error && (
-              <p
-                id={errorId}
-                role="alert"
-                className="basis-full text-sm text-destructive"
-              >
-                {error}
-              </p>
-            )}
           </form>
         )}
       </div>
@@ -442,7 +435,7 @@ function RotateKey() {
         {outcome}
       </p>
       <ConfirmButton
-        className="btn-secondary btn-sm min-h-9"
+        className="btn-secondary btn-sm"
         title="Rotate the signing key?"
         description="Mizan makes a new key and signs with it from now on. The current key stays published as the previous key, and the one before it is dropped."
         confirmLabel="Rotate key"
@@ -477,7 +470,7 @@ function TestButton({
       </p>
       <button
         type="button"
-        className="btn-secondary btn-sm min-h-9"
+        className="btn-secondary btn-sm"
         disabled={busy}
         onClick={onClick}
       >

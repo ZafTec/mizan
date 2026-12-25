@@ -24,7 +24,6 @@ export type ContactSubmission = Schemas["ContactSubmissionDto"];
 export type ContactSubmissionPage = Schemas["ContactSubmissionDtoPagedResult"];
 export type SupportNote = Schemas["SupportNoteDto"];
 export type SystemHealth = Schemas["SystemHealthDto"];
-export type SystemHealthCheck = Schemas["SystemHealthCheckDto"];
 export type AdminHouseholdDetail = Schemas["AdminHouseholdDetailDto"];
 export type AdminHouseholdSummaryPage =
   Schemas["AdminHouseholdSummaryPagedResult"];

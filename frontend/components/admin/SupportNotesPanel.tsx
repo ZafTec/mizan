@@ -12,6 +12,8 @@ import {
 import { fieldErrors, supportNoteSchema } from "@/lib/admin-ops/schema";
 import { appToast } from "@/lib/toast";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { Field } from "@/components/ui/field";
+import { EmptyState } from "@/components/ui/states";
 
 function when(value: string) {
   return new Date(value).toLocaleString("en-GB", {
@@ -121,27 +123,16 @@ export default function SupportNotesPanel({
           void add();
         }}
       >
-        <label className="label" htmlFor="support-note-new">
-          New note
-        </label>
-        <textarea
-          id="support-note-new"
-          rows={3}
-          className={`input ${error ? "input-error" : ""}`}
-          value={draft}
-          maxLength={4000}
-          onChange={(e) => setDraft(e.target.value)}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? "support-note-new-error" : undefined}
-        />
-        {error && (
-          <p
-            id="support-note-new-error"
-            className="text-sm text-burnt-peach-700 dark:text-burnt-peach-400"
-          >
-            {error}
-          </p>
-        )}
+        <Field label="New note" error={error}>
+          <textarea
+            id="support-note-new"
+            rows={3}
+            className="input"
+            value={draft}
+            maxLength={4000}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+        </Field>
         <div className="flex justify-end">
           <button type="submit" className="btn-primary btn-sm" disabled={busy}>
             Add note
@@ -150,14 +141,12 @@ export default function SupportNotesPanel({
       </form>
 
       {notes.length === 0 ? (
-        <p className="mt-4 text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
-          No notes yet.
-        </p>
+        <EmptyState>No notes yet.</EmptyState>
       ) : (
         <ul aria-label="Notes" className="mt-4 border-t border-border">
           {notes.map((note) => (
             <li key={note.id} className="border-b border-border py-3">
-              <p className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+              <p className="text-xs text-muted-foreground">
                 {note.authorName ||
                   note.authorEmail ||
                   "A former administrator"}{" "}
@@ -167,19 +156,18 @@ export default function SupportNotesPanel({
               </p>
               {editing?.id === note.id ? (
                 <div className="mt-2 space-y-2">
-                  <label className="sr-only" htmlFor={`note-${note.id}`}>
-                    Edit note
-                  </label>
-                  <textarea
-                    id={`note-${note.id}`}
-                    rows={3}
-                    className="input"
-                    value={editing.body}
-                    maxLength={4000}
-                    onChange={(e) =>
-                      setEditing({ id: note.id, body: e.target.value })
-                    }
-                  />
+                  <Field label="Edit note" hideLabel>
+                    <textarea
+                      id={`note-${note.id}`}
+                      rows={3}
+                      className="input"
+                      value={editing.body}
+                      maxLength={4000}
+                      onChange={(e) =>
+                        setEditing({ id: note.id, body: e.target.value })
+                      }
+                    />
+                  </Field>
                   <div className="flex justify-end gap-2">
                     <button
                       type="button"
@@ -200,13 +188,13 @@ export default function SupportNotesPanel({
                 </div>
               ) : (
                 <>
-                  <p className="mt-1 whitespace-pre-wrap break-words text-sm text-charcoal-blue-900 dark:text-charcoal-blue-50">
+                  <p className="mt-1 whitespace-pre-wrap break-words text-sm text-foreground">
                     {note.body}
                   </p>
                   <div className="mt-1 flex gap-3">
                     <button
                       type="button"
-                      className="text-xs text-charcoal-blue-600 hover:underline dark:text-charcoal-blue-300"
+                      className="tap text-xs text-muted-foreground hover:underline"
                       onClick={() =>
                         setEditing({ id: note.id, body: note.body })
                       }
@@ -215,7 +203,7 @@ export default function SupportNotesPanel({
                     </button>
                     <button
                       type="button"
-                      className="text-xs text-destructive hover:underline"
+                      className="tap text-xs text-destructive hover:underline"
                       disabled={busy}
                       onClick={() => setDeleting(note)}
                     >

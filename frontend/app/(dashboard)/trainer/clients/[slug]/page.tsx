@@ -3,7 +3,7 @@ import { ClientNutritionView } from "@/components/trainer/ClientNutritionView";
 import { ClientHeader } from "@/components/trainer/ClientHeader";
 import ClientAiPanel from "@/components/trainer/ClientAiPanel";
 import { getTrainerClientServer } from "@/lib/api/mealPlans.server";
-import { redirectToSlug, slugOf } from "@/lib/slug";
+import { redirectToSlug } from "@/lib/slug";
 
 /** One client of a coach, named in the address by the client's slug (#284). */
 export default async function ClientDetailPage({
@@ -19,18 +19,15 @@ export default async function ClientDetailPage({
     { slug: client.clientSlug },
     (s) => `/trainer/clients/${s}`,
   );
-  const id = client.clientId;
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <ClientHeader
-        clientId={id}
-        clientSlug={slugOf({ id, slug: client.clientSlug })}
-      />
-
-      <div className="mt-8 space-y-8">
-        <ClientNutritionView clientId={id} />
-        <ClientAiPanel clientId={id} />
+    <div className="log-page">
+      <ClientHeader client={client} />
+      <div className="space-y-10">
+        {client.canViewNutrition && (
+          <ClientNutritionView clientId={client.clientId} />
+        )}
+        <ClientAiPanel clientId={client.clientId} />
       </div>
     </div>
   );

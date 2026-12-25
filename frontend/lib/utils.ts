@@ -49,34 +49,3 @@ export function cn(...inputs: ClassValue[]) {
   }
   return twMerge(str);
 }
-
-interface CVAOptions {
-  variants?: Record<string, Record<string, string>>;
-  defaultVariants?: Record<string, string>;
-}
-
-export function cva(base: string, options?: CVAOptions) {
-  return function (
-    props?: Record<string, string | undefined> & { className?: string },
-  ) {
-    const classes: string[] = [];
-
-    if (base) classes.push(base);
-
-    if (options?.variants) {
-      for (const [variantKey, variantOptions] of Object.entries(
-        options.variants,
-      )) {
-        const variantValue =
-          props?.[variantKey] || options.defaultVariants?.[variantKey];
-        if (variantValue && variantOptions[variantValue]) {
-          classes.push(variantOptions[variantValue]);
-        }
-      }
-    }
-
-    if (props?.className) classes.push(props.className);
-
-    return twMerge(classes.join(" "));
-  };
-}

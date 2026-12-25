@@ -1,6 +1,7 @@
 import { getAdminBillingCatalog } from "@/data/subscription";
 import BillingAdmin from "./BillingAdmin";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import { ErrorNote } from "@/components/ui/states";
 
 export const dynamic = "force-dynamic";
 
@@ -21,9 +22,7 @@ export default async function AdminBillingPage() {
       {catalog ? (
         <BillingAdmin catalog={catalog} />
       ) : (
-        <p role="alert" className="text-[14px] text-destructive">
-          The billing catalogue could not be loaded.
-        </p>
+        <ErrorNote>The billing catalogue could not be loaded.</ErrorNote>
       )}
     </>
   );

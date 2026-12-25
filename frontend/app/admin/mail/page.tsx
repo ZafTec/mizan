@@ -84,10 +84,10 @@ export default async function AdminMailPage({
       header: "Email",
       cell: (m) => (
         <span className="block min-w-0">
-          <span className="block truncate font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">
+          <span className="block truncate font-medium text-foreground">
             {m.subject}
           </span>
-          <span className="block truncate text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+          <span className="block truncate text-xs text-muted-foreground">
             {m.toAddress}
           </span>
         </span>
@@ -105,7 +105,7 @@ export default async function AdminMailPage({
       header: "Kind",
       secondary: true,
       cell: (m) => (
-        <span className="whitespace-nowrap text-xs text-charcoal-blue-600 dark:text-charcoal-blue-300">
+        <span className="whitespace-nowrap text-xs text-muted-foreground">
           {mailKindLabel(m.kind)}
         </span>
       ),
@@ -115,7 +115,7 @@ export default async function AdminMailPage({
       header: "Queued (UTC)",
       secondary: true,
       cell: (m) => (
-        <span className="whitespace-nowrap text-xs tabular-nums text-charcoal-blue-500 dark:text-charcoal-blue-400">
+        <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
           {when(m.createdAt)}
         </span>
       ),

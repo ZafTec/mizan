@@ -349,7 +349,7 @@ test("an administrator matches products by hand, ignores one, and takes a match 
   await expect(form.getByText("Choose a food")).toBeVisible();
   await form.getByRole("button", { name: "Cancel" }).click();
   await bag
-    .getByRole("button", { name: "Ignore Reusable shopping bag" })
+    .getByRole("button", { name: "Not a food: Reusable shopping bag" })
     .click();
   await expect(bag).toHaveCount(0);
 

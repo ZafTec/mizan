@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getPlatformUsageServer } from "@/lib/api/admin-platform.server";
 import { usageQuery, type UsageFilters } from "@/lib/api/admin-platform";
+import { ErrorNote } from "@/components/ui/states";
 
 /**
  * A short summary of this month's AI usage for one household or one user,
@@ -65,9 +66,7 @@ export default async function UsageThisMonth({
           ))}
         </dl>
       ) : (
-        <p className="log-empty text-[14px] text-muted-foreground">
-          Usage could not be loaded.
-        </p>
+        <ErrorNote className="py-9">Usage could not be loaded.</ErrorNote>
       )}
     </section>
   );

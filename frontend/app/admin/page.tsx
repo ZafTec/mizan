@@ -8,6 +8,7 @@ import {
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import HealthGrid from "./HealthGrid";
 import NeedsList from "./NeedsList";
+import { EmptyState, ErrorNote } from "@/components/ui/states";
 
 export const metadata = {
   title: "Needs you | Mizan admin",
@@ -55,9 +56,7 @@ export default async function AdminOverviewPage() {
           />
         </div>
       ) : (
-        <p role="alert" className="text-[14px] text-destructive">
-          The overview did not load. The API may be down.
-        </p>
+        <ErrorNote>The overview did not load. The API may be down.</ErrorNote>
       )}
 
       <div className="grid gap-10 lg:grid-cols-2">
@@ -71,9 +70,7 @@ export default async function AdminOverviewPage() {
             </Link>
           </div>
           {audit.logs.length === 0 ? (
-            <p className="log-empty text-[14px] text-muted-foreground">
-              Nothing has changed yet.
-            </p>
+            <EmptyState>Nothing has changed yet.</EmptyState>
           ) : (
             <ul>
               {audit.logs.map((entry) => (
@@ -96,7 +93,7 @@ export default async function AdminOverviewPage() {
                   <span className="truncate font-medium">
                     {entry.userEmail ?? "System"}
                   </span>
-                  <span className="col-start-2 text-charcoal-blue-700 dark:text-charcoal-blue-200">
+                  <span className="col-start-2 text-muted-foreground">
                     {entry.action} {entry.entityType}
                   </span>
                 </li>

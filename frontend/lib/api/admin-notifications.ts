@@ -12,13 +12,8 @@ type Schemas = components["schemas"];
 
 export type NotificationCampaign = Schemas["NotificationCampaignDto"];
 export type SaveCampaignRequest = Schemas["SaveNotificationCampaignRequest"];
-export type CampaignAudienceFilter = Schemas["CampaignAudienceFilter"];
-export type CampaignTiming = Schemas["CampaignTiming"];
-export type CampaignContent = Schemas["CampaignContent"];
 export type CampaignAudiencePreview = Schemas["CampaignAudiencePreviewDto"];
 export type CampaignPreview = Schemas["CampaignPreviewDto"];
-export type CampaignChannelPreview = Schemas["CampaignChannelPreview"];
-export type CampaignChannelReport = Schemas["CampaignChannelReport"];
 export type CampaignTestResult = Schemas["CampaignTestResultDto"];
 export type MarketingOptOut = Schemas["MarketingOptOutDto"];
 
@@ -57,9 +52,6 @@ export const previewCampaignMessage = (
     method: "POST",
     body: request,
   });
-
-export const getCampaign = (id: string) =>
-  clientApi<NotificationCampaign>(`${BASE}/${id}`);
 
 export const sendCampaignTest = (id: string) =>
   clientApi<CampaignTestResult>(`${BASE}/${id}/test`, {

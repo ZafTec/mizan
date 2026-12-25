@@ -3,6 +3,7 @@
 import { RemindMeButton } from "@/components/reminders/RemindMeButton";
 import type { WorkoutSummaryDto, WorkoutTemplateDto } from "@/types/workout";
 import { groupTemplates, templateSummary } from "./WorkoutOverview";
+import { EmptyState } from "@/components/ui/states";
 
 const START_ROW =
   "flex min-h-20 w-full items-center gap-5 px-4 py-4 text-left hover:bg-muted [&>svg]:shrink-0 [&>svg]:text-muted-foreground";
@@ -56,10 +57,10 @@ export default function StartWorkoutPanel({
         {nextUp.length ? (
           <TemplateRows templates={nextUp} onTemplate={onTemplate} />
         ) : (
-          <p className="log-empty text-sm text-muted-foreground">
+          <EmptyState>
             No saved templates yet. Start an empty workout to build your
             session, or make a template under Templates.
-          </p>
+          </EmptyState>
         )}
       </section>
       {rest.length > 0 && (
@@ -114,7 +115,7 @@ function TemplateRows({
           <RemindMeButton
             heading={`Remind me to train: ${template.name}`}
             base={{ kind: "workout", workoutTemplateId: template.id }}
-            className="shrink-0"
+            className="btn-ghost btn-sm shrink-0"
           />
         </li>
       ))}

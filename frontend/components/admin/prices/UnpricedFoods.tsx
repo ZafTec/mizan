@@ -20,6 +20,7 @@ import {
 import { appToast } from "@/lib/toast";
 import MatchForm, { sizeOf } from "./MatchForm";
 import PriceForm from "./PriceForm";
+import { EmptyState } from "@/components/ui/states";
 
 function uses(food: UnpricedFood): string {
   return [
@@ -115,9 +116,9 @@ export default function UnpricedFoods({
 
   if (foods.length === 0)
     return (
-      <p className="log-empty text-[14px] text-muted-foreground">
+      <EmptyState>
         Every food that plans and lists use in {region.name} has a price.
-      </p>
+      </EmptyState>
     );
 
   return (
@@ -135,7 +136,7 @@ export default function UnpricedFoods({
                 <span className="min-w-0">
                   <Link
                     href={`/ingredients/${food.foodSlug}`}
-                    className="font-medium break-words underline-offset-4 hover:underline"
+                    className="tap inline-flex items-center font-medium break-words underline-offset-4 hover:underline"
                   >
                     {food.foodName}
                   </Link>
@@ -179,7 +180,7 @@ export default function UnpricedFoods({
                       productSize(item) ?? "size not known",
                     ].join(" · ")}
                     href={item.lastSeenUrl}
-                    action="Use this"
+                    action="Use"
                     label={`Use ${item.productName} for ${food.foodName}`}
                     disabled={busy !== null}
                     onUse={() => take(food, item)}
@@ -189,7 +190,7 @@ export default function UnpricedFoods({
                   <Fix
                     title="What people paid"
                     detail={`${formatMoney(food.paidPerKg, food.currency)} per kg · ${food.paidByPeople} ${food.paidByPeople === 1 ? "person" : "people"}`}
-                    action="Use this"
+                    action="Use"
                     label={`Use what people paid for ${food.foodName}`}
                     disabled={busy !== null}
                     onUse={() => save(food, food.paidPerKg!, "Observed")}
@@ -199,7 +200,7 @@ export default function UnpricedFoods({
                   <Fix
                     title={`Same as ${food.similarFoodName}`}
                     detail={`${formatMoney(food.similarPerKg, food.currency)} per kg · saved as a rough estimate`}
-                    action="Use this"
+                    action="Use"
                     label={`Use the price of ${food.similarFoodName} for ${food.foodName}`}
                     disabled={busy !== null}
                     onUse={() => save(food, food.similarPerKg!, "Estimated")}
@@ -256,7 +257,7 @@ function Fix({
               href={href}
               target="_blank"
               rel="noreferrer"
-              className="underline-offset-4 hover:underline"
+              className="tap inline-flex items-center underline-offset-4 hover:underline"
             >
               {title}
             </a>

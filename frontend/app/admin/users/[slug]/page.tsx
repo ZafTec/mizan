@@ -8,6 +8,7 @@ import UsageThisMonth from "@/components/admin/platform/UsageThisMonth";
 import { Pill } from "@/components/ui/data-table";
 import { UserActions } from "./user-actions";
 import { redirectToSlug } from "@/lib/slug";
+import { EmptyState } from "@/components/ui/states";
 
 export const metadata = {
   title: "User | Admin",
@@ -143,9 +144,7 @@ export default async function UserDetailPage({
           </h2>
         </div>
         {user.recentSessions.length === 0 ? (
-          <p className="log-empty text-[14px] text-muted-foreground">
-            No sessions yet.
-          </p>
+          <EmptyState>No sessions yet.</EmptyState>
         ) : (
           <ul>
             {user.recentSessions.map((session) => {

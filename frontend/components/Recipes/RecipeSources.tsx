@@ -21,6 +21,7 @@ import SourceFields, {
   sourcesToSend,
   type SourceDraft,
 } from "./SourceFields";
+import { ErrorNote } from "@/components/ui/states";
 
 /** The mark and the verb for each site the API names (RecipeSourceRules). */
 const SITES: Record<
@@ -88,11 +89,7 @@ export default function RecipeSources({ recipe }: { recipe: Recipe }) {
       >
         <fieldset disabled={busy}>
           <SourceFields sources={drafts} onChange={setDrafts} />
-          {error && (
-            <p role="alert" className="mt-3 text-sm text-destructive">
-              {error}
-            </p>
-          )}
+          {error && <ErrorNote className="mt-3">{error}</ErrorNote>}
           <div className="mt-4 flex gap-3">
             <button type="submit" className="btn-primary">
               {busy ? "Saving…" : "Save sources"}

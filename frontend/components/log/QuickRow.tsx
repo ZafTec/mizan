@@ -89,19 +89,19 @@ export default function QuickRow({
               <button
                 type="button"
                 disabled={logging !== null}
-                aria-label={`Log ${suggestion.name}, ${amount(suggestion)}, to ${meal}`}
                 onClick={() => void log(suggestion, key)}
                 className="flex min-h-11 items-center gap-2 rounded-sm border border-border px-3 text-sm whitespace-nowrap hover:bg-muted disabled:opacity-60"
               >
-                <span
-                  aria-hidden="true"
-                  className="text-brand-700 dark:text-brand-300"
-                >
+                <span aria-hidden="true" className="text-teal">
                   +
                 </span>
-                <span className="font-medium">{suggestion.name}</span>
+                <span className="font-medium">
+                  <span className="sr-only">Log </span>
+                  {suggestion.name}
+                </span>{" "}
                 <span className="text-xs text-muted-foreground tabular-nums">
                   {logging === key ? "Logging…" : amount(suggestion)}
+                  <span className="sr-only"> to {meal}</span>
                 </span>
               </button>
             </li>

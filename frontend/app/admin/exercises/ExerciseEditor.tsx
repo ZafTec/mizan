@@ -14,6 +14,8 @@ import {
 } from "@/lib/api/admin-exercises";
 import { appToast } from "@/lib/toast";
 import { Select } from "@/components/ui/select";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 const CATEGORIES = ["Strength", "Cardio", "Flexibility", "Balance"];
 const MAX_MODEL_MB = 30;
@@ -163,10 +165,7 @@ export default function ExerciseEditor({
         className="space-y-4"
         aria-label={creating ? "New exercise" : `Edit ${exercise.name}`}
       >
-        <div>
-          <label className="label" htmlFor="ex-name">
-            Name
-          </label>
+        <Field label="Name">
           <input
             id="ex-name"
             className="input"
@@ -175,24 +174,18 @@ export default function ExerciseEditor({
             value={form.name}
             onChange={(e) => set("name")(e.target.value)}
           />
-        </div>
+        </Field>
 
         <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="label" htmlFor="ex-category">
-              Category
-            </label>
+          <Field label="Category">
             <Select
               id="ex-category"
               value={form.category}
               onChange={set("category")}
               options={CATEGORIES.map((c) => ({ value: c, label: c }))}
             />
-          </div>
-          <div>
-            <label className="label" htmlFor="ex-muscle">
-              Muscle group
-            </label>
+          </Field>
+          <Field label="Muscle group">
             <input
               id="ex-muscle"
               className="input"
@@ -200,13 +193,10 @@ export default function ExerciseEditor({
               value={form.muscleGroup ?? ""}
               onChange={(e) => set("muscleGroup")(e.target.value)}
             />
-          </div>
+          </Field>
         </div>
 
-        <div>
-          <label className="label" htmlFor="ex-equipment">
-            Equipment
-          </label>
+        <Field label="Equipment">
           <input
             id="ex-equipment"
             className="input"
@@ -214,12 +204,9 @@ export default function ExerciseEditor({
             value={form.equipment ?? ""}
             onChange={(e) => set("equipment")(e.target.value)}
           />
-        </div>
+        </Field>
 
-        <div>
-          <label className="label" htmlFor="ex-description">
-            Description
-          </label>
+        <Field label="Description">
           <textarea
             id="ex-description"
             className="input min-h-20"
@@ -227,12 +214,9 @@ export default function ExerciseEditor({
             value={form.description ?? ""}
             onChange={(e) => set("description")(e.target.value)}
           />
-        </div>
+        </Field>
 
-        <div>
-          <label className="label" htmlFor="ex-video">
-            Video link
-          </label>
+        <Field label="Video link">
           <input
             id="ex-video"
             type="url"
@@ -241,7 +225,7 @@ export default function ExerciseEditor({
             value={form.videoUrl ?? ""}
             onChange={(e) => set("videoUrl")(e.target.value)}
           />
-        </div>
+        </Field>
 
         <fieldset className="space-y-2">
           <legend className="label">Picture</legend>
@@ -256,7 +240,7 @@ export default function ExerciseEditor({
                   className="object-cover"
                 />
               ) : (
-                <span className="flex h-full items-center justify-center text-xs text-charcoal-blue-500">
+                <span className="flex h-full items-center justify-center text-xs text-muted-foreground">
                   None
                 </span>
               )}
@@ -291,7 +275,7 @@ export default function ExerciseEditor({
 
         <fieldset className="space-y-2">
           <legend className="label">3D figure</legend>
-          <p className="text-xs text-charcoal-blue-600 dark:text-charcoal-blue-300">
+          <p className="text-xs text-muted-foreground">
             A rigged model exported from Blender as .glb, up to {MAX_MODEL_MB}{" "}
             MB.
           </p>
@@ -345,14 +329,7 @@ export default function ExerciseEditor({
           </div>
         </fieldset>
 
-        {error && (
-          <p
-            role="alert"
-            className="text-sm text-burnt-peach-700 dark:text-burnt-peach-300"
-          >
-            {error}
-          </p>
-        )}
+        {error && <ErrorNote>{error}</ErrorNote>}
       </form>
     </Modal>
   );

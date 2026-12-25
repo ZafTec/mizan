@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { MealPlanDetail } from "@/lib/api/mealPlans";
 import { NO_PRICES } from "@/lib/prices/format";
-import { PlanCost } from "./PlanDetail";
+import { PlanCost } from "./PlanCost";
 
 const plan = (change: Partial<MealPlanDetail>) =>
   ({

@@ -20,6 +20,7 @@ import {
 import { appToast, getErrorMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import BudgetMeter from "./BudgetMeter";
+import { ErrorNote } from "@/components/ui/states";
 
 /** The swaps that save most come first; the rest wait behind a press. */
 const SHOWN = 3;
@@ -218,9 +219,7 @@ export function CheaperSwaps({
         <h2 id={`${id}-title`}>Cheaper swaps</h2>
       </header>
       {failure ? (
-        <p role="alert" className="py-3 text-sm text-destructive">
-          {failure}
-        </p>
+        <ErrorNote className="py-3">{failure}</ErrorNote>
       ) : !found ? (
         <p role="status" className="py-3 text-sm text-muted-foreground">
           Looking for cheaper meals…

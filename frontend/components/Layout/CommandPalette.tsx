@@ -435,7 +435,7 @@ export default function CommandPalette({
                 </span>
                 {item.logKind ? (
                   <Plus
-                    className="size-4 shrink-0 text-chart-1"
+                    className="size-4 shrink-0 text-teal"
                     aria-hidden="true"
                   />
                 ) : (

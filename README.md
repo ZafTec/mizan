@@ -100,7 +100,9 @@ Server components forward the session cookie to `API_URL`. Browser requests incl
 
 ```sh
 cd frontend
+bun run format:check
 bun run lint
+bun run typecheck
 bun run test
 bun run build
 bunx playwright install chromium
@@ -163,8 +165,7 @@ Production Compose currently follows `latest`. To pin a release, use its version
 - [Administration: health, mail, contact, households, runtime settings, feature flags, usage limits, and usage](docs/ADMIN.md)
 - [Telegram setup](docs/TELEGRAM.md)
 - [Meal planning, shopping lists, and prices](docs/PLANNING.md)
-- [Administration](docs/ADMIN.md)
-- [Contributor and agent guidance](CLAUDE.md)
+- [Contributor and agent guide](AGENTS.md), and [the web app's own rules](frontend/AGENTS.md)
 - [Security policy](SECURITY.md)
 
 ## License

@@ -14,6 +14,8 @@ import { getErrorMessage } from "@/lib/toast";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import BudgetMeter from "./BudgetMeter";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 /**
  * What the list costs: still to buy, paid, and in all, against its budget when
@@ -184,10 +186,7 @@ function BudgetForm({
         });
       }}
     >
-      <div className="w-40">
-        <label htmlFor={`${id}-amount`} className="label">
-          Budget in {currency}
-        </label>
+      <Field className="w-40" label={<>Budget in {currency}</>}>
         <input
           id={`${id}-amount`}
           type="number"
@@ -198,9 +197,8 @@ function BudgetForm({
           className="input tabular-nums"
           value={amount}
           onChange={(event) => setAmount(event.target.value)}
-          aria-invalid={error ? true : undefined}
         />
-      </div>
+      </Field>
       <div className="flex flex-wrap gap-2">
         <button
           type="submit"
@@ -237,11 +235,7 @@ function BudgetForm({
           Cancel
         </button>
       </div>
-      {error && (
-        <p role="alert" className="input-error basis-full text-sm">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote className="basis-full">{error}</ErrorNote>}
     </form>
   );
 }
@@ -308,10 +302,7 @@ export function PaidForm({
       }}
     >
       <p className="basis-full font-medium break-words">{item.itemName}</p>
-      <div className="w-36">
-        <label htmlFor={`${id}-price`} className="label">
-          You paid ({currency})
-        </label>
+      <Field className="w-36" label={<>You paid ({currency})</>}>
         <input
           id={`${id}-price`}
           type="number"
@@ -330,13 +321,10 @@ export function PaidForm({
           value={price}
           onChange={(event) => setPrice(event.target.value)}
         />
-      </div>
+      </Field>
       {other ? (
         <>
-          <div className="w-24">
-            <label htmlFor={`${id}-quantity`} className="label">
-              For
-            </label>
+          <Field className="w-24" label="For">
             <input
               id={`${id}-quantity`}
               type="number"
@@ -347,18 +335,15 @@ export function PaidForm({
               value={quantity}
               onChange={(event) => setQuantity(event.target.value)}
             />
-          </div>
-          <div className="w-28">
-            <label htmlFor={`${id}-unit`} className="label">
-              Unit
-            </label>
+          </Field>
+          <Field className="w-28" label="Unit">
             <Select
               id={`${id}-unit`}
               value={unit}
               onChange={setUnit}
               options={PRICE_UNITS.map((value) => ({ value, label: value }))}
             />
-          </div>
+          </Field>
         </>
       ) : (
         <button
@@ -395,11 +380,7 @@ export function PaidForm({
           Cancel
         </button>
       </div>
-      {error && (
-        <p role="alert" className="input-error basis-full text-sm">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote className="basis-full">{error}</ErrorNote>}
     </form>
   );
 }

@@ -106,13 +106,13 @@ export function NotificationBell() {
       aria-label={
         unread > 0 ? `Notifications, ${unread} unread` : "Notifications"
       }
-      className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-[background-color,color,scale] duration-fast ease-out hover:bg-muted hover:text-foreground active:scale-[0.985] aria-expanded:bg-muted aria-expanded:text-foreground"
+      className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-[background-color,color,scale] duration-fast ease-out hover:bg-muted hover:text-foreground active:scale-[0.985] aria-expanded:bg-muted aria-expanded:text-foreground"
     >
       <Icon name="bell" size={18} aria-hidden="true" />
       {unread > 0 && (
         <span
           aria-hidden="true"
-          className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-burnt-peach-700 px-1 text-[10px] font-bold text-white tabular-nums transition-[opacity,scale] duration-fast ease-out starting:scale-90 starting:opacity-0 dark:bg-burnt-peach-400 dark:text-charcoal-blue-950"
+          className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-background tabular-nums transition-[opacity,scale] duration-fast ease-out starting:scale-90 starting:opacity-0"
         >
           {unread > 9 ? "9+" : unread}
         </span>
@@ -335,7 +335,7 @@ function NotificationsInbox({
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "mt-1.5 size-2 shrink-0 rounded-full bg-chart-1 transition-opacity duration-medium ease-out",
+                        "mt-1.5 size-2 shrink-0 rounded-full bg-teal transition-opacity duration-medium ease-out",
                         item.readAt && "opacity-0",
                       )}
                     />
@@ -409,7 +409,7 @@ function NotificationsInbox({
                           key={action.path}
                           type="button"
                           onClick={() => open(item, action.path)}
-                          className="inline-flex min-h-9 items-center rounded-md border border-border px-3 text-sm font-medium transition-[background-color,scale] duration-fast ease-out hover:bg-muted active:scale-[0.985]"
+                          className="tap inline-flex items-center rounded-md border border-border px-3 text-sm font-medium transition-[background-color,scale] duration-fast ease-out hover:bg-muted active:scale-[0.985]"
                         >
                           {action.label}
                         </button>
@@ -421,7 +421,7 @@ function NotificationsInbox({
                       <button
                         type="button"
                         onClick={() => void stopMarketing()}
-                        className="inline-flex min-h-9 items-center text-sm text-muted-foreground underline-offset-2 hover:underline"
+                        className="tap inline-flex items-center text-sm text-muted-foreground underline-offset-2 hover:underline"
                       >
                         Turn off news and offers
                       </button>

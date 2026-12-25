@@ -7,13 +7,13 @@ import { RemindMeButton } from "@/components/reminders/RemindMeButton";
 import MeasurementChart from "./MeasurementChart";
 import {
   DataTable,
-  EmptyState,
   readPage,
   readSort,
   type Column,
 } from "@/components/ui/data-table";
 import { MeasurementList } from "./MeasurementList";
 import { fullDate, measurementFacts, withUnit as unit } from "./format";
+import { EmptyState } from "@/components/ui/states";
 
 export const dynamic = "force-dynamic";
 
@@ -155,6 +155,7 @@ export default async function BodyMeasurementsPage({
           </p>
         </div>
         <RemindMeButton
+          className="btn-secondary btn-sm"
           heading="Remind me to measure"
           base={{ kind: "measurement" }}
         />
@@ -202,10 +203,9 @@ export default async function BodyMeasurementsPage({
           <h2 id="history-title">History</h2>
         </header>
         {measurements.length === 0 ? (
-          <EmptyState
-            title="Nothing measured yet"
-            description="Record a weight or a measurement and the chart starts from there."
-          />
+          <EmptyState title="Nothing measured yet">
+            Record a weight or a measurement and the chart starts from there.
+          </EmptyState>
         ) : (
           <>
             <MeasurementList

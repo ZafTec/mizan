@@ -4,6 +4,7 @@ import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import type { Column, TablePage, TableSort } from "./types";
 import { nextSort, withParams, withParamsResettingPage } from "./url";
+import { EmptyState } from "@/components/ui/states";
 
 interface DataTableProps<T> {
   columns: Column<T>[];
@@ -66,30 +67,39 @@ export default function DataTable<T>({
   caption,
 }: DataTableProps<T>) {
   if (rows.length === 0 && empty) {
-    return <EmptyState {...empty} />;
+    return (
+      <EmptyState
+        level={3}
+        title={empty.title}
+        action={empty.action}
+        className="border-y border-border"
+      >
+        {empty.description}
+      </EmptyState>
+    );
   }
 
   return (
     <div className="space-y-4">
       {/* No card, no shadow (Main.dc.html rule 01) - a hairline border is the
 			    only surface. */}
-      <div className="overflow-x-auto border border-charcoal-blue-200 dark:border-charcoal-blue-700">
+      <div className="overflow-x-auto border border-border">
         <table className="w-full min-w-[36rem] border-collapse text-sm">
           {caption && (
-            <caption className="caption-bottom px-4 py-3 text-left text-xs text-charcoal-blue-500 dark:text-charcoal-blue-500">
+            <caption className="caption-bottom px-4 py-3 text-left text-xs text-muted-foreground">
               {caption}
             </caption>
           )}
           {/* One rule under the header, full-ink - not a tinted band. */}
           <thead>
-            <tr className="border-b border-charcoal-blue-900 dark:border-charcoal-blue-50">
+            <tr className="border-b border-foreground">
               {columns.map((column) => (
                 <th
                   key={column.id}
                   scope="col"
                   style={column.width ? { width: column.width } : undefined}
                   className={cn(
-                    "px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-charcoal-blue-600 dark:text-charcoal-blue-400",
+                    "px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground",
                     ALIGN[column.align ?? "left"],
                     column.secondary && "hidden sm:table-cell",
                   )}
@@ -111,12 +121,12 @@ export default function DataTable<T>({
           </thead>
 
           {/* Hairlines between rows. No zebra, no vertical rules. */}
-          <tbody className="divide-y divide-charcoal-blue-100 dark:divide-charcoal-blue-800">
+          <tbody className="divide-y divide-border">
             {rows.map((row) => (
               <tr
                 key={rowKey(row)}
                 className={cn(
-                  "transition-colors hover:bg-charcoal-blue-50 dark:hover:bg-charcoal-blue-900",
+                  "transition-colors hover:bg-surface-inset",
                   rowClassName?.(row),
                 )}
               >
@@ -124,7 +134,7 @@ export default function DataTable<T>({
                   <td
                     key={column.id}
                     className={cn(
-                      "px-4 py-3 text-charcoal-blue-700 dark:text-charcoal-blue-300",
+                      "px-4 py-3 text-muted-foreground",
                       ALIGN[column.align ?? "left"],
                       // Numbers right, tabular (rule 01) - a column of counts
                       // scans vertically or it is decoration.
@@ -133,7 +143,10 @@ export default function DataTable<T>({
                     )}
                   >
                     {href && index === 0 ? (
-                      <Link href={href(row)} className="hover:underline">
+                      <Link
+                        href={href(row)}
+                        className="tap inline-flex items-center hover:underline"
+                      >
                         {column.cell(row)}
                       </Link>
                     ) : (
@@ -184,8 +197,8 @@ function SortLink<T>({
         sortOrder: next.sortBy ? next.sortOrder : null,
       })}
       className={cn(
-        "inline-flex items-center gap-1 transition-colors hover:text-charcoal-blue-900 dark:hover:text-charcoal-blue-50",
-        active && "text-charcoal-blue-900 dark:text-charcoal-blue-50",
+        "tap inline-flex min-w-11 items-center gap-1 transition-colors hover:text-foreground",
+        active && "text-foreground",
       )}
     >
       {column.header}
@@ -217,7 +230,7 @@ export function Pager({
 }) {
   if (page.totalPages <= 1) {
     return (
-      <p className="tabular-nums px-1 text-xs text-charcoal-blue-500 dark:text-charcoal-blue-500">
+      <p className="tabular-nums px-1 text-xs text-muted-foreground">
         {page.totalCount} {page.totalCount === 1 ? "row" : "rows"}
       </p>
     );
@@ -228,7 +241,7 @@ export function Pager({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-      <p className="tabular-nums text-xs text-charcoal-blue-500 dark:text-charcoal-blue-500">
+      <p className="tabular-nums text-xs text-muted-foreground">
         {from}–{to} of {page.totalCount}
       </p>
 
@@ -240,7 +253,7 @@ export function Pager({
           disabled={page.page <= 1}
           label="Previous"
         />
-        <span className="tabular-nums px-2 text-xs text-charcoal-blue-700 dark:text-charcoal-blue-300">
+        <span className="tabular-nums px-2 text-xs text-muted-foreground">
           {page.page} / {page.totalPages}
         </span>
         <PageLink
@@ -269,17 +282,11 @@ function PageLink({
   label: string;
 }) {
   const className =
-    "inline-flex min-h-11 items-center border border-charcoal-blue-200 px-3 text-xs transition-colors dark:border-charcoal-blue-700";
+    "inline-flex min-h-11 items-center border border-border px-3 text-xs transition-colors";
 
   if (disabled) {
     return (
-      <span
-        aria-disabled
-        className={cn(
-          className,
-          "text-charcoal-blue-400 dark:text-charcoal-blue-600",
-        )}
-      >
+      <span aria-disabled className={cn(className, "text-muted-foreground")}>
         {label}
       </span>
     );
@@ -288,36 +295,9 @@ function PageLink({
   return (
     <Link
       href={withParams(pathname, searchParams, { page })}
-      className={cn(
-        className,
-        "text-charcoal-blue-900 hover:border-charcoal-blue-400 dark:text-charcoal-blue-50 dark:hover:border-charcoal-blue-500",
-      )}
+      className={cn(className, "text-foreground hover:border-input")}
     >
       {label}
     </Link>
-  );
-}
-
-export function EmptyState({
-  title,
-  description,
-  action,
-}: {
-  title: string;
-  description?: string;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="border border-dashed border-charcoal-blue-300 p-10 text-center dark:border-charcoal-blue-700">
-      <h3 className="text-base font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">
-        {title}
-      </h3>
-      {description && (
-        <p className="mx-auto mt-1 max-w-sm text-sm text-charcoal-blue-500 dark:text-charcoal-blue-500">
-          {description}
-        </p>
-      )}
-      {action && <div className="mt-4">{action}</div>}
-    </div>
   );
 }

@@ -3,6 +3,7 @@ import { listAiPrompts, getGlobalAiUsage } from "@/data/admin/ai";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { Pill } from "@/components/ui/data-table";
 import { Icon } from "@/components/ui/icon";
+import { EmptyState } from "@/components/ui/states";
 
 export const metadata = {
   title: "Assistant | Mizan admin",
@@ -18,7 +19,7 @@ function Meter({ used, ceiling }: { used: number; ceiling: number }) {
   return (
     <div className="target-track w-full">
       <span
-        className={pct > 85 ? "bg-destructive" : "bg-chart-1"}
+        className={pct > 85 ? "bg-destructive" : "bg-teal"}
         style={{ width: `${pct}%` }}
       />
     </div>
@@ -95,9 +96,7 @@ export default async function AdminAiPage() {
         </div>
 
         {prompts.length === 0 ? (
-          <p className="log-empty text-[14px] text-muted-foreground">
-            No prompts yet.
-          </p>
+          <EmptyState>No prompts yet.</EmptyState>
         ) : (
           <ul>
             {prompts.map((prompt) => (

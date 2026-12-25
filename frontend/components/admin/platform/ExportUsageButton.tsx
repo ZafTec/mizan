@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { downloadUsageCsv, type UsageFilters } from "@/lib/api/admin-platform";
 import { getErrorMessage } from "@/lib/toast";
+import { ErrorNote } from "@/components/ui/states";
 
 const noSubscription = () => () => {};
 
@@ -45,11 +46,7 @@ export default function ExportUsageButton({
       >
         {busy ? "Exporting…" : "Export CSV"}
       </button>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote>{error}</ErrorNote>}
     </div>
   );
 }

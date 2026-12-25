@@ -1,36 +1,20 @@
 "use client";
 
-import { useEffect, useState, type Dispatch } from "react";
+import { type Dispatch, useState } from "react";
 import {
-  draftProgress,
-  formatSeconds,
-  TRACKING_LABELS,
-  type DraftExercise,
-  type DraftSet,
-  type Tracking,
-  type WeightScope,
   type WorkoutDraft,
   type WorkoutDraftAction,
+  type WeightScope,
+  draftProgress,
 } from "@/lib/workouts/draft";
-import ExercisePicker, { type RecentExercise } from "./ExercisePicker";
-import { Select } from "@/components/ui/select";
+import { Field } from "@/components/ui/field";
+import { EmptyState } from "@/components/ui/states";
 import { Modal } from "@/components/ui/dialog";
+import ExercisePicker, { type RecentExercise } from "./ExercisePicker";
+import { ElapsedClock } from "./ElapsedClock";
+import { ExerciseBlock } from "./ExerciseBlock";
 
 export type FinishMode = "as-is" | "only-done" | "all-done";
-
-const COLUMNS: Record<Tracking, string> = {
-  WeightReps: "grid-cols-[2rem_1fr_1fr_2.75rem]",
-  Reps: "grid-cols-[2rem_1fr_2.75rem]",
-  Time: "grid-cols-[2rem_1fr_2.75rem]",
-  Distance: "grid-cols-[2rem_1fr_1fr_2.75rem]",
-};
-
-const HEADINGS: Record<Tracking, string[]> = {
-  WeightReps: ["Weight (kg)", "Reps"],
-  Reps: ["Reps"],
-  Time: ["Time (s)"],
-  Distance: ["Distance (km)", "Time (min)"],
-};
 
 export default function ActiveWorkout({
   draft,
@@ -91,14 +75,15 @@ export default function ActiveWorkout({
   return (
     <div
       className={
-        gymFocus ? "dark rounded-[3px] bg-background p-3 sm:p-4" : undefined
+        gymFocus
+          ? "dark rounded-md bg-background p-3 text-foreground sm:p-4"
+          : undefined
       }
     >
       <fieldset disabled={finishing} className="space-y-5">
         <div className="flex items-start justify-between gap-3">
           <div className="grid flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3 sm:grid-cols-3">
-            <label className="min-w-0 sm:col-span-2">
-              <span className="label">Workout name</span>
+            <Field className="min-w-0 sm:col-span-2" label="Workout name">
               <input
                 className="input"
                 value={draft.name}
@@ -111,9 +96,8 @@ export default function ActiveWorkout({
                 }
                 placeholder="Upper body strength"
               />
-            </label>
-            <label className="min-w-0">
-              <span className="label">Date</span>
+            </Field>
+            <Field className="min-w-0" label="Date">
               <input
                 className="input"
                 type="date"
@@ -126,7 +110,7 @@ export default function ActiveWorkout({
                   })
                 }
               />
-            </label>
+            </Field>
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3 text-sm">
@@ -150,7 +134,7 @@ export default function ActiveWorkout({
               onClick={() => setGymFocus((v) => !v)}
               className={`rounded-[3px] border px-2.5 py-1 text-xs font-medium transition-colors ${
                 gymFocus
-                  ? "border-chart-1 bg-teal-soft text-chart-1"
+                  ? "border-teal bg-teal-soft text-teal"
                   : "border-border bg-card text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -163,11 +147,11 @@ export default function ActiveWorkout({
             Bodyweight (optional)
           </summary>
           <div className="mt-3 grid items-end gap-3 sm:grid-cols-3">
-            <label>
-              <span className="label">Bodyweight (kg)</span>
+            <Field label="Bodyweight (kg)">
               <input
                 className="input"
                 type="number"
+                inputMode="decimal"
                 min={20}
                 max={500}
                 step="0.1"
@@ -182,7 +166,7 @@ export default function ActiveWorkout({
                   })
                 }
               />
-            </label>
+            </Field>
             <div className="sm:col-span-2">
               <p className="text-sm text-muted-foreground">
                 Tap the check mark to mark a set complete or undo it. Edit
@@ -199,7 +183,7 @@ export default function ActiveWorkout({
           >
             <div className="h-[3px] w-full bg-muted">
               <div
-                className="h-full w-full origin-left bg-chart-1 transition-transform duration-slow ease-linear"
+                className="h-full w-full origin-left bg-teal transition-transform duration-slow ease-linear"
                 style={{ transform: `scaleX(${restPct / 100})` }}
               />
             </div>
@@ -252,10 +236,10 @@ export default function ActiveWorkout({
         {draft.exercises.length === 0 && (
           <>
             <ExercisePicker dispatch={dispatch} recent={recent} />
-            <p className="log-empty text-sm text-muted-foreground">
+            <EmptyState>
               Add your first exercise: search the catalogue, pick a recent one,
               or create your own.
-            </p>
+            </EmptyState>
           </>
         )}
 
@@ -357,409 +341,5 @@ export default function ActiveWorkout({
         />
       </fieldset>
     </div>
-  );
-}
-
-function ExerciseBlock({
-  exercise,
-  isLast,
-  dispatch,
-  weightScope,
-  onWeightScope,
-}: {
-  exercise: DraftExercise;
-  isLast: boolean;
-  dispatch: Dispatch<WorkoutDraftAction>;
-  weightScope: WeightScope;
-  onWeightScope: (scope: WeightScope) => void;
-}) {
-  const tracking = exercise.tracking;
-  const doneHere = exercise.sets.filter((set) => set.completedAt).length;
-  return (
-    <article
-      className="border-t border-foreground/70"
-      data-testid="workout-exercise"
-    >
-      <header className="flex flex-wrap items-center gap-3 py-4">
-        <div className="min-w-0 flex-1">
-          <h2 className="font-semibold">{exercise.name}</h2>
-          <p className="text-xs text-muted-foreground tabular-nums">
-            {[
-              exercise.muscleGroup,
-              `${doneHere} of ${exercise.sets.length} sets`,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            {exercise.supersetWithNext ? " · superset with the next" : ""}
-          </p>
-        </div>
-        {!isLast && (
-          <button
-            className={`btn-sm ${exercise.supersetWithNext ? "btn-primary" : "btn-ghost"}`}
-            aria-pressed={exercise.supersetWithNext}
-            onClick={() =>
-              dispatch({ type: "toggle-superset", exerciseUid: exercise.uid })
-            }
-          >
-            Superset
-          </button>
-        )}
-        <button
-          className="btn-ghost-destructive btn-sm"
-          onClick={() =>
-            dispatch({ type: "remove-exercise", exerciseUid: exercise.uid })
-          }
-        >
-          Remove
-        </button>
-      </header>
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-            Track
-            <Select
-              className="w-auto text-sm font-normal"
-              value={tracking}
-              onChange={(next) =>
-                dispatch({
-                  type: "set-tracking",
-                  exerciseUid: exercise.uid,
-                  tracking: next as Tracking,
-                })
-              }
-              options={(Object.keys(TRACKING_LABELS) as Tracking[]).map(
-                (value) => ({ value, label: TRACKING_LABELS[value] }),
-              )}
-            />
-          </label>
-          {tracking === "WeightReps" && (
-            <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-              <span>Apply weight to</span>
-              <div
-                role="group"
-                aria-label="Apply weight scope"
-                className="inline-flex rounded-[3px] bg-muted p-0.5 font-normal"
-              >
-                {(
-                  [
-                    { value: "set", label: "This" },
-                    { value: "uncompleted", label: "Remaining" },
-                    { value: "all", label: "All" },
-                  ] as const
-                ).map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    aria-pressed={weightScope === option.value}
-                    onClick={() => onWeightScope(option.value)}
-                    className={`rounded-[2px] px-2.5 py-1 text-xs transition-colors ${
-                      weightScope === option.value
-                        ? "bg-card font-semibold text-foreground"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-        <div
-          className={`grid ${COLUMNS[tracking]} gap-2 px-2 text-xs font-semibold text-muted-foreground`}
-        >
-          <span>Set</span>
-          {HEADINGS[tracking].map((heading) => (
-            <span key={heading}>{heading}</span>
-          ))}
-          <span>Done</span>
-        </div>
-        {exercise.sets.map((set, index) => (
-          <SetRow
-            key={set.uid}
-            exercise={exercise}
-            set={set}
-            index={index}
-            dispatch={dispatch}
-            weightScope={weightScope}
-          />
-        ))}
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className="btn-secondary btn-sm"
-            onClick={() =>
-              dispatch({ type: "add-set", exerciseUid: exercise.uid })
-            }
-          >
-            Add set
-          </button>
-          {tracking === "WeightReps" && exercise.sets.length > 0 && (
-            <>
-              <button
-                type="button"
-                className="btn-secondary btn-sm tabular-nums"
-                onClick={() => {
-                  const target =
-                    exercise.sets.find((s) => !s.completedAt) ??
-                    exercise.sets.at(-1)!;
-                  dispatch({
-                    type: "apply-weight",
-                    exerciseUid: exercise.uid,
-                    setUid: target.uid,
-                    weightKg: Math.max(0, (target.weightKg ?? 0) - 2.5),
-                    scope: weightScope,
-                  });
-                }}
-              >
-                −2.5 kg
-              </button>
-              <button
-                type="button"
-                className="btn-secondary btn-sm tabular-nums"
-                onClick={() => {
-                  const target =
-                    exercise.sets.find((s) => !s.completedAt) ??
-                    exercise.sets.at(-1)!;
-                  dispatch({
-                    type: "apply-weight",
-                    exerciseUid: exercise.uid,
-                    setUid: target.uid,
-                    weightKg: Math.min(1000, (target.weightKg ?? 0) + 2.5),
-                    scope: weightScope,
-                  });
-                }}
-              >
-                +2.5 kg
-              </button>
-            </>
-          )}
-          {exercise.sets.length > 1 && (
-            <button
-              className="btn-ghost-destructive btn-sm"
-              onClick={() =>
-                dispatch({
-                  type: "remove-set",
-                  exerciseUid: exercise.uid,
-                  setUid: exercise.sets.at(-1)!.uid,
-                })
-              }
-            >
-              Remove last
-            </button>
-          )}
-        </div>
-        <input
-          className="input"
-          value={exercise.notes ?? ""}
-          onChange={(event) =>
-            dispatch({
-              type: "set-exercise-notes",
-              exerciseUid: exercise.uid,
-              notes: event.target.value,
-            })
-          }
-          placeholder="Exercise notes"
-          aria-label={`Notes for ${exercise.name}`}
-          maxLength={500}
-        />
-      </div>
-    </article>
-  );
-}
-
-function SetRow({
-  exercise,
-  set,
-  index,
-  dispatch,
-  weightScope,
-}: {
-  exercise: DraftExercise;
-  set: DraftSet;
-  index: number;
-  dispatch: Dispatch<WorkoutDraftAction>;
-  weightScope: WeightScope;
-}) {
-  const tracking = exercise.tracking;
-  const number = index + 1;
-  const patch = (value: Partial<DraftSet>) =>
-    dispatch({
-      type: "edit-set",
-      exerciseUid: exercise.uid,
-      setUid: set.uid,
-      patch: value,
-    });
-  const repsInput = (
-    <input
-      aria-label={`Reps for set ${number}`}
-      className="input !py-2 text-center"
-      type="number"
-      inputMode="numeric"
-      min={0}
-      max={1000}
-      value={set.repsCompleted ?? set.targetReps ?? ""}
-      onChange={(event) =>
-        patch({
-          repsCompleted: event.target.value
-            ? Number(event.target.value)
-            : undefined,
-        })
-      }
-    />
-  );
-  return (
-    <div
-      className={`grid ${COLUMNS[tracking]} items-center gap-2 border-b border-border px-2 py-3 ${set.completedAt ? "bg-brand-50 dark:bg-brand-950/40" : ""}`}
-    >
-      <span className="text-center text-sm font-semibold text-muted-foreground">
-        {number}
-      </span>
-      {tracking === "WeightReps" && (
-        <>
-          <input
-            aria-label={`Weight (kg) for set ${number}`}
-            className="input !py-2 text-center"
-            type="number"
-            inputMode="decimal"
-            min={0}
-            max={1000}
-            step="0.5"
-            value={set.weightKg ?? ""}
-            onChange={(event) =>
-              dispatch({
-                type: "apply-weight",
-                exerciseUid: exercise.uid,
-                setUid: set.uid,
-                weightKg:
-                  event.target.value === ""
-                    ? undefined
-                    : Number(event.target.value),
-                scope: weightScope,
-              })
-            }
-          />
-          {repsInput}
-        </>
-      )}
-      {tracking === "Reps" && repsInput}
-      {tracking === "Time" && (
-        <input
-          aria-label={`Seconds for set ${number}`}
-          className="input !py-2 text-center"
-          type="number"
-          inputMode="numeric"
-          min={0}
-          max={86400}
-          placeholder={set.targetSeconds ? String(set.targetSeconds) : "45"}
-          value={set.durationSeconds ?? set.targetSeconds ?? ""}
-          onChange={(event) =>
-            patch({
-              durationSeconds: event.target.value
-                ? Number(event.target.value)
-                : undefined,
-            })
-          }
-        />
-      )}
-      {tracking === "Distance" && (
-        <>
-          <input
-            aria-label={`Distance (km) for set ${number}`}
-            className="input !py-2 text-center"
-            type="number"
-            inputMode="decimal"
-            min={0}
-            max={1000}
-            step="0.01"
-            value={
-              (set.distanceMeters ?? set.targetDistanceMeters) !== undefined
-                ? Number(
-                    (
-                      (set.distanceMeters ?? set.targetDistanceMeters)! / 1000
-                    ).toFixed(3),
-                  )
-                : ""
-            }
-            onChange={(event) =>
-              patch({
-                distanceMeters: event.target.value
-                  ? Math.round(Number(event.target.value) * 1000)
-                  : undefined,
-              })
-            }
-          />
-          <input
-            aria-label={`Minutes for set ${number}`}
-            className="input !py-2 text-center"
-            type="number"
-            inputMode="decimal"
-            min={0}
-            max={1440}
-            step="0.5"
-            value={
-              (set.durationSeconds ?? set.targetSeconds) !== undefined
-                ? Number(
-                    ((set.durationSeconds ?? set.targetSeconds)! / 60).toFixed(
-                      2,
-                    ),
-                  )
-                : ""
-            }
-            onChange={(event) =>
-              patch({
-                durationSeconds: event.target.value
-                  ? Math.round(Number(event.target.value) * 60)
-                  : undefined,
-              })
-            }
-          />
-        </>
-      )}
-      <button
-        type="button"
-        aria-label={`${set.completedAt ? "Undo" : "Complete"} set ${number}`}
-        aria-pressed={Boolean(set.completedAt)}
-        className={`transition-colors duration-instant ease-out active:scale-[0.985] flex h-11 w-11 items-center justify-center rounded-[3px] border ${
-          set.completedAt
-            ? "border-chart-1 bg-chart-1 text-white dark:text-charcoal-blue-950"
-            : "border-input bg-card text-muted-foreground hover:border-foreground hover:text-foreground"
-        }`}
-        onClick={() =>
-          dispatch({
-            type: "toggle-done",
-            exerciseUid: exercise.uid,
-            setUid: set.uid,
-            now: new Date().toISOString(),
-          })
-        }
-      >
-        <svg className="size-5" aria-hidden="true">
-          <use href="/illustrations/icons-workout.svg#wi-rep-check" />
-        </svg>
-      </button>
-    </div>
-  );
-}
-
-/** Time since the session started, to the second. */
-function ElapsedClock({ startedAt }: { startedAt: string }) {
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    const tick = () => setNow(Date.now());
-    tick();
-    const timer = window.setInterval(tick, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-  const elapsed =
-    now === null
-      ? 0
-      : Math.max(0, Math.floor((now - Date.parse(startedAt)) / 1000));
-  // A draft resumed days later says nothing useful about this session.
-  if (elapsed > 24 * 3600) return <span />;
-  return (
-    <span className="tabular-nums text-muted-foreground" aria-live="off">
-      {formatSeconds(elapsed)} since you started
-    </span>
   );
 }

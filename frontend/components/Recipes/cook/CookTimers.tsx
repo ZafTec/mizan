@@ -68,7 +68,7 @@ export default function CookTimers({
             </div>
             <div aria-hidden="true" className="h-[3px] bg-border">
               <span
-                className="block h-full origin-left bg-chart-1"
+                className="block h-full origin-left bg-teal"
                 style={{
                   transform: `scaleX(${Math.min(1, left / timer.seconds)})`,
                 }}

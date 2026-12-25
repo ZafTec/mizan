@@ -44,7 +44,7 @@ export default function DraftActions({
     <div className="flex shrink-0 items-center gap-2">
       <button
         type="button"
-        className="btn-primary btn-sm min-h-9"
+        className="btn-primary btn-sm"
         disabled={busy !== null}
         aria-label={`Accept ${planName}`}
         onClick={() => run("accept")}
@@ -53,7 +53,7 @@ export default function DraftActions({
       </button>
       <button
         type="button"
-        className="btn-ghost btn-sm min-h-9"
+        className="btn-ghost btn-sm"
         disabled={busy !== null}
         aria-label={`Decline ${planName}`}
         onClick={() => run("decline")}

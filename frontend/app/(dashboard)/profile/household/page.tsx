@@ -71,10 +71,10 @@ export default async function HouseholdSettingsPage({
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
           <p className="eyebrow">Shared workspace</p>
-          <h1 className="text-3xl font-semibold tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50 sm:text-4xl">
+          <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
             Your households
           </h1>
-          <p className="max-w-2xl text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+          <p className="max-w-2xl text-sm text-muted-foreground">
             Share recipes, meal plans, and shopping lists with others.
           </p>
         </div>
@@ -87,10 +87,10 @@ export default async function HouseholdSettingsPage({
       <section className="card p-5 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-base font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
+            <h2 className="text-base font-semibold text-foreground">
               Active household
             </h2>
-            <p className="mt-1 text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+            <p className="mt-1 text-sm text-muted-foreground">
               New items are shared here by default.
             </p>
           </div>
@@ -107,10 +107,10 @@ export default async function HouseholdSettingsPage({
             <section className="card p-5 sm:p-6">
               <div className="mb-5 flex items-start justify-between gap-4">
                 <div>
-                  <h2 className="text-lg font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
+                  <h2 className="text-lg font-semibold text-foreground">
                     {detail.name}
                   </h2>
-                  <p className="mt-1 text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {detail.members.length} member
                     {detail.members.length === 1 ? "" : "s"}
                     {focusedSummary?.myRole
@@ -136,7 +136,7 @@ export default async function HouseholdSettingsPage({
               />
             </section>
           ) : (
-            <section className="card p-8 text-center text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+            <section className="card p-8 text-center text-sm text-muted-foreground">
               You&apos;re not a member of any household yet. Create one below or
               accept an invitation.
             </section>
@@ -144,7 +144,7 @@ export default async function HouseholdSettingsPage({
 
           {isAdmin && detail && (
             <section className="card p-5 sm:p-6">
-              <h2 className="mb-3 text-base font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
+              <h2 className="mb-3 text-base font-semibold text-foreground">
                 Invite someone
               </h2>
               <InviteForm householdId={detail.id} />
@@ -154,14 +154,12 @@ export default async function HouseholdSettingsPage({
 
         <div className="space-y-6">
           <section className="card p-5 sm:p-6">
-            <h2 className="mb-3 text-base font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
+            <h2 className="mb-3 text-base font-semibold text-foreground">
               All your households
             </h2>
             <ul className="space-y-2">
               {my.households.length === 0 && (
-                <li className="text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
-                  None yet.
-                </li>
+                <li className="text-sm text-muted-foreground">None yet.</li>
               )}
               {my.households.map((h) => (
                 <li key={h.id}>
@@ -169,19 +167,19 @@ export default async function HouseholdSettingsPage({
                     href={`/profile/household?household=${slugOf(h)}`}
                     className={`block rounded-md border px-3 py-2 text-sm transition-colors duration-fast ease-out ${
                       h.id === focusedId
-                        ? "border-brand-500/40 bg-brand-500/5 text-charcoal-blue-900 dark:bg-brand-500/10 dark:text-charcoal-blue-50"
-                        : "border-charcoal-blue-100 hover:border-brand-500/30 dark:border-white/10"
+                        ? "border-teal/40 bg-teal-soft text-foreground"
+                        : "border-border hover:border-teal/40"
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-medium">{h.name}</span>
                       {h.isActive && (
-                        <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-brand-700 dark:text-brand-300">
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-teal">
                           active
                         </span>
                       )}
                     </div>
-                    <div className="mt-0.5 text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+                    <div className="mt-0.5 text-xs text-muted-foreground">
                       {h.memberCount} member{h.memberCount === 1 ? "" : "s"} •
                       you are {h.myRole}
                     </div>
@@ -192,7 +190,7 @@ export default async function HouseholdSettingsPage({
           </section>
 
           <section className="card p-5 sm:p-6">
-            <h2 className="mb-3 text-base font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
+            <h2 className="mb-3 text-base font-semibold text-foreground">
               Create a new household
             </h2>
             <CreateHouseholdForm />

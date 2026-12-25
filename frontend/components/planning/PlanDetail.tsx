@@ -1,48 +1,41 @@
 "use client";
 
-import { useState } from "react";
-import { RemindMeButton } from "@/components/reminders/RemindMeButton";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import Link from "next/link";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import {
-  deleteMealPlan,
-  generateShoppingList,
-  setMealPlanStatus,
-  type MealPlanDetail,
   type PlanDay,
-  type PlanEntry,
+  type MealPlanDetail,
+  setMealPlanStatus,
+  generateShoppingList,
+  deleteMealPlan,
 } from "@/lib/api/mealPlans";
 import {
   dayIndexFor,
-  dayLabel,
-  entryQuantity,
-  entryTitle,
-  formatPlanDate,
-  planDates,
-  slotLabel,
   STATUS_LABELS,
+  planDates,
+  dayLabel,
+  slotLabel,
+  formatPlanDate,
 } from "@/lib/planning/rules";
-import {
-  confidenceLabel,
-  formatCoverage,
-  formatMoney,
-  itemCount,
-  NO_PRICES,
-  weekLabel,
-} from "@/lib/prices/format";
-import { DRAFTED_BY_ASSISTANT, isGenerated } from "@/lib/planning/draft";
+import { isGenerated, DRAFTED_BY_ASSISTANT } from "@/lib/planning/draft";
 import { appToast } from "@/lib/toast";
 import { useMainButton } from "@/lib/tg/useMainButton";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
-import DraftActions from "./DraftActions";
-import { BudgetBar, CheaperSwaps } from "./PlanMoney";
-import LogPlanEntryButton from "./LogPlanEntryButton";
 import {
   NAV_BACK,
   SharedTitle,
 } from "@/components/motion/DirectionalTransition";
 import { slugOf } from "@/lib/slug";
+import { formatMoney, itemCount } from "@/lib/prices/format";
+import { EmptyState } from "@/components/ui/states";
+import { RemindMeButton } from "@/components/reminders/RemindMeButton";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import DraftActions from "./DraftActions";
+import { BudgetBar, CheaperSwaps } from "./PlanMoney";
+import { PlanCost } from "./PlanCost";
+import { DayTotals } from "./DayTotals";
+import { EntryRow } from "./EntryRow";
 
 const SLOT_ORDER = ["BREAKFAST", "LUNCH", "DINNER", "SNACK"];
 
@@ -52,224 +45,6 @@ function sortedSlots(day: PlanDay) {
     const indexB = SLOT_ORDER.indexOf(b.slot.toUpperCase());
     return (indexA < 0 ? 99 : indexA) - (indexB < 0 ? 99 : indexB);
   });
-}
-
-type Targets = MealPlanDetail["effectiveTargets"];
-
-const TARGET_SOURCES: Record<string, string> = {
-  goal: "from your goal",
-  mode: "from the macro mode",
-  derived: "from the macro mode",
-  typed: "set on this plan",
-};
-
-/**
- * The day's totals against the targets the plan is held to: typed on the plan,
- * or taken from the goal or the macro mode (#219). Carbs is a ceiling, the rest
- * are targets. The API resolves every target; this only prints them.
- */
-export function DayTotals({
-  day,
-  targets,
-}: {
-  day: PlanDay;
-  targets: Targets;
-}) {
-  const rows = [
-    {
-      name: "Calories",
-      value: day.totals.calories,
-      target: targets.calories,
-      unit: "kcal",
-      ceiling: false,
-    },
-    {
-      name: "Protein",
-      value: day.totals.proteinGrams,
-      target: targets.protein,
-      unit: "g",
-      ceiling: false,
-    },
-    {
-      name: "Carbs",
-      value: day.totals.carbsGrams,
-      target: targets.maxCarbs,
-      unit: "g",
-      ceiling: true,
-    },
-    {
-      name: "Fat",
-      value: day.totals.fatGrams,
-      target: targets.fat,
-      unit: "g",
-      ceiling: false,
-    },
-  ];
-  // "Calories from your goal, protein from the macro mode."
-  const bySource = new Map<string, string[]>();
-  for (const row of rows) {
-    const source = row.target.source;
-    if (row.target.value == null || !source || !(source in TARGET_SOURCES))
-      continue;
-    const label = TARGET_SOURCES[source];
-    bySource.set(label, [
-      ...(bySource.get(label) ?? []),
-      row.name.toLowerCase(),
-    ]);
-  }
-  const sourceText = [...bySource]
-    .map(([label, names]) => `${names.join(" and ")} ${label}`)
-    .join(", ");
-  return (
-    <section aria-label="Day totals" className="space-y-2">
-      {/* The day tabs above already end in a rule. */}
-      <div className="nutrition-strip border-t-0! pt-0!">
-        {rows.map((row) => (
-          <div className="nutrition-readout" key={row.name}>
-            <p className="text-sm text-muted-foreground">{row.name}</p>
-            <p className="tabular-nums nutrition-value">
-              {Math.round(row.value).toLocaleString()}
-              <span className="text-sm font-normal text-muted-foreground">
-                {" "}
-                {row.target.value != null
-                  ? `${row.ceiling ? "of max" : "/"} ${Math.round(row.target.value).toLocaleString()} `
-                  : " "}
-                {row.unit}
-              </span>
-            </p>
-          </div>
-        ))}
-      </div>
-      {targets.goalMissing ? (
-        <p className="text-sm text-muted-foreground">
-          This macro mode takes its targets from your goal, and you have none.{" "}
-          <Link href="/goal" className="text-link">
-            Set your targets
-          </Link>
-        </p>
-      ) : sourceText ? (
-        <p
-          className="text-xs text-muted-foreground"
-          data-testid="target-source"
-        >
-          {sourceText.charAt(0).toUpperCase() + sourceText.slice(1)}.
-        </p>
-      ) : null}
-    </section>
-  );
-}
-
-/**
- * The week's cost, how much of the plan has a price and
- * how sure that price is. Every number is the API's. A plan shorter than a
- * week leads with what its days cost, because its week is only projected
- * (#193). A plan with no priced item says so (#138).
- */
-export function PlanCost({ plan }: { plan: MealPlanDetail }) {
-  if (plan.weeklyCost == null)
-    return plan.entryCount > 0 ? (
-      <p
-        className="text-sm text-muted-foreground"
-        data-testid="plan-without-prices"
-      >
-        {NO_PRICES}
-      </p>
-    ) : null;
-  const projected = plan.weeklyCostIsProjected && plan.totalCost != null;
-  return (
-    <section aria-label="Plan cost" className="facts-strip">
-      <div data-testid="plan-weekly-cost">
-        <p className="text-sm text-muted-foreground">
-          {projected
-            ? `Cost for ${plan.durationDays} ${plan.durationDays === 1 ? "day" : "days"}`
-            : weekLabel(false)}
-        </p>
-        <p className="tabular-nums nutrition-value text-xl! break-words sm:text-2xl!">
-          {formatMoney(
-            projected ? plan.totalCost! : plan.weeklyCost,
-            plan.currency,
-          )}
-        </p>
-        {projected && (
-          <p className="tabular-nums mt-1 text-sm text-muted-foreground">
-            {weekLabel(true)}: {formatMoney(plan.weeklyCost, plan.currency)}
-          </p>
-        )}
-        {plan.totalCostToBuy != null &&
-          plan.totalCost != null &&
-          plan.totalCostToBuy !== plan.totalCost && (
-            <p className="tabular-nums mt-1 text-sm text-muted-foreground">
-              {formatMoney(plan.totalCostToBuy, plan.currency)} for the whole
-              plan in whole packs
-            </p>
-          )}
-      </div>
-      <div data-testid="plan-cost-coverage">
-        <p className="text-sm text-muted-foreground">Priced</p>
-        <p className="tabular-nums nutrition-value">
-          {formatCoverage(plan.costCoverage)}
-        </p>
-        {plan.costConfidence && (
-          <p className="mt-1 text-sm text-muted-foreground">
-            {confidenceLabel(plan.costConfidence)}
-          </p>
-        )}
-      </div>
-      <div>
-        <p className="text-sm text-muted-foreground">Without a price</p>
-        <p className="tabular-nums nutrition-value">
-          {plan.unpricedItems.length}
-        </p>
-      </div>
-    </section>
-  );
-}
-
-function EntryRow({
-  planId,
-  entry,
-  sessionTitle,
-}: {
-  planId: string;
-  entry: PlanEntry;
-  sessionTitle: string | null;
-}) {
-  const quantity = entryQuantity(entry);
-  const details = [
-    quantity,
-    entry.nutrition
-      ? `${Math.round(entry.nutrition.proteinGrams)} g protein`
-      : entry.kind === "Text"
-        ? "No nutrition"
-        : entry.kind === "Note"
-          ? "Note"
-          : null,
-    sessionTitle ? `Cook: ${sessionTitle}` : null,
-  ].filter(Boolean);
-  return (
-    <li className="ledger-row">
-      <span className="min-w-0 flex-1">
-        <span className="block font-medium break-words">
-          {entryTitle(entry)}
-        </span>
-        {details.length > 0 && (
-          <span className="mt-0.5 block text-xs text-muted-foreground">
-            {details.join(" · ")}
-          </span>
-        )}
-        {entry.notes && (
-          <span className="mt-1 block text-sm break-words">{entry.notes}</span>
-        )}
-      </span>
-      {entry.nutrition && (
-        <span className="tabular-nums whitespace-nowrap text-sm">
-          {Math.round(entry.nutrition.calories).toLocaleString()}{" "}
-          <span className="text-xs text-muted-foreground">kcal</span>
-        </span>
-      )}
-      <LogPlanEntryButton planId={planId} entry={entry} />
-    </li>
-  );
 }
 
 export default function PlanDetail({
@@ -484,7 +259,7 @@ export default function PlanDetail({
               </p>
             )}
             {day.entryCount === 0 ? (
-              <p className="log-empty">Nothing planned for this day.</p>
+              <EmptyState>Nothing planned for this day.</EmptyState>
             ) : (
               sortedSlots(day).map((slot) => (
                 <div className="mt-6" key={slot.slot}>
@@ -577,8 +352,7 @@ export default function PlanDetail({
                       mealPlanId: plan.id,
                       prepSessionId: session.id,
                     }}
-                    variant="outline"
-                    className="h-11 shrink-0"
+                    className="btn-secondary btn-sm shrink-0"
                   />
                 )}
               </li>

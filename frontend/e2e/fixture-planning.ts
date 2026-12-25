@@ -205,7 +205,7 @@ export function initialPlanning(
     {
       relationshipId: "re000000-0000-4000-8000-000000000001",
       clientId: CLIENT_ID,
-      clientSlug: CLIENT_ID,
+      clientSlug: "sam-rivera",
       clientName: "Sam Rivera",
       clientEmail: "sam@example.test",
       status: "active",
@@ -1815,9 +1815,19 @@ export async function handlePlanning(
 
   if (path === "/api/Trainers/clients" && method === "GET")
     return json(paged(planning.trainerClients, url));
-  // The coach's dashboard lists requests beside the clients; none are waiting.
-  if (path === "/api/Trainers/requests" && method === "GET")
-    return json(paged([], url));
+  // The coach's page lists who has asked to be coached beside the clients.
+  if (path === "/api/Trainers/requests" && method === "GET") {
+    const waiting: Schemas["TrainerPendingRequestDto"][] = [
+      {
+        relationshipId: "re000000-0000-4000-8000-000000000002",
+        clientId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+        clientName: "Dawit Alemu",
+        clientEmail: "dawit@example.test",
+        requestedAt: `${today}T08:00:00Z`,
+      },
+    ];
+    return json(paged(waiting, url));
+  }
   const fromTemplate = path.match(
     /^\/api\/Trainers\/clients\/([^/]+)\/meal-plans\/from-template$/,
   );

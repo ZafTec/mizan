@@ -37,7 +37,7 @@ export function CardGridSkeleton({
         {Array.from({ length: count }).map((_, i) => (
           <div
             key={i}
-            className="space-y-3 rounded-md border border-charcoal-blue-200 p-4 dark:border-white/10"
+            className="space-y-3 rounded-md border border-border p-4"
           >
             <Skeleton className="h-32 w-full rounded-md" />
             <Skeleton className="h-4 w-3/4 rounded" />
@@ -65,7 +65,7 @@ export function ListSkeleton({
         {Array.from({ length: count }).map((_, i) => (
           <div
             key={i}
-            className="flex items-center gap-4 rounded-md border border-charcoal-blue-200 p-4 dark:border-white/10"
+            className="flex items-center gap-4 rounded-md border border-border p-4"
           >
             <Skeleton className="h-10 w-10 shrink-0 rounded-md" />
             <div className="min-w-0 flex-1 space-y-2">
@@ -76,6 +76,21 @@ export function ListSkeleton({
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** A few ruled rows inside a section that is already on screen: settings, messages. */
+export function RowsSkeleton({ count = 3 }: { count?: number }) {
+  return (
+    <div className="divide-y divide-border" aria-busy>
+      <span className="sr-only">Loading…</span>
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="space-y-2 py-4">
+          <Skeleton className="h-4 w-1/3 rounded" />
+          <Skeleton className="h-3 w-2/3 rounded" />
+        </div>
+      ))}
     </div>
   );
 }
@@ -101,7 +116,7 @@ export function FormSkeleton({ fields = 5 }: { fields?: number }) {
     <div className="space-y-6 lg:space-y-8" aria-busy>
       <span className="sr-only">Loading…</span>
       <Header />
-      <div className="space-y-4 rounded-md border border-charcoal-blue-200 p-6 dark:border-white/10">
+      <div className="space-y-4 rounded-md border border-border p-6">
         {Array.from({ length: fields }).map((_, i) => (
           <div key={i} className="space-y-2">
             <Skeleton className="h-3 w-28 rounded" />

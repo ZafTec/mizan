@@ -78,10 +78,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function openGlobalLog(buttonIndex = 0) {
+/** The sheet arrives a moment after the press, the first time (it is not in the page's first download). */
+const sheetOpen = () => screen.findByRole("button", { name: "Close logging" });
+
+async function openGlobalLog(buttonIndex = 0) {
   fireEvent.click(
     screen.getAllByRole("button", { name: "Log an entry" })[buttonIndex],
   );
+  await sheetOpen();
 }
 
 function choose(kind: "Meal" | "Measurement" | "Workout") {
@@ -105,11 +109,11 @@ describe("global logging date context", () => {
     ["mobile", 1],
   ] as const)(
     "keeps the historical Today date for meals, measurements, and workouts from %s",
-    (_location, buttonIndex) => {
+    async (_location, buttonIndex) => {
       render(<AppShell user={user}>Today</AppShell>);
 
       for (const kind of ["Meal", "Measurement", "Workout"] as const) {
-        openGlobalLog(buttonIndex);
+        await openGlobalLog(buttonIndex);
         choose(kind);
         if (kind === "Workout") {
           expect(
@@ -129,27 +133,27 @@ describe("global logging date context", () => {
 
   it.each(["", "date=invalid", "date=2026-02-30", "date=2026-09-07"])(
     "uses the user's current day for an absent, invalid, or future Today date (%s)",
-    (query) => {
+    async (query) => {
       route.query = query;
       render(<AppShell user={user}>Today</AppShell>);
-      openGlobalLog();
+      await openGlobalLog();
       choose("Measurement");
       expectDate("2026-09-06");
     },
   );
 
-  it("does not treat a History range or date query as a logging day", () => {
+  it("does not treat a History range or date query as a logging day", async () => {
     route.pathname = "/history";
     route.query = "date=2026-09-05&from=2026-09-01&to=2026-09-05";
     render(<AppShell user={user}>History</AppShell>);
-    openGlobalLog();
+    await openGlobalLog();
     choose("Workout");
     expect(
       screen.getByRole("link", { name: "Open workout" }).getAttribute("href"),
     ).toBe("/workout/active?date=2026-09-06");
   });
 
-  it("preserves an explicit event date, meal type, and recipe, and keeps them as a draft for the next meal", () => {
+  it("preserves an explicit event date, meal type, and recipe, and keeps them as a draft for the next meal", async () => {
     render(
       <AppShell user={user}>
         <LogEntryButton
@@ -167,6 +171,7 @@ describe("global logging date context", () => {
       </AppShell>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Log this recipe" }));
+    await sheetOpen();
     expectMealDate("2026-09-01");
     expect(screen.getByLabelText("Meal").textContent).toBe("Lunch");
     expect(
@@ -175,7 +180,7 @@ describe("global logging date context", () => {
 
     // Closed unlogged, the meal is a draft: the next meal resumes it, day and all.
     fireEvent.click(screen.getByRole("button", { name: "Close logging" }));
-    openGlobalLog();
+    await openGlobalLog();
     choose("Meal");
     expect(
       screen.getByLabelText("Chicken bowl amount in servings"),
@@ -185,7 +190,7 @@ describe("global logging date context", () => {
     // Starting over empties it, and the meal after that starts on the page's day.
     fireEvent.click(screen.getByRole("button", { name: "Start over" }));
     fireEvent.click(screen.getByRole("button", { name: "Close logging" }));
-    openGlobalLog();
+    await openGlobalLog();
     choose("Meal");
     expectMealDate("2026-09-05");
     expect(
@@ -193,7 +198,7 @@ describe("global logging date context", () => {
     ).toBeNull();
   });
 
-  it("uses the latest Today route when an event omits its date", () => {
+  it("uses the latest Today route when an event omits its date", async () => {
     const content = () => (
       <AppShell user={user}>
         <LogEntryButton kind="measurement">Check in</LogEntryButton>
@@ -203,12 +208,14 @@ describe("global logging date context", () => {
     route.query = "date=2026-09-04";
     view.rerender(content());
     fireEvent.click(screen.getByRole("button", { name: "Check in" }));
+    await sheetOpen();
     expectDate("2026-09-04");
   });
 
-  it("validates the date used by the legacy meal logging link", () => {
+  it("validates the date used by the legacy meal logging link", async () => {
     route.query = "log=meal&date=2026-09-07";
     render(<AppShell user={user}>Today</AppShell>);
+    await sheetOpen();
     expectMealDate("2026-09-06");
   });
 

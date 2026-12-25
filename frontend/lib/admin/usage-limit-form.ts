@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "@/lib/zod";
 
 /**
  * The allowance override form as an administrator types it: an empty box
@@ -43,5 +43,3 @@ export const usageLimitFormSchema = z
       path: ["dailyRequests"],
     },
   );
-
-export type UsageLimitFormValues = z.input<typeof usageLimitFormSchema>;

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "@/lib/zod";
 import type { GenerateMealPlanRequest } from "@/lib/api/mealPlans";
 import { MACRO_MODES, peopleText } from "@/lib/planning/rules";
 

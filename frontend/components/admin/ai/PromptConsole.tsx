@@ -26,6 +26,7 @@ import HardConstraints from "./HardConstraints";
 import EvalMatrix from "./EvalMatrix";
 import BodyDiff from "./BodyDiff";
 import { Pill } from "@/components/ui/data-table";
+import { Field } from "@/components/ui/field";
 
 const DRAFT = 0;
 const PUBLISHED = 1;
@@ -333,8 +334,7 @@ export default function PromptConsole({ prompt, initialMatrix }: Props) {
             </div>
           </div>
 
-          <label className="block space-y-1.5">
-            <span className="label">Body</span>
+          <Field className="space-y-1.5" label="Body">
             <textarea
               value={body}
               readOnly={!editing}
@@ -342,10 +342,9 @@ export default function PromptConsole({ prompt, initialMatrix }: Props) {
               rows={14}
               className="input w-full font-mono text-xs leading-relaxed"
             />
-          </label>
+          </Field>
 
-          <label className="block space-y-1.5">
-            <span className="label">Soft policy</span>
+          <Field className="space-y-1.5" label="Soft policy">
             <textarea
               value={softPolicy}
               readOnly={!editing}
@@ -354,7 +353,7 @@ export default function PromptConsole({ prompt, initialMatrix }: Props) {
               className="input w-full font-mono text-xs leading-relaxed"
               placeholder='{"tone":"dry","verbosity":"short","refusalTopics":["supplement dosing"]}'
             />
-          </label>
+          </Field>
         </section>
 
         {live && selected && live.id !== selected.id && (

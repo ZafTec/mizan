@@ -18,6 +18,8 @@ import {
 import { formatPriceDate } from "@/lib/prices/format";
 import { appToast, getErrorMessage } from "@/lib/toast";
 import { Select } from "@/components/ui/select";
+import { Field } from "@/components/ui/field";
+import { EmptyState, ErrorNote } from "@/components/ui/states";
 
 type SourceForm = {
   name: string;
@@ -92,33 +94,24 @@ function SourceFields({
       aria-label={title}
       className="grid gap-3 border-b border-border py-4 sm:grid-cols-2"
     >
-      <div>
-        <label htmlFor={`${id}-name`} className="label">
-          Name
-        </label>
+      <Field label="Name">
         <input
           id={`${id}-name`}
           className="input w-full"
           value={form.name}
           onChange={(event) => set("name", event.target.value)}
         />
-      </div>
+      </Field>
       <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label htmlFor={`${id}-kind`} className="label">
-            Kind
-          </label>
+        <Field label="Kind">
           <Select
             id={`${id}-kind`}
             value={form.kind}
             onChange={(next) => set("kind", next)}
             options={SOURCE_KINDS.map((kind) => ({ value: kind, label: kind }))}
           />
-        </div>
-        <div>
-          <label htmlFor={`${id}-region`} className="label">
-            Region
-          </label>
+        </Field>
+        <Field label="Region">
           <Select
             id={`${id}-region`}
             searchable
@@ -129,14 +122,11 @@ function SourceFields({
               label: region.code,
             }))}
           />
-        </div>
+        </Field>
       </div>
       {form.kind === "Scraper" && (
         <>
-          <div>
-            <label htmlFor={`${id}-url`} className="label">
-              Website
-            </label>
+          <Field label="Website">
             <input
               id={`${id}-url`}
               type="url"
@@ -145,12 +135,9 @@ function SourceFields({
               onChange={(event) => set("url", event.target.value)}
               placeholder="https://aradamart.net"
             />
-          </div>
+          </Field>
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor={`${id}-key`} className="label">
-                Reader
-              </label>
+            <Field label="Reader">
               {scrapers.length > 0 ? (
                 <Select
                   id={`${id}-key`}
@@ -170,11 +157,8 @@ function SourceFields({
                   placeholder="aradamart"
                 />
               )}
-            </div>
-            <div>
-              <label htmlFor={`${id}-schedule`} className="label">
-                Runs at (cron, UTC)
-              </label>
+            </Field>
+            <Field label="Runs at (cron, UTC)">
               <input
                 id={`${id}-schedule`}
                 className="input tabular-nums w-full"
@@ -182,13 +166,13 @@ function SourceFields({
                 onChange={(event) => set("schedule", event.target.value)}
                 placeholder="0 5 * * *"
               />
-            </div>
+            </Field>
           </div>
           <div className="sm:col-span-2">
             <label className="flex min-h-11 items-center gap-2 text-sm">
               <input
                 type="checkbox"
-                className="h-5 w-5 accent-brand-700"
+                className="h-5 w-5 accent-teal"
                 checked={form.ignoreRobots}
                 aria-describedby={`${id}-robots`}
                 onChange={(event) => set("ignoreRobots", event.target.checked)}
@@ -205,7 +189,7 @@ function SourceFields({
       <label className="flex min-h-11 items-center gap-2 text-sm">
         <input
           type="checkbox"
-          className="h-5 w-5 accent-brand-700"
+          className="h-5 w-5 accent-teal"
           checked={form.enabled}
           onChange={(event) => set("enabled", event.target.checked)}
         />
@@ -227,11 +211,7 @@ function SourceFields({
           Cancel
         </button>
       </div>
-      {error && (
-        <p role="alert" className="text-sm text-destructive sm:col-span-2">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote className="sm:col-span-2">{error}</ErrorNote>}
     </form>
   );
 }
@@ -407,7 +387,7 @@ export default function PriceSources({
         </ul>
       )}
       {sources.length === 0 ? (
-        <p className="log-empty">No sources yet.</p>
+        <EmptyState>No sources yet.</EmptyState>
       ) : (
         <ul>
           {sources.map((source) =>

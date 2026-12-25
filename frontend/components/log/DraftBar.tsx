@@ -35,7 +35,7 @@ export default function DraftBar({
       <section
         aria-label="Unsaved meal"
         data-testid="draft-bar"
-        className="fixed left-1/2 z-30 flex w-[min(calc(100%-2.5rem),520px)] -translate-x-1/2 items-center gap-2 rounded-md border border-brand-600/40 bg-background py-1 pr-1 pl-4 max-lg:bottom-[calc(76px+env(safe-area-inset-bottom,0px))] lg:bottom-6"
+        className="fixed left-1/2 z-30 flex w-[min(calc(100%-2.5rem),520px)] -translate-x-1/2 items-center gap-2 rounded-md border border-teal/40 bg-background py-1 pr-1 pl-4 max-lg:bottom-[calc(76px+env(safe-area-inset-bottom,0px))] lg:bottom-6"
       >
         <p className="min-w-0 flex-1 truncate text-sm">
           <span className="font-medium">

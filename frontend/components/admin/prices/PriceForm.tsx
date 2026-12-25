@@ -12,6 +12,8 @@ import {
   type ManualPriceForm,
 } from "@/lib/prices/schema";
 import { appToast, getErrorMessage } from "@/lib/toast";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 type Errors = Partial<Record<keyof ManualPriceForm, string>>;
 
@@ -87,10 +89,10 @@ export default function PriceForm({
           />
         </div>
       )}
-      <div className="w-32 max-sm:flex-1 max-sm:basis-full">
-        <label htmlFor={`${id}-price`} className="label">
-          Price ({region.currency})
-        </label>
+      <Field
+        className="w-32 max-sm:flex-1 max-sm:basis-full"
+        label={<>Price ({region.currency})</>}
+      >
         <input
           id={`${id}-price`}
           type="number"
@@ -101,13 +103,9 @@ export default function PriceForm({
           className="input tabular-nums"
           value={price}
           onChange={(event) => setPrice(event.target.value)}
-          aria-invalid={errors.price ? true : undefined}
         />
-      </div>
-      <div className="w-24 max-sm:flex-1">
-        <label htmlFor={`${id}-quantity`} className="label">
-          For
-        </label>
+      </Field>
+      <Field className="w-24 max-sm:flex-1" label="For">
         <input
           id={`${id}-quantity`}
           type="number"
@@ -117,24 +115,20 @@ export default function PriceForm({
           className="input tabular-nums"
           value={quantity}
           onChange={(event) => setQuantity(event.target.value)}
-          aria-invalid={errors.quantity ? true : undefined}
         />
-      </div>
-      <div className="w-28 max-sm:flex-1">
-        <label htmlFor={`${id}-unit`} className="label">
-          Unit
-        </label>
+      </Field>
+      <Field className="w-28 max-sm:flex-1" label="Unit">
         <Select
           id={`${id}-unit`}
           value={unit}
           onChange={setUnit}
           options={PRICE_UNITS.map((value) => ({ value, label: value }))}
         />
-      </div>
+      </Field>
       <label className="flex min-h-11 items-center gap-2 text-sm">
         <input
           type="checkbox"
-          className="size-5 accent-brand-700"
+          className="size-5 accent-teal"
           checked={estimate}
           onChange={(event) => setEstimate(event.target.checked)}
         />
@@ -157,9 +151,7 @@ export default function PriceForm({
         </button>
       </div>
       {(problem || failure) && (
-        <p role="alert" className="basis-full text-sm text-destructive">
-          {problem ?? failure}
-        </p>
+        <ErrorNote className="basis-full">{problem ?? failure}</ErrorNote>
       )}
     </form>
   );

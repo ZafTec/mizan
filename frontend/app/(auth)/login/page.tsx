@@ -159,7 +159,7 @@ export default function Page() {
           aside={
             <Link
               href="/forgot-password"
-              className="-my-3 inline-flex min-h-11 items-center text-sm font-medium text-chart-1 underline-offset-4 hover:underline"
+              className="-my-3 inline-flex min-h-11 items-center text-sm font-medium text-teal underline-offset-4 hover:underline"
             >
               Forgot password?
             </Link>
@@ -182,7 +182,7 @@ export default function Page() {
                   type="button"
                   onClick={handleResend}
                   disabled={resend === "sending"}
-                  className="inline-flex min-h-11 shrink-0 items-center px-1 font-medium text-chart-1 underline-offset-4 hover:underline disabled:opacity-50"
+                  className="inline-flex min-h-11 shrink-0 items-center px-1 font-medium text-teal underline-offset-4 hover:underline disabled:opacity-50"
                 >
                   {resend === "sending" ? "Sending…" : "Send the link again"}
                 </button>

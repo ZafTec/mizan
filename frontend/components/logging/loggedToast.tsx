@@ -39,7 +39,7 @@ export function showLoggedToast(
   toast.custom(
     (id) => (
       <div
-        className="flex w-[min(92vw,380px)] items-center gap-1 rounded-md border border-brand-600/40 bg-card py-1 pr-1 pl-4 text-card-foreground"
+        className="flex w-[min(92vw,380px)] items-center gap-1 rounded-md border border-teal/40 bg-card py-1 pr-1 pl-4 text-card-foreground"
         data-testid="logged-toast"
       >
         <p
@@ -50,7 +50,7 @@ export function showLoggedToast(
         </p>
         <button
           type="button"
-          className="min-h-11 rounded-sm px-3 text-sm font-semibold text-brand-700 hover:bg-muted dark:text-brand-300"
+          className="min-h-11 rounded-sm px-3 text-sm font-semibold text-teal hover:bg-muted"
           onClick={async () => {
             toast.dismiss(id);
             const results = await Promise.allSettled(refs.map(deleteLogged));
@@ -70,7 +70,7 @@ export function showLoggedToast(
         <span aria-hidden="true" className="h-5 w-px bg-border" />
         <button
           type="button"
-          className="min-h-11 rounded-sm px-3 text-sm font-semibold text-brand-700 hover:bg-muted dark:text-brand-300"
+          className="min-h-11 rounded-sm px-3 text-sm font-semibold text-teal hover:bg-muted"
           onClick={() => {
             toast.dismiss(id);
             editLogged(refs);

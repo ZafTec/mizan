@@ -11,6 +11,8 @@ import {
   splitRow,
   type StepRow,
 } from "@/lib/recipes/step-rows";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 /** The API's limits; see RecipeMethod. */
 const MAX_STEP = 1000;
@@ -156,16 +158,15 @@ export default function StepsEditor({
           Add a part, such as a sauce
         </button>
       </div>
-      <label htmlFor={`${id}-notes`} className="label mt-4">
-        Notes (optional)
-      </label>
-      <textarea
-        id={`${id}-notes`}
-        className="input field-sizing-content min-h-20 text-base!"
-        value={notes}
-        onChange={(event) => onChange({ rows, notes: event.target.value })}
-        placeholder="Tips and storage, one to a line"
-      />
+      <Field label="Notes (optional)" className="mt-4">
+        <textarea
+          id={`${id}-notes`}
+          className="input field-sizing-content min-h-20 text-base!"
+          value={notes}
+          onChange={(event) => onChange({ rows, notes: event.target.value })}
+          placeholder="Tips and storage, one to a line"
+        />
+      </Field>
       <p className="sr-only" role="status">
         {said}
       </p>
@@ -263,7 +264,7 @@ function Row({
         <label className="order-last col-span-2 flex min-h-11 w-fit items-center gap-2.5 text-sm text-muted-foreground">
           <input
             type="checkbox"
-            className="size-4 accent-chart-1"
+            className="size-4 accent-teal"
             checked={row.estimated}
             onChange={(event) => onEstimated(event.target.checked)}
           />
@@ -271,14 +272,11 @@ function Row({
         </label>
       )}
       {row.text.length > (part ? MAX_PART : MAX_STEP) && (
-        <p
-          role="alert"
-          className="order-last col-span-2 mt-2 text-sm text-destructive"
-        >
+        <ErrorNote className="order-last col-span-2 mt-2">
           {part
             ? `A part's name can hold ${MAX_PART} characters.`
             : `A step can hold ${MAX_STEP} characters. Press Enter where it can be split.`}
-        </p>
+        </ErrorNote>
       )}
     </li>
   );

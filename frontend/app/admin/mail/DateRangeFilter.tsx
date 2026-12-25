@@ -24,9 +24,7 @@ export default function DateRangeFilter() {
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <label className="flex items-center gap-1.5">
-        <span className="text-charcoal-blue-500 dark:text-charcoal-blue-400">
-          From
-        </span>
+        <span className="text-muted-foreground">From</span>
         <input
           type="date"
           className="input !w-auto !py-2 text-sm"
@@ -35,9 +33,7 @@ export default function DateRangeFilter() {
         />
       </label>
       <label className="flex items-center gap-1.5">
-        <span className="text-charcoal-blue-500 dark:text-charcoal-blue-400">
-          To
-        </span>
+        <span className="text-muted-foreground">To</span>
         <input
           type="date"
           className="input !w-auto !py-2 text-sm"

@@ -8,6 +8,7 @@ import {
 import NewPlanForm from "@/components/planning/NewPlanForm";
 import { logger } from "@/lib/logger";
 import { redirectToSlug, slugOf } from "@/lib/slug";
+import { EmptyState } from "@/components/ui/states";
 
 const log = logger.createModuleLogger("trainer-client-plan");
 
@@ -76,7 +77,7 @@ export default async function ClientPlanPage({
           clientName={name}
         />
       ) : (
-        <p className="log-empty">{name} has not granted meal planning.</p>
+        <EmptyState>{name} has not granted meal planning.</EmptyState>
       )}
     </div>
   );

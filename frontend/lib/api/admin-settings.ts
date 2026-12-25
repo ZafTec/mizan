@@ -10,7 +10,6 @@ import type { components } from "@/types/api.generated";
 type Schemas = components["schemas"];
 
 export type RuntimeSettings = Schemas["RuntimeSettingsDto"];
-export type RuntimeSettingGroup = Schemas["RuntimeSettingGroupDto"];
 export type RuntimeSetting = Schemas["RuntimeSettingDto"];
 export type SetRuntimeSettingRequest = Schemas["SetRuntimeSettingRequest"];
 export type SmtpTestResult = Schemas["SmtpTestResult"];

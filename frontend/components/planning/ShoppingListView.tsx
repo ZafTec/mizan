@@ -1,43 +1,44 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import {
-  useEffect,
   useId,
-  useRef,
   useState,
+  useRef,
   useSyncExternalStore,
   ViewTransition,
 } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Pencil } from "lucide-react";
-import { generateShoppingList } from "@/lib/api/mealPlans";
 import {
-  addShoppingListItem,
-  clearCheckedItems,
-  clearShoppingListItemPaid,
-  deleteShoppingList,
-  deleteShoppingListItem,
-  formatAmount,
-  getShoppingList,
-  payShoppingListItem,
-  renameShoppingList,
-  setHaveAtHome,
-  toggleShoppingListItem,
-  updateShoppingListItem,
-  type ShoppingListDetail,
   type ShoppingListItem,
+  type ShoppingListDetail,
+  getShoppingList,
+  toggleShoppingListItem,
+  setHaveAtHome,
+  clearShoppingListItemPaid,
+  addShoppingListItem,
+  updateShoppingListItem,
+  deleteShoppingListItem,
+  clearCheckedItems,
+  renameShoppingList,
+  deleteShoppingList,
+  payShoppingListItem,
+  formatAmount,
 } from "@/lib/api/shoppingLists";
-import { formatMoney, itemCount } from "@/lib/prices/format";
-import { appToast, getErrorMessage } from "@/lib/toast";
-import { useMainButton } from "@/lib/tg/useMainButton";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { SharedTitle } from "@/components/motion/DirectionalTransition";
-import { rowMotion } from "@/components/motion/list";
 import { changeList } from "@/components/motion/changeList";
-
-import { ListMoney, PaidForm } from "./ShoppingMoney";
+import { appToast } from "@/lib/toast";
+import { generateShoppingList } from "@/lib/api/mealPlans";
+import { itemCount, formatMoney } from "@/lib/prices/format";
+import { useMainButton } from "@/lib/tg/useMainButton";
+import { SharedTitle } from "@/components/motion/DirectionalTransition";
+import { EmptyState } from "@/components/ui/states";
+import { rowMotion } from "@/components/motion/list";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { ItemForm } from "./ShoppingItemForm";
+import { RenameForm } from "./RenameForm";
+import { ShoppingRow } from "./ShoppingRow";
+import { PaidForm, ListMoney } from "./ShoppingMoney";
 
 type Group = { key: string; title: string; items: ShoppingListItem[] };
 
@@ -55,138 +56,6 @@ export function groupItems(items: ShoppingListItem[]): Group[] {
     groups.set(key, group);
   }
   return [...groups.values()];
-}
-
-function ItemForm({
-  initial,
-  title,
-  onSubmit,
-  onCancel,
-  onRemove,
-}: {
-  initial: { name: string; amount: string; unit: string };
-  title: string;
-  onSubmit: (value: {
-    name: string;
-    amount: string;
-    unit: string;
-  }) => Promise<void>;
-  onCancel: () => void;
-  /** Editing an item: removing it is part of the form, not a button on every row (#227). */
-  onRemove?: () => Promise<void>;
-}) {
-  const id = useId();
-  const [value, setValue] = useState(initial);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  return (
-    <form
-      aria-label={title}
-      className="flex flex-wrap items-end gap-3 border-b border-border py-4"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        if (!value.name.trim()) {
-          setError("Name the item.");
-          return;
-        }
-        if (value.amount && !(Number(value.amount) > 0)) {
-          setError("Amount must be above zero.");
-          return;
-        }
-        setBusy(true);
-        setError(null);
-        try {
-          await onSubmit(value);
-        } catch (caught) {
-          setError(getErrorMessage(caught, "Could not save the item"));
-          setBusy(false);
-        }
-      }}
-    >
-      <div className="min-w-0 flex-1 basis-40">
-        <label htmlFor={`${id}-name`} className="label">
-          Item
-        </label>
-        <input
-          id={`${id}-name`}
-          type="text"
-          className="input w-full"
-          value={value.name}
-          onChange={(event) => setValue({ ...value, name: event.target.value })}
-          placeholder="Tomatoes"
-        />
-      </div>
-      <div className="w-24">
-        <label htmlFor={`${id}-amount`} className="label">
-          Amount
-        </label>
-        <input
-          id={`${id}-amount`}
-          type="number"
-          inputMode="decimal"
-          min={0}
-          step="any"
-          className="input tabular-nums w-full"
-          value={value.amount}
-          onChange={(event) =>
-            setValue({ ...value, amount: event.target.value })
-          }
-        />
-      </div>
-      <div className="w-24">
-        <label htmlFor={`${id}-unit`} className="label">
-          Unit
-        </label>
-        <input
-          id={`${id}-unit`}
-          type="text"
-          className="input w-full"
-          value={value.unit}
-          onChange={(event) => setValue({ ...value, unit: event.target.value })}
-          placeholder="g, kg, lb, pieces"
-        />
-      </div>
-      <div className="flex gap-2">
-        <button
-          type="submit"
-          className="btn-primary btn-sm min-h-11"
-          disabled={busy}
-        >
-          Save item
-        </button>
-        <button
-          type="button"
-          className="btn-ghost btn-sm min-h-11"
-          onClick={onCancel}
-        >
-          Cancel
-        </button>
-        {onRemove && (
-          <button
-            type="button"
-            className="btn-ghost-destructive btn-sm min-h-11"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              try {
-                await onRemove();
-              } catch (caught) {
-                setError(getErrorMessage(caught, "Could not remove the item"));
-                setBusy(false);
-              }
-            }}
-          >
-            Remove
-          </button>
-        )}
-      </div>
-      {error && (
-        <p role="alert" className="input-error basis-full text-sm">
-          {error}
-        </p>
-      )}
-    </form>
-  );
 }
 
 /**
@@ -212,7 +81,6 @@ export default function ShoppingListView({
   const id = useId();
   const [list, setList] = useState(initialList);
   const [renaming, setRenaming] = useState(false);
-  const [name, setName] = useState(initialList.name ?? "");
   // A new empty list opens with the add form ready, so the first thing the
   // page offers is the thing to do (#327).
   const [adding, setAdding] = useState(
@@ -384,19 +252,10 @@ export default function ShoppingListView({
       : null,
   );
 
-  const rename = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!name.trim()) return;
-    setBusy(true);
-    try {
-      await renameShoppingList(list.id, name.trim());
-      setRenaming(false);
-      await reload();
-    } catch (error) {
-      appToast.error(error, "Could not rename the list");
-    } finally {
-      setBusy(false);
-    }
+  const rename = async (name: string) => {
+    await renameShoppingList(list.id, name);
+    setRenaming(false);
+    await reload();
   };
 
   const removeList = async () => {
@@ -447,117 +306,19 @@ export default function ShoppingListView({
         />
       </li>
     ) : (
-      <li className="ledger-row" data-testid="shopping-item">
-        {/* Fitts: the tick is a 44px target, not the 20px box it draws. */}
-        <label
-          className={`-my-1 -ml-3 grid size-11 shrink-0 place-items-center ${list.canEdit ? "cursor-pointer" : ""}`}
-        >
-          <input
-            type="checkbox"
-            id={`${id}-${item.id}`}
-            checked={
-              checkingHome && !item.isChecked ? item.haveAtHome : item.isChecked
-            }
-            disabled={!list.canEdit}
-            onChange={() =>
-              void (checkingHome && !item.isChecked
-                ? toggleAtHome(item)
-                : toggle(item))
-            }
-            aria-label={
-              checkingHome && !item.isChecked
-                ? `${item.itemName} is at home`
-                : undefined
-            }
-            className={`h-5 w-5 ${checkingHome && !item.isChecked ? "accent-foreground" : "accent-brand-700"}`}
-          />
-        </label>
-        <label
-          htmlFor={`${id}-${item.id}`}
-          className={`min-w-0 flex-1 cursor-pointer break-words transition-colors duration-fast ease-out ${item.isChecked ? "text-muted-foreground line-through" : ""}`}
-        >
-          {item.itemName}
-          {!item.isChecked && item.reviewReason && (
-            <span
-              className="mt-0.5 block text-xs text-muted-foreground no-underline"
-              data-testid="item-note"
-            >
-              {item.reviewReason}
-            </span>
-          )}
-        </label>
-        <span
-          className={`tabular-nums whitespace-nowrap text-right text-sm transition-colors duration-fast ease-out ${item.isChecked ? "text-muted-foreground" : ""}`}
-        >
-          {formatAmount(item)}
-          {item.paidPrice != null ? (
-            <span className="block text-xs" data-testid="item-paid">
-              paid{" "}
-              {formatMoney(item.paidPrice, item.paidCurrency ?? list.currency)}
-            </span>
-          ) : item.haveAtHome ? (
-            <span
-              className="block text-xs font-semibold"
-              data-testid="item-home"
-            >
-              At home
-            </span>
-          ) : item.cost != null ? (
-            <span
-              className="block text-xs text-muted-foreground"
-              data-testid="item-cost"
-            >
-              {item.costBasis === "pack" &&
-              item.packs != null &&
-              item.costToBuy != null ? (
-                <>
-                  {item.packs} {item.packs === 1 ? "pack" : "packs"},{" "}
-                  {formatMoney(item.costToBuy, list.currency)}
-                  <span className="sr-only">
-                    , {formatMoney(item.cost, list.currency)} of it used
-                  </span>
-                </>
-              ) : (
-                formatMoney(item.cost, list.currency)
-              )}
-            </span>
-          ) : (
-            list.totalCost != null &&
-            item.unpricedReason && (
-              <span
-                className="block text-xs text-muted-foreground"
-                title={item.unpricedReason}
-              >
-                No price
-              </span>
-            )
-          )}
-        </span>
-        {list.canEdit && item.isChecked && (
-          <button
-            type="button"
-            className="btn-ghost btn-sm min-h-11 shrink-0 px-2! print:hidden"
-            aria-label={
-              item.paidPrice != null
-                ? `Change what you paid for ${item.itemName}`
-                : `Enter what you paid for ${item.itemName}`
-            }
-            onClick={() => setPayingId(item.id)}
-          >
-            {item.paidPrice != null ? "Change" : "Paid"}
-          </button>
-        )}
-        {list.canEdit && !checkingHome && (
-          <button
-            type="button"
-            className="icon-button shrink-0 print:hidden"
-            aria-label={`Edit ${item.itemName}`}
-            onClick={() => setEditingId(item.id)}
-          >
-            <Pencil aria-hidden="true" size={16} strokeWidth={1.7} />
-          </button>
-        )}
-      </li>
+      <ShoppingRow
+        id={`${id}-${item.id}`}
+        item={item}
+        list={list}
+        checkingHome={checkingHome && !item.isChecked}
+        onToggle={() =>
+          void (checkingHome && !item.isChecked
+            ? toggleAtHome(item)
+            : toggle(item))
+        }
+        onPay={() => setPayingId(item.id)}
+        onEdit={checkingHome ? undefined : () => setEditingId(item.id)}
+      />
     );
 
   return (
@@ -575,36 +336,11 @@ export default function ShoppingListView({
           </p>
         )}
         {renaming ? (
-          <form onSubmit={rename} className="mt-1 flex flex-wrap gap-2">
-            <label htmlFor={`${id}-rename`} className="sr-only">
-              List name
-            </label>
-            <input
-              id={`${id}-rename`}
-              type="text"
-              className="input min-w-0 flex-1"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              autoFocus
-            />
-            <button
-              type="submit"
-              className="btn-primary btn-sm"
-              disabled={busy}
-            >
-              Save name
-            </button>
-            <button
-              type="button"
-              className="btn-ghost btn-sm"
-              onClick={() => {
-                setRenaming(false);
-                setName(list.name ?? "");
-              }}
-            >
-              Cancel
-            </button>
-          </form>
+          <RenameForm
+            name={list.name ?? ""}
+            onSave={rename}
+            onCancel={() => setRenaming(false)}
+          />
         ) : (
           <SharedTitle name={`list-title-${list.id}`}>
             <h1 className="mt-1">{title}</h1>
@@ -638,7 +374,7 @@ export default function ShoppingListView({
         {list.planChangedSince && list.canEdit && (
           <div
             role="status"
-            className="mt-4 flex flex-wrap items-center gap-3 border-l-2 border-tuscan-sun-700 pl-3 text-sm print:hidden dark:border-tuscan-sun-400"
+            className="mt-4 flex flex-wrap items-center gap-3 border-l-2 border-warning pl-3 text-sm print:hidden"
             data-testid="plan-changed"
           >
             <span className="min-w-0 flex-1">
@@ -719,7 +455,7 @@ export default function ShoppingListView({
             className="h-1.5 overflow-hidden rounded-[1px] bg-muted"
           >
             <div
-              className="h-full origin-left bg-chart-1 transition-transform duration-slow ease-out"
+              className="h-full origin-left bg-teal transition-transform duration-slow ease-out"
               style={{ transform: `scaleX(${checked / total})` }}
             />
           </div>
@@ -749,17 +485,19 @@ export default function ShoppingListView({
       )}
 
       {list.items.length === 0 && !adding ? (
-        <p className="log-empty">
+        <EmptyState>
           Nothing on this list yet.
           {list.canEdit &&
             " Add what to buy, like 2 kg chicken. A weight gets a price."}
-        </p>
+        </EmptyState>
       ) : left === 0 && !checkingHome && list.items.length > 0 ? (
-        <p className="log-empty" data-testid="all-in-basket">
-          {checked > 0
-            ? "Everything is in the basket."
-            : "Everything is at home."}
-        </p>
+        <div data-testid="all-in-basket">
+          <EmptyState>
+            {checked > 0
+              ? "Everything is in the basket."
+              : "Everything is at home."}
+          </EmptyState>
+        </div>
       ) : (
         groupItems(toBuy).map((group, index, groups) => (
           <section key={group.key} aria-label={group.title}>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { Select } from "@/components/ui/select";
+import { Field } from "@/components/ui/field";
 
 const CATEGORIES = ["Strength", "Cardio", "Flexibility", "Balance"] as const;
 
@@ -56,8 +57,7 @@ export default function SearchExercises({
           className="input min-h-11 pl-9"
         />
       </label>
-      <label className="shrink-0">
-        <span className="sr-only">Type</span>
+      <Field className="shrink-0" label="Type" hideLabel>
         <Select
           value={category}
           onChange={setCategory}
@@ -66,7 +66,7 @@ export default function SearchExercises({
             ...CATEGORIES.map((name) => ({ value: name, label: name })),
           ]}
         />
-      </label>
+      </Field>
     </div>
   );
 }

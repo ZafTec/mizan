@@ -14,6 +14,7 @@ import {
 import type { PickerItem } from "../logging";
 import { useFoodSearch } from "./useFoodSearch";
 import { useSpeech } from "./useSpeech";
+import { ErrorNote } from "@/components/ui/states";
 
 export const MAX_DESCRIPTION = 600;
 
@@ -249,7 +250,7 @@ export default function AddBox({
             <button
               type="button"
               onClick={() => void ask({ text: term })}
-              className="hidden sm:inline-flex items-center rounded-[2px] bg-teal-soft px-2 py-1 text-[11px] font-semibold text-chart-1 hover:bg-muted whitespace-nowrap"
+              className="hidden sm:inline-flex items-center rounded-[2px] bg-teal-soft px-2 py-1 text-[11px] font-semibold text-teal hover:bg-muted whitespace-nowrap"
             >
               ↵ Ask assistant
             </button>
@@ -265,7 +266,7 @@ export default function AddBox({
               onClick={() =>
                 speech.listening ? speech.stop() : speech.start()
               }
-              className={`icon-button ${speech.listening ? "text-brand-700 dark:text-brand-300" : ""}`}
+              className={`icon-button ${speech.listening ? "text-teal" : ""}`}
             >
               <Mic aria-hidden="true" size={18} strokeWidth={1.7} />
             </button>
@@ -306,12 +307,7 @@ export default function AddBox({
         </p>
       )}
       {speech.error && !speech.listening && (
-        <p
-          role="alert"
-          className="text-xs text-burnt-peach-700 dark:text-burnt-peach-300"
-        >
-          {speech.error}
-        </p>
+        <ErrorNote>{speech.error}</ErrorNote>
       )}
 
       {busy && (
@@ -367,7 +363,7 @@ export default function AddBox({
             role={notice.tone === "error" ? "alert" : "status"}
             className={`flex flex-wrap items-center justify-between gap-x-3 text-sm ${
               notice.tone === "error"
-                ? "text-burnt-peach-700 dark:text-burnt-peach-300"
+                ? "text-destructive"
                 : "text-muted-foreground"
             }`}
           >
@@ -433,7 +429,7 @@ export default function AddBox({
                       aria-hidden="true"
                       size={18}
                       strokeWidth={1.7}
-                      className="shrink-0 text-brand-700 dark:text-brand-300"
+                      className="shrink-0 text-teal"
                     />
                   </>
                 )}
@@ -448,7 +444,7 @@ export default function AddBox({
           {result?.error && (
             <div
               role="alert"
-              className="flex items-center justify-between gap-3 py-2 text-sm text-burnt-peach-700 dark:text-burnt-peach-300"
+              className="flex items-center justify-between gap-3 py-2 text-sm text-destructive"
             >
               <p>{result.error}</p>
               <button

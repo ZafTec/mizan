@@ -14,12 +14,9 @@ type Schemas = components["schemas"];
 export type MealPlanSummary = Schemas["MealPlanSummaryDto"];
 export type MealPlanDetail = Schemas["MealPlanDetailDto"];
 export type PlanDay = Schemas["PlanDayDto"];
-export type PlanSlot = Schemas["PlanSlotDto"];
 export type PlanEntry = Schemas["PlanEntryDto"];
 export type PlanRules = Schemas["PlanRulesDto"];
-export type PlanViolation = Schemas["PlanViolationDto"];
 export type PrepSession = Schemas["PrepSessionDto"];
-export type EntryNutrition = Schemas["EntryNutritionDto"];
 export type PlanDayView = Schemas["PlanDayViewDto"];
 export type Template = Schemas["TemplateDto"];
 export type PlanEntryRequest = Schemas["PlanEntryRequest"];
@@ -43,8 +40,6 @@ export type GeneratedPlan = Schemas["GeneratedPlanDto"];
 /** The 422 when the draft would leave days with no food or recipe; nothing was saved. */
 export type PlanNeedsFoodsError = Schemas["PlanNeedsFoodsError"];
 export type PlanCost = Schemas["PlanCostDto"];
-export type PlanCostItem = Schemas["PlanCostItemDto"];
-export type PlanGeneration = Schemas["PlanGenerationDto"];
 export type PlanBudget = NonNullable<MealPlanDetail["budget"]>;
 export type BudgetCheck = Schemas["BudgetCheckDto"];
 export type PlanSwaps = Schemas["PlanSwapsDto"];
@@ -62,17 +57,6 @@ export const SLOTS = ["BREAKFAST", "LUNCH", "DINNER", "SNACK"] as const;
 function idempotent(): Record<string, string> {
   return { "Idempotency-Key": crypto.randomUUID() };
 }
-
-function listQuery(query: MealPlanListQuery): string {
-  const params = new URLSearchParams();
-  if (query.Status) params.set("Status", query.Status);
-  if (query.Page) params.set("Page", String(query.Page));
-  if (query.PageSize) params.set("PageSize", String(query.PageSize));
-  return params.toString();
-}
-
-export const listMealPlans = (query: MealPlanListQuery = {}) =>
-  clientApi<MealPlanPage>(`/api/MealPlans?${listQuery(query)}`);
 
 export const getMealPlan = (id: string) =>
   clientApi<MealPlanDetail>(`/api/MealPlans/${encodeURIComponent(id)}`);
@@ -122,9 +106,6 @@ export function readPlanNeedsFoods(error: unknown): PlanNeedsFoodsError | null {
     emptyDays: body.emptyDays ?? [],
   };
 }
-
-export const listTemplates = () =>
-  clientApi<Template[]>("/api/MealPlans/templates");
 
 export const applyTemplate = (templateId: string, body: ApplyTemplateRequest) =>
   clientApi<MealPlanCreatedResult>(

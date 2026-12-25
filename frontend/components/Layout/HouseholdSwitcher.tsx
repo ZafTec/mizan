@@ -99,7 +99,7 @@ export default function HouseholdSwitcher() {
         <span className="max-w-32 truncate font-medium">{active.name}</span>
         <ChevronDown
           className={cn(
-            "h-4 w-4 text-charcoal-blue-400 transition-transform",
+            "h-4 w-4 text-muted-foreground transition-transform",
             open && "rotate-180",
           )}
         />
@@ -122,7 +122,7 @@ export default function HouseholdSwitcher() {
                 <span className="block truncate font-medium">
                   {household.name}
                 </span>
-                <span className="block text-[11px] text-charcoal-blue-500 dark:text-charcoal-blue-400">
+                <span className="block text-[11px] text-muted-foreground">
                   {household.memberCount} member
                   {household.memberCount === 1 ? "" : "s"}
                 </span>

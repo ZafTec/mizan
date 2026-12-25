@@ -20,6 +20,7 @@ import {
 } from "@/lib/prices/format";
 import { appToast } from "@/lib/toast";
 import MatchForm, { sizeOf } from "./MatchForm";
+import { EmptyState } from "@/components/ui/states";
 
 const LABELS: Record<MatchStatus, string> = {
   waiting: "Waiting",
@@ -54,8 +55,10 @@ export default function PriceMatches({
     null,
   );
 
-  const refresh = () => {
-    setForm(null);
+  // Only the product that was changed closes its form: one opened on another
+  // product while the change was being saved stays as it is.
+  const refresh = (changed: string) => {
+    setForm((open) => (open?.id === changed ? null : open));
     startTransition(() => router.refresh());
   };
 
@@ -67,7 +70,7 @@ export default function PriceMatches({
     setBusy(key);
     try {
       await work();
-      refresh();
+      refresh(key);
     } catch (error) {
       appToast.error(error, fallback);
     } finally {
@@ -156,9 +159,9 @@ export default function PriceMatches({
       </form>
 
       {aliases.length === 0 ? (
-        <p className="log-empty text-[14px] text-muted-foreground">
+        <EmptyState>
           {search ? `No product here matches “${search}”.` : EMPTY[status]}
-        </p>
+        </EmptyState>
       ) : (
         <ul className="mt-4 border-t border-foreground">
           {aliases.map((alias) => (
@@ -175,7 +178,7 @@ export default function PriceMatches({
                           href={alias.lastSeenUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="underline-offset-4 hover:underline"
+                          className="tap inline-flex items-center underline-offset-4 hover:underline"
                         >
                           {alias.productName}
                         </a>
@@ -231,7 +234,7 @@ export default function PriceMatches({
                         <button
                           type="button"
                           className="btn-ghost btn-sm min-h-11"
-                          aria-label={`Choose a food for ${alias.productName}`}
+                          aria-label={`${alias.candidates.length > 0 ? "Another food" : "Choose a food"} for ${alias.productName}`}
                           aria-expanded={form?.id === alias.id}
                           onClick={() =>
                             setForm(
@@ -246,7 +249,7 @@ export default function PriceMatches({
                         <button
                           type="button"
                           className="btn-ghost btn-sm min-h-11"
-                          aria-label={`Ignore ${alias.productName}`}
+                          aria-label={`Not a food: ${alias.productName}`}
                           disabled={busy !== null}
                           onClick={() => ignore(alias)}
                         >
@@ -290,7 +293,7 @@ export default function PriceMatches({
                   <MatchForm
                     alias={alias}
                     food={form.food}
-                    onDone={refresh}
+                    onDone={() => refresh(alias.id)}
                     onCancel={() => setForm(null)}
                   />
                 )}

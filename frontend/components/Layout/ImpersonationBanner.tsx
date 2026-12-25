@@ -52,7 +52,7 @@ export default function ImpersonationBanner({
   return (
     <div
       role="status"
-      className="sticky top-0 z-[60] flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-burnt-peach-300 bg-burnt-peach-50 px-4 py-2 text-sm text-burnt-peach-900 dark:border-burnt-peach-500/40 dark:bg-burnt-peach-950 dark:text-burnt-peach-100"
+      className="sticky top-0 z-[60] flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-destructive/40 bg-danger-wash px-4 py-2 text-sm text-destructive"
     >
       <p className="min-w-0">
         <strong className="font-semibold">Viewing as {userName}.</strong> What
@@ -65,7 +65,7 @@ export default function ImpersonationBanner({
         type="button"
         onClick={leave}
         disabled={leaving}
-        className="btn-secondary min-h-9 shrink-0"
+        className="btn-secondary shrink-0"
       >
         {leaving ? "Leaving…" : "Back to admin"}
       </button>

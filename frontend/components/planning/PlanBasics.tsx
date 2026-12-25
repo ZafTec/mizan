@@ -11,6 +11,7 @@ import { MOST_PEOPLE } from "@/lib/planning/rules";
 import { formatMoney } from "@/lib/prices/format";
 import { queryString } from "@/lib/query-string";
 import { cn } from "@/lib/utils";
+import { Field } from "@/components/ui/field";
 
 export type PlanBasicsValues = {
   startDate: string;
@@ -126,39 +127,41 @@ export default function PlanBasics({
     className?: string,
     unit?: string,
   ) => (
-    <div className={className}>
-      <label htmlFor={`${id}-${key}`} className="label">
-        {label}
-      </label>
-      <div className="relative">
-        {unit && (
-          <span
-            id={`${id}-${key}-unit`}
-            className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-sm text-muted-foreground"
-          >
-            {unit}
-          </span>
-        )}
-        <input
-          id={`${id}-${key}`}
-          value={values[key] ?? ""}
-          onChange={(event) => onChange(key, event.target.value)}
-          aria-invalid={errors[key] ? true : undefined}
-          aria-describedby={
-            [unit && `${id}-${key}-unit`, errors[key] && `${id}-${key}-error`]
-              .filter(Boolean)
-              .join(" ") || undefined
-          }
-          {...input}
-          className={cn("input tabular-nums", unit && "pl-14")}
-        />
-      </div>
-      {errors[key] && (
-        <p id={`${id}-${key}-error`} className="input-error mt-1 text-sm">
-          {errors[key]}
-        </p>
+    <Field
+      id={`${id}-${key}`}
+      className={className}
+      label={label}
+      error={errors[key]}
+    >
+      {(control) => (
+        <div className="relative">
+          {unit && (
+            <span
+              id={`${id}-${key}-unit`}
+              className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-sm text-muted-foreground"
+            >
+              {unit}
+            </span>
+          )}
+          <input
+            {...control}
+            value={values[key] ?? ""}
+            onChange={(event) => onChange(key, event.target.value)}
+            aria-describedby={
+              [unit && `${id}-${key}-unit`, control["aria-describedby"]]
+                .filter(Boolean)
+                .join(" ") || undefined
+            }
+            {...input}
+            className={cn(
+              "input tabular-nums",
+              unit && "pl-14",
+              errors[key] && "input-error",
+            )}
+          />
+        </div>
       )}
-    </div>
+    </Field>
   );
   const money = {
     type: "number",
@@ -269,7 +272,7 @@ export default function PlanBasics({
             className={cn(
               "text-sm tabular-nums",
               check?.level === "short" || check?.level === "tight"
-                ? "text-tuscan-sun-700 dark:text-tuscan-sun-400"
+                ? "text-warning"
                 : "text-muted-foreground",
             )}
           >

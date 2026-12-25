@@ -54,7 +54,7 @@ export default function ForgotPasswordPage() {
           <button
             type="button"
             onClick={() => setSentTo(null)}
-            className="inline-flex min-h-11 items-center font-medium text-chart-1 underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 items-center font-medium text-teal underline-offset-4 hover:underline"
           >
             try another address
           </button>

@@ -9,6 +9,7 @@ import {
 } from "@/lib/api/admin-ops";
 import { fieldErrors, replySchema } from "@/lib/admin-ops/schema";
 import { appToast } from "@/lib/toast";
+import { Field } from "@/components/ui/field";
 
 /**
  * Reply, or mark handled without one. A message gets one reply; after it the
@@ -68,38 +69,26 @@ export default function ContactActions({
         void reply();
       }}
     >
-      <div>
-        <label className="label" htmlFor="contact-reply">
-          Reply to {submission.name}
-        </label>
+      <Field
+        label={<>Reply to {submission.name}</>}
+        hint={
+          !error && (
+            <>
+              Sent from the site&apos;s address to {submission.email}. Replying
+              marks the message handled.
+            </>
+          )
+        }
+        error={error}
+      >
         <textarea
           id="contact-reply"
           rows={6}
-          className={`input ${error ? "input-error" : ""}`}
+          className="input"
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          aria-invalid={Boolean(error)}
-          aria-describedby={
-            error ? "contact-reply-error" : "contact-reply-hint"
-          }
         />
-        {error ? (
-          <p
-            id="contact-reply-error"
-            className="mt-1 text-sm text-burnt-peach-700 dark:text-burnt-peach-400"
-          >
-            {error}
-          </p>
-        ) : (
-          <p
-            id="contact-reply-hint"
-            className="mt-1 text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400"
-          >
-            Sent from the site&apos;s address to {submission.email}. Replying
-            marks the message handled.
-          </p>
-        )}
-      </div>
+      </Field>
       <div className="flex flex-wrap justify-end gap-2">
         {submission.status !== "Handled" && (
           <button

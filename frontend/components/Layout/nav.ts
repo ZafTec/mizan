@@ -33,28 +33,6 @@ export const SPINE: NavItem[] = [
   { href: "/more", label: "More", icon: "menu" },
 ];
 
-/** The ( + ) action. The three things this app exists to record. */
-export const LOG_ACTIONS: NavItem[] = [
-  {
-    href: "/meals/add",
-    label: "Meal",
-    icon: "flame",
-    description: "Log food against today's targets",
-  },
-  {
-    href: "/workouts",
-    label: "Workout",
-    icon: "activity",
-    description: "Start or resume a training session",
-  },
-  {
-    href: "/body-measurements",
-    label: "Measurement",
-    icon: "chartLine",
-    description: "Weight and body measurements",
-  },
-];
-
 /** Which waiting count from the admin overview a section shows beside its name. */
 export type AdminAttentionKey =
   | "deadJobs"

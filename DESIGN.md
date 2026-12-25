@@ -2,26 +2,48 @@
 name: Mizan
 description: A quiet, ruled interface for daily records.
 colors:
-  primary: "oklch(21.02% 0.007 78)"
-  primary-hover: "oklch(33.75% 0.013 88)"
-  teal: "oklch(49.28% 0.076 187)"
-  teal-dark: "oklch(77.18% 0.097 186)"
   background: "oklch(98.5% 0.004 91)"
   background-dark: "oklch(17.2% 0.005 80)"
+  foreground: "oklch(21.02% 0.007 78)"
   foreground-dark: "oklch(95.53% 0.007 89)"
   card: "#ffffff"
-  muted: "oklch(93.47% 0.013 87)"
+  card-dark: "oklch(21.02% 0.007 78)"
+  primary: "oklch(21.02% 0.007 78)"
+  primary-dark: "oklch(95.53% 0.007 89)"
+  primary-foreground: "oklch(98.5% 0.004 91)"
+  primary-foreground-dark: "oklch(17.2% 0.005 80)"
+  secondary: "oklch(93.47% 0.013 87)"
+  secondary-dark: "oklch(21.02% 0.007 78)"
+  secondary-foreground: "oklch(33.75% 0.013 88)"
+  secondary-foreground-dark: "oklch(95.53% 0.007 89)"
   muted-foreground: "oklch(43.65% 0.012 82)"
   muted-foreground-dark: "oklch(76.46% 0.021 88)"
-  border: "oklch(90.43% 0.013 87)"
-  input: "oklch(86.16% 0.016 86)"
-  border-dark: "oklch(29.97% 0.012 84)"
   destructive: "oklch(49.51% 0.142 31)"
   destructive-dark: "oklch(71.27% 0.13 30)"
-  chart-carbs: "oklch(51.69% 0.1 74)"
-  chart-carbs-dark: "oklch(74.56% 0.114 76)"
-  chart-fat: "oklch(54% 0.126 39)"
-  chart-fat-dark: "oklch(71% 0.118 46)"
+  border: "oklch(90.43% 0.013 87)"
+  border-dark: "oklch(29.97% 0.012 84)"
+  input: "oklch(86.16% 0.016 86)"
+  input-dark: "oklch(43.65% 0.012 82)"
+  chart-5: "oklch(69.06% 0.021 88)"
+  chart-5-dark: "oklch(52.54% 0.013 85)"
+  danger-wash: "oklch(97.77% 0.009 45)"
+  danger-wash-dark: "oklch(22.71% 0.013 26)"
+  surface-inset: "oklch(96% 0.008 89)"
+  surface-inset-dark: "oklch(20.5% 0.007 82)"
+  scrim: "oklch(17.2% 0.005 80 / 45%)"
+  scrim-dark: "oklch(0% 0 0 / 60%)"
+  teal: "oklch(49.28% 0.076 187)"
+  teal-dark: "oklch(77.18% 0.097 186)"
+  teal-soft: "oklch(94.6% 0.017 187)"
+  teal-soft-dark: "oklch(24.5% 0.028 187)"
+  warning: "oklch(51.69% 0.1 74)"
+  warning-dark: "oklch(74.56% 0.114 76)"
+  warning-wash: "oklch(97.2% 0.014 76)"
+  warning-wash-dark: "oklch(21% 0.038 74)"
+  fat: "oklch(54% 0.126 39)"
+  fat-dark: "oklch(71% 0.118 46)"
+  hair: "oklch(93.47% 0.013 87)"
+  hair-dark: "oklch(25.5% 0.009 82)"
 typography:
   headline: { fontFamily: "Archivo, system-ui, sans-serif", fontSize: "34px", fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.022em" }
   title: { fontFamily: "Archivo, system-ui, sans-serif", fontSize: "20px", fontWeight: 600, lineHeight: 1.3 }
@@ -37,11 +59,10 @@ spacing:
   "6": "24px"
   "8": "32px"
 components:
-  button-primary: { backgroundColor: "{colors.primary}", textColor: "{colors.background}", rounded: "{rounded.md}", padding: "12px 20px" }
-  button-primary-hover: { backgroundColor: "{colors.primary-hover}" }
-  button-secondary: { backgroundColor: "transparent", textColor: "{colors.primary-hover}", rounded: "{rounded.md}", padding: "12px 20px" }
+  button-primary: { backgroundColor: "{colors.primary}", textColor: "{colors.primary-foreground}", rounded: "{rounded.md}", padding: "12px 20px" }
+  button-secondary: { backgroundColor: "transparent", textColor: "{colors.foreground}", rounded: "{rounded.md}", padding: "12px 20px" }
   button-ghost: { backgroundColor: "transparent", textColor: "{colors.muted-foreground}", rounded: "{rounded.md}", padding: "12px 20px" }
-  input: { backgroundColor: "{colors.card}", textColor: "{colors.primary}", rounded: "{rounded.md}", padding: "12px 16px" }
+  input: { backgroundColor: "{colors.card}", textColor: "{colors.foreground}", rounded: "{rounded.md}", padding: "12px 16px" }
   card: { backgroundColor: "{colors.card}", rounded: "{rounded.md}" }
   navigation-link: { textColor: "{colors.muted-foreground}", rounded: "{rounded.md}", padding: "0 14px", height: "46px" }
 ---
@@ -49,28 +70,41 @@ components:
 
 ## Overview
 
-**Creative North Star: "Warm Precision Ledger" (Direction A, evolving "The daily ledger")**
+**Creative North Star: "The daily ledger".** A warm, restrained interface built from readable type, aligned data and ruled surfaces. Hierarchy comes from weight, spacing, tone and contrast, never from shadows or gradients.
 
-A warm, restrained interface built from readable type, aligned data, and ruled surfaces. Hierarchy comes from weight, spacing, tonal surfaces (`--surface-inset`, `--teal-soft`), and contrast — never shadows or gradients.
+[The stylesheet](frontend/app/globals.css) is the authority for every token and shared class. The values above are its own: [design-guard.test.ts](frontend/lib/design-guard.test.ts) fails when they differ. [Language.dc.html](design/Language.dc.html) draws the same system as one board. Product context lives in [README.md](README.md).
 
-Semantic role tokens live in [globals.css](frontend/app/globals.css): `--protein`, `--carbs`, `--fat`, `--surface-inset`, `--teal-soft`, and `--rule-strong`. All icons use `lucide-react` (RemixIcon is removed); navigable rows use `ChevronRight`. All dropdowns use the shared `<Select>` component (enforced by ESLint `no-restricted-syntax`). Charts are strictly single-axis with dashed target lines and 7-day rolling bodyweight averages. Workouts support an optional **Gym Focus** dark surface, explicit `Done` toggling (no hidden rep-decrement trap), segmented weight-scope controls, and a bottom-pinned rest timer bar with depleting progress.
+**Key characteristics:**
 
-Product context lives in [README.md](README.md). [The stylesheet](frontend/app/globals.css) is the implementation authority; keep these extracted tokens aligned with it.
-
-**Key Characteristics:**
-
-- One type family, tabular figures, and static line icons.
-- Flat cream surfaces, near-black ink, and restrained teal interaction states.
+- One type family, tabular figures, and static line icons from `lucide-react`.
+- Flat cream surfaces, near-black ink, and one teal accent.
 
 ## Colors
 
-Primary actions use ink; teal identifies links, focus, and active states. Cream, white, and muted neutral surfaces establish grouping. Amber and clay distinguish data series; destructive red identifies errors and destructive actions.
+A colour is a role with a value for each theme, so a component names the role and is right in both. There is no palette of steps, no `dark:` colour pair and no hex value in a component; the design guard fails on each.
 
-Dark mode retains the same hierarchy with dark paper, lighter ink, teal, and data colors. Use the existing semantic CSS variables to inherit the theme.
+| Role | Classes | For |
+| --- | --- | --- |
+| Paper and ink | `bg-background`, `text-foreground` | The page and what a person reads |
+| Raised | `bg-card` | Inputs, the few framed panels, popovers |
+| Quiet | `bg-muted`, `text-muted-foreground` | Group headers, the active row; supporting text |
+| Inset | `bg-surface-inset` | A note or preview set into the page |
+| Lines | `border-border`, `border-input`, `border-foreground` | Between rows, around controls, under a section title |
+| Hairline fill | `bg-hair` | The keyboard-active row, hover on an outlined button |
+| Action | `bg-primary`, `text-primary-foreground` | The one filled button |
+| Live | `text-teal`, `bg-teal`, `bg-teal-soft` | Links, focus, a switch that is on, progress, today |
+| Warning | `text-warning`, `bg-warning-wash` | Something at risk or waiting |
+| Destructive | `text-destructive`, `bg-danger-wash` | Errors, and actions that remove |
+| Macros | `bg-protein`, `bg-carbs`, `bg-fat` | The three macros, the same everywhere |
+| Behind a dialog | `bg-scrim` | The page stays visible, dimmed |
+
+Teal means live, so it never fills a text button: the primary button is ink. (Filled teal is for a state or a person's own words: a completed set, a habit that is done, their chat bubble, and the assistant's round send arrow.) A wash tints a whole row that needs attention; it is not a badge. A state always has a word beside its colour.
+
+Text and controls meet WCAG AA in both themes. [accessibility.spec.ts](frontend/e2e/accessibility.spec.ts) checks each main route in light and dark; add a new route to its list.
 
 ## Typography
 
-**The Single Family Rule.** Use Archivo for headings, body text, controls, and numbers. Weight and tracking create hierarchy.
+**The Single Family Rule.** Use Archivo for headings, body text, controls, and numbers. Weight and tracking create hierarchy. Only codes, ids and setting keys are monospaced.
 
 The headline steps down to (30px) below the small breakpoint. Supporting copy uses (12–14px), with medium and semibold weights for labels and emphasis. Use tabular figures for comparable counts, quantities, and measurements.
 
@@ -80,9 +114,13 @@ Spacing follows the recorded steps, with thin rules separating repeated records.
 
 At (1024px), navigation changes from a bottom bar to a sidebar. Below (640px), content stacks and uses side gutters (20px). Account for the bottom bar and device safe area when reserving scroll space.
 
+**Touch.** What a thumb hits is at least (44px) high on a phone or any touch screen, and an icon control (44px) wide. The shared classes already are; a control of its own takes `tap`. The accessibility spec measures it at (375px).
+
+**Keyboard.** The page asks the on-screen keyboard to shrink it and not to cover it (`interactiveWidget`), and drawers take their height from the visible window, so a form's save button stays above the keys. [phone-keyboard.spec.ts](frontend/e2e/phone-keyboard.spec.ts) holds the log forms to that. A number field sets `inputMode`.
+
 ## Elevation & Depth
 
-**The Flat Sheet Rule.** Separate surfaces with borders, spacing, and tonal changes. Surfaces have no shadows or hover lift.
+**The Flat Sheet Rule.** Separate surfaces with borders, spacing, and tonal changes. Surfaces have no shadows or hover lift, and there are no shadow tokens.
 
 Dialogs use a dimmed backdrop and a defined border. Interaction feedback changes color or opacity; button presses briefly scale to (0.985). Respect reduced motion.
 
@@ -111,10 +149,13 @@ Controls and panels use the shared corner token; structural rules are (1px). Cir
 
 ## Components
 
-- **Buttons:** ink primary, outlined secondary, and quiet ghost controls share spacing and corners. Hover changes tone or border; disabled controls reduce opacity. Icon buttons provide targets (44px square). An action that deletes, removes, revokes or disconnects is red: `btn-ghost-destructive` in a row or toolbar, `btn-secondary-destructive` where it stands beside outlined buttons, `icon-button-destructive` for a bare trash control, and the filled `btn-danger` only for the confirming step.
-- **Fields:** bordered white surfaces become ink surfaces in dark mode. Labels remain visible; focus strengthens the border, and keyboard focus uses a teal outline (2px, offset 3px). Errors use destructive color with text.
-- **Dropdowns:** every choice from a list uses [Select](frontend/components/ui/select.tsx), never a native `<select>`. A bordered trigger (44px) opens a ruled list (40px rows) with a teal check on the chosen option; the keyboard-active row takes the hairline fill and a 2px ink bar on its left. Lists longer than 15 options, time zones and price regions carry a search box and an "n of total" count.
-- **Dialogs and drawers:** a centred dialog is [Modal](frontend/components/ui/dialog.tsx) (title, optional description, a scrolling body, a footer of actions); a confirmation is [ConfirmDialog](frontend/components/ConfirmDialog.tsx) on it, an `alertdialog` whose focus starts on Cancel. Anything that comes from an edge is the one [Drawer](frontend/components/ui/drawer.tsx) (Vaul): up from the bottom on a phone, where it drags closed from its handle, or in from the right on a wider screen. A form that is a sheet on a phone and a dialog above the small breakpoint switches between the two (`useNarrowScreen`). Both trap focus, close on Escape and return focus to whatever opened them; while something saves they cannot be dismissed. No other dialog or sheet code.
+- **Buttons:** classes, not a component: `btn-primary` (ink, one to a page), `btn-secondary` (outlined) and `btn-ghost` (quiet), with `btn-sm` inside rows and toolbars; `text-link` for a link that stands alone. Hover changes tone or border; disabled controls reduce opacity. Icon buttons provide targets (44px square). An action that deletes, removes, revokes or disconnects is red: `btn-ghost-destructive` in a row or toolbar, `btn-secondary-destructive` where it stands beside outlined buttons, `icon-button-destructive` for a bare trash control, and the filled `btn-danger` only for the confirming step.
+- **Fields:** a labelled input, textarea or Select is a [Field](frontend/components/ui/field.tsx) around that one control. It draws the label, the hint and the error, and links them to the control for a screen reader; no form writes that markup itself. The label stays visible, or is read out only (`hideLabel`) where the layout already says it. An input is a bordered raised surface; focus turns its border to ink, and an error turns it to the destructive colour with the message under it, announced.
+- **Loading, empty and error:** three shared answers and no page has its own. While it loads, a [skeleton](frontend/components/ui/skeletons.tsx) of the same rough size; with nothing to show, an [EmptyState](frontend/components/ui/states.tsx) of one sentence, or a title with the next step; when something failed, an `ErrorNote`, or a `PageError` for a whole route. Both errors are announced.
+- **People:** a photo, or their [Initial](frontend/components/ui/initial.tsx) in a circle.
+- **Charts:** import them from [components/charts](frontend/components/charts/index.tsx), which fetches the chart library after the page. One axis to a chart, a dashed line for a target or a goal, no animation, and the same figures as a table under it (**View data**) on Progress. Colours are the roles above.
+- **Dropdowns:** every choice from a list uses [Select](frontend/components/ui/select.tsx), never a native `<select>`. A bordered trigger (44px) opens a ruled list (40px rows, 44px on touch) with a teal check on the chosen option; the keyboard-active row takes the hairline fill and a 2px ink bar on its left. Lists longer than 15 options, time zones and price regions carry a search box and an "n of total" count.
+- **Dialogs and drawers:** a centred dialog is [Modal](frontend/components/ui/dialog.tsx) (title, optional description, a scrolling body, a footer of actions); a confirmation is [ConfirmDialog](frontend/components/ConfirmDialog.tsx) on it, an `alertdialog` whose focus starts on Cancel. Anything that comes from an edge is the one [Drawer](frontend/components/ui/drawer.tsx) (Vaul): up from the bottom on a phone, where it drags closed from its handle, or in from the right on a wider screen. A form that is a sheet on a phone and a dialog above the small breakpoint switches between the two (`useNarrowScreen`). Both trap focus and return it to whatever opened them. Escape closes the surface that holds focus and only that one; while something saves they cannot be dismissed. No other dialog or sheet code.
 - **Select on a phone:** below the small breakpoint a Select opens its list as a bottom drawer with the same rows and search; above it, the popover. Keyboard use is the same in both and focus returns to the trigger.
 - **Cards and rows:** cards have a thin border and no elevation; repeated records use separators and aligned values.
 - **Navigation:** [AppShell](frontend/components/Layout/AppShell.tsx) uses a muted fill and stronger type for the active sidebar item; active mobile links use teal. Keep text labels alongside static icons.
@@ -128,13 +169,16 @@ Controls and panels use the shared corner token; structural rules are (1px). Cir
 - **Secondary pages:** the pages under More share one anatomy, drawn in [design/Secondary.dc.html](design/Secondary.dc.html): a title with one line of lead, up to three numbers in a `facts-strip`, two in a row on a phone (the same ruled strip as the nutrition totals), lists as `ledger-row` rows (name left, numbers right, a chevron when the row opens something) or the [DataTable](frontend/components/ui/data-table/DataTable.tsx) when the page sorts and pages, an empty state that is one sentence, and one filled action. No icon tiles, stat cards, badge pills or mascot illustrations.
 - **Settings:** [/profile/settings](frontend/app/%28dashboard%29/profile/settings/page.tsx) is one ruled page of sections (account, your day and prices, assistant, connected apps, appearance, sign-in and security, your data) with an anchor list that marks the section in view. Each setting is a `setting-row` (label column, control column) or a [ToggleRow](frontend/components/ui/toggle-row.tsx) switch; changes save as they are made and say **Saved** beside the control (`useSaveStatus`). `#assistant` holds the assistant's switches in the same words as the panel's permission step.
 - **Profile:** [/profile](frontend/app/%28dashboard%29/profile/page.tsx) is the avatar, the name, "Member since" and the plan, **Edit profile**, a three-part strip (streak, goal, achievements), the Manage rows and **Sign out**.
-- **Set entry:** [ActiveWorkout](frontend/app/%28dashboard%29/workouts/ActiveWorkout.tsx) aligns set, weight, reps, and completion controls in ruled rows. Completion uses a teal wash and an explicit control state.
+- **Coaching:** [/trainer](frontend/app/%28dashboard%29/trainer/page.tsx) is a page like the others: requests that wait for an answer, then clients as rows. A [client](frontend/components/trainer/ClientHeader.tsx) has one header with their name, what they share in words, and what the coach can do from there.
+- **Set entry:** [ActiveWorkout](frontend/app/%28dashboard%29/workouts/ActiveWorkout.tsx) aligns set, weight, reps, and completion controls in ruled rows. Completion uses a teal wash and a check mark that turns solid, which also takes it back; the header counts the sets done. **Gym Focus** turns the session dark whatever the theme is, and a running rest shows as a bar pinned to the bottom of the page.
 
 ## Do's and Don'ts
 
 - **Do** reuse the semantic theme variables and existing component styles.
+- **Do** write a colour as its role and check both themes.
 - **Do** pair color states with readable labels or explicit control states.
 - **Do** keep numeric columns aligned and actions reachable on small screens.
 - **Don't** add display typefaces, gradients, surface shadows, or looping icon motion.
+- **Don't** add a second version of something in `components/ui`, `components/charts` or the shared classes; extend the one that is there.
 - **Don't** turn every record into a card or every label into a badge.
 - **Don't** add an icon that only decorates. An icon stays when it is the control and its meaning is universal: close, delete on a row, paging and date chevrons, the magnifier in a search field, a dropdown chevron, the checkbox tick, a provider logo, the primary Log entry plus, and a chevron on a row that opens something. Glyphs beside headings or button labels, empty-state and alert glyphs, icon tiles, category glyphs in lists and arrows inside buttons are removed.

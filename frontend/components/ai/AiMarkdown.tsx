@@ -48,7 +48,7 @@ export default function AiMarkdown({
         "[&_td]:px-2 [&_td]:py-1",
         onDark
           ? "[&_code]:bg-white/20 [&_pre]:bg-white/15 [&_th]:border-b [&_th]:border-white/25 [&_td]:border-b [&_td]:border-white/10"
-          : "[&_code]:bg-charcoal-blue-100 dark:[&_code]:bg-white/10 [&_pre]:bg-charcoal-blue-100 dark:[&_pre]:bg-white/10 [&_th]:border-b [&_th]:border-charcoal-blue-200 dark:[&_th]:border-white/15 [&_td]:border-b [&_td]:border-charcoal-blue-100 dark:[&_td]:border-white/10",
+          : "[&_code]:bg-hair [&_pre]:bg-hair [&_th]:border-b [&_th]:border-border [&_td]:border-b [&_td]:border-border",
       )}
     >
       <Markdown

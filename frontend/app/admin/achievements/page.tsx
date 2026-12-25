@@ -44,11 +44,11 @@ const columns: Column<AchievementAnalyticsRow>[] = [
       <div className="min-w-0">
         <Link
           href={`/admin/achievements/${slugOf(a)}/edit`}
-          className="truncate font-medium text-charcoal-blue-900 hover:underline dark:text-charcoal-blue-50"
+          className="truncate font-medium text-foreground hover:underline"
         >
           {a.name}
         </Link>
-        <p className="truncate font-mono text-[11px] text-charcoal-blue-400 dark:text-charcoal-blue-500">
+        <p className="truncate font-mono text-[11px] text-muted-foreground">
           {a.criteriaType ?? "no criteria"} ≥ {a.threshold}
         </p>
       </div>
@@ -90,7 +90,7 @@ const columns: Column<AchievementAnalyticsRow>[] = [
     header: "Last unlock",
     secondary: true,
     cell: (a) => (
-      <span className="whitespace-nowrap text-xs tabular-nums text-charcoal-blue-500 dark:text-charcoal-blue-400">
+      <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
         {a.mostRecentUnlockAt
           ? new Date(a.mostRecentUnlockAt).toLocaleDateString()
           : "never"}

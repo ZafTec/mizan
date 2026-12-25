@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { resendVerification } from "@/lib/auth-client";
+import { ErrorNote } from "@/components/ui/states";
 
 type State = "idle" | "sending" | "sent" | "failed";
 
@@ -39,9 +40,9 @@ export function ResendVerification({ email }: { email: string }) {
         {state === "sending" ? "Sending…" : "Send the email again"}
       </button>
       {state === "failed" ? (
-        <p role="alert" className="mt-2 text-sm text-destructive">
+        <ErrorNote className="mt-2">
           It could not be sent just now. Try again in a minute.
-        </p>
+        </ErrorNote>
       ) : null}
     </div>
   );

@@ -56,7 +56,74 @@ describe("design tokens", () => {
     expect(offenders(/\bease-\[/, stylesheet)).toEqual([]);
   });
 
+  // A colour is a role (`text-muted-foreground`, `bg-danger-wash`), so it is
+  // right in both themes; a palette step or a hex value is right in one (#150).
+  it("takes colours from the semantic tokens", () => {
+    const palette =
+      "gray|slate|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|charcoal-blue|verdigris|tuscan-sun|sandy-brown|burnt-peach|brand|accent";
+    const brandMarks = (file: string) =>
+      stylesheet(file) || file.endsWith("brand-icons.tsx");
+    expect(
+      offenders(new RegExp(`-(${palette})-\\d{2,3}\\b`), stylesheet),
+    ).toEqual([]);
+    expect(
+      offenders(
+        /\bdark:(bg|text|border|fill|stroke|ring|from|to|via)-/,
+        stylesheet,
+      ),
+    ).toEqual([]);
+    expect(offenders(/["'[]#[0-9a-fA-F]{3,8}["'\]]/, brandMarks)).toEqual([]);
+  });
+
   it("names the properties a transition animates", () => {
     expect(offenders(/\btransition-all\b/, stylesheet)).toEqual([]);
+  });
+
+  // DESIGN.md and the board are read by people and agents who never open the
+  // stylesheet, so both must state the tokens it has (#374).
+  it("are the ones DESIGN.md and the design board state", () => {
+    const css = readFileSync(join(root, "app/globals.css"), "utf8");
+    const values = (start: string) => {
+      const from = css.indexOf(start);
+      const body = css.slice(from, css.indexOf("\n}", from));
+      return [...body.matchAll(/^ {2}--([\w-]+): ([^;]+);/gm)]
+        .filter(([, name]) => !name.startsWith("scrollbar"))
+        .map(([, name, value]) => [name, value] as const);
+    };
+    const light = values(":root {\n");
+    const dark = values(".dark {\n");
+    expect(dark.map(([name]) => name)).toEqual(light.map(([name]) => name));
+
+    const design = readFileSync(join(root, "../DESIGN.md"), "utf8");
+    const colors = design.slice(
+      design.indexOf("colors:\n"),
+      design.indexOf("typography:\n"),
+    );
+    expect(
+      Object.fromEntries(
+        [...colors.matchAll(/^ {2}([\w-]+): "([^"]+)"/gm)].map((m) => [
+          m[1],
+          m[2],
+        ]),
+      ),
+    ).toEqual(
+      Object.fromEntries([
+        ...light,
+        ...dark.map(([name, value]) => [`${name}-dark`, value]),
+      ]),
+    );
+
+    const board = readFileSync(
+      join(root, "../design/Language.dc.html"),
+      "utf8",
+    );
+    for (const [theme, tokens] of [
+      ["light", light],
+      ["dark", dark],
+    ] as const)
+      for (const [name, value] of tokens)
+        expect(
+          board.slice(board.indexOf(`.sheet.${theme} {`)).split("}")[0],
+        ).toContain(`--${name}: ${value};`);
   });
 });

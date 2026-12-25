@@ -19,6 +19,7 @@ import DraftActions from "@/components/planning/DraftActions";
 import WeekStrip from "@/components/planning/WeekStrip";
 import { logger } from "@/lib/logger";
 import { slugOf } from "@/lib/slug";
+import { EmptyState, ErrorNote } from "@/components/ui/states";
 
 const log = logger.createModuleLogger("meal-plan-page");
 
@@ -139,7 +140,9 @@ export default async function MealPlanPage() {
         </header>
 
         {failed ? (
-          <p className="log-empty">Your plans could not be loaded.</p>
+          <ErrorNote className="py-9">
+            Your plans could not be loaded.
+          </ErrorNote>
         ) : (
           <>
             {plans.length > 0 && (
@@ -174,7 +177,7 @@ export default async function MealPlanPage() {
             {currentDetail && <WeekStrip plan={currentDetail} today={today} />}
 
             {plans.length === 0 ? (
-              <p className="log-empty">No plans yet.</p>
+              <EmptyState>No plans yet.</EmptyState>
             ) : (
               <>
                 {active.length > 0 && (

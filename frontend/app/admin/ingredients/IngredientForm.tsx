@@ -2,10 +2,14 @@
 
 import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { EMPTY_FORM_STATE, FormState } from "@/helper/FormErrorHandler";
-import { FieldError } from "@/components/FieldError";
+import {
+  EMPTY_FORM_STATE,
+  FormState,
+  getFieldError,
+} from "@/helper/FormErrorHandler";
 import { Ingredient } from "@/data/ingredient";
 import Loading from "@/components/Loading";
+import { Field } from "@/components/ui/field";
 
 interface IngredientFormProps {
   action: (prevState: FormState, formData: FormData) => Promise<FormState>;
@@ -43,10 +47,11 @@ export default function IngredientForm({
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="md:col-span-2">
-            <label htmlFor="name" className="label">
-              Ingredient Name
-            </label>
+          <Field
+            className="md:col-span-2"
+            label="Ingredient Name"
+            error={getFieldError(formState, "name")}
+          >
             <input
               type="text"
               id="name"
@@ -56,17 +61,17 @@ export default function IngredientForm({
               placeholder="e.g., Whole Wheat Bread"
               required
             />
-            <FieldError formState={formState} name="name" />
-          </div>
+          </Field>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-          <div>
-            <label htmlFor="servingSize" className="label">
-              Serving Size
-            </label>
+          <Field
+            label="Serving Size"
+            error={getFieldError(formState, "servingSize")}
+          >
             <input
               type="number"
+              inputMode="decimal"
               id="servingSize"
               name="servingSize"
               defaultValue={initialData?.servingSize || 100}
@@ -74,12 +79,8 @@ export default function IngredientForm({
               step="0.1"
               required
             />
-            <FieldError formState={formState} name="servingSize" />
-          </div>
-          <div>
-            <label htmlFor="servingUnit" className="label">
-              Unit
-            </label>
+          </Field>
+          <Field label="Unit" error={getFieldError(formState, "servingUnit")}>
             <input
               type="text"
               id="servingUnit"
@@ -88,18 +89,17 @@ export default function IngredientForm({
               className="input"
               required
             />
-            <FieldError formState={formState} name="servingUnit" />
-          </div>
+          </Field>
           <div className="flex flex-col justify-end pb-3">
-            <label className="flex cursor-pointer select-none items-center gap-2">
+            <label className="flex min-h-11 cursor-pointer select-none items-center gap-2">
               <input
                 type="checkbox"
                 name="isVerified"
                 value="true"
                 defaultChecked={initialData?.isVerified}
-                className="w-5 h-5 rounded-[3px] border-charcoal-blue-300 text-brand-600 focus:ring-brand-500"
+                className="w-5 h-5 rounded-[3px] border-input accent-teal"
               />
-              <span className="text-sm font-medium text-charcoal-blue-700 dark:text-charcoal-blue-300">
+              <span className="text-sm font-medium text-muted-foreground">
                 Verified food
               </span>
             </label>
@@ -113,12 +113,10 @@ export default function IngredientForm({
         </h2>
 
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-          <div>
-            <label htmlFor="calories" className="label">
-              Calories
-            </label>
+          <Field label="Calories">
             <input
               type="number"
+              inputMode="decimal"
               id="calories"
               name="calories"
               defaultValue={initialData?.caloriesPer100g}
@@ -126,13 +124,11 @@ export default function IngredientForm({
               placeholder="0"
               required
             />
-          </div>
-          <div>
-            <label htmlFor="protein" className="label text-chart-1">
-              Protein (g)
-            </label>
+          </Field>
+          <Field label="Protein (g)" labelClassName="text-protein">
             <input
               type="number"
+              inputMode="decimal"
               id="protein"
               name="protein"
               defaultValue={initialData?.proteinPer100g}
@@ -141,13 +137,11 @@ export default function IngredientForm({
               placeholder="0"
               required
             />
-          </div>
-          <div>
-            <label htmlFor="carbs" className="label text-chart-2">
-              Carbs (g)
-            </label>
+          </Field>
+          <Field label="Carbs (g)" labelClassName="text-carbs">
             <input
               type="number"
+              inputMode="decimal"
               id="carbs"
               name="carbs"
               defaultValue={initialData?.carbsPer100g}
@@ -156,13 +150,11 @@ export default function IngredientForm({
               placeholder="0"
               required
             />
-          </div>
-          <div>
-            <label htmlFor="fat" className="label text-chart-3">
-              Fat (g)
-            </label>
+          </Field>
+          <Field label="Fat (g)" labelClassName="text-fat">
             <input
               type="number"
+              inputMode="decimal"
               id="fat"
               name="fat"
               defaultValue={initialData?.fatPer100g}
@@ -171,13 +163,11 @@ export default function IngredientForm({
               placeholder="0"
               required
             />
-          </div>
-          <div>
-            <label htmlFor="fiber" className="label">
-              Fiber (g)
-            </label>
+          </Field>
+          <Field label="Fiber (g)">
             <input
               type="number"
+              inputMode="decimal"
               id="fiber"
               name="fiber"
               defaultValue={initialData?.fiberPer100g}
@@ -185,9 +175,9 @@ export default function IngredientForm({
               step="0.1"
               placeholder="0"
             />
-          </div>
+          </Field>
         </div>
-        <p className="mt-2 text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+        <p className="mt-2 text-xs text-muted-foreground">
           Important: All nutrition values must be provided{" "}
           <strong>per 100g</strong> of the ingredient for consistent
           calculations.

@@ -13,10 +13,7 @@ export default function ChannelPreviews({
         Preview
       </h2>
       {preview.warnings.length > 0 && (
-        <ul
-          role="alert"
-          className="space-y-1 text-sm text-burnt-peach-700 dark:text-burnt-peach-400"
-        >
+        <ul role="alert" className="space-y-1 text-sm text-destructive">
           {preview.warnings.map((w) => (
             <li key={w}>{w}</li>
           ))}
@@ -25,7 +22,7 @@ export default function ChannelPreviews({
       {preview.channels.map((c) => (
         <article
           key={c.channel}
-          className="border border-charcoal-blue-200 p-3 text-sm dark:border-charcoal-blue-700"
+          className="border border-border p-3 text-sm"
           data-testid={`preview-${c.channel}`}
         >
           <p className="text-[13px] text-muted-foreground">
@@ -45,7 +42,7 @@ export default function ChannelPreviews({
               {c.buttons.map((b) => (
                 <li
                   key={b}
-                  className="border border-charcoal-blue-200 px-2 py-1 text-xs break-all dark:border-charcoal-blue-700"
+                  className="border border-border px-2 py-1 text-xs break-all"
                 >
                   {b}
                 </li>

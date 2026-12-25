@@ -1,40 +1,33 @@
-import { config as zodConfig } from "zod";
-import {
-  faro,
-  getWebInstrumentations,
-  initializeFaro,
-} from "@grafana/faro-web-sdk";
-import { TracingInstrumentation } from "@grafana/faro-web-tracing";
-
-// Zod probes for eval with new Function to compile fast parsers. The CSP has
-// no 'unsafe-eval', so the probe is a reported violation; skip it (#214).
-zodConfig({ jitless: true });
-
+// Real-user monitoring is about 80 KB of script no page needs to work, so it
+// loads once the page has, and only where a collector is configured. Errors
+// thrown before then are kept and handed over.
 const faroUrl = process.env.NEXT_PUBLIC_FARO_URL;
+let setView: ((name: string) => void) | undefined;
 
 if (faroUrl) {
-  try {
-    initializeFaro({
-      url: faroUrl,
-      app: {
-        name: process.env.NEXT_PUBLIC_FARO_APP_NAME || "mizan-frontend",
-        version: process.env.NEXT_PUBLIC_APP_VERSION,
-        environment: process.env.NODE_ENV,
-      },
-      instrumentations: [
-        ...getWebInstrumentations(),
-        new TracingInstrumentation({
-          instrumentationOptions: {
-            propagateTraceHeaderCorsUrls: [/^https:\/\/mizan\.zaftech\.co\//],
-          },
-        }),
-      ],
-    });
-  } catch {
-    // Telemetry must never break the app.
-  }
+  const earlier: unknown[] = [];
+  const keepError = (event: ErrorEvent) => earlier.push(event.error);
+  const keepRejection = (event: PromiseRejectionEvent) =>
+    earlier.push(event.reason);
+  window.addEventListener("error", keepError);
+  window.addEventListener("unhandledrejection", keepRejection);
+
+  const start = async () => {
+    try {
+      const telemetry = await import("@/lib/telemetry");
+      telemetry.startTelemetry(faroUrl, earlier);
+      setView = telemetry.setTelemetryView;
+    } catch {
+      // Telemetry must never break the app.
+    } finally {
+      window.removeEventListener("error", keepError);
+      window.removeEventListener("unhandledrejection", keepRejection);
+    }
+  };
+  if (document.readyState === "complete") void start();
+  else window.addEventListener("load", () => void start(), { once: true });
 }
 
 export function onRouterTransitionStart(url: string) {
-  faro.api?.setView({ name: url });
+  setView?.(url);
 }

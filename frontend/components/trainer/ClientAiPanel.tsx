@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { askAboutClient, type AiChatMessage } from "@/lib/api/ai";
+import { ErrorNote } from "@/components/ui/states";
 import { cn } from "@/lib/utils";
 
 const AXIS_LABELS: Record<string, string> = {
@@ -61,19 +62,17 @@ export default function ClientAiPanel({ clientId }: { clientId: string }) {
   }
 
   return (
-    <section className="card overflow-visible space-y-4 p-5">
-      <header className="flex flex-wrap items-baseline justify-between gap-2">
+    <section className="space-y-4">
+      <header className="log-section-header flex-wrap">
         <div>
-          <h2 className="text-base font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
-            Ask about this client
-          </h2>
-          <p className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+          <h2>Ask about this client</h2>
+          <p className="text-xs text-muted-foreground">
             Advisory only. It reads what they shared and cannot change anything.
           </p>
         </div>
 
         {axesSeen !== null && (
-          <span className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+          <span className="text-xs text-muted-foreground">
             {axesSeen.length === 0
               ? "They have shared nothing for AI use"
               : `Saw: ${axesSeen.map((a) => AXIS_LABELS[a] ?? a).join(", ")}`}
@@ -89,8 +88,8 @@ export default function ClientAiPanel({ clientId }: { clientId: string }) {
               className={cn(
                 "whitespace-pre-wrap rounded-md px-4 py-3 text-sm leading-relaxed",
                 m.fromUser
-                  ? "ml-8 bg-verdigris-600 text-white"
-                  : "mr-8 bg-white text-charcoal-blue-900 ring-1 ring-charcoal-blue-200 dark:bg-charcoal-blue-950/80 dark:text-charcoal-blue-100 dark:ring-white/10",
+                  ? "ml-8 bg-teal text-background"
+                  : "mr-8 bg-card text-foreground ring-1 ring-border",
               )}
             >
               {m.content}
@@ -99,11 +98,7 @@ export default function ClientAiPanel({ clientId }: { clientId: string }) {
         </ul>
       )}
 
-      {error && (
-        <p className="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote>{error}</ErrorNote>}
 
       <form
         onSubmit={(e) => {
@@ -117,15 +112,17 @@ export default function ClientAiPanel({ clientId }: { clientId: string }) {
           onChange={(e) => setInput(e.target.value)}
           disabled={pending}
           placeholder="How has their week been?"
-          className="input flex-1 !rounded-md !py-2.5 text-sm"
+          className="input min-w-0 flex-1"
+          aria-label="Ask about this client"
           autoComplete="off"
         />
         <button
           type="submit"
           disabled={pending || !input.trim()}
-          className="btn-primary !rounded-md !py-2.5"
-          aria-label="Ask"
-        ></button>
+          className="btn-primary"
+        >
+          Ask
+        </button>
       </form>
     </section>
   );

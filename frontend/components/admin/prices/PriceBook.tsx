@@ -17,6 +17,7 @@ import {
 import { appToast } from "@/lib/toast";
 import PriceForm from "./PriceForm";
 import RegionPicker from "./RegionPicker";
+import { EmptyState } from "@/components/ui/states";
 
 /** Every stored price in a region, newest first, with a way to add one and to take a wrong one out. */
 export default function PriceBook({
@@ -80,11 +81,11 @@ export default function PriceBook({
         />
       )}
       {prices.length === 0 ? (
-        <p className="log-empty text-[14px] text-muted-foreground">
+        <EmptyState>
           {search
             ? `No price here matches “${search}”.`
             : `${region.name} has no prices yet.`}
-        </p>
+        </EmptyState>
       ) : (
         <ul className="mt-4 border-t border-foreground">
           {prices.map((price) => (
@@ -96,7 +97,7 @@ export default function PriceBook({
               <span className="min-w-0 flex-1">
                 <Link
                   href={`/ingredients/${price.foodSlug}`}
-                  className="font-medium break-words underline-offset-4 hover:underline"
+                  className="tap inline-flex items-center font-medium break-words underline-offset-4 hover:underline"
                 >
                   {price.foodName ?? "Food"}
                 </Link>

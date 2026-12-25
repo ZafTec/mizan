@@ -34,45 +34,6 @@ export interface RecipeDto extends Omit<
   nutrition?: RecipeNutrition;
 }
 
-export interface PopularRecipe {
-  _id: string;
-  name: string;
-  imageUrl?: string | null;
-  totalMacros: {
-    calories: number;
-    protein: number;
-    carbs: number;
-    fat: number;
-  };
-}
-
-/**
- * Get popular recipes for the homepage from the backend API.
- */
-export async function getPopularRecipes(): Promise<PopularRecipe[]> {
-  try {
-    const result = await serverApi<{ items: RecipeDto[] }>(
-      "/api/Recipes?IncludePublic=true&PageSize=6",
-      { requireAuth: false },
-    );
-
-    return (result.items || []).map((r) => ({
-      _id: r.id || "",
-      name: r.title || "",
-      imageUrl: r.imageUrl,
-      totalMacros: {
-        calories: r.nutrition?.caloriesPerServing || 0,
-        protein: r.nutrition?.proteinGrams || 0,
-        carbs: r.nutrition?.carbsGrams || 0,
-        fat: r.nutrition?.fatGrams || 0,
-      },
-    }));
-  } catch (error) {
-    recipeLogger.error("Failed to get popular recipes", { error });
-    return [];
-  }
-}
-
 /**
  * Get all recipes with optional filters
  */
@@ -122,14 +83,6 @@ export async function getAllRecipes(
     });
     return { recipes: [], totalCount: 0, totalPages: 0 };
   }
-}
-
-/**
- * Get favorite recipes count for the current user
- */
-export async function getFavoriteRecipesCount(): Promise<number> {
-  const result = await getAllRecipes(undefined, 1, 1, true);
-  return result.totalCount;
 }
 
 /**

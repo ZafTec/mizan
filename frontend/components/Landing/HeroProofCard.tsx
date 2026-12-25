@@ -28,7 +28,7 @@ export function HeroProofCard() {
               role="tab"
               aria-selected={door === item.id}
               onClick={() => setDoor(item.id)}
-              className={`rounded-[2px] px-2.5 py-1 text-xs font-medium transition-colors ${
+              className={`tap rounded-[2px] px-2.5 py-1 text-xs font-medium transition-colors ${
                 door === item.id
                   ? "bg-card text-foreground font-semibold"
                   : "text-muted-foreground hover:text-foreground"
@@ -38,7 +38,7 @@ export function HeroProofCard() {
             </button>
           ))}
         </div>
-        <span className="tabular-nums text-[11.5px] font-semibold text-chart-1">
+        <span className="tabular-nums text-[11.5px] font-semibold text-teal">
           Under 10 sec
         </span>
       </div>
@@ -80,7 +80,7 @@ export function HeroProofCard() {
             />
             <div className="flex items-center justify-between bg-surface-inset px-5 py-2.5 text-xs text-muted-foreground">
               <span>Snack draft kept locally · Undo ready</span>
-              <span className="font-semibold text-chart-1">18 g P left</span>
+              <span className="font-semibold text-teal">18 g P left</span>
             </div>
           </div>
         </div>
@@ -96,7 +96,7 @@ export function HeroProofCard() {
               “Lunch — chicken bowl with rice and avocado”
             </p>
           </div>
-          <div className="max-w-[90%] rounded-[3px] border border-chart-1/30 bg-teal-soft px-3.5 py-3 text-xs">
+          <div className="max-w-[90%] rounded-[3px] border border-teal/30 bg-teal-soft px-3.5 py-3 text-xs">
             <p className="font-semibold text-foreground">
               Estimate ready — confirm to log
             </p>
@@ -139,10 +139,10 @@ export function HeroProofCard() {
             </p>
           </div>
           <div className="rounded-[3px] border border-border bg-card px-3.5 py-3 text-xs space-y-1.5">
-            <p className="font-mono text-[11px] text-chart-1">
+            <p className="font-mono text-[11px] text-teal">
               → get_day_diary(date: today) · scoped to your grant
             </p>
-            <p className="font-mono text-[11px] text-chart-1">
+            <p className="font-mono text-[11px] text-teal">
               → log_food(food: &quot;Greek yogurt&quot;, grams: 200)
             </p>
             <p className="pt-1 text-foreground">

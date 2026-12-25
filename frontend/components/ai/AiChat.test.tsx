@@ -9,7 +9,8 @@ import {
   within,
 } from "@testing-library/react";
 import { useState } from "react";
-import AiChat, { NO_ACCESS_LINE } from "./AiChat";
+import AiChat from "./AiChat";
+import { NO_ACCESS_LINE } from "./chat";
 import * as api from "@/lib/api/ai";
 import type { ChatEvent, ChatTransport } from "@/lib/ai/chat-transport";
 

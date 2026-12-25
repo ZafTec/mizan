@@ -42,17 +42,17 @@ export function MemberList({
 
   return (
     <div className="space-y-4">
-      <ul className="divide-y divide-charcoal-blue-100 dark:divide-white/10">
+      <ul className="divide-y divide-border">
         {members.map((m) => (
           <li
             key={m.userId}
             className="flex items-center justify-between gap-3 py-3"
           >
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">
+              <p className="truncate text-sm font-medium text-foreground">
                 {m.name ?? m.email ?? "Unknown"}
               </p>
-              <p className="truncate text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+              <p className="truncate text-xs text-muted-foreground">
                 {m.email} · {m.role ?? "member"}
               </p>
             </div>
@@ -75,20 +75,20 @@ export function MemberList({
 
       {pendingInvites.length > 0 && (
         <div>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-charcoal-blue-500 dark:text-charcoal-blue-400">
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
             Pending invitations
           </h3>
           <ul className="space-y-2">
             {pendingInvites.map((inv) => (
               <li
                 key={inv.id}
-                className="flex items-center justify-between gap-3 rounded-md border border-dashed border-charcoal-blue-200 bg-charcoal-blue-50/40 px-3 py-2 text-sm dark:border-white/10 dark:bg-charcoal-blue-900/40"
+                className="flex items-center justify-between gap-3 rounded-md border border-dashed border-border bg-surface-inset px-3 py-2 text-sm"
               >
                 <div>
-                  <p className="font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">
+                  <p className="font-medium text-foreground">
                     {inv.invitedName ?? inv.invitedEmail}
                   </p>
-                  <p className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+                  <p className="text-xs text-muted-foreground">
                     {inv.invitedEmail} · {inv.role} · expires{" "}
                     {new Date(inv.expiresAt).toLocaleDateString()}
                   </p>

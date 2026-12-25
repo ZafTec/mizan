@@ -22,7 +22,7 @@ export function HouseholdSwitcherForm({
 
   if (households.length === 0) {
     return (
-      <p className="text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+      <p className="text-sm text-muted-foreground">
         Create or join a household to pick an active one.
       </p>
     );

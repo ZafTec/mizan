@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { optOutOfMarketing } from "@/lib/api/admin-notifications";
 import { getErrorMessage } from "@/lib/toast";
+import { ErrorNote } from "@/components/ui/states";
 
 export default function MarketingOptOut({ token }: { token: string | null }) {
   const [state, setState] = useState<"ready" | "busy" | "done">("ready");
@@ -45,14 +46,7 @@ export default function MarketingOptOut({ token }: { token: string | null }) {
         Stop product news and offers from Mizan on every channel. Reminders and
         account messages are not affected.
       </p>
-      {error && (
-        <p
-          role="alert"
-          className="text-sm text-burnt-peach-700 dark:text-burnt-peach-400"
-        >
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote>{error}</ErrorNote>}
       <button
         type="button"
         className="btn-primary w-full"

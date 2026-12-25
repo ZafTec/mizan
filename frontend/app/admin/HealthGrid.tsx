@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { SystemHealth } from "@/lib/api/admin-ops";
 import { HEALTH_CHECKS, HEALTH_STATUS } from "@/lib/admin-ops/labels";
 import { Pill, type PillTone } from "@/components/ui/data-table";
+import { ErrorNote } from "@/components/ui/states";
 
 /**
  * One ruled row per service from GET /api/admin/overview/health: its name, the
@@ -31,9 +32,9 @@ export default function HealthGrid({
         )}
       </div>
       {!health ? (
-        <p role="alert" className="py-4 text-[14px] text-destructive">
+        <ErrorNote className="py-4">
           The health checks did not answer. The API may be down.
-        </p>
+        </ErrorNote>
       ) : (
         <ul>
           {health.checks.map((check) => {

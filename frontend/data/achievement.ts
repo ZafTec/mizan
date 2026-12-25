@@ -3,16 +3,12 @@
 import { serverApi } from "@/lib/api.server";
 import { logger } from "@/lib/logger";
 import type {
-  AchievementDto,
   AchievementListResultDto,
   StreakDto,
 } from "@/types/api-contracts";
 
 const achievementLogger = logger.createModuleLogger("achievement-data");
-
-export type Achievement = AchievementDto;
 export type StreakInfo = StreakDto;
-export type AchievementListResult = AchievementListResultDto;
 
 export async function getAchievements(
   page: number = 1,

@@ -16,6 +16,7 @@ import type { User } from "@/lib/auth";
 import { SignOutDialog } from "@/components/SignOutDialog";
 import { dateInTimeZone, isLogDate } from "@/lib/log-date";
 import { Icon } from "@/components/ui/icon";
+import { Initial } from "@/components/ui/initial";
 import { cn } from "@/lib/utils";
 import {
   Popover,
@@ -34,8 +35,7 @@ import type { GamificationFeedback } from "@/types/gamification";
 import logoTransparent from "@/public/logo_transparent.png";
 import HouseholdSwitcher from "./HouseholdSwitcher";
 import CommandPalette from "./CommandPalette";
-import LogSheet from "./LogSheet";
-import EditLogEntry from "@/components/log/EditLogEntry";
+import { EditLogEntry, LogSheet, useFetchWhenIdle } from "./onDemand";
 import {
   EDIT_LOGGED_EVENT,
   type LoggedRef,
@@ -52,8 +52,6 @@ import {
   type LogEntryOptions,
 } from "@/components/logging/LogEntryButton";
 
-const USER_INITIAL =
-  "inline-flex size-[30px] shrink-0 items-center justify-center rounded-full border border-border bg-muted text-[12px] font-semibold text-foreground";
 const ACCOUNT_LINK =
   "flex min-h-11 w-full items-center gap-2.5 px-3 py-2.5 text-[14px] hover:bg-muted hover:text-foreground";
 
@@ -72,7 +70,7 @@ function NavigationLink({
       href={item.href}
       className={
         mobile
-          ? "flex min-h-[52px] flex-1 flex-col items-center justify-center gap-[5px] text-[11px] text-muted-foreground aria-[current=page]:font-semibold aria-[current=page]:text-chart-1"
+          ? "flex min-h-[52px] flex-1 flex-col items-center justify-center gap-[5px] text-[11px] text-muted-foreground aria-[current=page]:font-semibold aria-[current=page]:text-teal"
           : cn(
               "flex min-h-[46px] items-center gap-[13px] rounded-[3px] px-3.5 text-[14px] text-muted-foreground transition-[background-color,color] duration-fast ease-out hover:bg-muted hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:font-semibold aria-[current=page]:text-foreground",
               collapsed && "justify-center px-0",
@@ -112,9 +110,10 @@ function UserMark({ user }: { user: User }) {
       </span>
     );
   return (
-    <span className={USER_INITIAL} aria-hidden="true">
-      {(user.name || user.email).charAt(0).toUpperCase()}
-    </span>
+    <Initial
+      name={user.name || user.email}
+      className="size-[30px] text-[12px]"
+    />
   );
 }
 
@@ -132,6 +131,7 @@ export default function AppShell({ user, children }: AppShellProps) {
   const activeSession = pathname === "/workout/active";
   const legacyMeal = searchParams.get("log") === "meal";
   const today = dateInTimeZone(user.timeZoneId || "UTC");
+  useFetchWhenIdle();
   const requestedDate =
     pathname === "/today" ? (searchParams.get("date") ?? undefined) : undefined;
   const logDate =
@@ -303,7 +303,7 @@ export default function AppShell({ user, children }: AppShellProps) {
           <header className="flex min-h-[72px] shrink-0 items-center gap-3 border-b border-border px-8 max-lg:min-h-16 max-lg:px-6 max-sm:px-[18px]">
             <Link
               href="/today"
-              className="hidden items-center gap-2 text-[19px] font-semibold max-lg:flex"
+              className="hidden min-h-11 items-center gap-2 text-[19px] font-semibold max-lg:flex"
             >
               <Image src={logoTransparent} alt="" width={28} height={28} />
               <span>Mizan</span>
@@ -401,14 +401,15 @@ export default function AppShell({ user, children }: AppShellProps) {
         <AssistantPanel />
         <NotificationsPanel />
         <GamificationToaster {...feedback} />
-        <LogSheet
-          open={logOpen || legacyMeal}
-          onClose={closeLog}
-          initialKind={legacyMeal ? "meal" : logOptions.kind}
-          initialDate={legacyMeal ? logDate : (logOptions.date ?? logDate)}
-          initialMealType={logOptions.mealType}
-          initialRecipe={logOptions.recipe}
-        />
+        {(logOpen || legacyMeal) && (
+          <LogSheet
+            onClose={closeLog}
+            initialKind={legacyMeal ? "meal" : logOptions.kind}
+            initialDate={legacyMeal ? logDate : (logOptions.date ?? logDate)}
+            initialMealType={logOptions.mealType}
+            initialRecipe={logOptions.recipe}
+          />
+        )}
         {editing && (
           <EditLogEntry
             key={editing.id}

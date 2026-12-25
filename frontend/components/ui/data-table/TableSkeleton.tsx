@@ -27,14 +27,14 @@ export default function TableSkeleton({
         </div>
       )}
 
-      <div className="overflow-hidden border border-charcoal-blue-200 dark:border-charcoal-blue-700">
-        <div className="flex gap-4 border-b border-charcoal-blue-900 px-4 py-3 dark:border-charcoal-blue-50">
+      <div className="overflow-hidden border border-border">
+        <div className="flex gap-4 border-b border-foreground px-4 py-3">
           {Array.from({ length: columns }).map((_, i) => (
             <Skeleton key={i} className="h-3 flex-1 rounded" />
           ))}
         </div>
 
-        <div className="divide-y divide-charcoal-blue-100 dark:divide-charcoal-blue-800">
+        <div className="divide-y divide-border">
           {Array.from({ length: rows }).map((_, row) => (
             <div key={row} className="flex gap-4 px-4 py-3.5">
               {Array.from({ length: columns }).map((_, col) => (
@@ -55,28 +55,6 @@ export default function TableSkeleton({
       </div>
 
       <Skeleton className="h-4 w-32 rounded" />
-    </div>
-  );
-}
-
-/** A page shell to sit above the table while a route loads. */
-export function PageSkeleton({
-  columns,
-  rows,
-  toolbar,
-}: {
-  columns?: number;
-  rows?: number;
-  toolbar?: boolean;
-}) {
-  return (
-    <div className="space-y-6 lg:space-y-8">
-      <div className="space-y-2">
-        <Skeleton className="h-3 w-20 rounded" />
-        <Skeleton className="h-9 w-64 rounded-lg" />
-        <Skeleton className="h-4 w-40 rounded" />
-      </div>
-      <TableSkeleton columns={columns} rows={rows} toolbar={toolbar} />
     </div>
   );
 }

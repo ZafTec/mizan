@@ -34,7 +34,7 @@ export function CookieConsentBanner({
       role="dialog"
       aria-modal="false"
       aria-label="Cookie and analytics consent"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-4 pb-4 sm:px-6 sm:pb-6"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:px-6 sm:pb-6"
     >
       <div
         style={{
@@ -46,21 +46,21 @@ export function CookieConsentBanner({
             ? "transform 200ms var(--ease-out), opacity 200ms var(--ease-out)"
             : "transform 420ms var(--ease-out), opacity 420ms var(--ease-out)",
         }}
-        className="pointer-events-auto mx-auto flex max-w-3xl flex-col gap-4 rounded-md border border-charcoal-blue-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6 dark:border-white/10 dark:bg-charcoal-blue-900"
+        className="pointer-events-auto mx-auto flex max-w-3xl flex-col gap-4 rounded-md border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
       >
         <div className="flex items-start gap-3 sm:items-center">
-          <div className="text-sm leading-relaxed text-charcoal-blue-700 dark:text-charcoal-blue-200">
-            <p className="font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
+          <div className="text-sm leading-relaxed text-muted-foreground">
+            <p className="font-semibold text-foreground">
               Mind if we count visits?
             </p>
-            <p className="mt-1 text-charcoal-blue-600 dark:text-charcoal-blue-400">
+            <p className="mt-1 text-muted-foreground">
               We use Google Analytics to see which pages help and which
               don&apos;t. No ads, no selling data. See our{" "}
               <a
                 href="https://zaftech.co/cookies"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium text-brand-700 underline-offset-2 hover:underline dark:text-brand-300"
+                className="font-medium text-teal underline-offset-2 hover:underline"
               >
                 cookie policy
               </a>{" "}
@@ -69,7 +69,7 @@ export function CookieConsentBanner({
                 href="https://zaftech.co/privacy"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium text-brand-700 underline-offset-2 hover:underline dark:text-brand-300"
+                className="font-medium text-teal underline-offset-2 hover:underline"
               >
                 privacy policy
               </a>

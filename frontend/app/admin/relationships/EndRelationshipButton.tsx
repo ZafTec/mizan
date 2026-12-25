@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { clientApi } from "@/lib/api.client";
 import { ConfirmButton } from "@/components/ConfirmDialog";
 import { appToast } from "@/lib/toast";
+import { Field } from "@/components/ui/field";
 
 /**
  * Ending someone else's coaching relationship is not a click you want to make
@@ -24,24 +25,21 @@ export default function EndRelationshipButton({
 
   return (
     <ConfirmButton
-      className="whitespace-nowrap text-xs text-destructive hover:underline"
+      className="tap inline-flex items-center whitespace-nowrap text-xs text-destructive hover:underline"
       title="End this relationship?"
       description={`${trainer} loses access to ${client}'s log on their next request. The client's sharing choices are kept, so re-accepting restores what they had.`}
       confirmLabel="End relationship"
       pendingLabel="Ending…"
       errorFallback="Could not end the relationship"
       details={
-        <label className="block space-y-1">
-          <span className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
-            Reason (recorded in the audit log)
-          </span>
+        <Field className="space-y-1" label="Reason (recorded in the audit log)">
           <input
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Client asked by email"
             className="input w-full !py-2 text-sm"
           />
-        </label>
+        </Field>
       }
       onConfirm={async () => {
         await clientApi(`/api/Admin/Relationships/${id}/end`, {

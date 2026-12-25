@@ -189,14 +189,14 @@ export default function TelegramSettingsPage() {
       <header className="space-y-2">
         <Link
           href="/profile/settings"
-          className="inline-flex items-center gap-1 text-sm text-charcoal-blue-500 hover:underline dark:text-charcoal-blue-400"
+          className="tap inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"
         >
           ← Settings
         </Link>
-        <h1 className="text-3xl font-semibold tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50">
+        <h1 className="text-3xl font-semibold tracking-tight text-foreground">
           Telegram
         </h1>
-        <p className="text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+        <p className="text-sm text-muted-foreground">
           Log meals by sending a photo, and ask the assistant anything — it is
           the same conversation you have here.
         </p>
@@ -258,7 +258,7 @@ function NotificationsSetting({
     <section aria-labelledby="telegram-notifications" className="space-y-3">
       <h2
         id="telegram-notifications"
-        className="text-sm font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50"
+        className="text-sm font-semibold text-foreground"
       >
         Notifications
       </h2>
@@ -280,16 +280,16 @@ function NotificationsSetting({
 function NotConfigured() {
   return (
     <div className="card space-y-2 p-6">
-      <h2 className="text-base font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
+      <h2 className="text-base font-semibold text-foreground">
         Not available on this server
       </h2>
-      <p className="text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+      <p className="text-sm text-muted-foreground">
         No Telegram bot is configured here. If you run this instance, set{" "}
-        <code className="rounded bg-charcoal-blue-100 px-1 py-0.5 text-xs dark:bg-white/10">
+        <code className="rounded bg-hair px-1 py-0.5 text-xs">
           TELEGRAM_BOT_TOKEN
         </code>{" "}
         and{" "}
-        <code className="rounded bg-charcoal-blue-100 px-1 py-0.5 text-xs dark:bg-white/10">
+        <code className="rounded bg-hair px-1 py-0.5 text-xs">
           TELEGRAM_BOT_USERNAME
         </code>
         .
@@ -309,16 +309,16 @@ function Connected({
     <div className="space-y-4">
       <div className="card flex flex-wrap items-center justify-between gap-4 p-6">
         <div className="space-y-1">
-          <p className="flex items-center gap-2 font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">
-            <span className="h-2 w-2 rounded-full bg-verdigris-500" />
+          <p className="flex items-center gap-2 font-medium text-foreground">
+            <span className="h-2 w-2 rounded-full bg-teal" />
             Connected
             {link.telegramUsername && (
-              <span className="text-charcoal-blue-500 dark:text-charcoal-blue-400">
+              <span className="text-muted-foreground">
                 as @{link.telegramUsername}
               </span>
             )}
           </p>
-          <p className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+          <p className="text-xs text-muted-foreground">
             {link.lastSeenAt
               ? `Last message ${new Date(link.lastSeenAt).toLocaleString()}`
               : `Linked ${link.linkedAt ? new Date(link.linkedAt).toLocaleDateString() : ""}`}
@@ -335,34 +335,25 @@ function Connected({
       </div>
 
       <div className="card space-y-3 p-6">
-        <h2 className="text-sm font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
+        <h2 className="text-sm font-semibold text-foreground">
           What to send it
         </h2>
-        <ul className="space-y-2 text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+        <ul className="space-y-2 text-sm text-muted-foreground">
           <li>
-            <strong className="text-charcoal-blue-700 dark:text-charcoal-blue-200">
-              A photo
-            </strong>{" "}
-            — it estimates the meal and asks you to confirm before logging
-            anything.
+            <strong className="text-muted-foreground">A photo</strong> — it
+            estimates the meal and asks you to confirm before logging anything.
           </li>
           <li>
-            <strong className="text-charcoal-blue-700 dark:text-charcoal-blue-200">
-              /today
-            </strong>{" "}
-            — your totals against your targets.
+            <strong className="text-muted-foreground">/today</strong> — your
+            totals against your targets.
           </li>
           <li>
-            <strong className="text-charcoal-blue-700 dark:text-charcoal-blue-200">
-              /weight 82.4
-            </strong>{" "}
-            — a weigh-in.
+            <strong className="text-muted-foreground">/weight 82.4</strong> — a
+            weigh-in.
           </li>
           <li>
-            <strong className="text-charcoal-blue-700 dark:text-charcoal-blue-200">
-              Anything else
-            </strong>{" "}
-            — goes to the assistant, on the same thread as this site.
+            <strong className="text-muted-foreground">Anything else</strong> —
+            goes to the assistant, on the same thread as this site.
           </li>
         </ul>
       </div>
@@ -389,10 +380,10 @@ function Connect({
     return (
       <div className="card space-y-4 p-6">
         <div className="space-y-1">
-          <h2 className="text-base font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
+          <h2 className="text-base font-semibold text-foreground">
             Connect your Telegram
           </h2>
-          <p className="text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+          <p className="text-sm text-muted-foreground">
             Three steps, about twenty seconds. You will need Telegram installed
             on the device you want to log from.
           </p>
@@ -423,17 +414,17 @@ function Connect({
     <div className="card space-y-5 p-6">
       <div className="flex items-start justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-base font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
+          <h2 className="text-base font-semibold text-foreground">
             Waiting for Telegram
           </h2>
-          <p className="text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+          <p className="text-sm text-muted-foreground">
             Open the link and tap <strong>Start</strong>. This page notices on
             its own.
           </p>
         </div>
 
         {remaining && (
-          <span className="whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium tabular-nums text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+          <span className="whitespace-nowrap rounded-full bg-warning-wash px-2.5 py-1 text-xs font-medium tabular-nums text-warning">
             {remaining} left
           </span>
         )}
@@ -448,22 +439,22 @@ function Connect({
         Open Telegram
       </a>
 
-      <div className="space-y-2 border-t border-charcoal-blue-100 pt-4 dark:border-white/10">
-        <p className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+      <div className="space-y-2 border-t border-border pt-4">
+        <p className="text-xs text-muted-foreground">
           Telegram is on another device? Copy this link and open it there.
         </p>
         <CopyRow value={code.deepLink} />
       </div>
 
       <div className="flex items-center gap-3 text-sm">
-        <span className="inline-flex h-2 w-2 animate-pulse rounded-full bg-verdigris-500" />
-        <span className="text-charcoal-blue-500 dark:text-charcoal-blue-400">
+        <span className="inline-flex h-2 w-2 animate-pulse rounded-full bg-teal" />
+        <span className="text-muted-foreground">
           Watching for the connection…
         </span>
         <button
           type="button"
           onClick={onCancel}
-          className="ml-auto text-xs text-charcoal-blue-500 hover:underline"
+          className="tap ml-auto text-xs text-muted-foreground hover:underline"
         >
           Cancel
         </button>
@@ -475,12 +466,10 @@ function Connect({
 function Step({ n, children }: { n: number; children: React.ReactNode }) {
   return (
     <li className="flex gap-3">
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-verdigris-100 text-xs font-semibold text-verdigris-800 dark:bg-verdigris-500/20 dark:text-verdigris-300">
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-soft text-xs font-semibold text-teal">
         {n}
       </span>
-      <span className="pt-0.5 text-charcoal-blue-600 dark:text-charcoal-blue-300">
-        {children}
-      </span>
+      <span className="pt-0.5 text-muted-foreground">{children}</span>
     </li>
   );
 }
@@ -500,7 +489,7 @@ function CopyRow({ value }: { value: string }) {
 
   return (
     <div className="flex items-center gap-2">
-      <code className="min-w-0 flex-1 truncate rounded-md bg-charcoal-blue-100 px-3 py-2 text-xs text-charcoal-blue-700 dark:bg-white/5 dark:text-charcoal-blue-200">
+      <code className="min-w-0 flex-1 truncate rounded-md bg-hair px-3 py-2 text-xs text-muted-foreground">
         {value}
       </code>
       <button

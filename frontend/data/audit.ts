@@ -2,7 +2,6 @@
 
 import { serverApi } from "@/lib/api.server";
 import { logger } from "@/lib/logger";
-import { getCurrentUser } from "@/lib/auth";
 
 const auditLogger = logger.createModuleLogger("audit-client");
 
@@ -65,17 +64,4 @@ export async function getAuditLogs(params: {
     auditLogger.error("Error fetching audit logs", { error });
     return { logs: [], totalCount: 0, totalPages: 0 };
   }
-}
-
-export async function fetchLiveAuditLogs(
-  page: number = 1,
-  pageSize: number = 10,
-): Promise<GetAuditLogsResult> {
-  const user = await getCurrentUser();
-
-  if (user?.role !== "admin") {
-    throw new Error("Unauthorized");
-  }
-
-  return await getAuditLogs({ page, pageSize });
 }

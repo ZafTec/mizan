@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
@@ -23,6 +23,10 @@ export const metadata: Metadata = {
   description:
     "Your personal nutrition and fitness companion. Track meals, plan diets, and achieve your health goals with AI-powered coaching.",
 };
+
+// The on-screen keyboard shrinks the page and does not cover it, so a form's
+// Save button and the assistant's message box stay above the keys (#151).
+export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 
 export default function RootLayout({
   children,
@@ -62,7 +66,7 @@ async function LayoutContent({
           AppShell and the admin console are exactly the viewport's height and
           scroll inside, PublicChrome (components/Navbar) is at least that tall
           and the Telegram Mini App has neither. */}
-      <body className="min-h-0 antialiased selection:bg-brand-500/15 selection:text-charcoal-blue-900 dark:selection:text-charcoal-blue-50">
+      <body className="min-h-0 antialiased selection:bg-teal-soft selection:text-foreground">
         <SessionProvider user={user}>
           <AppearanceSync />
           <Toaster position="top-right" />

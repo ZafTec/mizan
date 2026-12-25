@@ -22,6 +22,7 @@ import {
   type NotificationCampaign,
 } from "@/lib/api/admin-notifications";
 import { appToast, getErrorMessage } from "@/lib/toast";
+import { ErrorNote } from "@/components/ui/states";
 
 /**
  * Test, start, pause, resume and cancel. Starting asks the API for the
@@ -147,14 +148,7 @@ export default function CampaignControls({
           </button>
         )}
       </div>
-      {error && (
-        <p
-          role="alert"
-          className="text-sm text-burnt-peach-700 dark:text-burnt-peach-400"
-        >
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote>{error}</ErrorNote>}
 
       <Dialog
         open={confirm !== null}
@@ -172,10 +166,7 @@ export default function CampaignControls({
           {confirm && (
             <>
               <DialogBody className="space-y-4">
-                <p
-                  role="status"
-                  className="border border-charcoal-blue-200 p-3 text-sm dark:border-charcoal-blue-700"
-                >
+                <p role="status" className="border border-border p-3 text-sm">
                   {isEvent ? "The audience reaches " : "It goes to "}
                   <strong className="tabular-nums" data-testid="confirm-count">
                     {confirm.reachable}{" "}
@@ -184,18 +175,11 @@ export default function CampaignControls({
                   now ({confirm.label}).
                 </p>
                 {!isEvent && confirm.reachable === 0 && (
-                  <p className="text-sm text-burnt-peach-700 dark:text-burnt-peach-400">
+                  <p className="text-sm text-destructive">
                     Nobody in that audience can receive it.
                   </p>
                 )}
-                {error && (
-                  <p
-                    role="alert"
-                    className="text-sm text-burnt-peach-700 dark:text-burnt-peach-400"
-                  >
-                    {error}
-                  </p>
-                )}
+                {error && <ErrorNote>{error}</ErrorNote>}
               </DialogBody>
               <DialogFooter>
                 <button

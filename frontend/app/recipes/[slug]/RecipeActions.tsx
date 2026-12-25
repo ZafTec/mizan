@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { clientApi } from "@/lib/api.client";
 import { appToast, getErrorMessage } from "@/lib/toast";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 export default function RecipeActions({
   recipeId,
@@ -106,19 +108,19 @@ export default function RecipeActions({
             Weigh the finished batch so its nutrition per gram is accurate. You
             can then log a portion or use it in another meal.
           </p>
-          <label htmlFor="batch-weight" className="label mt-4">
-            Finished batch weight (g)
-          </label>
-          <input
-            id="batch-weight"
-            name="yield"
-            type="number"
-            min="0.1"
-            step="any"
-            required
-            className="input"
-            disabled={pending}
-          />
+          <Field label="Finished batch weight (g)" className="mt-4">
+            <input
+              id="batch-weight"
+              name="yield"
+              type="number"
+              inputMode="decimal"
+              min="0.1"
+              step="any"
+              required
+              className="input"
+              disabled={pending}
+            />
+          </Field>
           <button className="btn-primary mt-4" disabled={pending}>
             {pending ? "Saving…" : "Save ingredient"}
           </button>
@@ -129,11 +131,7 @@ export default function RecipeActions({
           Saved as an ingredient. Find it by name when logging a meal.
         </p>
       )}
-      {error && (
-        <p role="alert" className="text-destructive text-sm mt-4">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote className="mt-4">{error}</ErrorNote>}
       {isOwner && (
         <div className="mt-8 pt-5 border-t">
           <button

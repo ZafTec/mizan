@@ -87,7 +87,7 @@ export default function Page() {
             type="checkbox"
             required
             name="terms"
-            className="mt-0.5 size-5 shrink-0 cursor-pointer rounded-md border-input accent-charcoal-blue-900 dark:accent-charcoal-blue-50"
+            className="mt-0.5 size-5 shrink-0 cursor-pointer rounded-md border-input accent-foreground"
           />
           <span>
             I agree to the{" "}
@@ -95,7 +95,7 @@ export default function Page() {
               href="https://zaftech.co/terms"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-medium text-chart-1 underline-offset-4 hover:underline"
+              className="font-medium text-teal underline-offset-4 hover:underline"
             >
               Terms of Service
             </a>{" "}
@@ -104,7 +104,7 @@ export default function Page() {
               href="https://zaftech.co/privacy"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-medium text-chart-1 underline-offset-4 hover:underline"
+              className="font-medium text-teal underline-offset-4 hover:underline"
             >
               Privacy Policy
             </a>
@@ -126,7 +126,7 @@ export default function Page() {
               alreadyExists ? (
                 <Link
                   href="/login"
-                  className="inline-flex min-h-11 shrink-0 items-center px-1 font-medium text-chart-1 underline-offset-4 hover:underline"
+                  className="inline-flex min-h-11 shrink-0 items-center px-1 font-medium text-teal underline-offset-4 hover:underline"
                 >
                   Sign in instead
                 </Link>

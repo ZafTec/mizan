@@ -22,6 +22,8 @@ import {
   type PickerItem,
   type RecipeResult,
 } from "../logging";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 export type SheetTab = "quick" | "recipes" | "foods";
 const TABS: { id: SheetTab; label: string }[] = [
@@ -88,7 +90,7 @@ function RowList({
                 aria-hidden="true"
                 size={18}
                 strokeWidth={1.7}
-                className="shrink-0 text-brand-700 dark:text-brand-300"
+                className="shrink-0 text-teal"
               />
             </button>
           </li>
@@ -332,7 +334,7 @@ function RecipesPanel({
     return (
       <div
         role="alert"
-        className="flex items-start justify-between gap-3 text-sm text-burnt-peach-700 dark:text-burnt-peach-300"
+        className="flex items-start justify-between gap-3 text-sm text-destructive"
       >
         <p>Recipes could not load.</p>
         <button
@@ -485,12 +487,9 @@ function FoodsPanel({
   return (
     <>
       {failed && (
-        <p
-          role="alert"
-          className="text-sm text-burnt-peach-700 dark:text-burnt-peach-300"
-        >
+        <ErrorNote>
           Foods could not load. Search above, or add a custom food.
-        </p>
+        </ErrorNote>
       )}
       {foods === null ? (
         <ul
@@ -529,7 +528,7 @@ function FoodsPanel({
           aria-expanded={manualOpen}
           aria-controls={`${id}-manual`}
           onClick={() => setManualOpen((value) => !value)}
-          className="flex min-h-11 items-center text-sm font-medium text-brand-700 underline-offset-4 hover:underline dark:text-brand-300"
+          className="flex min-h-11 items-center text-sm font-medium text-teal underline-offset-4 hover:underline"
         >
           {manualOpen ? "Close custom food" : "Add a custom food"}
         </button>
@@ -542,13 +541,7 @@ function FoodsPanel({
             <p className="text-sm text-muted-foreground">
               Enter the nutrition for the amount you ate.
             </p>
-            <div className="space-y-1.5">
-              <label
-                htmlFor={`${id}-name`}
-                className="block text-sm font-medium"
-              >
-                Food name
-              </label>
+            <Field className="space-y-1.5" label="Food name">
               <input
                 id={`${id}-name`}
                 name="name"
@@ -557,7 +550,7 @@ function FoodsPanel({
                 maxLength={200}
                 className="input min-h-11 w-full"
               />
-            </div>
+            </Field>
             <div className="grid grid-cols-2 gap-3">
               {(
                 [
@@ -567,13 +560,7 @@ function FoodsPanel({
                   ["fatGrams", "Fat (g)"],
                 ] as const
               ).map(([name, label]) => (
-                <div key={name} className="space-y-1.5">
-                  <label
-                    htmlFor={`${id}-${name}`}
-                    className="block text-sm font-medium"
-                  >
-                    {label}
-                  </label>
+                <Field key={name} className="space-y-1.5" label={label}>
                   <input
                     id={`${id}-${name}`}
                     name={name}
@@ -584,7 +571,7 @@ function FoodsPanel({
                     required
                     className="input min-h-11 w-full"
                   />
-                </div>
+                </Field>
               ))}
             </div>
             <button type="submit" className="btn-secondary min-h-11 w-full">

@@ -29,11 +29,6 @@ export function startMiniAppSession(): Promise<MiniAppSession> {
   return current.result;
 }
 
-/** Forgets the exchange, so the next call signs in again. */
-export function resetMiniAppSession() {
-  current = null;
-}
-
 /**
  * Null while the Telegram script loads and the bot service answers; then
  * `signed_in` (the `mizan_session` cookie is set) or the refusal to show.

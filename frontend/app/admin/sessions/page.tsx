@@ -45,12 +45,10 @@ const columns: Column<AdminSession>[] = [
     header: "User",
     cell: (s) => (
       <div className="min-w-0">
-        <p className="truncate font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">
+        <p className="truncate font-medium text-foreground">
           {s.userName || "Unnamed"}
         </p>
-        <p className="truncate text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
-          {s.userEmail}
-        </p>
+        <p className="truncate text-xs text-muted-foreground">{s.userEmail}</p>
       </div>
     ),
   },
@@ -75,7 +73,7 @@ const columns: Column<AdminSession>[] = [
     header: "IP",
     secondary: true,
     cell: (s) => (
-      <span className="font-mono text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+      <span className="font-mono text-xs text-muted-foreground">
         {s.ipAddress || "—"}
       </span>
     ),
@@ -84,7 +82,7 @@ const columns: Column<AdminSession>[] = [
     id: "seen",
     header: "Last seen",
     cell: (s) => (
-      <span className="whitespace-nowrap text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+      <span className="whitespace-nowrap text-xs text-muted-foreground">
         {relative(s.lastSeenAt)}
       </span>
     ),
@@ -94,7 +92,7 @@ const columns: Column<AdminSession>[] = [
     header: "Expires",
     secondary: true,
     cell: (s) => (
-      <span className="whitespace-nowrap text-xs tabular-nums text-charcoal-blue-500 dark:text-charcoal-blue-400">
+      <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
         {new Date(s.expiresAt).toLocaleDateString()}
       </span>
     ),

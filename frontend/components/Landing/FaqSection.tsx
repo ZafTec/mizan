@@ -21,17 +21,17 @@ export function FaqSection() {
   return (
     <section
       aria-labelledby="faq-heading"
-      className="grid grid-cols-1 gap-10 border-t border-charcoal-blue-200 py-16 sm:py-20 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16"
+      className="grid grid-cols-1 gap-10 border-t border-border py-16 sm:py-20 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16"
     >
       <div className="flex flex-col gap-3.5">
         <p className="eyebrow">The parts people actually ask about</p>
         <h2
           id="faq-heading"
-          className="text-3xl font-medium leading-tight tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50 sm:text-4xl"
+          className="text-3xl font-medium leading-tight tracking-tight text-foreground sm:text-4xl"
         >
           The awkward questions, answered first.
         </h2>
-        <p className="text-sm leading-relaxed text-charcoal-blue-600 dark:text-charcoal-blue-400">
+        <p className="text-sm leading-relaxed text-muted-foreground">
           Every one of these is a rule in the code, not a policy page.
         </p>
       </div>
@@ -40,12 +40,10 @@ export function FaqSection() {
         {QUESTIONS.map((item) => (
           <div
             key={item.q}
-            className="grid grid-cols-1 gap-2 border-t border-charcoal-blue-200 py-6 last:border-b sm:grid-cols-[200px_1fr] sm:gap-7 dark:border-charcoal-blue-700"
+            className="grid grid-cols-1 gap-2 border-t border-border py-6 last:border-b sm:grid-cols-[200px_1fr] sm:gap-7"
           >
-            <dt className="text-lg font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">
-              {item.q}
-            </dt>
-            <dd className="text-sm leading-relaxed text-charcoal-blue-600 dark:text-charcoal-blue-400">
+            <dt className="text-lg font-medium text-foreground">{item.q}</dt>
+            <dd className="text-sm leading-relaxed text-muted-foreground">
               {item.a}
             </dd>
           </div>

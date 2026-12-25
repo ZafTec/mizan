@@ -23,16 +23,16 @@ export function ThreeDoorsSection() {
     <section
       id="thesis"
       aria-labelledby="doors-heading"
-      className="border-t border-charcoal-blue-200 py-16 sm:py-20"
+      className="border-t border-border py-16 sm:py-20"
     >
       <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-10">
         <h2
           id="doors-heading"
-          className="max-w-[16ch] text-3xl font-medium leading-tight tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50 sm:text-4xl"
+          className="max-w-[16ch] text-3xl font-medium leading-tight tracking-tight text-foreground sm:text-4xl"
         >
           Three ways in. One log.
         </h2>
-        <p className="max-w-md text-sm leading-relaxed text-charcoal-blue-600 dark:text-charcoal-blue-400">
+        <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
           The reason people stop logging is friction at the moment they eat. So
           Mizan meets you wherever that moment happens, and it is the same
           database underneath — a conversation you start on your phone continues
@@ -40,16 +40,13 @@ export function ThreeDoorsSection() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-px border border-charcoal-blue-200 bg-charcoal-blue-200 sm:grid-cols-3 dark:border-charcoal-blue-700 dark:bg-charcoal-blue-700">
+      <div className="grid grid-cols-1 gap-px border border-border bg-border sm:grid-cols-3">
         {DOORS.map((door) => (
-          <div
-            key={door.title}
-            className="flex flex-col gap-3 bg-white p-7 dark:bg-charcoal-blue-950"
-          >
-            <h3 className="text-xl font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">
+          <div key={door.title} className="flex flex-col gap-3 bg-card p-7">
+            <h3 className="text-xl font-medium text-foreground">
               {door.title}
             </h3>
-            <p className="text-[13.5px] leading-relaxed text-charcoal-blue-600 dark:text-charcoal-blue-400">
+            <p className="text-[13.5px] leading-relaxed text-muted-foreground">
               {door.body}
             </p>
           </div>

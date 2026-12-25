@@ -1,7 +1,7 @@
 "use client";
 
-import { cn } from "@/lib/utils";
 import { cleanEmail } from "./auth-input";
+import { Field } from "@/components/ui/field";
 
 /**
  * A labelled email field that drops any whitespace as it is typed or pasted,
@@ -21,10 +21,7 @@ export function EmailField({
   testId?: string;
 }) {
   return (
-    <div>
-      <label htmlFor={id} className="label">
-        Email address
-      </label>
+    <Field label="Email address" error={error}>
       <input
         required
         type="email"
@@ -38,15 +35,8 @@ export function EmailField({
         placeholder="you@example.com"
         value={value}
         onChange={(e) => onValueChange(cleanEmail(e.target.value))}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-        className={cn("input min-h-12", error && "input-error")}
+        className="input min-h-12"
       />
-      {error ? (
-        <p id={`${id}-error`} className="mt-1.5 text-xs text-destructive">
-          {error}
-        </p>
-      ) : null}
-    </div>
+    </Field>
   );
 }

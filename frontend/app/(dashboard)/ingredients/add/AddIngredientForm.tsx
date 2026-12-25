@@ -6,6 +6,7 @@ import Loading from "@/components/Loading";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Field } from "@/components/ui/field";
 
 export default function AddIngredientForm() {
   const router = useRouter();
@@ -68,15 +69,16 @@ export default function AddIngredientForm() {
       <div className="flex items-center gap-4">
         <Link
           href="/ingredients"
-          className="flex h-10 w-10 items-center justify-center rounded-md border border-charcoal-blue-200 bg-white text-charcoal-blue-600 transition-colors hover:bg-charcoal-blue-100 hover:text-charcoal-blue-900 dark:border-white/10 dark:bg-charcoal-blue-950/75 dark:text-charcoal-blue-300 dark:hover:bg-charcoal-blue-900 dark:hover:text-charcoal-blue-100"
+          aria-label="Back to ingredients"
+          className="flex size-11 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:bg-hair hover:text-foreground"
         >
           <ArrowLeft className="size-5" aria-hidden="true" />
         </Link>
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50 sm:text-4xl">
+          <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
             Add Ingredient
           </h1>
-          <p className="text-charcoal-blue-600 dark:text-charcoal-blue-400">
+          <p className="text-muted-foreground">
             Add a new ingredient to the database
           </p>
         </div>
@@ -84,13 +86,10 @@ export default function AddIngredientForm() {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="card p-6 space-y-5">
-          <h2 className="flex items-center gap-2 font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100">
+          <h2 className="flex items-center gap-2 font-semibold text-foreground">
             Basic Information
           </h2>
-          <div>
-            <label htmlFor="name" className="label">
-              Ingredient Name
-            </label>
+          <Field label="Ingredient Name">
             <input
               type="text"
               id="name"
@@ -99,12 +98,9 @@ export default function AddIngredientForm() {
               placeholder="e.g., Chicken Breast, Brown Rice"
               required
             />
-          </div>
+          </Field>
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="brand" className="label">
-                Brand (optional)
-              </label>
+            <Field label="Brand (optional)">
               <input
                 type="text"
                 id="brand"
@@ -112,11 +108,8 @@ export default function AddIngredientForm() {
                 className="input"
                 placeholder="e.g., Organic Valley"
               />
-            </div>
-            <div>
-              <label htmlFor="barcode" className="label">
-                Barcode (optional)
-              </label>
+            </Field>
+            <Field label="Barcode (optional)">
               <input
                 type="text"
                 id="barcode"
@@ -124,41 +117,31 @@ export default function AddIngredientForm() {
                 className="input"
                 placeholder="e.g., 123456789"
               />
-            </div>
+            </Field>
           </div>
         </div>
 
         <div className="card p-6 space-y-5">
-          <h2 className="flex items-center gap-2 font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-100">
+          <h2 className="flex items-center gap-2 font-semibold text-foreground">
             Nutritional Information
           </h2>
 
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            <div>
-              <label htmlFor="calories" className="label">
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-sm bg-burnt-peach-500" />
-                  Calories (kcal)
-                </span>
-              </label>
+            <Field label="Calories (kcal)">
               <input
                 type="number"
+                inputMode="decimal"
                 id="calories"
                 name="calories"
                 min={0}
                 defaultValue={0}
                 className="input"
               />
-            </div>
-            <div>
-              <label htmlFor="protein" className="label">
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-sm bg-verdigris-500" />
-                  Protein (g)
-                </span>
-              </label>
+            </Field>
+            <Field label="Protein (g)">
               <input
                 type="number"
+                inputMode="decimal"
                 id="protein"
                 name="protein"
                 min={0}
@@ -166,16 +149,11 @@ export default function AddIngredientForm() {
                 defaultValue={0}
                 className="input"
               />
-            </div>
-            <div>
-              <label htmlFor="carbs" className="label">
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-sm bg-tuscan-sun-500" />
-                  Carbs (g)
-                </span>
-              </label>
+            </Field>
+            <Field label="Carbs (g)">
               <input
                 type="number"
+                inputMode="decimal"
                 id="carbs"
                 name="carbs"
                 min={0}
@@ -183,16 +161,11 @@ export default function AddIngredientForm() {
                 defaultValue={0}
                 className="input"
               />
-            </div>
-            <div>
-              <label htmlFor="fat" className="label">
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-sm bg-sandy-brown-500" />
-                  Fat (g)
-                </span>
-              </label>
+            </Field>
+            <Field label="Fat (g)">
               <input
                 type="number"
+                inputMode="decimal"
                 id="fat"
                 name="fat"
                 min={0}
@@ -200,16 +173,11 @@ export default function AddIngredientForm() {
                 defaultValue={0}
                 className="input"
               />
-            </div>
-            <div>
-              <label htmlFor="fiber" className="label">
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-sm bg-green-500" />
-                  Fiber (g)
-                </span>
-              </label>
+            </Field>
+            <Field label="Fiber (g)">
               <input
                 type="number"
+                inputMode="decimal"
                 id="fiber"
                 name="fiber"
                 min={0}
@@ -217,34 +185,29 @@ export default function AddIngredientForm() {
                 defaultValue={0}
                 className="input"
               />
-            </div>
-            <div>
-              <label htmlFor="servingSize" className="label">
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-sm bg-charcoal-blue-300 dark:bg-charcoal-blue-500" />
-                  Serving Size (g)
-                </span>
-              </label>
+            </Field>
+            <Field label="Serving Size (g)">
               <input
                 type="number"
+                inputMode="decimal"
                 id="servingSize"
                 name="servingSize"
                 min={1}
                 defaultValue={100}
                 className="input"
               />
-            </div>
+            </Field>
           </div>
         </div>
 
         {success ? (
-          <div className="flex items-center gap-2 rounded-md bg-green-50 p-4 text-green-700 dark:bg-green-500/10 dark:text-green-300">
+          <div className="flex items-center gap-2 rounded-md bg-teal-soft p-4 text-teal">
             <span>Ingredient added successfully! Redirecting...</span>
           </div>
         ) : null}
 
         {error ? (
-          <div className="flex items-center gap-2 rounded-md bg-red-50 p-4 text-red-700 dark:bg-red-500/10 dark:text-red-300">
+          <div className="flex items-center gap-2 rounded-md bg-danger-wash p-4 text-destructive">
             <span>{error}</span>
           </div>
         ) : null}

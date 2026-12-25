@@ -54,7 +54,7 @@ export default function AuditToolbar({
           }}
           className="relative min-w-0 flex-1 sm:max-w-xs"
         >
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-charcoal-blue-400">
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
             <Icon name="search" size={14} />
           </span>
           <input
@@ -63,7 +63,7 @@ export default function AuditToolbar({
             onChange={(e) => setTerm(e.target.value)}
             placeholder="Actor email or entity id…"
             aria-label="Search the audit log"
-            className="input w-full !py-2 !pl-9 text-sm"
+            className="input w-full tap !py-2 !pl-9 text-sm"
           />
         </form>
 
@@ -101,7 +101,7 @@ export default function AuditToolbar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-2 text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">
           From
           <input
             type="date"
@@ -111,7 +111,7 @@ export default function AuditToolbar({
             className="input !w-auto !py-1.5 text-sm"
           />
         </label>
-        <label className="flex items-center gap-2 text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">
           To
           <input
             type="date"

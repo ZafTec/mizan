@@ -21,9 +21,9 @@ export default async function TrainerStrip() {
   const name = trainer.trainerName || trainer.trainerEmail || "Your trainer";
 
   return (
-    <section className="flex flex-wrap items-center gap-3 rounded-md border border-charcoal-blue-200 bg-white p-4 dark:border-white/10 dark:bg-charcoal-blue-900">
-      {trainer.trainerImage ? (
-        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md ring-1 ring-brand-500/20">
+    <section className="flex flex-wrap items-center gap-3 rounded-md border border-border bg-card p-4">
+      {trainer.trainerImage && (
+        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md ring-1 ring-border">
           <Image
             src={trainer.trainerImage}
             alt={name}
@@ -32,15 +32,13 @@ export default async function TrainerStrip() {
             className="object-cover"
           />
         </div>
-      ) : (
-        <span className="inline-flex items-center justify-center text-charcoal-blue-700 dark:text-charcoal-blue-300 h-10 w-10 shrink-0"></span>
       )}
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
+        <p className="truncate text-sm font-semibold text-foreground">
           Coached by {name}
         </p>
-        <p className="text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
+        <p className="text-xs text-muted-foreground">
           {shared.length > 0
             ? `Can see your ${shared.join(", ")}`
             : "Cannot see any of your data yet"}

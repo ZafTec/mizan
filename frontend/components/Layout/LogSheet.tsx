@@ -23,7 +23,6 @@ import { appToast } from "@/lib/toast";
 import { useSession } from "@/lib/auth-client";
 
 type LogSheetProps = {
-  open: boolean;
   onClose: () => void;
   initialKind?: LogKind;
   initialDate?: string;
@@ -31,15 +30,12 @@ type LogSheetProps = {
   initialRecipe?: RecipeResult;
 };
 
-/** Every entry starts over the current page and returns to that same context. */
-export default function LogSheet(props: LogSheetProps) {
-  // Mount a fresh draft on every opening; saved or dismissed values never leak
-  // into the next meal. The drawer or dialog owns focus trapping, Escape and
-  // scroll locking.
-  return props.open ? <OpenLogSheet {...props} /> : null;
-}
-
-function OpenLogSheet({
+/**
+ * Every entry starts over the current page and returns to that same context. The shell mounts a fresh one on
+ * every opening, so saved or dismissed values never leak into the next meal. The drawer or dialog owns focus
+ * trapping, Escape and scroll locking.
+ */
+export default function LogSheet({
   onClose,
   initialKind,
   initialDate,
@@ -58,7 +54,6 @@ function OpenLogSheet({
   const expand = useCallback(() => setExpanded(true), []);
   const dragStart = useRef<number | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const returnFocusRef = useRef<HTMLElement | null>(null);
   const title =
     kind === "meal"
       ? "Log a meal"
@@ -103,16 +98,8 @@ function OpenLogSheet({
 
   const surface = {
     onOpenAutoFocus: (event: Event) => {
-      returnFocusRef.current =
-        document.activeElement instanceof HTMLElement
-          ? document.activeElement
-          : null;
       event.preventDefault();
       titleRef.current?.focus();
-    },
-    onCloseAutoFocus: (event: Event) => {
-      event.preventDefault();
-      returnFocusRef.current?.focus();
     },
     onEscapeKeyDown: (event: KeyboardEvent) => {
       if (busy) event.preventDefault();
@@ -150,7 +137,7 @@ function OpenLogSheet({
               type="button"
               onClick={() => setKind(null)}
               disabled={busy}
-              className="flex min-h-11 items-center gap-2 text-sm text-charcoal-blue-700 disabled:opacity-50 dark:text-charcoal-blue-300"
+              className="flex min-h-11 items-center gap-2 text-sm text-muted-foreground disabled:opacity-50"
             >
               All entries
             </button>
@@ -160,7 +147,7 @@ function OpenLogSheet({
           <Dialog.Close
             aria-label="Close logging"
             disabled={busy}
-            className="-mr-2 flex h-11 w-11 items-center justify-center rounded-sm text-charcoal-blue-700 hover:bg-muted disabled:opacity-50 dark:text-charcoal-blue-300"
+            className="-mr-2 flex h-11 w-11 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted disabled:opacity-50"
           >
             <Icon name="x" size={20} aria-hidden="true" />
           </Dialog.Close>
@@ -174,7 +161,7 @@ function OpenLogSheet({
             >
               {title}
             </Dialog.Title>
-            <Dialog.Description className="mt-2 text-sm leading-relaxed text-charcoal-blue-700 dark:text-charcoal-blue-300">
+            <Dialog.Description className="mt-2 text-sm leading-relaxed text-muted-foreground">
               {description}
             </Dialog.Description>
           </>
@@ -212,7 +199,7 @@ function OpenLogSheet({
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{item.title}</span>
-                    <span className="mt-1 block text-sm text-charcoal-blue-700 dark:text-charcoal-blue-300">
+                    <span className="mt-1 block text-sm text-muted-foreground">
                       {item.detail}
                     </span>
                   </span>
@@ -236,7 +223,7 @@ function OpenLogSheet({
           )}
           {kind === "workout" && (
             <div className="space-y-5">
-              <p className="text-sm leading-relaxed text-charcoal-blue-700 dark:text-charcoal-blue-300">
+              <p className="text-sm leading-relaxed text-muted-foreground">
                 Your workout has its own space so you can record sets as you
                 train. An active session is saved as you go.
               </p>

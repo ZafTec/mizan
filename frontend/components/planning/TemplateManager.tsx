@@ -22,6 +22,8 @@ import { appToast, getErrorMessage } from "@/lib/toast";
 import PlanBasics from "./PlanBasics";
 import RulesFields from "./RulesFields";
 import { slugOf } from "@/lib/slug";
+import { Field } from "@/components/ui/field";
+import { EmptyState, ErrorNote } from "@/components/ui/states";
 
 /**
  * The templates one keeper manages: an administrator's global ones on
@@ -97,7 +99,7 @@ export default function TemplateManager({
           <h2 id={`${id}-list`}>Templates</h2>
         </header>
         {templates.length === 0 ? (
-          <p className="log-empty">{empty}</p>
+          <EmptyState>{empty}</EmptyState>
         ) : (
           <ul>
             {templates.map((template) => (
@@ -166,10 +168,7 @@ export default function TemplateManager({
             aria-label="New template"
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor={`${id}-name`} className="label">
-                  Name
-                </label>
+              <Field label="Name" error={errors.name}>
                 <input
                   id={`${id}-name`}
                   type="text"
@@ -177,16 +176,9 @@ export default function TemplateManager({
                   value={name}
                   autoFocus
                   onChange={(event) => setName(event.target.value)}
-                  aria-invalid={errors.name ? true : undefined}
                 />
-                {errors.name && (
-                  <p className="input-error mt-1 text-sm">{errors.name}</p>
-                )}
-              </div>
-              <div>
-                <label htmlFor={`${id}-description`} className="label">
-                  Description
-                </label>
+              </Field>
+              <Field label="Description">
                 <input
                   id={`${id}-description`}
                   type="text"
@@ -194,7 +186,7 @@ export default function TemplateManager({
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
                 />
-              </div>
+              </Field>
             </div>
             <PlanBasics
               values={{
@@ -221,11 +213,7 @@ export default function TemplateManager({
               durationDays={Number(durationDays) || 1}
               onChange={setRules}
             />
-            {error && (
-              <p role="alert" className="input-error text-sm">
-                {error}
-              </p>
-            )}
+            {error && <ErrorNote>{error}</ErrorNote>}
             <div className="flex flex-wrap gap-2">
               <button
                 type="submit"

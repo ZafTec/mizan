@@ -3,7 +3,6 @@
 import { readQuota } from "@/components/billing/quota";
 
 import { useCallback, useEffect, useState } from "react";
-import Loading from "@/components/Loading";
 import { ToggleRow } from "@/components/ui/toggle-row";
 import { consentInput } from "@/components/ai/AiPermissionGate";
 import {
@@ -15,6 +14,7 @@ import {
 } from "@/lib/api/ai";
 import { saveStatusText, type SaveStatus } from "@/lib/hooks/useSaveStatus";
 import { appToast } from "@/lib/toast";
+import { RowsSkeleton } from "@/components/ui/skeletons";
 
 /** The same switches the assistant panel asks for (AiPermissionGate), so both read alike. */
 const SEE = [
@@ -124,11 +124,7 @@ export function AiSettings() {
   }
 
   if (loading) {
-    return (
-      <div className="flex justify-center py-8">
-        <Loading />
-      </div>
-    );
+    return <RowsSkeleton />;
   }
 
   const status = (key: SwitchKey) =>

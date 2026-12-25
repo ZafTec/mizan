@@ -33,8 +33,6 @@ export interface SelectProps {
   /** A filter box above the list. On by default past 15 options. */
   searchable?: boolean;
   searchLabel?: string;
-  /** Rendered under the control and announced with it. */
-  error?: string;
   className?: string;
   "aria-label"?: string;
   "aria-labelledby"?: string;
@@ -105,7 +103,6 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
       placeholder,
       searchable: searchableProp,
       searchLabel,
-      error,
       className,
       "aria-label": ariaLabel,
       "aria-labelledby": ariaLabelledBy,
@@ -116,7 +113,6 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
   ) => {
     const baseId = React.useId();
     const listboxId = `${baseId}-listbox`;
-    const errorId = `${baseId}-error`;
     const optionId = (index: number) => `${baseId}-option-${index}`;
 
     const triggerRef = React.useRef<HTMLButtonElement | null>(null);
@@ -350,12 +346,7 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open, active, visible]);
 
-    const invalid =
-      Boolean(error) || ariaInvalid === true || ariaInvalid === "true";
-    const describedBy =
-      [ariaDescribedBy, error ? errorId : undefined]
-        .filter(Boolean)
-        .join(" ") || undefined;
+    const invalid = ariaInvalid === true || ariaInvalid === "true";
     const activeId =
       open && active >= 0 && active < visible.length
         ? optionId(active)
@@ -373,19 +364,17 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
         aria-activedescendant={searchable || narrow ? undefined : activeId}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
-        aria-describedby={describedBy}
+        aria-describedby={ariaDescribedBy}
         aria-invalid={invalid || undefined}
         aria-required={required || undefined}
         disabled={disabled}
         autoFocus={autoFocus}
         data-placeholder={selected ? undefined : ""}
         className={cn(
-          "flex min-h-11 w-full items-center gap-2 rounded-[3px] border border-charcoal-blue-300 bg-card pl-3 pr-2.5 text-left text-[15px] text-foreground",
-          "transition-colors duration-fast ease-out hover:border-charcoal-blue-400 focus:border-charcoal-blue-900 aria-expanded:border-foreground",
-          "dark:border-charcoal-blue-700 dark:hover:border-charcoal-blue-600 dark:focus:border-charcoal-blue-400 dark:aria-expanded:border-foreground",
+          "flex min-h-11 w-full items-center gap-2 rounded-[3px] border border-input bg-card pl-3 pr-2.5 text-left text-[15px] text-foreground",
+          "transition-colors duration-fast ease-out hover:border-muted-foreground focus:border-foreground aria-expanded:border-foreground",
           "disabled:cursor-not-allowed disabled:opacity-50",
-          invalid &&
-            "border-destructive hover:border-destructive dark:border-destructive dark:hover:border-destructive",
+          invalid && "border-destructive hover:border-destructive",
           className,
         )}
         onClick={() => (open ? hide(false) : show("selected"))}
@@ -482,7 +471,7 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
                 role="option"
                 aria-selected={isSelected}
                 className={cn(
-                  "flex min-h-10 cursor-pointer items-center gap-2.5 px-3 py-2 text-sm text-foreground",
+                  "flex min-h-10 pointer-coarse:min-h-11 cursor-pointer items-center gap-2.5 px-3 py-2 text-sm text-foreground",
                   narrow && "min-h-11 px-5 text-[15px]",
                   index === active &&
                     "bg-hair shadow-[inset_2px_0_0_var(--foreground)]",
@@ -499,7 +488,7 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
                     <Check
                       aria-hidden="true"
                       strokeWidth={2.2}
-                      className="size-4 text-brand-700 dark:text-brand-400"
+                      className="size-4 text-teal"
                     />
                   )}
                 </span>
@@ -601,11 +590,6 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
           </PopoverPrimitive.Root>
         )}
         {name && <input type="hidden" name={name} value={current} />}
-        {error && (
-          <p id={errorId} className="mt-1.5 text-sm text-destructive">
-            {error}
-          </p>
-        )}
       </>
     );
   },

@@ -23,6 +23,8 @@ import { appToast, getErrorMessage } from "@/lib/toast";
 import PlanBasics, { type PlanBasicsValues } from "./PlanBasics";
 import RulesFields from "./RulesFields";
 import { slugOf } from "@/lib/slug";
+import { Field } from "@/components/ui/field";
+import { EmptyState, ErrorNote } from "@/components/ui/states";
 
 const budgetErrors = (errors: RulesFormErrors) => ({
   weeklyBudget: errors.weeklyBudget,
@@ -197,15 +199,17 @@ export default function NewPlanForm({
 
   if (sent && clientId)
     return (
-      <p role="status" className="log-empty">
-        Draft sent to {clientName ?? "your client"}.{" "}
-        <Link
-          href={`/trainer/clients/${clientSlug ?? clientId}`}
-          className="text-link"
-        >
-          Back to {clientName ?? "the client"}
-        </Link>
-      </p>
+      <div role="status">
+        <EmptyState>
+          Draft sent to {clientName ?? "your client"}.{" "}
+          <Link
+            href={`/trainer/clients/${clientSlug ?? clientId}`}
+            className="text-link"
+          >
+            Back to {clientName ?? "the client"}
+          </Link>
+        </EmptyState>
+      </div>
     );
 
   return (
@@ -242,7 +246,7 @@ export default function NewPlanForm({
                 value={value}
                 checked={mode === value}
                 onChange={() => setMode(value)}
-                className="accent-brand-700"
+                className="accent-teal"
               />
               {label}
             </label>
@@ -255,41 +259,41 @@ export default function NewPlanForm({
           <h3 id={`${id}-templates`} className="mb-3 text-base font-semibold">
             Template
           </h3>
-          <ul role="radiogroup" aria-label="Templates">
-            {templates.map((item) => (
-              <li key={item.id}>
-                <label className="ledger-row cursor-pointer">
-                  <input
-                    type="radio"
-                    name={`${id}-template`}
-                    value={item.id}
-                    checked={templateId === item.id}
-                    onChange={() => setTemplateId(item.id)}
-                    className="h-4 w-4 accent-brand-700"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-medium">{item.name}</span>
-                    {item.description && (
-                      <span className="mt-0.5 block text-sm text-muted-foreground">
-                        {item.description}
-                      </span>
-                    )}
-                  </span>
-                  <span className="tabular-nums whitespace-nowrap text-sm text-muted-foreground">
-                    {item.durationDays} days · {item.entryCount} entries
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
+          <div role="radiogroup" aria-label="Templates">
+            {" "}
+            <ul>
+              {templates.map((item) => (
+                <li key={item.id}>
+                  <label className="ledger-row cursor-pointer">
+                    <input
+                      type="radio"
+                      name={`${id}-template`}
+                      value={item.id}
+                      checked={templateId === item.id}
+                      onChange={() => setTemplateId(item.id)}
+                      className="h-4 w-4 accent-teal"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">{item.name}</span>
+                      {item.description && (
+                        <span className="mt-0.5 block text-sm text-muted-foreground">
+                          {item.description}
+                        </span>
+                      )}
+                    </span>
+                    <span className="tabular-nums whitespace-nowrap text-sm text-muted-foreground">
+                      {item.durationDays} days · {item.entryCount} entries
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
       )}
 
       <section className="space-y-5">
-        <div>
-          <label htmlFor={`${id}-name`} className="label">
-            Name
-          </label>
+        <Field label="Name" error={planErrors.name}>
           <input
             id={`${id}-name`}
             type="text"
@@ -300,12 +304,8 @@ export default function NewPlanForm({
               template?.name ??
               (forClient ? `Plan for ${clientName ?? "client"}` : "This week")
             }
-            aria-invalid={planErrors.name ? true : undefined}
           />
-          {planErrors.name && (
-            <p className="input-error mt-1 text-sm">{planErrors.name}</p>
-          )}
-        </div>
+        </Field>
         <PlanBasics
           values={{
             startDate,
@@ -339,7 +339,7 @@ export default function NewPlanForm({
           <label className="flex min-h-11 items-center gap-3 text-sm">
             <input
               type="checkbox"
-              className="h-5 w-5 accent-brand-700"
+              className="h-5 w-5 accent-teal"
               checked={shared}
               onChange={(event) => setShared(event.target.checked)}
             />
@@ -357,11 +357,7 @@ export default function NewPlanForm({
         />
       )}
 
-      {error && (
-        <p role="alert" className="input-error text-sm">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote>{error}</ErrorNote>}
 
       <button
         type="submit"

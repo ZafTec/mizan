@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "@/lib/zod";
 import type { PlanEntry, PlanRules } from "@/lib/api/mealPlans";
 
 /**

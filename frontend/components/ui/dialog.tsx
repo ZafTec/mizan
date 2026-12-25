@@ -20,8 +20,6 @@ const DialogTrigger = DialogPrimitive.Trigger;
 
 const DialogPortal = DialogPrimitive.Portal;
 
-const DialogClose = DialogPrimitive.Close;
-
 const DialogOverlay = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
@@ -29,7 +27,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "animate-overlay-in data-[state=closed]:animate-overlay-out fixed inset-0 z-[100] bg-charcoal-blue-950/45 dark:bg-black/60",
+      "animate-overlay-in data-[state=closed]:animate-overlay-out fixed inset-0 z-[100] bg-scrim",
       className,
     )}
     {...props}
@@ -57,6 +55,21 @@ export function NoteFocus({
   return null;
 }
 
+/**
+ * Escape belongs to the surface that holds focus. A dialog keeps listening for a render after a sheet over it
+ * has taken focus, so without this a quick Escape would close both.
+ */
+export function escapeIsForAnother(
+  event: KeyboardEvent,
+  content: HTMLElement | null,
+) {
+  const holder =
+    event.target instanceof Element
+      ? event.target.closest('[role="dialog"], [role="alertdialog"]')
+      : null;
+  return holder !== null && content !== null && holder !== content;
+}
+
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
@@ -79,17 +92,25 @@ const DialogContent = React.forwardRef<
       closeLabel = "Close",
       placement = "center",
       onCloseAutoFocus,
+      onEscapeKeyDown,
       ...props
     },
-    ref,
+    forwardedRef,
   ) => {
     const returnTo = React.useRef<HTMLElement | null>(null);
+    const content = React.useRef<HTMLDivElement | null>(null);
+    React.useImperativeHandle(forwardedRef, () => content.current!);
     return (
       <DialogPortal>
         <DialogOverlay />
         <DialogPrimitive.Content
-          ref={ref}
+          ref={content}
           aria-modal="true"
+          onEscapeKeyDown={(event) => {
+            onEscapeKeyDown?.(event);
+            if (escapeIsForAnother(event, content.current))
+              event.preventDefault();
+          }}
           // Radix returns focus only to a Dialog.Trigger; most dialogs here open
           // from state, so focus goes back to whatever opened them.
           onCloseAutoFocus={(event) => {
@@ -114,7 +135,7 @@ const DialogContent = React.forwardRef<
           {showClose && (
             <DialogPrimitive.Close
               aria-label={closeLabel}
-              className="absolute top-3 right-3 flex size-10 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none"
+              className="absolute top-2.5 right-2.5 flex size-11 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none"
             >
               <Icon name="x" size={16} aria-hidden="true" />
             </DialogPrimitive.Close>
@@ -287,7 +308,6 @@ export {
   DialogPortal,
   DialogOverlay,
   DialogTrigger,
-  DialogClose,
   DialogContent,
   DialogHeader,
   DialogBody,

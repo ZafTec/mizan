@@ -7,6 +7,7 @@ import { clientApi } from "@/lib/api.client";
 import { useImageUpload } from "@/components/ImageUpload";
 import { appToast } from "@/lib/toast";
 import { Select } from "@/components/ui/select";
+import { Field, FieldHint } from "@/components/ui/field";
 
 /**
  * The criteria vocabulary, mirrored from Domain/Achievements/CriteriaTypes.
@@ -138,7 +139,7 @@ export default function AchievementForm({
           />
         </Field>
 
-        <Field label="Description" helper="Shown under the badge.">
+        <Field label="Description" hint="Shown under the badge.">
           <textarea
             value={draft.description}
             onChange={(e) => set("description", e.target.value)}
@@ -149,10 +150,8 @@ export default function AchievementForm({
           />
         </Field>
 
-        <Field
-          label="Badge"
-          helper="Shown at 28px beside the name. Rendered badges follow design/achievement-assets.md."
-        >
+        <fieldset>
+          <legend className="label">Badge</legend>
           <div className="flex flex-wrap items-center gap-3">
             {draft.iconUrl ? (
               <Image
@@ -203,7 +202,11 @@ export default function AchievementForm({
             placeholder="https://… or upload a file"
             aria-label="Badge address"
           />
-        </Field>
+          <FieldHint>
+            Shown at 28px beside the name. Rendered badges follow
+            design/achievement-assets.md.
+          </FieldHint>
+        </fieldset>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Category">
@@ -214,9 +217,10 @@ export default function AchievementForm({
             />
           </Field>
 
-          <Field label="Points" helper="Counts toward the user's level.">
+          <Field label="Points" hint="Counts toward the user's level.">
             <input
               type="number"
+              inputMode="decimal"
               min={0}
               max={10000}
               value={draft.points}
@@ -250,6 +254,7 @@ export default function AchievementForm({
           <Field label="Threshold">
             <input
               type="number"
+              inputMode="decimal"
               min={1}
               value={draft.threshold}
               onChange={(e) => set("threshold", Number(e.target.value) || 1)}
@@ -290,29 +295,5 @@ export default function AchievementForm({
         </button>
       </div>
     </div>
-  );
-}
-
-function Field({
-  label,
-  helper,
-  children,
-}: {
-  label: string;
-  helper?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <label className="block space-y-1.5">
-      <span className="text-sm font-medium text-charcoal-blue-900 dark:text-charcoal-blue-100">
-        {label}
-      </span>
-      {children}
-      {helper && (
-        <span className="block text-xs text-charcoal-blue-500 dark:text-charcoal-blue-400">
-          {helper}
-        </span>
-      )}
-    </label>
   );
 }

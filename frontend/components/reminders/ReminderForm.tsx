@@ -1,12 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import { DialogBody, DialogFooter } from "@/components/ui/dialog";
-import Input from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { ToggleRow } from "@/components/ui/toggle-row";
 import type { CreateReminder, ReminderSchedule } from "@/lib/api/reminders";
+import { Field } from "@/components/ui/field";
 
 /** What the person can pick. The API words the summary and refuses what its rules do not allow. */
 export const KIND_OPTIONS = [
@@ -199,13 +198,7 @@ export function ReminderForm({
     >
       <Fields inDialog={inDialog}>
         {chooseKind && (
-          <div>
-            <label
-              htmlFor="reminder-kind"
-              className="mb-1.5 block text-sm font-medium"
-            >
-              Remind me about
-            </label>
+          <Field label="Remind me about">
             <Select
               id="reminder-kind"
               value={kind}
@@ -213,27 +206,25 @@ export function ReminderForm({
               options={KIND_OPTIONS}
               searchable={false}
             />
-          </div>
+          </Field>
         )}
-        <Input
-          id="reminder-title"
+        <Field
           label={
             kind === "custom" ? "What to remind you about" : "Title (optional)"
           }
-          value={title}
-          maxLength={120}
-          required={kind === "custom"}
-          onChange={(event) => setTitle(event.target.value)}
-        />
+        >
+          <input
+            id="reminder-title"
+            className="input"
+            value={title}
+            maxLength={120}
+            required={kind === "custom"}
+            onChange={(event) => setTitle(event.target.value)}
+          />
+        </Field>
         {preCook ? (
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="reminder-prep-time"
-                className="mb-1.5 block text-sm font-medium"
-              >
-                Prep starts at
-              </label>
+            <Field label="Prep starts at">
               <Select
                 id="reminder-prep-time"
                 value={prepTime}
@@ -241,14 +232,8 @@ export function ReminderForm({
                 options={TIMES}
                 searchable={false}
               />
-            </div>
-            <div>
-              <label
-                htmlFor="reminder-lead"
-                className="mb-1.5 block text-sm font-medium"
-              >
-                Remind me
-              </label>
+            </Field>
+            <Field label="Remind me">
               <Select
                 id="reminder-lead"
                 value={lead}
@@ -256,17 +241,11 @@ export function ReminderForm({
                 options={LEADS}
                 searchable={false}
               />
-            </div>
+            </Field>
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="reminder-repeat"
-                className="mb-1.5 block text-sm font-medium"
-              >
-                How often
-              </label>
+            <Field label="How often">
               <Select
                 id="reminder-repeat"
                 value={repeat}
@@ -274,15 +253,9 @@ export function ReminderForm({
                 options={REPEAT_OPTIONS}
                 searchable={false}
               />
-            </div>
+            </Field>
             {repeat === "hours" ? (
-              <div>
-                <label
-                  htmlFor="reminder-hours"
-                  className="mb-1.5 block text-sm font-medium"
-                >
-                  Interval
-                </label>
+              <Field label="Interval">
                 <Select
                   id="reminder-hours"
                   value={hours}
@@ -290,15 +263,9 @@ export function ReminderForm({
                   options={HOURS}
                   searchable={false}
                 />
-              </div>
+              </Field>
             ) : (
-              <div>
-                <label
-                  htmlFor="reminder-time"
-                  className="mb-1.5 block text-sm font-medium"
-                >
-                  At
-                </label>
+              <Field label="At">
                 <Select
                   id="reminder-time"
                   value={time}
@@ -306,33 +273,29 @@ export function ReminderForm({
                   options={TIMES}
                   searchable={false}
                 />
-              </div>
+              </Field>
             )}
             {repeat === "monthly" && (
-              <div>
-                <label
-                  htmlFor="reminder-month-day"
-                  className="mb-1.5 block text-sm font-medium"
-                >
-                  On
-                </label>
+              <Field label="On">
                 <Select
                   id="reminder-month-day"
                   value={monthDay}
                   onChange={setMonthDay}
                   options={MONTH_DAYS}
                 />
-              </div>
+              </Field>
             )}
             {repeat === "once" && (
-              <Input
-                id="reminder-date"
-                label="On"
-                type="date"
-                value={date}
-                required
-                onChange={(event) => setDate(event.target.value)}
-              />
+              <Field label="On">
+                <input
+                  id="reminder-date"
+                  className="input"
+                  type="date"
+                  value={date}
+                  required
+                  onChange={(event) => setDate(event.target.value)}
+                />
+              </Field>
             )}
           </div>
         )}
@@ -357,13 +320,13 @@ export function ReminderForm({
       </Fields>
       <Actions inDialog={inDialog}>
         {onCancel && (
-          <Button type="button" variant="ghost" onClick={onCancel}>
+          <button className="btn-ghost" type="button" onClick={onCancel}>
             Cancel
-          </Button>
+          </button>
         )}
-        <Button type="submit" disabled={busy}>
+        <button className="btn-primary" type="submit" disabled={busy}>
           {busy ? "Saving…" : submitLabel}
-        </Button>
+        </button>
       </Actions>
     </form>
   );

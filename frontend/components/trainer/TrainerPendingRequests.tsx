@@ -2,9 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { clientApi } from "@/lib/api.client";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogBody,
@@ -20,6 +17,8 @@ import type {
   TrainerPendingRequestPagedResultDto,
 } from "@/types/api-contracts";
 import { getPagedItems } from "@/types/api-contracts";
+import { ListSkeleton } from "@/components/ui/skeletons";
+import { EmptyState } from "@/components/ui/states";
 
 interface PermissionSettings {
   canViewNutrition: boolean;
@@ -27,6 +26,13 @@ interface PermissionSettings {
   canViewMeasurements: boolean;
   canMessage: boolean;
 }
+
+const PERMISSIONS: { key: keyof PermissionSettings; label: string }[] = [
+  { key: "canViewNutrition", label: "See their nutrition" },
+  { key: "canViewWorkouts", label: "See their workouts" },
+  { key: "canViewMeasurements", label: "See their measurements" },
+  { key: "canMessage", label: "Message them" },
+];
 
 export function TrainerPendingRequests() {
   const [requests, setRequests] = useState<TrainerPendingRequestDto[]>([]);
@@ -122,89 +128,60 @@ export function TrainerPendingRequests() {
   }
 
   if (loading) {
-    return (
-      <div className="space-y-4">
-        {[1, 2].map((i) => (
-          <div key={i} className="animate-pulse flex items-center space-x-4">
-            <div className="w-12 h-12 bg-gray-200 dark:bg-charcoal-blue-700 rounded-md"></div>
-            <div className="flex-1">
-              <div className="h-4 bg-gray-200 dark:bg-charcoal-blue-700 rounded w-1/3 mb-2"></div>
-              <div className="h-3 bg-gray-200 dark:bg-charcoal-blue-700 rounded w-1/4"></div>
-            </div>
-          </div>
-        ))}
-      </div>
-    );
+    return <ListSkeleton header={false} count={2} />;
   }
 
   if (requests.length === 0) {
-    return (
-      <p className="text-center text-gray-500 dark:text-gray-400 py-8">
-        No pending requests
-      </p>
-    );
+    return <EmptyState>No requests waiting.</EmptyState>;
   }
 
   return (
     <>
-      <div className="space-y-4">
-        {requests.map((request) => (
-          <div
-            key={
-              request.relationshipId || request.clientId || "pending-request"
-            }
-            className="flex items-center justify-between p-4 bg-gray-50 dark:bg-charcoal-blue-900 rounded-lg"
-          >
-            <div className="flex items-center space-x-3">
-              <div className="w-12 h-12 bg-yellow-100 dark:bg-yellow-900/30 rounded-md flex items-center justify-center">
-                <span className="text-yellow-700 dark:text-yellow-300 font-semibold text-lg">
-                  {request.clientName?.[0] || request.clientEmail?.[0] || "?"}
-                </span>
-              </div>
-              <div>
-                <p className="font-medium">
-                  {request.clientName ||
-                    request.clientEmail ||
-                    "Unknown Client"}
+      <ul className="border-t border-border">
+        {requests.map((request) => {
+          const busy =
+            processingId === request.relationshipId || !request.relationshipId;
+          return (
+            <li
+              key={request.relationshipId || request.clientId}
+              className="ledger-row flex-wrap"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="break-words">
+                  {request.clientName || request.clientEmail || "Someone"}
                 </p>
-                <p className="text-sm text-gray-500 dark:text-gray-400">
-                  Requested{" "}
-                  {request.requestedAt
-                    ? new Date(request.requestedAt).toLocaleDateString()
-                    : "Unknown date"}
-                </p>
+                {request.requestedAt && (
+                  <p className="text-xs text-muted-foreground">
+                    Asked on{" "}
+                    {new Date(request.requestedAt).toLocaleDateString()}
+                  </p>
+                )}
               </div>
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  request.relationshipId &&
-                  handleDecline(request.relationshipId)
-                }
-                disabled={
-                  processingId === request.relationshipId ||
-                  !request.relationshipId
-                }
-              >
-                Decline
-              </Button>
-              <Button
-                size="sm"
-                onClick={() => handleAcceptClick(request)}
-                disabled={
-                  processingId === request.relationshipId ||
-                  !request.relationshipId
-                }
-              >
-                Accept
-              </Button>
-            </div>
-          </div>
-        ))}
-      </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  className="btn-ghost btn-sm"
+                  onClick={() =>
+                    request.relationshipId &&
+                    handleDecline(request.relationshipId)
+                  }
+                  disabled={busy}
+                >
+                  Decline
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm"
+                  onClick={() => handleAcceptClick(request)}
+                  disabled={busy}
+                >
+                  Accept
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
 
       <Dialog
         open={showPermissionsDialog}
@@ -212,89 +189,52 @@ export function TrainerPendingRequests() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Set Client Permissions</DialogTitle>
+            <DialogTitle>Accept this client</DialogTitle>
             <DialogDescription>
-              Choose what data you can access for{" "}
-              {selectedRequest?.clientName || selectedRequest?.clientEmail}
+              Choose what you can see of{" "}
+              {selectedRequest?.clientName || selectedRequest?.clientEmail}.
             </DialogDescription>
           </DialogHeader>
 
-          <DialogBody className="space-y-4 py-1">
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="canViewNutrition"
-                checked={permissions.canViewNutrition}
-                onCheckedChange={(checked) =>
-                  setPermissions((prev) => ({
-                    ...prev,
-                    canViewNutrition: checked as boolean,
-                  }))
-                }
-              />
-              <Label htmlFor="canViewNutrition">View Nutrition Data</Label>
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="canViewWorkouts"
-                checked={permissions.canViewWorkouts}
-                onCheckedChange={(checked) =>
-                  setPermissions((prev) => ({
-                    ...prev,
-                    canViewWorkouts: checked as boolean,
-                  }))
-                }
-              />
-              <Label htmlFor="canViewWorkouts">View Workout Data</Label>
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="canViewMeasurements"
-                checked={permissions.canViewMeasurements}
-                onCheckedChange={(checked) =>
-                  setPermissions((prev) => ({
-                    ...prev,
-                    canViewMeasurements: checked as boolean,
-                  }))
-                }
-              />
-              <Label htmlFor="canViewMeasurements">
-                View Body Measurements
-              </Label>
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="canMessage"
-                checked={permissions.canMessage}
-                onCheckedChange={(checked) =>
-                  setPermissions((prev) => ({
-                    ...prev,
-                    canMessage: checked as boolean,
-                  }))
-                }
-              />
-              <Label htmlFor="canMessage">Message Client</Label>
-            </div>
+          <DialogBody>
+            {PERMISSIONS.map(({ key, label }) => (
+              <label
+                key={key}
+                className="flex min-h-11 items-center gap-3 text-sm"
+              >
+                <input
+                  type="checkbox"
+                  className="size-4 accent-teal"
+                  checked={permissions[key]}
+                  onChange={(event) => {
+                    const { checked } = event.target;
+                    setPermissions((prev) => ({ ...prev, [key]: checked }));
+                  }}
+                />
+                {label}
+              </label>
+            ))}
           </DialogBody>
 
           <DialogFooter>
-            <Button
-              variant="outline"
+            <button
+              className="btn-secondary"
+              type="button"
               onClick={() => {
                 setShowPermissionsDialog(false);
                 setSelectedRequest(null);
               }}
             >
               Cancel
-            </Button>
-            <Button
+            </button>
+            <button
+              className="btn-primary"
+              type="button"
               onClick={handleAcceptConfirm}
               disabled={processingId === selectedRequest?.relationshipId}
             >
-              Confirm & Accept
-            </Button>
+              Accept
+            </button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

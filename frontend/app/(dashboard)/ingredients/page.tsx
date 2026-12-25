@@ -28,11 +28,7 @@ const columns: Column<Ingredient>[] = [
     id: "name",
     header: "Name",
     sortKey: "name",
-    cell: (i) => (
-      <span className="font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">
-        {i.name}
-      </span>
-    ),
+    cell: (i) => <span className="font-medium text-foreground">{i.name}</span>,
   },
   {
     id: "calories",
@@ -75,9 +71,7 @@ const columns: Column<Ingredient>[] = [
     sortKey: "proteinCalorieRatio",
     align: "center",
     cell: (i) => (
-      <span className="inline-flex items-center rounded-lg bg-violet-50 px-2 py-0.5 text-xs font-medium tabular-nums text-violet-700 dark:bg-violet-500/12 dark:text-violet-300">
-        {i.proteinCalorieRatio.toFixed(0)}%
-      </span>
+      <span className="tabular-nums">{i.proteinCalorieRatio.toFixed(0)}%</span>
     ),
   },
 ];
@@ -108,7 +102,7 @@ export default async function IngredientsPage({
         <div className="flex items-start gap-6">
           <div className="space-y-2">
             <p className="eyebrow">Catalogue</p>
-            <h1 className="text-3xl font-semibold tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50 sm:text-4xl">
+            <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
               Foods
             </h1>
           </div>

@@ -15,6 +15,8 @@ import {
 import { appToast, getErrorMessage } from "@/lib/toast";
 import { ConfirmButton } from "@/components/ConfirmDialog";
 import Switch from "./Switch";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 /**
  * Every catalog flag with its default and the households that answer
@@ -181,11 +183,7 @@ function Overrides({ flag }: { flag: FeatureFlag }) {
 
   return (
     <div className="space-y-4 border-l-2 border-border pl-4">
-      {loadError && (
-        <p role="alert" className="text-sm text-destructive">
-          {loadError}
-        </p>
-      )}
+      {loadError && <ErrorNote>{loadError}</ErrorNote>}
       {overrides === null && !loadError ? (
         <p className="text-sm text-muted-foreground">Loading overrides…</p>
       ) : overrides && overrides.length === 0 ? (
@@ -240,10 +238,7 @@ function Overrides({ flag }: { flag: FeatureFlag }) {
         aria-label={`Find a household for ${flag.key}`}
         className="flex flex-wrap items-end gap-2"
       >
-        <div className="min-w-0 flex-1 basis-48">
-          <label htmlFor={`${id}-search`} className="label">
-            Find a household
-          </label>
+        <Field className="min-w-0 flex-1 basis-48" label="Find a household">
           <input
             id={`${id}-search`}
             className="input w-full"
@@ -252,14 +247,12 @@ function Overrides({ flag }: { flag: FeatureFlag }) {
             placeholder="Household name"
             autoComplete="off"
           />
-        </div>
+        </Field>
         <button type="submit" className="btn-secondary btn-sm min-h-11">
           Search
         </button>
         {searchError && (
-          <p role="alert" className="basis-full text-sm text-destructive">
-            {searchError}
-          </p>
+          <ErrorNote className="basis-full">{searchError}</ErrorNote>
         )}
       </form>
       {results && (

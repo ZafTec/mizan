@@ -21,7 +21,7 @@ export default function Loading({
   return (
     <div
       data-testid="loading"
-      className={`grid size-(--size) grid-cols-3 gap-(--gap) [--color:var(--color-chart-1)] ${className ?? ""}`}
+      className={`grid size-(--size) grid-cols-3 gap-(--gap) [--color:var(--color-teal)] ${className ?? ""}`}
       style={
         {
           "--size": resolvedSize,

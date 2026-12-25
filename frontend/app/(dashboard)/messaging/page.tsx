@@ -1,9 +1,11 @@
+import { Initial } from "@/components/ui/initial";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUserServer } from "@/helper/session";
 import { serverApi } from "@/lib/api.server";
 import MessagingThread from "@/components/Messaging/MessagingThread";
 import type { MyTrainerDto, TrainerClientDto } from "@/types/api-contracts";
+import { EmptyState } from "@/components/ui/states";
 
 export const dynamic = "force-dynamic";
 
@@ -107,10 +109,10 @@ export default async function MessagingPage({
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
           <p className="eyebrow">Direct</p>
-          <h1 className="text-3xl font-semibold tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50 sm:text-4xl">
+          <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
             Messaging
           </h1>
-          <p className="max-w-2xl text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+          <p className="max-w-2xl text-sm text-muted-foreground">
             {isTrainer
               ? "Conversations with your clients."
               : "Messages to and from your coach."}
@@ -119,33 +121,31 @@ export default async function MessagingPage({
       </header>
 
       {conversations.length === 0 ? (
-        <section className="card overflow-visible flex flex-col items-center justify-center gap-3 p-12 text-center">
-          <span className="inline-flex items-center justify-center text-charcoal-blue-700 dark:text-charcoal-blue-300 h-14 w-14"></span>
-          <p className="text-lg font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
-            No conversations yet
-          </p>
-          <p className="max-w-md text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
-            {isTrainer
-              ? "Conversations appear here when clients message you."
-              : "Connect with a coach to start messaging."}
-          </p>
-          {!isTrainer && (
-            <Link href="/trainers" className="btn-primary !rounded-md !py-2">
-              Find a coach
-            </Link>
-          )}
-        </section>
+        <EmptyState
+          className="border-t border-foreground"
+          title="No conversations yet"
+          action={
+            !isTrainer && (
+              <Link href="/trainers" className="btn-primary">
+                Find a coach
+              </Link>
+            )
+          }
+        >
+          {isTrainer
+            ? "Conversations appear here when clients message you."
+            : "Connect with a coach to start messaging."}
+        </EmptyState>
       ) : (
         <div className="grid min-h-[calc(100vh-260px)] gap-4 lg:grid-cols-[320px_1fr]">
           <aside className="card overflow-visible flex flex-col overflow-hidden p-0">
-            <header className="border-b border-charcoal-blue-200/70 p-4 dark:border-white/10">
+            <header className="border-b border-border p-4">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center justify-center text-charcoal-blue-700 dark:text-charcoal-blue-300 h-9 w-9"></span>
                 <div>
-                  <p className="text-sm font-semibold text-charcoal-blue-900 dark:text-charcoal-blue-50">
+                  <p className="text-sm font-semibold text-foreground">
                     Conversations
                   </p>
-                  <p className="text-[11px] text-charcoal-blue-500 dark:text-charcoal-blue-400">
+                  <p className="text-[11px] text-muted-foreground">
                     {conversations.length} active
                   </p>
                 </div>
@@ -160,16 +160,14 @@ export default async function MessagingPage({
                     href={`/messaging?with=${c.otherPartySlug}`}
                     className={`flex items-center gap-3 rounded-md px-3 py-3 text-sm transition-colors ${
                       isActive
-                        ? "bg-verdigris-500/15 text-charcoal-blue-900 dark:bg-verdigris-500/20 dark:text-charcoal-blue-50"
-                        : "text-charcoal-blue-700 hover:bg-white/70 dark:text-charcoal-blue-200 dark:hover:bg-white/5"
+                        ? "bg-teal-soft text-foreground"
+                        : "text-muted-foreground hover:bg-card"
                     }`}
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-verdigris-600 text-sm font-semibold text-white">
-                      {c.otherPartyName.charAt(0).toUpperCase()}
-                    </span>
+                    <Initial name={c.otherPartyName} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{c.otherPartyName}</p>
-                      <p className="truncate text-[11px] text-charcoal-blue-500 dark:text-charcoal-blue-400">
+                      <p className="truncate text-[11px] text-muted-foreground">
                         {c.otherPartyRoleLabel} · {c.status}
                       </p>
                     </div>
@@ -189,7 +187,7 @@ export default async function MessagingPage({
             />
           ) : (
             <section className="card overflow-visible flex items-center justify-center p-12 text-center">
-              <p className="text-sm text-charcoal-blue-500 dark:text-charcoal-blue-400">
+              <p className="text-sm text-muted-foreground">
                 Pick a conversation to start messaging.
               </p>
             </section>

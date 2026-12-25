@@ -19,6 +19,8 @@ import {
 } from "@/lib/prices/schema";
 import { getErrorMessage } from "@/lib/toast";
 import { Select } from "@/components/ui/select";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 type Errors = Partial<Record<keyof PriceReportForm, string>>;
 
@@ -87,12 +89,6 @@ export default function ReportPriceDialog({
     "aria-invalid": errors[key] ? true : undefined,
     "aria-describedby": errors[key] ? `${id}-${key}-error` : undefined,
   });
-  const error = (key: keyof PriceReportForm) =>
-    errors[key] ? (
-      <p id={`${id}-${key}-error`} className="mt-1 text-sm text-destructive">
-        {errors[key]}
-      </p>
-    ) : null;
 
   return (
     <Dialog
@@ -144,10 +140,11 @@ export default function ReportPriceDialog({
           >
             <DialogBody className="space-y-4">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <div className="col-span-2 sm:col-span-1">
-                  <label htmlFor={`${id}-price`} className="label">
-                    Price ({currency})
-                  </label>
+                <Field
+                  className="col-span-2 sm:col-span-1"
+                  label={<>Price ({currency})</>}
+                  error={errors["price"]}
+                >
                   <input
                     {...field("price")}
                     type="number"
@@ -158,12 +155,8 @@ export default function ReportPriceDialog({
                     value={form.price}
                     onChange={(event) => change("price", event.target.value)}
                   />
-                  {error("price")}
-                </div>
-                <div>
-                  <label htmlFor={`${id}-quantity`} className="label">
-                    Quantity
-                  </label>
+                </Field>
+                <Field label="Quantity" error={errors["quantity"]}>
                   <input
                     {...field("quantity")}
                     type="number"
@@ -174,12 +167,8 @@ export default function ReportPriceDialog({
                     value={form.quantity}
                     onChange={(event) => change("quantity", event.target.value)}
                   />
-                  {error("quantity")}
-                </div>
-                <div>
-                  <label htmlFor={`${id}-unit`} className="label">
-                    Unit
-                  </label>
+                </Field>
+                <Field label="Unit" error={errors["unit"]}>
                   <Select
                     {...field("unit")}
                     value={form.unit}
@@ -189,13 +178,9 @@ export default function ReportPriceDialog({
                       label: value,
                     }))}
                   />
-                  {error("unit")}
-                </div>
+                </Field>
               </div>
-              <div>
-                <label htmlFor={`${id}-note`} className="label">
-                  Note (optional)
-                </label>
+              <Field label="Note (optional)" error={errors["note"]}>
                 <textarea
                   {...field("note")}
                   rows={3}
@@ -204,13 +189,8 @@ export default function ReportPriceDialog({
                   onChange={(event) => change("note", event.target.value)}
                   placeholder="Where you bought it"
                 />
-                {error("note")}
-              </div>
-              {failure && (
-                <p role="alert" className="text-sm text-destructive">
-                  {failure}
-                </p>
-              )}
+              </Field>
+              {failure && <ErrorNote>{failure}</ErrorNote>}
             </DialogBody>
             <DialogFooter>
               <button

@@ -7,6 +7,8 @@ import { appToast, getErrorMessage } from "@/lib/toast";
 import { groupBySection } from "@/lib/recipes/ingredient-groups";
 import { recipeUpdateBody } from "@/lib/recipes/recipe-update";
 import type { Recipe, RecipeIngredient } from "@/data/recipe";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 const INGREDIENT_ROW =
   "flex justify-between gap-5 border-b border-border py-3.5 text-[14px]";
@@ -105,21 +107,22 @@ export default function RecipeIngredients({ recipe }: { recipe: Recipe }) {
       {editing ? (
         <form onSubmit={save}>
           <fieldset disabled={busy}>
-            <div className="flex items-center justify-between gap-4 py-4 border-b">
-              <label htmlFor="recipe-servings" className="text-sm">
-                Servings per recipe
-              </label>
+            <Field
+              className="flex items-center justify-between gap-4 py-4 border-b"
+              label="Servings per recipe"
+            >
               <input
                 id="recipe-servings"
                 className="input max-w-28 tabular-nums"
                 type="number"
+                inputMode="decimal"
                 name="servings"
                 min={1}
                 step={1}
                 required
                 defaultValue={recipe.servings}
               />
-            </div>
+            </Field>
             {groups.map((group, order) => (
               <div
                 key={group.section ?? ""}
@@ -145,6 +148,7 @@ export default function RecipeIngredients({ recipe }: { recipe: Recipe }) {
                           id={`recipe-amount-${index}`}
                           className="input w-28! tabular-nums"
                           type="number"
+                          inputMode="decimal"
                           min="0.01"
                           step="any"
                           name={`amount-${index}`}
@@ -160,11 +164,7 @@ export default function RecipeIngredients({ recipe }: { recipe: Recipe }) {
                 )}
               </div>
             ))}
-            {error && (
-              <p role="alert" className="text-destructive text-sm mt-3">
-                {error}
-              </p>
-            )}
+            {error && <ErrorNote className="mt-3">{error}</ErrorNote>}
             <div className="flex gap-3 mt-4">
               <button type="submit" className="btn-primary">
                 {busy ? "Saving…" : "Save quantities"}

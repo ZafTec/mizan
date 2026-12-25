@@ -6,6 +6,8 @@ import { publishLogFeedback } from "@/lib/log-feedback";
 import type { GamificationFeedback } from "@/types/gamification";
 import { getErrorMessage } from "@/lib/toast";
 import { dateInTimeZone } from "@/lib/log-date";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 const SECONDARY_MEASUREMENTS = [
   ["bodyFatPercentage", "Body fat (%)", 100],
@@ -85,10 +87,7 @@ export default function MeasurementLogForm({
     <form onSubmit={submit} className="space-y-5">
       <fieldset disabled={busy} className="space-y-5">
         <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <label htmlFor={`${id}-date`} className="block text-sm font-medium">
-              Date
-            </label>
+          <Field className="space-y-1.5" label="Date">
             <input
               id={`${id}-date`}
               name="date"
@@ -98,14 +97,8 @@ export default function MeasurementLogForm({
               defaultValue={initialDate || today}
               className="input min-h-11 w-full min-w-0"
             />
-          </div>
-          <div className="space-y-1.5">
-            <label
-              htmlFor={`${id}-weightKg`}
-              className="block text-sm font-medium"
-            >
-              Weight (kg)
-            </label>
+          </Field>
+          <Field className="space-y-1.5" label="Weight (kg)">
             <input
               id={`${id}-weightKg`}
               name="weightKg"
@@ -117,7 +110,7 @@ export default function MeasurementLogForm({
               placeholder="e.g. 72.5"
               className="input min-h-11 w-full"
             />
-          </div>
+          </Field>
         </div>
         <details className="border-y border-border">
           <summary className="cursor-pointer py-4 text-sm font-medium">
@@ -125,13 +118,7 @@ export default function MeasurementLogForm({
           </summary>
           <div className="grid grid-cols-2 gap-3 pb-5">
             {SECONDARY_MEASUREMENTS.map(([name, label, maximum]) => (
-              <div key={name} className="space-y-1.5">
-                <label
-                  htmlFor={`${id}-${name}`}
-                  className="block text-sm font-medium"
-                >
-                  {label}
-                </label>
+              <Field key={name} className="space-y-1.5" label={label}>
                 <input
                   id={`${id}-${name}`}
                   name={name}
@@ -142,17 +129,21 @@ export default function MeasurementLogForm({
                   step="0.1"
                   className="input min-h-11 w-full"
                 />
-              </div>
+              </Field>
             ))}
           </div>
         </details>
-        <div className="space-y-1.5">
-          <label htmlFor={`${id}-notes`} className="block text-sm font-medium">
-            Notes{" "}
-            <span className="font-normal text-charcoal-blue-700 dark:text-charcoal-blue-300">
-              (optional)
-            </span>
-          </label>
+        <Field
+          className="space-y-1.5"
+          label={
+            <>
+              Notes{" "}
+              <span className="font-normal text-muted-foreground">
+                (optional)
+              </span>
+            </>
+          }
+        >
           <textarea
             id={`${id}-notes`}
             name="notes"
@@ -160,16 +151,9 @@ export default function MeasurementLogForm({
             maxLength={1000}
             className="input w-full resize-y"
           />
-        </div>
+        </Field>
       </fieldset>
-      {error && (
-        <p
-          role="alert"
-          className="text-sm text-burnt-peach-700 dark:text-burnt-peach-300"
-        >
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote>{error}</ErrorNote>}
       <button
         type="submit"
         disabled={busy}

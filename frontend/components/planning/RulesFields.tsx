@@ -10,6 +10,7 @@ import {
   type RulesFormValues,
 } from "@/lib/planning/rules";
 import { Select } from "@/components/ui/select";
+import { Field, FieldError } from "@/components/ui/field";
 
 /**
  * The rules a plan is held to, as one form section. Used on a new plan and
@@ -34,22 +35,24 @@ export default function RulesFields({
     value: RulesFormValues[K],
   ) => onChange({ ...values, [key]: value });
   const field = (key: keyof RulesFormValues) => `${id}-${key}`;
-  const error = (key: keyof RulesFormValues) =>
-    errors[key] ? (
-      <p id={`${field(key)}-error`} className="input-error mt-1 text-sm">
-        {errors[key]}
-      </p>
-    ) : null;
   const custom = values.macroMode === "Custom";
   const days = Array.from({ length: Math.max(1, durationDays) }, (_, i) => i);
 
   return (
     <fieldset className="space-y-5">
       <legend className="mb-3 text-base font-semibold">Rules</legend>
-      <div>
-        <label htmlFor={field("macroMode")} className="label">
-          Macro mode
-        </label>
+      <Field
+        label="Macro mode"
+        hint={
+          values.macroMode === "Keto"
+            ? "Carbs are capped at 30 g a day unless you set a cap."
+            : values.macroMode === "HighProtein"
+              ? "Protein gets a daily target from your goal."
+              : custom
+                ? "Set the daily targets below."
+                : "Daily targets are optional."
+        }
+      >
         <Select
           id={field("macroMode")}
           value={values.macroMode}
@@ -59,16 +62,7 @@ export default function RulesFields({
             label: MACRO_MODE_LABELS[mode],
           }))}
         />
-        <p className="mt-1 text-xs text-muted-foreground">
-          {values.macroMode === "Keto"
-            ? "Carbs are capped at 30 g a day unless you set a cap."
-            : values.macroMode === "HighProtein"
-              ? "Protein gets a daily target from your goal."
-              : custom
-                ? "Set the daily targets below."
-                : "Daily targets are optional."}
-        </p>
-      </div>
+      </Field>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {(
           [
@@ -78,10 +72,7 @@ export default function RulesFields({
             ["targetFat", "Fat (g)"],
           ] as const
         ).map(([key, label]) => (
-          <div key={key}>
-            <label htmlFor={field(key)} className="label">
-              {label}
-            </label>
+          <Field key={key} label={label} error={errors[key]}>
             <input
               id={field(key)}
               type="number"
@@ -90,18 +81,12 @@ export default function RulesFields({
               className="input tabular-nums w-full"
               value={values[key]}
               onChange={(event) => set(key, event.target.value)}
-              aria-invalid={errors[key] ? true : undefined}
-              aria-describedby={errors[key] ? `${field(key)}-error` : undefined}
             />
-            {error(key)}
-          </div>
+          </Field>
         ))}
       </div>
       <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label htmlFor={field("eatingWindowStart")} className="label">
-            Eating window starts
-          </label>
+        <Field label="Eating window starts" error={errors["eatingWindowStart"]}>
           <input
             id={field("eatingWindowStart")}
             type="time"
@@ -109,36 +94,29 @@ export default function RulesFields({
             value={values.eatingWindowStart}
             onChange={(event) => set("eatingWindowStart", event.target.value)}
           />
-          {error("eatingWindowStart")}
-        </div>
-        <div>
-          <label htmlFor={field("eatingWindowEnd")} className="label">
-            Eating window ends
-          </label>
+        </Field>
+        <Field label="Eating window ends" error={errors["eatingWindowEnd"]}>
           <input
             id={field("eatingWindowEnd")}
             type="time"
             className="input w-full"
             value={values.eatingWindowEnd}
             onChange={(event) => set("eatingWindowEnd", event.target.value)}
-            aria-invalid={errors.eatingWindowEnd ? true : undefined}
           />
-          {error("eatingWindowEnd")}
-        </div>
+        </Field>
       </div>
       <div>
-        <label htmlFor={field("prepStyle")} className="label">
-          Cooking
-        </label>
-        <Select
-          id={field("prepStyle")}
-          value={values.prepStyle}
-          onChange={(next) => set("prepStyle", next)}
-          options={PREP_STYLES.map((style) => ({
-            value: style,
-            label: style === "Daily" ? "Cook every day" : "Cook in batches",
-          }))}
-        />
+        <Field label="Cooking">
+          <Select
+            id={field("prepStyle")}
+            value={values.prepStyle}
+            onChange={(next) => set("prepStyle", next)}
+            options={PREP_STYLES.map((style) => ({
+              value: style,
+              label: style === "Daily" ? "Cook every day" : "Cook in batches",
+            }))}
+          />
+        </Field>
         {values.prepStyle === "Batch" && (
           <div className="mt-3">
             <p className="label">Cooking days</p>
@@ -156,7 +134,7 @@ export default function RulesFields({
                   >
                     <input
                       type="checkbox"
-                      className="h-4 w-4 accent-brand-700"
+                      className="h-4 w-4 accent-teal"
                       checked={checked}
                       onChange={(event) =>
                         set(
@@ -172,7 +150,7 @@ export default function RulesFields({
                 );
               })}
             </div>
-            {error("batchDays")}
+            {errors.batchDays && <FieldError>{errors.batchDays}</FieldError>}
           </div>
         )}
       </div>

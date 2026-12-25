@@ -7,6 +7,7 @@ import { logger } from "@/lib/logger";
 import { slugOf } from "@/lib/slug";
 import { serverApi } from "@/lib/api.server";
 import type { PriceRegion } from "@/lib/api/prices";
+import { ErrorNote } from "@/components/ui/states";
 
 const log = logger.createModuleLogger("shopping-lists-page");
 
@@ -72,7 +73,7 @@ export default async function ShoppingListsPage() {
         </p>
       </header>
       {failed ? (
-        <p className="log-empty">Your lists could not be loaded.</p>
+        <ErrorNote className="py-9">Your lists could not be loaded.</ErrorNote>
       ) : (
         <>
           {lists.length > 0 && (

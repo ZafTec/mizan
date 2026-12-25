@@ -78,62 +78,60 @@ export function PricingSection({ plans = [] }: { plans?: BillingPlan[] }) {
     <section
       aria-labelledby="pricing-heading"
       id="pricing"
-      className="border-t border-charcoal-blue-200 py-16 sm:py-20"
+      className="border-t border-border py-16 sm:py-20"
     >
       <div className="mx-auto mb-10 max-w-2xl text-center">
         <p className="eyebrow">Pricing</p>
         <h2
           id="pricing-heading"
-          className="mt-3 text-3xl font-medium tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50 sm:text-4xl"
+          className="mt-3 text-3xl font-medium tracking-tight text-foreground sm:text-4xl"
         >
           Logging is free. Forever.
         </h2>
-        <p className="mt-3 text-[15px] leading-relaxed text-charcoal-blue-600 dark:text-charcoal-blue-400">
+        <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
           A tracker that paywalls the thing it exists to do is a tracker you
           stop opening. Pro pays for what actually costs money: the AI, and more
           of it.
         </p>
       </div>
 
-      <div className="mx-auto grid max-w-4xl grid-cols-1 border border-charcoal-blue-200 bg-charcoal-blue-200 gap-px sm:grid-cols-3 dark:border-charcoal-blue-700 dark:bg-charcoal-blue-700">
+      <div className="mx-auto grid max-w-4xl grid-cols-1 border border-border bg-border gap-px sm:grid-cols-3">
         {tiers.map((tier) => (
           <article
             key={tier.id}
-            className={`flex flex-col gap-4 bg-white p-7 dark:bg-charcoal-blue-950 ${
-              tier.highlight
-                ? "border-t-[3px] border-t-charcoal-blue-900 dark:border-t-charcoal-blue-50"
-                : ""
+            className={`flex flex-col gap-4 bg-card p-7 ${
+              tier.highlight ? "border-t-[3px] border-t-foreground " : ""
             }`}
           >
             <div>
               <div className="flex items-center gap-2.5">
-                <h3 className="text-lg font-medium text-charcoal-blue-900 dark:text-charcoal-blue-50">
+                <h3 className="text-lg font-medium text-foreground">
                   {tier.name}
                 </h3>
                 {tier.highlight && <span className="eyebrow">Most people</span>}
               </div>
-              <div className="tabular-nums mt-1.5 text-3xl font-semibold tracking-tight text-charcoal-blue-900 dark:text-charcoal-blue-50">
+              <div className="tabular-nums mt-1.5 text-3xl font-semibold tracking-tight text-foreground">
                 {tier.price}
                 {tier.cadence && (
-                  <span className="text-sm font-normal text-charcoal-blue-500 dark:text-charcoal-blue-500">
+                  <span className="text-sm font-normal text-muted-foreground">
                     {tier.cadence}
                   </span>
                 )}
               </div>
               {tier.id === "pro" && monthly && yearly && (
-                <p className="mt-1 text-[13px] text-charcoal-blue-600 dark:text-charcoal-blue-400">
+                <p className="mt-1 text-[13px] text-muted-foreground">
                   or {formatMoney(yearly.amountCents, yearly.currency)}/yr
                   {saving ? ` — save ${saving}%` : ""}
                 </p>
               )}
               {tier.id === "pro" && deal && (
-                <p className="mt-2 inline-block border border-verdigris-600/40 px-2 py-0.5 text-[12px] font-medium text-verdigris-700 dark:text-verdigris-400">
+                <p className="mt-2 inline-block border border-teal/40 px-2 py-0.5 text-[12px] font-medium text-teal">
                   {deal.label}:{" "}
                   {describeDeal(deal, monthly?.deal ? "month" : "year")}
                 </p>
               )}
             </div>
-            <div className="flex flex-col gap-1.5 text-[13px] leading-relaxed text-charcoal-blue-600 dark:text-charcoal-blue-400">
+            <div className="flex flex-col gap-1.5 text-[13px] leading-relaxed text-muted-foreground">
               {tier.features.map((feature) => (
                 <div key={feature}>{feature}</div>
               ))}
@@ -147,7 +145,7 @@ export function PricingSection({ plans = [] }: { plans?: BillingPlan[] }) {
           </article>
         ))}
       </div>
-      <p className="mt-6 text-center text-xs text-charcoal-blue-500 dark:text-charcoal-blue-500">
+      <p className="mt-6 text-center text-xs text-muted-foreground">
         Billing handled by Paddle · Prices in USD
       </p>
     </section>

@@ -71,8 +71,3 @@ export async function getAuditFacets(): Promise<{
     return { actions: [], entityTypes: [] };
   }
 }
-
-/** The href for the CSV of whatever is currently filtered. */
-export async function auditExportPath(filters: AuditFilters): Promise<string> {
-  return `/api/AuditLogs/export?${query({ ...filters, page: undefined, pageSize: undefined })}`;
-}

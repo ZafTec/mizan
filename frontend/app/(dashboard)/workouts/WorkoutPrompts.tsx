@@ -6,6 +6,7 @@ import { clientApi } from "@/lib/api.client";
 import { appToast } from "@/lib/toast";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { formatDistance, formatSeconds } from "@/lib/workouts/draft";
+import { Field } from "@/components/ui/field";
 
 export function ResumePrompt({
   onResume,
@@ -27,7 +28,7 @@ export function ResumePrompt({
         />
         <div className="flex-1">
           <h2 className="text-lg font-semibold">Resume workout?</h2>
-          <p className="text-sm text-charcoal-blue-500">
+          <p className="text-sm text-muted-foreground">
             Your most recent in-progress sets were saved.
           </p>
         </div>
@@ -135,7 +136,7 @@ export function PostWorkout({
     <div className="mx-auto max-w-2xl card p-6 sm:p-8">
       <p className="eyebrow">Workout complete</p>
       <h1 className="mt-3 text-3xl font-semibold">Strong work</h1>
-      <p className="mt-2 text-charcoal-blue-500">
+      <p className="mt-2 text-muted-foreground">
         {summary.exercises} exercises · {summary.sets} sets recorded
       </p>
 
@@ -172,7 +173,7 @@ export function PostWorkout({
         <label className="flex items-center justify-between gap-4">
           <span>
             <strong className="block">Share to your training circle</strong>
-            <small className="text-charcoal-blue-500">
+            <small className="text-muted-foreground">
               Only approved followers can see it.
             </small>
           </span>
@@ -184,8 +185,7 @@ export function PostWorkout({
           />
         </label>
         {publish && (
-          <label className="block">
-            <span className="label">Caption</span>
+          <Field label="Caption">
             <textarea
               className="input min-h-24"
               value={caption}
@@ -193,7 +193,7 @@ export function PostWorkout({
               placeholder="How did the session feel?"
               maxLength={280}
             />
-          </label>
+          </Field>
         )}
       </section>
 

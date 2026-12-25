@@ -13,6 +13,7 @@ import type {
   WorkoutSummaryDto,
   WorkoutTemplateDto,
 } from "@/types/workout";
+import { EmptyState } from "@/components/ui/states";
 
 function shortDate(value: string) {
   return new Date(`${value}T00:00:00`).toLocaleDateString(undefined, {
@@ -40,9 +41,9 @@ export function WorkoutHistory({
 }) {
   if (workouts.length === 0) {
     return (
-      <p className="log-empty text-sm text-muted-foreground">
+      <EmptyState>
         No workouts yet. Start one from a template or an empty workout.
-      </p>
+      </EmptyState>
     );
   }
 
@@ -56,9 +57,9 @@ export function WorkoutHistory({
               0,
             ) - workout.completedSets;
           return (
-            <li key={workout.id}>
+            <li key={workout.id} className="relative">
               <details className="group border-b border-border">
-                <summary className="flex min-h-14 cursor-pointer list-none items-center gap-4 py-3">
+                <summary className="flex min-h-14 cursor-pointer list-none items-center gap-4 py-3 pr-24">
                   <span className="min-w-0 flex-1">
                     <strong className="block truncate">
                       {workout.name || "Workout"}
@@ -84,15 +85,6 @@ export function WorkoutHistory({
                       <span className="text-muted-foreground">kg</span>
                     </span>
                   )}
-                  <button
-                    className="btn-ghost btn-sm"
-                    onClick={(event) => {
-                      event.preventDefault();
-                      onRepeat(workout);
-                    }}
-                  >
-                    Repeat
-                  </button>
                 </summary>
                 <ul className="border-t border-border pb-1 pl-1">
                   {workout.exercises.map((exercise) => {
@@ -134,6 +126,15 @@ export function WorkoutHistory({
                   )}
                 </div>
               </details>
+              {/* Beside the summary, not in it: a control inside another is out of reach for a screen reader. */}
+              <button
+                type="button"
+                className="btn-ghost btn-sm absolute top-2.5 right-0 min-h-11"
+                onClick={() => onRepeat(workout)}
+              >
+                Repeat
+                <span className="sr-only">{workout.name || "Workout"}</span>
+              </button>
             </li>
           );
         })}
@@ -246,7 +247,7 @@ export function TemplateList({
                     <strong className="block">
                       {template.name}
                       {template.programName && template.isNext && (
-                        <span className="ml-2 text-xs font-semibold text-chart-1">
+                        <span className="ml-2 text-xs font-semibold text-teal">
                           Next up
                         </span>
                       )}
@@ -292,7 +293,7 @@ export function TemplateList({
                     <RemindMeButton
                       heading={`Remind me to train: ${template.name}`}
                       base={{ kind: "workout", workoutTemplateId: template.id }}
-                      className="shrink-0"
+                      className="btn-ghost btn-sm shrink-0"
                     />
                   </div>
                 </div>
@@ -391,7 +392,7 @@ export function WorkoutStats({ stats }: { stats: WorkoutStatsDto }) {
                 </div>
                 <div className="target-track">
                   <span
-                    className="bg-chart-1"
+                    className="bg-teal"
                     style={{
                       width: `${(group.setsPerWeek / maxWeekly) * 100}%`,
                     }}
@@ -477,7 +478,7 @@ function Sparkline({ values }: { values: number[] }) {
       width={width}
       height={height}
       viewBox={`0 0 ${width} ${height}`}
-      className="shrink-0 text-chart-1"
+      className="shrink-0 text-teal"
       aria-hidden="true"
     >
       <polyline
