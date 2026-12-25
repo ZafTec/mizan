@@ -33,8 +33,6 @@ export interface SelectProps {
   /** A filter box above the list. On by default past 15 options. */
   searchable?: boolean;
   searchLabel?: string;
-  /** Rendered under the control and announced with it. */
-  error?: string;
   className?: string;
   "aria-label"?: string;
   "aria-labelledby"?: string;
@@ -105,7 +103,6 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
       placeholder,
       searchable: searchableProp,
       searchLabel,
-      error,
       className,
       "aria-label": ariaLabel,
       "aria-labelledby": ariaLabelledBy,
@@ -116,7 +113,6 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
   ) => {
     const baseId = React.useId();
     const listboxId = `${baseId}-listbox`;
-    const errorId = `${baseId}-error`;
     const optionId = (index: number) => `${baseId}-option-${index}`;
 
     const triggerRef = React.useRef<HTMLButtonElement | null>(null);
@@ -350,12 +346,7 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open, active, visible]);
 
-    const invalid =
-      Boolean(error) || ariaInvalid === true || ariaInvalid === "true";
-    const describedBy =
-      [ariaDescribedBy, error ? errorId : undefined]
-        .filter(Boolean)
-        .join(" ") || undefined;
+    const invalid = ariaInvalid === true || ariaInvalid === "true";
     const activeId =
       open && active >= 0 && active < visible.length
         ? optionId(active)
@@ -373,7 +364,7 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
         aria-activedescendant={searchable || narrow ? undefined : activeId}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
-        aria-describedby={describedBy}
+        aria-describedby={ariaDescribedBy}
         aria-invalid={invalid || undefined}
         aria-required={required || undefined}
         disabled={disabled}
@@ -599,11 +590,6 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
           </PopoverPrimitive.Root>
         )}
         {name && <input type="hidden" name={name} value={current} />}
-        {error && (
-          <p id={errorId} className="mt-1.5 text-sm text-destructive">
-            {error}
-          </p>
-        )}
       </>
     );
   },
