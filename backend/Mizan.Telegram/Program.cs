@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Microsoft.Extensions.Options;
+using Mizan.Contracts.Telegram;
 using Mizan.Telegram;
 using Mizan.Telegram.Backend;
 using Mizan.Telegram.Bot;
@@ -43,6 +45,8 @@ builder.Services.AddScoped<MiniAppSessionEndpoint>();
 builder.Services.AddScoped<NotifyEndpoint>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHostedService<LongPollWorker>();
+builder.Services.AddSingleton<UpdateSignal>();
+builder.Services.AddHostedService<UpdateQueueWorker>();
 builder.Services.AddSingleton<WebhookState>();
 builder.Services.AddSingleton<WebhookRegistrar>();
 builder.Services.AddSingleton<BotSettingsRefresher>();
@@ -102,8 +106,8 @@ app.MapPost("/internal/settings-changed", async (
 /// endpoint exists.
 app.MapPost("/telegram/webhook", async (
     HttpContext context,
-    Update update,
-    IServiceScopeFactory scopes,
+    MizanApiClient api,
+    UpdateSignal signal,
     IOptions<TelegramBotOptions> settings,
     CancellationToken ct) =>
 {
@@ -114,17 +118,22 @@ app.MapPost("/telegram/webhook", async (
     var provided = context.Request.Headers["X-Telegram-Bot-Api-Secret-Token"].ToString();
     if (!CryptographicEquals(provided, expected)) return Results.NotFound();
 
-    // Answered immediately: Telegram retries anything slower than a few
-    // seconds, and an AI turn is slower than that. The work continues on the
-    // host's own lifetime rather than the request's, in a scope of its own: the request's scope
-    // ends with the answer.
-    _ = Task.Run(async () =>
-    {
-        await using var scope = scopes.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<UpdateHandler>().HandleAsync(update, CancellationToken.None);
-    }, CancellationToken.None);
+    using var reader = new StreamReader(context.Request.Body);
+    var payload = await reader.ReadToEndAsync(ct);
+    Update? update;
+    try { update = JsonSerializer.Deserialize<Update>(payload); }
+    catch (JsonException) { return Results.BadRequest(); }
 
-    await Task.CompletedTask;
+    // An edit, a poll or anything else the bot does not answer.
+    if (update?.ChatId is not { } chatId) return Results.Ok();
+
+    // Stored first, answered at once: Telegram sends again what is not answered in a few seconds, and an
+    // AI turn is slower than that. UpdateQueueWorker does the work. When the API cannot keep the update,
+    // the 503 makes Telegram send it again later.
+    if (!await api.StoreUpdateAsync(new StoreTelegramUpdateRequest(update.UpdateId, chatId, payload), ct))
+        return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+
+    signal.Set();
     return Results.Ok();
 });
 

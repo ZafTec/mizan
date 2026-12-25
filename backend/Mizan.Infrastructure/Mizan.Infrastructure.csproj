@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Email\Assets\logo.png" LogicalName="Mizan.Email.logo.png" />
     <EmbeddedResource Include="Data\Legacy\ImportLegacyRecipeNutrition.sql" LogicalName="Mizan.Legacy.ImportLegacyRecipeNutrition.sql" />
   </ItemGroup>
 

@@ -93,7 +93,18 @@ For production webhooks:
 - Make `PUBLIC_APP_URL` publicly reachable over HTTPS.
 - Route `/telegram/webhook` and `/telegram/miniapp/session` to the Telegram container on the app's public host. See [request boundaries](ARCHITECTURE.md#request-boundaries).
 
-`WebhookRegistrar` registers `{PublicUrl}/telegram/webhook` and polling stays off. Startup does not wait for it. Registration counts only when Telegram answers `ok: true`; a refusal (an unresolvable new hostname, a `secret_token` outside `A-Z a-z 0-9 _ -`, an untrusted certificate, a port other than 443, 80, 88 or 8443) is logged with Telegram's `description` and retried after 5 s, doubling to 5 min, until Telegram accepts it. Success is logged once, after which the bot compares `getWebhookInfo`'s URL with its own and logs Telegram's `last_error_message` if it reports delivery errors. A missing webhook secret prevents registration and reports `failed`. Requests must present the matching `X-Telegram-Bot-Api-Secret-Token`; comparison is constant-time and invalid requests receive 404. Updates are acknowledged immediately and processed in the background. A redeploy or a settings change requests webhook registration again.
+`WebhookRegistrar` registers `{PublicUrl}/telegram/webhook` and polling stays off. Startup does not wait for it. Registration counts only when Telegram answers `ok: true`; a refusal (an unresolvable new hostname, a `secret_token` outside `A-Z a-z 0-9 _ -`, an untrusted certificate, a port other than 443, 80, 88 or 8443) is logged with Telegram's `description` and retried after 5 s, doubling to 5 min, until Telegram accepts it. Success is logged once, after which the bot compares `getWebhookInfo`'s URL with its own and logs Telegram's `last_error_message` if it reports delivery errors. A missing webhook secret prevents registration and reports `failed`. Requests must present the matching `X-Telegram-Bot-Api-Secret-Token`; comparison is constant-time and invalid requests receive 404. A redeploy or a settings change requests webhook registration again.
+
+### Webhook updates
+
+The endpoint keeps an update before it answers Telegram, and `UpdateQueueWorker` does the work after ([#201](https://github.com/ZafTec/mizan/issues/201)):
+
+1. The bot sends the update to `POST /api/Telegram/updates`, which stores it in `telegram_updates` under Telegram's `update_id`, so the same update sent twice is one row. When the API cannot store it, the endpoint answers 503 and Telegram sends it again later.
+2. The worker takes updates with `POST /api/Telegram/updates/claim`: the oldest first, one at a time for each chat, up to eight chats together. A claim holds an update for ten minutes.
+3. `POST /api/Telegram/updates/{updateId}/finish` ends the attempt. A failed one runs again after a few seconds, three times in all; after the last the bot says that something went wrong. The writes of an update carry an `Idempotency-Key` made from its id, so a second attempt does not log twice.
+4. When the bot starts, `POST /api/Telegram/updates/release` lets go of what the stopped process held.
+
+The stored update is the person's message: its content is removed when the update is finished, and the row after seven days. These routes take the service key only.
 
 `GET /health` on the service returns `{ status, configured, mode, webhook }`, with mode `webhook` or `long-poll` and `webhook` as `{ state, lastError, attempts }`: `disabled` in long-poll mode, then `pending`, `registered`, or `failed` with Telegram's last reason. A deaf bot shows as `failed` there while the service stays healthy.
 

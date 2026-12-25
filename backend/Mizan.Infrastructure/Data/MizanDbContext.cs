@@ -85,6 +85,7 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
     // AI
     public DbSet<UserActivityCounters> UserActivityCounters => Set<UserActivityCounters>();
     public DbSet<OutboxJob> OutboxJobs => Set<OutboxJob>();
+    public DbSet<TelegramUpdate> TelegramUpdates => Set<TelegramUpdate>();
     public DbSet<AiChatThread> AiChatThreads => Set<AiChatThread>();
     public DbSet<AiChatMessage> AiChatMessages => Set<AiChatMessage>();
     public DbSet<UserAiConsent> UserAiConsents => Set<UserAiConsent>();
@@ -1516,6 +1517,25 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             // The retention pass: finished jobs by status, oldest first (OutboxRetention).
             entity.HasIndex(e => new { e.Status, e.CompletedAt })
                 .HasDatabaseName("ix_outbox_jobs_retention");
+        });
+
+        modelBuilder.Entity<TelegramUpdate>(entity =>
+        {
+            entity.ToTable("telegram_updates");
+            entity.HasKey(e => e.UpdateId);
+            entity.Property(e => e.UpdateId).HasColumnName("update_id").ValueGeneratedNever();
+            entity.Property(e => e.ChatId).HasColumnName("chat_id");
+            entity.Property(e => e.Payload).HasColumnName("payload").HasColumnType("jsonb");
+            entity.Property(e => e.Attempts).HasColumnName("attempts").HasDefaultValue(0);
+            entity.Property(e => e.ReceivedAt).HasColumnName("received_at").HasDefaultValueSql("NOW()");
+            entity.Property(e => e.HeldUntil).HasColumnName("held_until");
+            entity.Property(e => e.CompletedAt).HasColumnName("completed_at");
+
+            // What waits, by chat and age: the claim reads only this.
+            entity.HasIndex(e => new { e.ChatId, e.UpdateId })
+                .HasFilter("completed_at IS NULL")
+                .HasDatabaseName("ix_telegram_updates_waiting");
+            entity.HasIndex(e => e.ReceivedAt).HasDatabaseName("ix_telegram_updates_received_at");
         });
 
         modelBuilder.Entity<SystemSetting>(entity =>

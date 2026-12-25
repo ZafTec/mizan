@@ -4515,7 +4515,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    before?: string;
+                };
                 header?: never;
                 path: {
                     key: string;
@@ -12426,6 +12428,156 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Telegram/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["StoreTelegramUpdateRequest"];
+                    "text/json": components["schemas"]["StoreTelegramUpdateRequest"];
+                    "application/*+json": components["schemas"]["StoreTelegramUpdateRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Telegram/updates/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ClaimedTelegramUpdate"];
+                        "application/json": components["schemas"]["ClaimedTelegramUpdate"];
+                        "text/json": components["schemas"]["ClaimedTelegramUpdate"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Telegram/updates/{updateId}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    updateId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FinishTelegramUpdateRequest"];
+                    "text/json": components["schemas"]["FinishTelegramUpdateRequest"];
+                    "application/*+json": components["schemas"]["FinishTelegramUpdateRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Telegram/updates/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Telegram/sessions": {
         parameters: {
             query?: never;
@@ -14220,6 +14372,7 @@ export interface components {
             updatedAt: string;
             messages: components["schemas"]["AiChatMessageDto"][];
             slug: string;
+            hasOlder: boolean;
         };
         AiChatThreadDto: {
             /** Format: uuid */
@@ -14757,6 +14910,15 @@ export interface components {
         CheckoutSettingsDto: {
             clientToken?: string | null;
             environment: string;
+        };
+        ClaimedTelegramUpdate: {
+            /** Format: int64 */
+            updateId: number;
+            /** Format: int64 */
+            chatId: number;
+            payload: string;
+            lastAttempt: boolean;
+            gaveUp: boolean;
         };
         ClearCheckedResult: {
             /** Format: int32 */
@@ -15494,6 +15656,9 @@ export interface components {
             /** Format: uuid */
             userId: string;
             emoji: string;
+        };
+        FinishTelegramUpdateRequest: {
+            succeeded: boolean;
         };
         FollowDto: {
             /** Format: uuid */
@@ -18083,6 +18248,13 @@ export interface components {
          * @enum {integer}
          */
         StorageFolder: 0 | 1 | 2 | 3 | 4 | 5;
+        StoreTelegramUpdateRequest: {
+            /** Format: int64 */
+            updateId: number;
+            /** Format: int64 */
+            chatId: number;
+            payload: string;
+        };
         StreakUpdate: {
             streakType: string;
             /** Format: int32 */

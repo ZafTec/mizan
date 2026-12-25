@@ -37,14 +37,14 @@ public class ListAiChatThreadsQueryHandler
     }
 }
 
-public record AiChatThreadDetailDto(
-    Guid Id,
-    string Title,
-    DateTime UpdatedAt,
-    IReadOnlyList<AiChatMessageDto> Messages,
-    string Slug = "");
-
-public record GetAiChatThreadQuery(Guid Id) : IRequest<AiChatThreadDetailDto>;
+/// <summary>
+/// One page of a conversation: the messages before the message <paramref name="Before"/>, or the latest ones
+/// without it. A conversation is read a page at a time so a long one does not load whole (#155).
+/// </summary>
+public record GetAiChatThreadQuery(Guid Id, Guid? Before = null) : IRequest<AiChatThreadDetailDto>
+{
+    public const int PageSize = 50;
+}
 
 public class GetAiChatThreadQueryHandler : IRequestHandler<GetAiChatThreadQuery, AiChatThreadDetailDto>
 {
@@ -68,13 +68,30 @@ public class GetAiChatThreadQueryHandler : IRequestHandler<GetAiChatThreadQuery,
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new EntityNotFoundException("Chat thread", request.Id);
 
-        var messages = await _context.AiChatMessages.AsNoTracking()
-            .Where(m => m.ThreadId == thread.Id && m.Role != AiChatRole.Context)
-            .OrderBy(m => m.CreatedAt)
+        var messages = _context.AiChatMessages.AsNoTracking()
+            .Where(m => m.ThreadId == thread.Id && m.Role != AiChatRole.Context);
+        if (request.Before is { } before)
+        {
+            // Keyset on (created_at, id), so equal times neither repeat nor skip a message. An unknown cursor has nothing before it.
+            var cursor = await messages.Where(m => m.Id == before)
+                .Select(m => new { m.CreatedAt, m.Id })
+                .FirstOrDefaultAsync(cancellationToken);
+            if (cursor is null)
+                return new AiChatThreadDetailDto(thread.Id, thread.Title, thread.UpdatedAt, [], thread.Slug);
+            messages = messages.Where(m => m.CreatedAt < cursor.CreatedAt || (m.CreatedAt == cursor.CreatedAt && m.Id.CompareTo(cursor.Id) < 0));
+        }
+
+        var page = await messages
+            .OrderByDescending(m => m.CreatedAt)
+            .ThenByDescending(m => m.Id)
+            .Take(GetAiChatThreadQuery.PageSize + 1)
             .Select(m => new AiChatMessageDto(m.Id, m.Role == AiChatRole.User, m.Content, m.CreatedAt, m.ImageUrl))
             .ToListAsync(cancellationToken);
 
-        return new AiChatThreadDetailDto(thread.Id, thread.Title, thread.UpdatedAt, messages, thread.Slug);
+        return new AiChatThreadDetailDto(
+            thread.Id, thread.Title, thread.UpdatedAt,
+            page.Take(GetAiChatThreadQuery.PageSize).Reverse().ToList(),
+            thread.Slug, page.Count > GetAiChatThreadQuery.PageSize);
     }
 }
 

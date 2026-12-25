@@ -120,7 +120,7 @@ A planning request is one meal plan draft for one budget ceiling, so Free gets o
 | --- | --- |
 | `POST /api/Ai/chat` | Shared persistent chat |
 | `POST /api/Ai/chat/image` | Image in a chat turn |
-| `GET /api/Ai/threads`, `/threads/{id}` | Conversation history |
+| `GET /api/Ai/threads`, `/threads/{id}` | Conversation history. One conversation comes a page at a time: the newest 50 messages and `hasOlder`, then `?before={messageId}` for the page before it. The panel shows **Show earlier messages** |
 | `GET /api/Ai/conversation`, `POST /api/Ai/conversation/context` | The current conversation and app context ([app context](#app-context)) |
 | `POST /api/Ai/suggestions` | Structured meal suggestions. Besides the goal and today's totals, the model is given the person's recipes and the foods priced in their region, as a plan is (`MealPlanContextBuilder`, the same consent) |
 | `GET/POST /api/Ai/onboarding` | Setup conversation and state |

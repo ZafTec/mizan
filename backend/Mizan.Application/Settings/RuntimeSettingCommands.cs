@@ -6,6 +6,7 @@ using Mizan.Application.Ai;
 using Mizan.Application.Behaviors;
 using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
+using Mizan.Application.Mail;
 using Mizan.Contracts.Admin;
 using Mizan.Domain.Entities;
 using Mizan.Domain.Settings;
@@ -184,11 +185,7 @@ public sealed class SendTestEmailCommandHandler : IRequestHandler<SendTestEmailC
         var sentAt = DateTime.UtcNow.ToString("u");
         // Through the email queue, so the message shows in the mail log like any other.
         var messageId = await _emails.QueueAsync(
-            new OutgoingEmail(
-                email,
-                "Mizan test email",
-                $"<p>This is a test message from the Mizan admin area, sent {sentAt}. The SMTP settings work.</p>",
-                $"This is a test message from the Mizan admin area, sent {sentAt}. The SMTP settings work."),
+            MailTemplates.SettingsTest(email, sentAt),
             EmailKinds.SettingsTest,
             toUserId: userId,
             createdByUserId: userId,
