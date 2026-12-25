@@ -80,6 +80,21 @@ export function ListSkeleton({
   );
 }
 
+/** A few ruled rows inside a section that is already on screen: settings, messages. */
+export function RowsSkeleton({ count = 3 }: { count?: number }) {
+  return (
+    <div className="divide-y divide-border" aria-busy>
+      <span className="sr-only">Loading…</span>
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="space-y-2 py-4">
+          <Skeleton className="h-4 w-1/3 rounded" />
+          <Skeleton className="h-3 w-2/3 rounded" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** One record with its panels: a recipe, a client, a household. */
 export function DetailSkeleton() {
   return (

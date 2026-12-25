@@ -5,6 +5,7 @@ import Loading from "@/components/Loading";
 import { useRouter } from "next/navigation";
 import { updateIngredientData, type Ingredient } from "@/data/ingredient";
 import { slugOf } from "@/lib/slug";
+import { Field } from "@/components/ui/field";
 
 export default function EditIngredientForm({
   ingredient,
@@ -73,10 +74,7 @@ export default function EditIngredientForm({
         <h2 className="font-semibold text-foreground flex items-center gap-2">
           Basic Information
         </h2>
-        <div>
-          <label htmlFor="name" className="label">
-            Ingredient Name
-          </label>
+        <Field label="Ingredient Name">
           <input
             type="text"
             id="name"
@@ -85,12 +83,9 @@ export default function EditIngredientForm({
             defaultValue={ingredient.name}
             required
           />
-        </div>
+        </Field>
         <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="brand" className="label">
-              Brand (optional)
-            </label>
+          <Field label="Brand (optional)">
             <input
               type="text"
               id="brand"
@@ -98,11 +93,8 @@ export default function EditIngredientForm({
               className="input"
               defaultValue={ingredient.brand || ""}
             />
-          </div>
-          <div>
-            <label htmlFor="barcode" className="label">
-              Barcode (optional)
-            </label>
+          </Field>
+          <Field label="Barcode (optional)">
             <input
               type="text"
               id="barcode"
@@ -110,7 +102,7 @@ export default function EditIngredientForm({
               className="input"
               defaultValue={ingredient.barcode || ""}
             />
-          </div>
+          </Field>
         </div>
       </div>
 
@@ -120,10 +112,7 @@ export default function EditIngredientForm({
         </h2>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-          <div>
-            <label htmlFor="calories" className="label">
-              Calories (kcal)
-            </label>
+          <Field label="Calories (kcal)">
             <input
               type="number"
               id="calories"
@@ -132,11 +121,8 @@ export default function EditIngredientForm({
               defaultValue={ingredient.caloriesPer100g}
               className="input"
             />
-          </div>
-          <div>
-            <label htmlFor="protein" className="label">
-              Protein (g)
-            </label>
+          </Field>
+          <Field label="Protein (g)">
             <input
               type="number"
               id="protein"
@@ -146,11 +132,8 @@ export default function EditIngredientForm({
               defaultValue={ingredient.proteinPer100g}
               className="input"
             />
-          </div>
-          <div>
-            <label htmlFor="carbs" className="label">
-              Carbs (g)
-            </label>
+          </Field>
+          <Field label="Carbs (g)">
             <input
               type="number"
               id="carbs"
@@ -160,11 +143,8 @@ export default function EditIngredientForm({
               defaultValue={ingredient.carbsPer100g}
               className="input"
             />
-          </div>
-          <div>
-            <label htmlFor="fat" className="label">
-              Fat (g)
-            </label>
+          </Field>
+          <Field label="Fat (g)">
             <input
               type="number"
               id="fat"
@@ -174,11 +154,8 @@ export default function EditIngredientForm({
               defaultValue={ingredient.fatPer100g}
               className="input"
             />
-          </div>
-          <div>
-            <label htmlFor="fiber" className="label">
-              Fiber (g)
-            </label>
+          </Field>
+          <Field label="Fiber (g)">
             <input
               type="number"
               id="fiber"
@@ -188,11 +165,8 @@ export default function EditIngredientForm({
               defaultValue={ingredient.fiberPer100g ?? 0}
               className="input"
             />
-          </div>
-          <div>
-            <label htmlFor="servingSize" className="label">
-              Serving Size (g)
-            </label>
+          </Field>
+          <Field label="Serving Size (g)">
             <input
               type="number"
               id="servingSize"
@@ -201,7 +175,7 @@ export default function EditIngredientForm({
               defaultValue={ingredient.servingSize}
               className="input"
             />
-          </div>
+          </Field>
         </div>
       </div>
 

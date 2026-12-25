@@ -4,6 +4,8 @@ import { useState } from "react";
 import { createAdminUser } from "@/lib/api/admin-users";
 import { useRouter } from "next/navigation";
 import { Select } from "@/components/ui/select";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 export function CreateUserForm() {
   const router = useRouter();
@@ -56,16 +58,15 @@ export function CreateUserForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote>{error}</ErrorNote>}
 
-      <div>
-        <label htmlFor="email" className="label">
-          Email <span className="text-destructive">*</span>
-        </label>
+      <Field
+        label={
+          <>
+            Email <span className="text-destructive">*</span>
+          </>
+        }
+      >
         <input
           type="email"
           id="email"
@@ -76,12 +77,15 @@ export function CreateUserForm() {
           placeholder="user@example.com"
           disabled={isLoading}
         />
-      </div>
+      </Field>
 
-      <div>
-        <label htmlFor="name" className="label">
-          Full name <span className="text-destructive">*</span>
-        </label>
+      <Field
+        label={
+          <>
+            Full name <span className="text-destructive">*</span>
+          </>
+        }
+      >
         <input
           type="text"
           id="name"
@@ -92,12 +96,18 @@ export function CreateUserForm() {
           placeholder="John Doe"
           disabled={isLoading}
         />
-      </div>
+      </Field>
 
-      <div>
-        <label htmlFor="role" className="label">
-          Role <span className="text-destructive">*</span>
-        </label>
+      <Field
+        label={
+          <>
+            Role <span className="text-destructive">*</span>
+          </>
+        }
+        hint={
+          <>Select the role for this user. Admins have full system access.</>
+        }
+      >
         <Select
           id="role"
           required
@@ -115,15 +125,15 @@ export function CreateUserForm() {
             { value: "admin", label: "Admin" },
           ]}
         />
-        <p className="mt-2 text-sm text-muted-foreground">
-          Select the role for this user. Admins have full system access.
-        </p>
-      </div>
+      </Field>
 
-      <div>
-        <label htmlFor="password" className="label">
-          Password <span className="text-destructive">*</span>
-        </label>
+      <Field
+        label={
+          <>
+            Password <span className="text-destructive">*</span>
+          </>
+        }
+      >
         <input
           type="password"
           id="password"
@@ -137,12 +147,21 @@ export function CreateUserForm() {
           placeholder="Minimum 8 characters"
           disabled={isLoading}
         />
-      </div>
+      </Field>
 
-      <div>
-        <label htmlFor="confirmPassword" className="label">
-          Confirm password <span className="text-destructive">*</span>
-        </label>
+      <Field
+        label={
+          <>
+            Confirm password <span className="text-destructive">*</span>
+          </>
+        }
+        error={
+          formData.password &&
+          formData.confirmPassword &&
+          formData.password !== formData.confirmPassword &&
+          "Passwords do not match"
+        }
+      >
         <input
           type="password"
           id="confirmPassword"
@@ -156,14 +175,7 @@ export function CreateUserForm() {
           placeholder="Re-enter password"
           disabled={isLoading}
         />
-        {formData.password &&
-          formData.confirmPassword &&
-          formData.password !== formData.confirmPassword && (
-            <p className="mt-2 text-sm text-destructive">
-              Passwords do not match
-            </p>
-          )}
-      </div>
+      </Field>
 
       <div className="flex gap-4 pt-4">
         <button

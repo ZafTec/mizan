@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { SuggestedRecipe } from "@/data/suggestion";
+import { EmptyState, ErrorNote } from "@/components/ui/states";
 
 interface SuggestedRecipesProps {
   user?: {
@@ -19,11 +20,7 @@ export default function SuggestedRecipes({
   serverError,
 }: SuggestedRecipesProps) {
   if (serverError) {
-    return (
-      <div className="bg-danger-wash border border-destructive/40 rounded-lg p-4 mb-6">
-        <p className="text-destructive">{serverError}</p>
-      </div>
-    );
+    return <ErrorNote>{serverError}</ErrorNote>;
   }
 
   return (
@@ -44,17 +41,18 @@ export default function SuggestedRecipes({
       </div>
 
       {!suggestions || suggestions.length === 0 ? (
-        <div className="card p-8 text-center">
-          <h3 className="text-lg font-semibold text-foreground mb-2">
-            No suggestions yet
-          </h3>
-          <p className="text-muted-foreground mb-4">
-            Log more meals to get personalized suggestions.
-          </p>
-          <Link href="/today" className="btn-primary">
-            Log a meal
-          </Link>
-        </div>
+        <EmptyState
+          level={2}
+          className="border-t border-foreground"
+          title="No suggestions yet"
+          action={
+            <Link href="/today" className="btn-primary">
+              Log a meal
+            </Link>
+          }
+        >
+          Log more meals to get personalized suggestions.
+        </EmptyState>
       ) : (
         <div className="space-y-4">
           {suggestions.map((recipe) => (
@@ -70,20 +68,12 @@ export default function SuggestedRecipes({
                   <p className="mt-2 text-sm text-teal">{recipe.reason}</p>
                 )}
               </div>
-              <div className="flex flex-wrap gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-warning-wash text-warning text-sm font-medium">
-                  {recipe.calories} kcal
-                </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-danger-wash text-destructive text-sm font-medium">
-                  {recipe.protein}g protein
-                </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-warning-wash text-warning text-sm font-medium">
-                  {recipe.carbs}g carbs
-                </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-warning-wash text-warning text-sm font-medium">
-                  {recipe.fat}g fat
-                </span>
-              </div>
+              <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums">
+                <span className="font-semibold">{recipe.calories} kcal</span>
+                <span className="text-protein">{recipe.protein} g protein</span>
+                <span className="text-carbs">{recipe.carbs} g carbs</span>
+                <span className="text-fat">{recipe.fat} g fat</span>
+              </p>
               {/* A proposal, not a recipe. There is no id to link to, and
 							    inventing one would render a link that 404s. */}
               <Link

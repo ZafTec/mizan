@@ -6,6 +6,7 @@ import { clientApi } from "@/lib/api.client";
 import { appToast } from "@/lib/toast";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { formatDistance, formatSeconds } from "@/lib/workouts/draft";
+import { Field } from "@/components/ui/field";
 
 export function ResumePrompt({
   onResume,
@@ -184,8 +185,7 @@ export function PostWorkout({
           />
         </label>
         {publish && (
-          <label className="block">
-            <span className="label">Caption</span>
+          <Field label="Caption">
             <textarea
               className="input min-h-24"
               value={caption}
@@ -193,7 +193,7 @@ export function PostWorkout({
               placeholder="How did the session feel?"
               maxLength={280}
             />
-          </label>
+          </Field>
         )}
       </section>
 

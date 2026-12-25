@@ -15,6 +15,7 @@ import { householdSummary, summarizeAccess } from "@/lib/mcp-permissions";
 import type { McpConnection } from "@/types/mcp";
 import { EditAccessDialog } from "./EditAccessDialog";
 import { AddAppGuide } from "./AddAppGuide";
+import { EmptyState } from "@/components/ui/states";
 
 const formatWhen = (value?: string | null) =>
   value
@@ -75,15 +76,13 @@ export default function McpPage() {
               <Skeleton className="h-24" />
             </div>
           ) : connections.length === 0 ? (
-            <div className="card p-6 text-center">
-              <p className="font-medium text-foreground">
-                No apps connected yet
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Add Mizan to Claude, ChatGPT, Gemini or another assistant. The
-                Add an app tab shows how.
-              </p>
-            </div>
+            <EmptyState
+              className="border-y border-border"
+              title="No apps connected yet"
+            >
+              Add Mizan to Claude, ChatGPT, Gemini or another assistant. The Add
+              an app tab shows how.
+            </EmptyState>
           ) : (
             <ul className="card divide-y divide-border">
               {connections.map((connection) => (

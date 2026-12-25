@@ -4,6 +4,7 @@ import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import type { Column, TablePage, TableSort } from "./types";
 import { nextSort, withParams, withParamsResettingPage } from "./url";
+import { EmptyState } from "@/components/ui/states";
 
 interface DataTableProps<T> {
   columns: Column<T>[];
@@ -66,7 +67,16 @@ export default function DataTable<T>({
   caption,
 }: DataTableProps<T>) {
   if (rows.length === 0 && empty) {
-    return <EmptyState {...empty} />;
+    return (
+      <EmptyState
+        level={3}
+        title={empty.title}
+        action={empty.action}
+        className="border-y border-border"
+      >
+        {empty.description}
+      </EmptyState>
+    );
   }
 
   return (
@@ -289,27 +299,5 @@ function PageLink({
     >
       {label}
     </Link>
-  );
-}
-
-export function EmptyState({
-  title,
-  description,
-  action,
-}: {
-  title: string;
-  description?: string;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="border border-dashed border-input p-10 text-center">
-      <h3 className="text-base font-medium text-foreground">{title}</h3>
-      {description && (
-        <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-          {description}
-        </p>
-      )}
-      {action && <div className="mt-4">{action}</div>}
-    </div>
   );
 }

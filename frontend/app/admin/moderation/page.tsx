@@ -3,6 +3,7 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import AdminFacts from "@/components/admin/AdminFacts";
 import ModerationActions from "./ModerationActions";
 import type { components } from "@/types/api.generated";
+import { EmptyState } from "@/components/ui/states";
 
 type Report = components["schemas"]["ContentReportDto"];
 type Analytics = components["schemas"]["SocialAnalyticsDto"];
@@ -45,9 +46,7 @@ export default async function AdminModerationPage() {
           </h2>
         </div>
         {reports.items.length === 0 ? (
-          <p className="log-empty text-[14px] text-muted-foreground">
-            Nothing is waiting for review.
-          </p>
+          <EmptyState>Nothing is waiting for review.</EmptyState>
         ) : (
           <ul>
             {reports.items.map((report) => (

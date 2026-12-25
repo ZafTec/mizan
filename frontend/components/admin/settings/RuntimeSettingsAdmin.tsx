@@ -17,6 +17,7 @@ import { ConfirmButton } from "@/components/ConfirmDialog";
 import { Select } from "@/components/ui/select";
 import { useSectionInView } from "@/lib/hooks/useSectionInView";
 import { cn } from "@/lib/utils";
+import { Field } from "@/components/ui/field";
 
 /** Where the value comes from, in one word at the right of the row. */
 const SOURCE: Record<string, string> = {
@@ -191,7 +192,6 @@ function SettingRow({
     }
   };
 
-  const errorId = `${id}-error`;
   const action = !setting.isSecret
     ? "Edit"
     : setting.hasValue
@@ -200,9 +200,8 @@ function SettingRow({
   const control = {
     id: `${id}-value`,
     value: draft,
-    "aria-invalid": error ? true : undefined,
-    "aria-describedby": error ? errorId : `${id}-help`,
-    className: `input w-full ${error ? "input-error" : ""}`,
+    "aria-describedby": `${id}-help`,
+    className: "input w-full",
   };
 
   return (
@@ -269,17 +268,19 @@ function SettingRow({
             aria-label={`Edit ${setting.label}`}
             className="flex flex-wrap items-end gap-3"
           >
-            <div className="min-w-0 flex-1 basis-56">
-              <label htmlFor={control.id} className="label">
-                {setting.isSecret
+            <Field
+              className="min-w-0 flex-1 basis-56"
+              error={error}
+              label={
+                setting.isSecret
                   ? `New ${setting.label.toLowerCase()}`
-                  : setting.label}
-              </label>
+                  : setting.label
+              }
+            >
               {setting.type === "enum" || setting.type === "bool" ? (
                 <Select
                   id={control.id}
                   value={control.value}
-                  aria-invalid={control["aria-invalid"]}
                   aria-describedby={control["aria-describedby"]}
                   autoFocus
                   onChange={setDraft}
@@ -322,7 +323,7 @@ function SettingRow({
                   onChange={(event) => setDraft(event.target.value)}
                 />
               )}
-            </div>
+            </Field>
             <div className="flex gap-2">
               <button
                 type="submit"
@@ -339,15 +340,6 @@ function SettingRow({
                 Cancel
               </button>
             </div>
-            {error && (
-              <p
-                id={errorId}
-                role="alert"
-                className="basis-full text-sm text-destructive"
-              >
-                {error}
-              </p>
-            )}
           </form>
         )}
       </div>

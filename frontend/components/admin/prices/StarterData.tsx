@@ -4,6 +4,7 @@ import { startTransition, useState } from "react";
 import { useRouter } from "next/navigation";
 import { importStarterFoods, seedStaplePrices } from "@/lib/api/prices";
 import { getErrorMessage } from "@/lib/toast";
+import { ErrorNote } from "@/components/ui/states";
 
 /** Fills an empty catalogue and price book. Both steps leave what is there alone, so they are safe to repeat. */
 export default function StarterData() {
@@ -97,11 +98,7 @@ function Step({
           )}
         </div>
       )}
-      {failure && (
-        <p role="alert" className="mt-2 text-sm text-destructive">
-          {failure}
-        </p>
-      )}
+      {failure && <ErrorNote className="mt-2">{failure}</ErrorNote>}
     </div>
   );
 }

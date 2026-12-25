@@ -44,6 +44,8 @@ import { dayLabel } from "@/lib/planning/rules";
 import { Select } from "@/components/ui/select";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { slugOf } from "@/lib/slug";
+import { Field } from "@/components/ui/field";
+import { EmptyState, ErrorNote } from "@/components/ui/states";
 
 type EntryDraft = {
   dayIndex: number;
@@ -168,21 +170,15 @@ function EntryForm({
     >
       <p className="font-medium">{title}</p>
       <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label htmlFor={`${id}-day`} className="label">
-            Day
-          </label>
+        <Field label="Day">
           <Select
             id={`${id}-day`}
             value={String(draft.dayIndex)}
             onChange={(next) => set("dayIndex", Number(next))}
             options={dayOptions(plan)}
           />
-        </div>
-        <div>
-          <label htmlFor={`${id}-slot`} className="label">
-            Meal
-          </label>
+        </Field>
+        <Field label="Meal">
           <Select
             id={`${id}-slot`}
             value={draft.slot}
@@ -192,7 +188,7 @@ function EntryForm({
               label: slotLabel(slot),
             }))}
           />
-        </div>
+        </Field>
       </div>
       <div
         role="radiogroup"
@@ -226,10 +222,13 @@ function EntryForm({
         })}
       </div>
       {isWords(draft.kind) ? (
-        <div>
-          <label htmlFor={`${id}-text`} className="label">
-            {draft.kind === "Note" ? "Note" : "What to eat"}
-          </label>
+        <Field
+          label={draft.kind === "Note" ? "Note" : "What to eat"}
+          hint={
+            draft.kind === "Note" &&
+            "A note has no nutrition and stays off the shopping list."
+          }
+        >
           <input
             id={`${id}-text`}
             type="text"
@@ -241,12 +240,7 @@ function EntryForm({
               draft.kind === "Note" ? "Drink 3 L of water" : "Eat out"
             }
           />
-          {draft.kind === "Note" && (
-            <p className="mt-1 text-sm text-muted-foreground">
-              A note has no nutrition and stays off the shopping list.
-            </p>
-          )}
-        </div>
+        </Field>
       ) : (
         <>
           {draft.item ? (
@@ -261,10 +255,7 @@ function EntryForm({
                   Choose another
                 </button>
               </p>
-              <div>
-                <label htmlFor={`${id}-amount`} className="label">
-                  {draft.kind === "Food" ? "Grams" : "Servings"}
-                </label>
+              <Field label={draft.kind === "Food" ? "Grams" : "Servings"}>
                 <input
                   id={`${id}-amount`}
                   type="number"
@@ -275,7 +266,7 @@ function EntryForm({
                   value={draft.amount}
                   onChange={(event) => set("amount", event.target.value)}
                 />
-              </div>
+              </Field>
             </div>
           ) : (
             <FoodPicker date={date} onSelect={pick} />
@@ -284,10 +275,7 @@ function EntryForm({
       )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {draft.kind !== "Note" && (
-          <div>
-            <label htmlFor={`${id}-notes`} className="label">
-              Notes
-            </label>
+          <Field label="Notes">
             <input
               id={`${id}-notes`}
               type="text"
@@ -295,13 +283,10 @@ function EntryForm({
               value={draft.notes}
               onChange={(event) => set("notes", event.target.value)}
             />
-          </div>
+          </Field>
         )}
         {plan.prepSessions.length > 0 && (
-          <div>
-            <label htmlFor={`${id}-session`} className="label">
-              Cooking session
-            </label>
+          <Field label="Cooking session">
             <Select
               id={`${id}-session`}
               value={draft.prepSessionId}
@@ -314,14 +299,10 @@ function EntryForm({
                 })),
               ]}
             />
-          </div>
+          </Field>
         )}
       </div>
-      {error && (
-        <p role="alert" className="input-error text-sm">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote>{error}</ErrorNote>}
       <div className="flex gap-2">
         <button
           type="submit"
@@ -385,10 +366,7 @@ function SessionForm({
     >
       <p className="font-medium">{title}</p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="sm:col-span-2">
-          <label htmlFor={`${id}-title`} className="label">
-            Title
-          </label>
+        <Field className="sm:col-span-2" label="Title">
           <input
             id={`${id}-title`}
             type="text"
@@ -399,23 +377,17 @@ function SessionForm({
             }
             placeholder="Sunday batch"
           />
-        </div>
-        <div>
-          <label htmlFor={`${id}-day`} className="label">
-            Day
-          </label>
+        </Field>
+        <Field label="Day">
           <Select
             id={`${id}-day`}
             value={String(value.dayIndex)}
             onChange={(next) => setValue({ ...value, dayIndex: Number(next) })}
             options={dayOptions(plan)}
           />
-        </div>
+        </Field>
       </div>
-      <div>
-        <label htmlFor={`${id}-notes`} className="label">
-          Notes
-        </label>
+      <Field label="Notes">
         <input
           id={`${id}-notes`}
           type="text"
@@ -425,12 +397,8 @@ function SessionForm({
             setValue({ ...value, notes: event.target.value })
           }
         />
-      </div>
-      {error && (
-        <p role="alert" className="input-error text-sm">
-          {error}
-        </p>
-      )}
+      </Field>
+      {error && <ErrorNote>{error}</ErrorNote>}
       <div className="flex gap-2">
         <button
           type="submit"
@@ -639,26 +607,16 @@ export default function PlanEditor({
 
       <form onSubmit={savePlan} className="space-y-6" noValidate>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor={`${id}-name`} className="label">
-              Name
-            </label>
+          <Field label="Name" error={planErrors.name}>
             <input
               id={`${id}-name`}
               type="text"
               className="input w-full"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              aria-invalid={planErrors.name ? true : undefined}
             />
-            {planErrors.name && (
-              <p className="input-error mt-1 text-sm">{planErrors.name}</p>
-            )}
-          </div>
-          <div>
-            <label htmlFor={`${id}-description`} className="label">
-              Description
-            </label>
+          </Field>
+          <Field label="Description">
             <input
               id={`${id}-description`}
               type="text"
@@ -666,7 +624,7 @@ export default function PlanEditor({
               value={description}
               onChange={(event) => setDescription(event.target.value)}
             />
-          </div>
+          </Field>
         </div>
         <PlanBasics
           values={{
@@ -696,11 +654,7 @@ export default function PlanEditor({
           durationDays={Number(durationDays) || plan.durationDays}
           onChange={setRules}
         />
-        {saveError && (
-          <p role="alert" className="input-error text-sm">
-            {saveError}
-          </p>
-        )}
+        {saveError && <ErrorNote>{saveError}</ErrorNote>}
         <button
           type="submit"
           className="btn-primary min-h-11 w-full sm:w-auto"
@@ -760,7 +714,7 @@ export default function PlanEditor({
           />
         )}
         {day && day.entryCount === 0 && editing?.kind !== "new" && (
-          <p className="log-empty">Nothing planned for this day.</p>
+          <EmptyState>Nothing planned for this day.</EmptyState>
         )}
         {day?.slots.map((slot) => (
           <div className="mt-6" key={slot.slot}>
@@ -848,9 +802,9 @@ export default function PlanEditor({
           />
         )}
         {plan.prepSessions.length === 0 && sessionEditing?.kind !== "new" && (
-          <p className="log-empty">
+          <EmptyState>
             No cooking sessions. Add one to group entries you cook at once.
-          </p>
+          </EmptyState>
         )}
         <ul>
           {plan.prepSessions.map((session) =>

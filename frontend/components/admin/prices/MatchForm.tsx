@@ -12,6 +12,8 @@ import {
   type AliasMappingForm,
 } from "@/lib/prices/schema";
 import { appToast, getErrorMessage } from "@/lib/toast";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 /** The size to start from: what a person set, what the name says, or what the listing says. */
 export function sizeOf(alias: PriceSourceAlias): {
@@ -92,10 +94,7 @@ export default function MatchForm({
         error={errors.foodId}
       />
       <div className="grid grid-cols-2 gap-3 sm:contents">
-        <div className="sm:w-24">
-          <label htmlFor={`${id}-quantity`} className="label">
-            One holds
-          </label>
+        <Field className="sm:w-24" label="One holds">
           <input
             id={`${id}-quantity`}
             type="number"
@@ -105,13 +104,9 @@ export default function MatchForm({
             className="input tabular-nums"
             value={quantity}
             onChange={(event) => setQuantity(event.target.value)}
-            aria-invalid={errors.quantity ? true : undefined}
           />
-        </div>
-        <div className="sm:w-28">
-          <label htmlFor={`${id}-unit`} className="label">
-            Unit
-          </label>
+        </Field>
+        <Field className="sm:w-28" label="Unit">
           <Select
             id={`${id}-unit`}
             value={unit}
@@ -121,7 +116,7 @@ export default function MatchForm({
               ...PRICE_UNITS.map((value) => ({ value, label: value })),
             ]}
           />
-        </div>
+        </Field>
       </div>
       <div className="flex gap-2">
         <button
@@ -140,9 +135,9 @@ export default function MatchForm({
         </button>
       </div>
       {(errors.quantity || errors.unit || failure) && (
-        <p role="alert" className="text-sm text-destructive sm:col-span-4">
+        <ErrorNote className="sm:col-span-4">
           {errors.quantity ?? errors.unit ?? failure}
-        </p>
+        </ErrorNote>
       )}
     </form>
   );

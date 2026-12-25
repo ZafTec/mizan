@@ -29,6 +29,7 @@ import { SaveMealAsRecipe } from "@/components/logging/SaveMealAsRecipe";
 import ResumeWorkoutBanner from "@/components/context/ResumeWorkoutBanner";
 import TrainerStrip from "@/components/context/TrainerStrip";
 import TodayPlan from "@/components/planning/TodayPlan";
+import { EmptyState } from "@/components/ui/states";
 
 export const metadata = { title: "Today · Mizan" };
 
@@ -459,20 +460,21 @@ export default async function TodayPage({
             </LogEntryButton>
           </header>
           {diary.entries.length === 0 ? (
-            <div className="log-empty">
-              <p>Your meals go here.</p>
-              <p className="text-muted-foreground text-sm mt-2">
-                Say what you ate, add a photo, or search. You check it before it
-                is saved.
-              </p>
-              <LogEntryButton
-                kind="meal"
-                date={date}
-                className="btn-secondary mt-5"
-              >
-                Log your first meal
-              </LogEntryButton>
-            </div>
+            <EmptyState
+              title="Your meals go here"
+              action={
+                <LogEntryButton
+                  kind="meal"
+                  date={date}
+                  className="btn-secondary"
+                >
+                  Log your first meal
+                </LogEntryButton>
+              }
+            >
+              Say what you ate, add a photo, or search. You check it before it
+              is saved.
+            </EmptyState>
           ) : (
             types
               .filter((type, index) => types.indexOf(type) === index)

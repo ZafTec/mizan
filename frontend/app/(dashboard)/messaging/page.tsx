@@ -4,6 +4,7 @@ import { getUserServer } from "@/helper/session";
 import { serverApi } from "@/lib/api.server";
 import MessagingThread from "@/components/Messaging/MessagingThread";
 import type { MyTrainerDto, TrainerClientDto } from "@/types/api-contracts";
+import { EmptyState } from "@/components/ui/states";
 
 export const dynamic = "force-dynamic";
 
@@ -119,21 +120,21 @@ export default async function MessagingPage({
       </header>
 
       {conversations.length === 0 ? (
-        <section className="card overflow-visible flex flex-col items-center justify-center gap-3 p-12 text-center">
-          <p className="text-lg font-semibold text-foreground">
-            No conversations yet
-          </p>
-          <p className="max-w-md text-sm text-muted-foreground">
-            {isTrainer
-              ? "Conversations appear here when clients message you."
-              : "Connect with a coach to start messaging."}
-          </p>
-          {!isTrainer && (
-            <Link href="/trainers" className="btn-primary !rounded-md !py-2">
-              Find a coach
-            </Link>
-          )}
-        </section>
+        <EmptyState
+          className="border-t border-foreground"
+          title="No conversations yet"
+          action={
+            !isTrainer && (
+              <Link href="/trainers" className="btn-primary">
+                Find a coach
+              </Link>
+            )
+          }
+        >
+          {isTrainer
+            ? "Conversations appear here when clients message you."
+            : "Connect with a coach to start messaging."}
+        </EmptyState>
       ) : (
         <div className="grid min-h-[calc(100vh-260px)] gap-4 lg:grid-cols-[320px_1fr]">
           <aside className="card overflow-visible flex flex-col overflow-hidden p-0">

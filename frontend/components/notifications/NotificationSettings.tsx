@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Loading from "@/components/Loading";
 import { Select } from "@/components/ui/select";
 import { ToggleRow } from "@/components/ui/toggle-row";
 import {
@@ -14,6 +13,8 @@ import {
 } from "@/lib/api/notifications";
 import { useSaveStatus } from "@/lib/hooks/useSaveStatus";
 import { appToast } from "@/lib/toast";
+import { ErrorNote } from "@/components/ui/states";
+import { RowsSkeleton } from "@/components/ui/skeletons";
 
 type Channel = "inApp" | "telegram" | "push" | "email";
 
@@ -62,13 +63,11 @@ export function NotificationSettings({
 
   if (!preferences) {
     return failed ? (
-      <p className="py-4 text-sm text-muted-foreground">
+      <ErrorNote className="py-4">
         Notification settings could not be loaded.
-      </p>
+      </ErrorNote>
     ) : (
-      <div className="flex justify-center py-8">
-        <Loading />
-      </div>
+      <RowsSkeleton />
     );
   }
 

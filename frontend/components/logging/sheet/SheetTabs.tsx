@@ -22,6 +22,8 @@ import {
   type PickerItem,
   type RecipeResult,
 } from "../logging";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 export type SheetTab = "quick" | "recipes" | "foods";
 const TABS: { id: SheetTab; label: string }[] = [
@@ -485,9 +487,9 @@ function FoodsPanel({
   return (
     <>
       {failed && (
-        <p role="alert" className="text-sm text-destructive">
+        <ErrorNote>
           Foods could not load. Search above, or add a custom food.
-        </p>
+        </ErrorNote>
       )}
       {foods === null ? (
         <ul
@@ -539,13 +541,7 @@ function FoodsPanel({
             <p className="text-sm text-muted-foreground">
               Enter the nutrition for the amount you ate.
             </p>
-            <div className="space-y-1.5">
-              <label
-                htmlFor={`${id}-name`}
-                className="block text-sm font-medium"
-              >
-                Food name
-              </label>
+            <Field className="space-y-1.5" label="Food name">
               <input
                 id={`${id}-name`}
                 name="name"
@@ -554,7 +550,7 @@ function FoodsPanel({
                 maxLength={200}
                 className="input min-h-11 w-full"
               />
-            </div>
+            </Field>
             <div className="grid grid-cols-2 gap-3">
               {(
                 [
@@ -564,13 +560,7 @@ function FoodsPanel({
                   ["fatGrams", "Fat (g)"],
                 ] as const
               ).map(([name, label]) => (
-                <div key={name} className="space-y-1.5">
-                  <label
-                    htmlFor={`${id}-${name}`}
-                    className="block text-sm font-medium"
-                  >
-                    {label}
-                  </label>
+                <Field key={name} className="space-y-1.5" label={label}>
                   <input
                     id={`${id}-${name}`}
                     name={name}
@@ -581,7 +571,7 @@ function FoodsPanel({
                     required
                     className="input min-h-11 w-full"
                   />
-                </div>
+                </Field>
               ))}
             </div>
             <button type="submit" className="btn-secondary min-h-11 w-full">

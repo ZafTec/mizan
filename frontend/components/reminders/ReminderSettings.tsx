@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import Loading from "@/components/Loading";
 import { Button } from "@/components/ui/button";
 import { ToggleRow } from "@/components/ui/toggle-row";
 import { ReminderForm } from "@/components/reminders/ReminderForm";
@@ -17,6 +16,8 @@ import {
 } from "@/lib/api/reminders";
 import { useSaveStatus } from "@/lib/hooks/useSaveStatus";
 import { appToast } from "@/lib/toast";
+import { EmptyState, ErrorNote } from "@/components/ui/states";
+import { RowsSkeleton } from "@/components/ui/skeletons";
 
 /** The sentence under a reminder: the API's summary and next time, or that it is off. */
 function describe(reminder: Reminder) {
@@ -61,13 +62,9 @@ export function ReminderSettings({
 
   if (!list) {
     return failed ? (
-      <p className="py-4 text-sm text-muted-foreground">
-        Reminders could not be loaded.
-      </p>
+      <ErrorNote className="py-4">Reminders could not be loaded.</ErrorNote>
     ) : (
-      <div className="flex justify-center py-8">
-        <Loading />
-      </div>
+      <RowsSkeleton />
     );
   }
 
@@ -116,10 +113,10 @@ export function ReminderSettings({
         {list.isPro ? "." : ". Pro keeps more on."}
       </p>
       {list.items.length === 0 ? (
-        <p className="border-t border-border py-4 text-sm text-muted-foreground">
+        <EmptyState className="border-t border-border py-4">
           No reminders yet. Add one here, or use Remind me on a workout
           template, the measurements page or a prep session.
-        </p>
+        </EmptyState>
       ) : (
         <ul className="border-b border-border">
           {list.items.map((reminder) => (

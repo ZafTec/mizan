@@ -3,6 +3,7 @@ import { listAiPrompts, getGlobalAiUsage } from "@/data/admin/ai";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { Pill } from "@/components/ui/data-table";
 import { Icon } from "@/components/ui/icon";
+import { EmptyState } from "@/components/ui/states";
 
 export const metadata = {
   title: "Assistant | Mizan admin",
@@ -95,9 +96,7 @@ export default async function AdminAiPage() {
         </div>
 
         {prompts.length === 0 ? (
-          <p className="log-empty text-[14px] text-muted-foreground">
-            No prompts yet.
-          </p>
+          <EmptyState>No prompts yet.</EmptyState>
         ) : (
           <ul>
             {prompts.map((prompt) => (

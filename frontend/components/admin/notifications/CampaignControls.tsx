@@ -22,6 +22,7 @@ import {
   type NotificationCampaign,
 } from "@/lib/api/admin-notifications";
 import { appToast, getErrorMessage } from "@/lib/toast";
+import { ErrorNote } from "@/components/ui/states";
 
 /**
  * Test, start, pause, resume and cancel. Starting asks the API for the
@@ -147,11 +148,7 @@ export default function CampaignControls({
           </button>
         )}
       </div>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote>{error}</ErrorNote>}
 
       <Dialog
         open={confirm !== null}
@@ -182,11 +179,7 @@ export default function CampaignControls({
                     Nobody in that audience can receive it.
                   </p>
                 )}
-                {error && (
-                  <p role="alert" className="text-sm text-destructive">
-                    {error}
-                  </p>
-                )}
+                {error && <ErrorNote>{error}</ErrorNote>}
               </DialogBody>
               <DialogFooter>
                 <button

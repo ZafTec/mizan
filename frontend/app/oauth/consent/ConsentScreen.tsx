@@ -17,6 +17,7 @@ import {
   type HouseholdMode,
 } from "@/lib/mcp-permissions";
 import type { AuthorizationRequest } from "@/types/mcp";
+import { ErrorNote } from "@/components/ui/states";
 
 /**
  * Where a person decides what a connecting app may do. The app asked for
@@ -138,9 +139,7 @@ export function ConsentScreen() {
         <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           This request cannot continue
         </h1>
-        <p role="alert" className="text-sm text-destructive">
-          {shownProblem}
-        </p>
+        <ErrorNote>{shownProblem}</ErrorNote>
         <Link href="/profile/mcp" className="btn-secondary">
           Go to connected apps
         </Link>
@@ -210,11 +209,7 @@ export function ConsentScreen() {
         </>
       )}
 
-      {problem && (
-        <p role="alert" className="text-sm text-destructive">
-          {problem}
-        </p>
-      )}
+      {problem && <ErrorNote>{problem}</ErrorNote>}
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <button

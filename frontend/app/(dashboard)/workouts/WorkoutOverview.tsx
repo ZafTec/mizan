@@ -13,6 +13,7 @@ import type {
   WorkoutSummaryDto,
   WorkoutTemplateDto,
 } from "@/types/workout";
+import { EmptyState } from "@/components/ui/states";
 
 function shortDate(value: string) {
   return new Date(`${value}T00:00:00`).toLocaleDateString(undefined, {
@@ -40,9 +41,9 @@ export function WorkoutHistory({
 }) {
   if (workouts.length === 0) {
     return (
-      <p className="log-empty text-sm text-muted-foreground">
+      <EmptyState>
         No workouts yet. Start one from a template or an empty workout.
-      </p>
+      </EmptyState>
     );
   }
 

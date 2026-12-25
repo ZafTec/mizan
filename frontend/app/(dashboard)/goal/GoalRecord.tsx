@@ -5,6 +5,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { clientApi } from "@/lib/api.client";
 import { appToast } from "@/lib/toast";
 import type { components } from "@/types/api.generated";
+import { EmptyState } from "@/components/ui/states";
 
 export type Goal = components["schemas"]["UserGoalDto"];
 type CheckIn = components["schemas"]["GoalProgressEntryDto"];
@@ -107,9 +108,7 @@ export default function GoalRecord({
       </header>
 
       {checkIns.length === 0 ? (
-        <p className="log-empty text-sm text-muted-foreground">
-          No check-ins yet.
-        </p>
+        <EmptyState>No check-ins yet.</EmptyState>
       ) : (
         <ul>
           {checkIns.map((entry) => (

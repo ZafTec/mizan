@@ -24,6 +24,7 @@ import { Modal } from "@/components/ui/dialog";
 import { ListSkeleton } from "@/components/ui/skeletons";
 import { QuotaMeters } from "@/components/billing/QuotaMeters";
 import { cn } from "@/lib/utils";
+import { EmptyState, ErrorNote } from "@/components/ui/states";
 
 const PRO_PERKS = [
   "100 meal estimates a day, from words or a photo",
@@ -225,9 +226,9 @@ function ChoosePlan({
 
   if (!plan) {
     return (
-      <p className="log-empty border-t border-foreground text-muted-foreground">
+      <EmptyState className="border-t border-foreground">
         Pro is not on sale right now. Check back soon.
-      </p>
+      </EmptyState>
     );
   }
 
@@ -499,10 +500,10 @@ function Subscribed({
         )}
       </div>
       {subscription.status === "past_due" && (
-        <p role="alert" className="ledger-row text-sm text-destructive">
+        <ErrorNote className="ledger-row">
           The last payment did not go through. Update your payment method to
           keep Pro.
-        </p>
+        </ErrorNote>
       )}
 
       <Perks />
@@ -683,7 +684,7 @@ function History() {
       {transactions === null ? (
         <ListSkeleton header={false} count={2} />
       ) : transactions.length === 0 ? (
-        <p className="log-empty text-muted-foreground">No payments yet.</p>
+        <EmptyState>No payments yet.</EmptyState>
       ) : (
         <ul>
           {transactions.map((t) => (

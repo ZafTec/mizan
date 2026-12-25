@@ -8,6 +8,8 @@ import {
   type PriceRegion,
 } from "@/lib/api/prices";
 import { appToast, getErrorMessage } from "@/lib/toast";
+import { Field } from "@/components/ui/field";
+import { EmptyState, ErrorNote } from "@/components/ui/states";
 
 /** Regions: each has a currency; a disabled one is offered to nobody. */
 export default function PriceRegions({ regions }: { regions: PriceRegion[] }) {
@@ -91,10 +93,7 @@ export default function PriceRegions({ regions }: { regions: PriceRegion[] }) {
           aria-label="New region"
           className="flex flex-wrap items-end gap-3 border-b border-border py-4"
         >
-          <div className="w-28">
-            <label htmlFor={`${id}-code`} className="label">
-              Code
-            </label>
+          <Field className="w-28" label="Code">
             <input
               id={`${id}-code`}
               className="input w-full uppercase"
@@ -104,11 +103,8 @@ export default function PriceRegions({ regions }: { regions: PriceRegion[] }) {
               }
               placeholder="ET-AA"
             />
-          </div>
-          <div className="min-w-0 flex-1 basis-40">
-            <label htmlFor={`${id}-name`} className="label">
-              Name
-            </label>
+          </Field>
+          <Field className="min-w-0 flex-1 basis-40" label="Name">
             <input
               id={`${id}-name`}
               className="input w-full"
@@ -118,11 +114,8 @@ export default function PriceRegions({ regions }: { regions: PriceRegion[] }) {
               }
               placeholder="Addis Ababa"
             />
-          </div>
-          <div className="w-24">
-            <label htmlFor={`${id}-currency`} className="label">
-              Currency
-            </label>
+          </Field>
+          <Field className="w-24" label="Currency">
             <input
               id={`${id}-currency`}
               className="input w-full uppercase"
@@ -133,7 +126,7 @@ export default function PriceRegions({ regions }: { regions: PriceRegion[] }) {
               }
               placeholder="ETB"
             />
-          </div>
+          </Field>
           <div className="flex gap-2">
             <button
               type="submit"
@@ -153,15 +146,11 @@ export default function PriceRegions({ regions }: { regions: PriceRegion[] }) {
               Cancel
             </button>
           </div>
-          {error && (
-            <p role="alert" className="basis-full text-sm text-destructive">
-              {error}
-            </p>
-          )}
+          {error && <ErrorNote className="basis-full">{error}</ErrorNote>}
         </form>
       )}
       {regions.length === 0 ? (
-        <p className="log-empty">No regions yet.</p>
+        <EmptyState>No regions yet.</EmptyState>
       ) : (
         <ul>
           {regions.map((region) => (

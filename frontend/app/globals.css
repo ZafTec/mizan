@@ -521,9 +521,6 @@ html {
 @utility log-section-header {
   @apply flex min-h-11 items-center justify-between gap-3 border-b border-foreground pb-3;
 }
-@utility log-empty {
-  @apply py-9 pr-4;
-}
 @utility ledger-row {
   @apply flex min-h-14 items-center gap-3 border-b border-border py-2.5;
 }

@@ -16,6 +16,7 @@ import {
 import { slugOf } from "@/lib/slug";
 import { appToast, getErrorMessage } from "@/lib/toast";
 import StepsEditor, { type MethodDraft } from "./StepsEditor";
+import { EmptyState, ErrorNote } from "@/components/ui/states";
 
 /**
  * How to make the recipe (#360): numbered steps under the parts they belong to,
@@ -89,11 +90,7 @@ export default function RecipeSteps({ recipe }: { recipe: Recipe }) {
         <form onSubmit={save} aria-label="Instructions" className="mt-4">
           <fieldset disabled={busy}>
             <StepsEditor value={draft} onChange={setDraft} />
-            {error && (
-              <p role="alert" className="mt-3 text-sm text-destructive">
-                {error}
-              </p>
-            )}
+            {error && <ErrorNote className="mt-3">{error}</ErrorNote>}
             <div className="mt-4 flex gap-3">
               <button type="submit" className="btn-primary">
                 {busy ? "Saving…" : "Save steps"}
@@ -109,9 +106,9 @@ export default function RecipeSteps({ recipe }: { recipe: Recipe }) {
           </fieldset>
         </form>
       ) : steps.length === 0 && notes.length === 0 ? (
-        <p className="log-empty text-sm text-muted-foreground">
+        <EmptyState>
           No steps yet. Write them here, or ask your assistant to.
-        </p>
+        </EmptyState>
       ) : (
         <Method steps={steps} notes={notes} />
       )}

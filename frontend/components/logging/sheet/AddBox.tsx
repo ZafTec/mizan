@@ -14,6 +14,7 @@ import {
 import type { PickerItem } from "../logging";
 import { useFoodSearch } from "./useFoodSearch";
 import { useSpeech } from "./useSpeech";
+import { ErrorNote } from "@/components/ui/states";
 
 export const MAX_DESCRIPTION = 600;
 
@@ -306,9 +307,7 @@ export default function AddBox({
         </p>
       )}
       {speech.error && !speech.listening && (
-        <p role="alert" className="text-xs text-destructive">
-          {speech.error}
-        </p>
+        <ErrorNote>{speech.error}</ErrorNote>
       )}
 
       {busy && (

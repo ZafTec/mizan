@@ -11,6 +11,8 @@ import {
 import { clientApi } from "@/lib/api.client";
 import { cn } from "@/lib/utils";
 import type { components } from "@/types/api.generated";
+import { EmptyState } from "@/components/ui/states";
+import { RowsSkeleton } from "@/components/ui/skeletons";
 
 type Message = components["schemas"]["ChatMessageDto"];
 type Conversation = components["schemas"]["ChatConversationDto"];
@@ -176,15 +178,9 @@ export default function MessagingThread({
 
       <div ref={threadRef} className="flex-1 space-y-3 overflow-y-auto p-4">
         {loading ? (
-          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-            Loading conversation…
-          </div>
+          <RowsSkeleton />
         ) : messages.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-            <p className="text-sm text-muted-foreground">
-              No messages yet. Say hello.
-            </p>
-          </div>
+          <EmptyState>No messages yet. Say hello.</EmptyState>
         ) : (
           <>
             {hasOlder && (

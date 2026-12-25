@@ -20,6 +20,8 @@ import type {
   TrainerPendingRequestPagedResultDto,
 } from "@/types/api-contracts";
 import { getPagedItems } from "@/types/api-contracts";
+import { ListSkeleton } from "@/components/ui/skeletons";
+import { EmptyState } from "@/components/ui/states";
 
 interface PermissionSettings {
   canViewNutrition: boolean;
@@ -122,27 +124,11 @@ export function TrainerPendingRequests() {
   }
 
   if (loading) {
-    return (
-      <div className="space-y-4">
-        {[1, 2].map((i) => (
-          <div key={i} className="animate-pulse flex items-center space-x-4">
-            <div className="w-12 h-12 bg-border rounded-md"></div>
-            <div className="flex-1">
-              <div className="h-4 bg-border rounded w-1/3 mb-2"></div>
-              <div className="h-3 bg-border rounded w-1/4"></div>
-            </div>
-          </div>
-        ))}
-      </div>
-    );
+    return <ListSkeleton header={false} count={2} />;
   }
 
   if (requests.length === 0) {
-    return (
-      <p className="text-center text-muted-foreground py-8">
-        No pending requests
-      </p>
-    );
+    return <EmptyState>No requests waiting.</EmptyState>;
   }
 
   return (

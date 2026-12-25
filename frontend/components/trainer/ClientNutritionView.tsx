@@ -25,6 +25,7 @@ import {
   Pie,
   Cell,
 } from "recharts";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface FoodLogEntry {
   id: string;
@@ -193,9 +194,10 @@ export function ClientNutritionView({ clientId }: ClientNutritionViewProps) {
 
   if (loading) {
     return (
-      <div className="animate-pulse space-y-4">
-        <div className="h-12 bg-border rounded w-1/3"></div>
-        <div className="h-64 bg-border rounded"></div>
+      <div className="space-y-4" aria-busy>
+        <span className="sr-only">Loading…</span>
+        <Skeleton className="h-12 w-1/3" />
+        <Skeleton className="h-64" />
       </div>
     );
   }
@@ -206,7 +208,12 @@ export function ClientNutritionView({ clientId }: ClientNutritionViewProps) {
         <h2 className="text-2xl font-bold">Nutrition Data</h2>
 
         <div className="flex items-center space-x-2">
-          <Button variant="outline" size="icon" onClick={handlePreviousDay}>
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Previous day"
+            onClick={handlePreviousDay}
+          >
             <ChevronLeft className="h-4 w-4" />
           </Button>
 
@@ -229,6 +236,7 @@ export function ClientNutritionView({ clientId }: ClientNutritionViewProps) {
           <Button
             variant="outline"
             size="icon"
+            aria-label="Next day"
             onClick={handleNextDay}
             disabled={
               format(date, "yyyy-MM-dd") >= format(new Date(), "yyyy-MM-dd")

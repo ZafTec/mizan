@@ -3,6 +3,7 @@ import type { AdminNeed, AdminNeeds } from "@/lib/api/admin-ops";
 import NeedActions from "./NeedActions";
 import { Pill, type PillTone } from "@/components/ui/data-table";
 import { Icon } from "@/components/ui/icon";
+import { EmptyState, ErrorNote } from "@/components/ui/states";
 
 const LEVELS: Record<string, { label: string; tone: PillTone }> = {
   broken: { label: "Broken", tone: "bad" },
@@ -31,15 +32,13 @@ function since(iso: string, now: string): string {
 export default function NeedsList({ needs }: { needs: AdminNeeds | null }) {
   if (!needs)
     return (
-      <p role="alert" className="text-[14px] text-destructive">
-        What needs you did not load. The API may be down.
-      </p>
+      <ErrorNote>What needs you did not load. The API may be down.</ErrorNote>
     );
   if (needs.items.length === 0)
     return (
-      <p className="log-empty border-y border-border text-[14px] text-muted-foreground">
+      <EmptyState className="border-y border-border">
         Nothing needs you.
-      </p>
+      </EmptyState>
     );
   return (
     <ul aria-label="Needs you" className="border-t border-foreground">

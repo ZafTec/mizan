@@ -10,6 +10,8 @@ import {
   type ContactForm as ContactValues,
 } from "@/lib/admin-ops/schema";
 import { getErrorMessage } from "@/lib/toast";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 type Field = keyof ContactValues;
 
@@ -109,18 +111,13 @@ export default function ContactForm() {
           name: field.name,
           value: values[field.name],
           maxLength: CONTACT_LIMITS[field.name],
-          className: `input ${error ? "input-error" : ""}`,
-          "aria-invalid": Boolean(error),
-          "aria-describedby": error ? `${id}-error` : undefined,
+          className: "input",
           onChange: (
             e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
           ) => setValues((v) => ({ ...v, [field.name]: e.target.value })),
         };
         return (
-          <div key={field.name}>
-            <label className="label" htmlFor={id}>
-              {field.label}
-            </label>
+          <Field key={field.name} label={field.label} error={error}>
             {field.multiline ? (
               <textarea rows={7} {...common} />
             ) : (
@@ -130,12 +127,7 @@ export default function ContactForm() {
                 {...common}
               />
             )}
-            {error && (
-              <p id={`${id}-error`} className="mt-1 text-sm text-destructive">
-                {error}
-              </p>
-            )}
-          </div>
+          </Field>
         );
       })}
 
@@ -156,11 +148,7 @@ export default function ContactForm() {
         />
       </div>
 
-      {errors.form && (
-        <p role="alert" className="text-sm text-destructive">
-          {errors.form}
-        </p>
-      )}
+      {errors.form && <ErrorNote>{errors.form}</ErrorNote>}
 
       <div className="flex justify-end">
         <button

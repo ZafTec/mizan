@@ -12,6 +12,7 @@ import type {
 import { getPagedItems } from "@/types/api-contracts";
 import { CoachingHeader } from "../CoachingHeader";
 import { CoachAvatar } from "../CoachAvatar";
+import { EmptyState } from "@/components/ui/states";
 
 function sentOn(value: string | null | undefined) {
   if (!value) return null;
@@ -52,9 +53,7 @@ export default function TrainerRequestsPage() {
       {isPending || (session?.user && isLoading) ? (
         <ListSkeleton header={false} count={3} />
       ) : !session?.user ? (
-        <p className="log-empty text-muted-foreground">
-          Sign in to see your requests.
-        </p>
+        <EmptyState>Sign in to see your requests.</EmptyState>
       ) : (
         <div className="space-y-10">
           <section aria-labelledby="requests-title">
@@ -65,16 +64,17 @@ export default function TrainerRequestsPage() {
               </span>
             </header>
             {requests.length === 0 ? (
-              <div className="log-empty">
-                <p>No requests waiting.</p>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Ask a coach from{" "}
+              <EmptyState
+                title="No requests waiting"
+                action={
                   <Link href="/trainers" className="text-link">
                     Find a coach
                   </Link>
-                  ; the request waits here until they answer.
-                </p>
-              </div>
+                }
+              >
+                Ask a coach to work with you; the request waits here until they
+                answer.
+              </EmptyState>
             ) : (
               <ul>
                 {requests.map((request) => {

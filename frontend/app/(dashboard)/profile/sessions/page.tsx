@@ -8,11 +8,11 @@ import {
   type SessionSummary,
 } from "@/lib/auth-client";
 import { useState, useEffect } from "react";
-import Loading from "@/components/Loading";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { appToast } from "@/lib/toast";
+import { ListSkeleton } from "@/components/ui/skeletons";
 
 type Session = SessionSummary;
 
@@ -115,11 +115,7 @@ export default function ProfileSessionsPage() {
   }
 
   if (isPending || isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <Loading />
-      </div>
-    );
+    return <ListSkeleton count={3} />;
   }
 
   if (!currentSession?.user) {

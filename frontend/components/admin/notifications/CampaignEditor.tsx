@@ -32,8 +32,8 @@ import { fieldErrors } from "@/lib/admin-ops/schema";
 import { appToast, getErrorMessage } from "@/lib/toast";
 import ChannelPreviews from "./ChannelPreviews";
 import { slugOf } from "@/lib/slug";
-
-const errorText = "mt-1 text-sm text-destructive";
+import { Field, FieldError } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 let zoneCache: { value: string; label: string }[] | null = null;
 const NO_ZONES: { value: string; label: string }[] = [
@@ -186,20 +186,15 @@ export default function CampaignEditor({
           <h2 id="campaign-basics" className="text-lg font-semibold">
             Campaign
           </h2>
-          <div>
-            <label className="label" htmlFor="campaign-name">
-              Name
-            </label>
+          <Field label="Name" error={errors.name}>
             <input
               id="campaign-name"
-              className={`input ${errors.name ? "input-error" : ""}`}
+              className="input"
               value={form.name}
               maxLength={CAMPAIGN_LIMITS.name}
               onChange={(e) => set("name", e.target.value)}
-              aria-invalid={Boolean(errors.name)}
             />
-            {errors.name && <p className={errorText}>{errors.name}</p>}
-          </div>
+          </Field>
           <fieldset>
             <legend className="label">Purpose</legend>
             <div className="grid gap-1 sm:grid-cols-2">
@@ -245,39 +240,27 @@ export default function CampaignEditor({
             <code>{"{firstName}"}</code> and <code>{"{appLink}"}</code> are
             filled in for each person.
           </p>
-          <div>
-            <label className="label" htmlFor="campaign-title">
-              Title
-            </label>
+          <Field label="Title" error={errors.title}>
             <input
               id="campaign-title"
-              className={`input ${errors.title ? "input-error" : ""}`}
+              className="input"
               value={form.title}
               maxLength={CAMPAIGN_LIMITS.title}
               onChange={(e) => set("title", e.target.value)}
-              aria-invalid={Boolean(errors.title)}
             />
-            {errors.title && <p className={errorText}>{errors.title}</p>}
-          </div>
-          <div>
-            <label className="label" htmlFor="campaign-body">
-              Body
-            </label>
+          </Field>
+          <Field label="Body" error={errors.body}>
             <textarea
               id="campaign-body"
               rows={4}
-              className={`input ${errors.body ? "input-error" : ""}`}
+              className="input"
               value={form.body}
               maxLength={CAMPAIGN_LIMITS.body}
               onChange={(e) => set("body", e.target.value)}
             />
-            {errors.body && <p className={errorText}>{errors.body}</p>}
-          </div>
+          </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="label" htmlFor="campaign-link">
-                Opens
-              </label>
+            <Field label="Opens">
               <input
                 id="campaign-link"
                 className="input"
@@ -285,11 +268,8 @@ export default function CampaignEditor({
                 value={form.linkPath}
                 onChange={(e) => set("linkPath", e.target.value)}
               />
-            </div>
-            <div>
-              <label className="label" htmlFor="campaign-image">
-                Image address
-              </label>
+            </Field>
+            <Field label="Image address">
               <input
                 id="campaign-image"
                 className="input"
@@ -297,7 +277,7 @@ export default function CampaignEditor({
                 value={form.imageUrl}
                 onChange={(e) => set("imageUrl", e.target.value)}
               />
-            </div>
+            </Field>
           </div>
           <fieldset className="space-y-2">
             <legend className="label">Buttons</legend>
@@ -364,7 +344,7 @@ export default function CampaignEditor({
                 </label>
               ))}
             </div>
-            {errors.channels && <p className={errorText}>{errors.channels}</p>}
+            {errors.channels && <FieldError>{errors.channels}</FieldError>}
           </fieldset>
         </section>
 
@@ -373,39 +353,28 @@ export default function CampaignEditor({
             When
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="label" id="campaign-send-label">
-                Sends
-              </label>
+            <Field label="Sends">
               <Select
-                aria-labelledby="campaign-send-label"
                 options={SENDS}
                 value={form.send}
                 onChange={(v) => set("send", v)}
               />
-            </div>
+            </Field>
             {form.send !== "now" && form.send !== "event" && (
-              <div>
-                <label className="label" id="campaign-zone-label">
-                  Clock
-                </label>
+              <Field label="Clock">
                 <Select
-                  aria-labelledby="campaign-zone-label"
                   options={zones}
                   value={form.timeZoneId}
                   onChange={(v) => set("timeZoneId", v)}
                   searchable
                   searchLabel="Find a time zone"
                 />
-              </div>
+              </Field>
             )}
           </div>
           {(form.send === "once" || form.send === "every") && (
             <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="label" htmlFor="campaign-date">
-                  {form.send === "once" ? "Date" : "Starting"}
-                </label>
+              <Field label={form.send === "once" ? "Date" : "Starting"}>
                 <input
                   id="campaign-date"
                   type="date"
@@ -413,11 +382,8 @@ export default function CampaignEditor({
                   value={form.date}
                   onChange={(e) => set("date", e.target.value)}
                 />
-              </div>
-              <div>
-                <label className="label" htmlFor="campaign-time">
-                  Time
-                </label>
+              </Field>
+              <Field label="Time">
                 <input
                   id="campaign-time"
                   type="time"
@@ -425,14 +391,11 @@ export default function CampaignEditor({
                   value={form.time}
                   onChange={(e) => set("time", e.target.value)}
                 />
-              </div>
+              </Field>
             </div>
           )}
           {(form.send === "daily" || form.send === "days") && (
-            <div className="max-w-48">
-              <label className="label" htmlFor="campaign-time">
-                Time
-              </label>
+            <Field className="max-w-48" label="Time">
               <input
                 id="campaign-time"
                 type="time"
@@ -440,7 +403,7 @@ export default function CampaignEditor({
                 value={form.time}
                 onChange={(e) => set("time", e.target.value)}
               />
-            </div>
+            </Field>
           )}
           {form.send === "days" && (
             <fieldset>
@@ -464,10 +427,7 @@ export default function CampaignEditor({
           )}
           {form.send === "every" && (
             <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="label" htmlFor="campaign-every-days">
-                  Every how many days
-                </label>
+              <Field label="Every how many days" error={errors.everyDays}>
                 <input
                   id="campaign-every-days"
                   inputMode="numeric"
@@ -475,14 +435,8 @@ export default function CampaignEditor({
                   value={form.everyDays}
                   onChange={(e) => set("everyDays", e.target.value)}
                 />
-                {errors.everyDays && (
-                  <p className={errorText}>{errors.everyDays}</p>
-                )}
-              </div>
-              <div>
-                <label className="label" htmlFor="campaign-every-hours">
-                  Or every how many hours
-                </label>
+              </Field>
+              <Field label="Or every how many hours" error={errors.everyHours}>
                 <input
                   id="campaign-every-hours"
                   inputMode="numeric"
@@ -490,29 +444,19 @@ export default function CampaignEditor({
                   value={form.everyHours}
                   onChange={(e) => set("everyHours", e.target.value)}
                 />
-                {errors.everyHours && (
-                  <p className={errorText}>{errors.everyHours}</p>
-                )}
-              </div>
+              </Field>
             </div>
           )}
           {form.send === "event" && (
             <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="label" id="campaign-event-label">
-                  Event
-                </label>
+              <Field label="Event">
                 <Select
-                  aria-labelledby="campaign-event-label"
                   options={EVENTS}
                   value={form.event}
                   onChange={(v) => set("event", v)}
                 />
-              </div>
-              <div>
-                <label className="label" htmlFor="campaign-event-days">
-                  Days
-                </label>
+              </Field>
+              <Field label="Days" error={errors.eventDays}>
                 <input
                   id="campaign-event-days"
                   inputMode="numeric"
@@ -520,10 +464,7 @@ export default function CampaignEditor({
                   value={form.eventDays}
                   onChange={(e) => set("eventDays", e.target.value)}
                 />
-                {errors.eventDays && (
-                  <p className={errorText}>{errors.eventDays}</p>
-                )}
-              </div>
+              </Field>
             </div>
           )}
         </section>
@@ -554,10 +495,7 @@ export default function CampaignEditor({
             </div>
           </fieldset>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="label" htmlFor="campaign-from">
-                Signed up from
-              </label>
+            <Field label="Signed up from">
               <input
                 id="campaign-from"
                 type="date"
@@ -565,11 +503,8 @@ export default function CampaignEditor({
                 value={form.signedUpFrom}
                 onChange={(e) => set("signedUpFrom", e.target.value)}
               />
-            </div>
-            <div>
-              <label className="label" htmlFor="campaign-to">
-                Signed up until
-              </label>
+            </Field>
+            <Field label="Signed up until">
               <input
                 id="campaign-to"
                 type="date"
@@ -577,11 +512,11 @@ export default function CampaignEditor({
                 value={form.signedUpTo}
                 onChange={(e) => set("signedUpTo", e.target.value)}
               />
-            </div>
-            <div>
-              <label className="label" htmlFor="campaign-inactive">
-                Inactive for at least (days)
-              </label>
+            </Field>
+            <Field
+              label="Inactive for at least (days)"
+              error={errors.inactiveDays}
+            >
               <input
                 id="campaign-inactive"
                 inputMode="numeric"
@@ -589,14 +524,8 @@ export default function CampaignEditor({
                 value={form.inactiveDays}
                 onChange={(e) => set("inactiveDays", e.target.value)}
               />
-              {errors.inactiveDays && (
-                <p className={errorText}>{errors.inactiveDays}</p>
-              )}
-            </div>
-            <div>
-              <label className="label" htmlFor="campaign-zones">
-                Time zones
-              </label>
+            </Field>
+            <Field label="Time zones">
               <input
                 id="campaign-zones"
                 className="input"
@@ -604,37 +533,25 @@ export default function CampaignEditor({
                 value={form.timeZones}
                 onChange={(e) => set("timeZones", e.target.value)}
               />
-            </div>
-            <div>
-              <label className="label" id="campaign-telegram-label">
-                Linked to Telegram
-              </label>
+            </Field>
+            <Field label="Linked to Telegram">
               <Select
-                aria-labelledby="campaign-telegram-label"
                 options={TRISTATE}
                 value={form.telegramLinked}
                 onChange={(v) => set("telegramLinked", v as Tristate)}
               />
-            </div>
-            <div>
-              <label className="label" id="campaign-household-label">
-                In a household
-              </label>
+            </Field>
+            <Field label="In a household">
               <Select
-                aria-labelledby="campaign-household-label"
                 options={TRISTATE}
                 value={form.hasHousehold}
                 onChange={(v) => set("hasHousehold", v as Tristate)}
               />
-            </div>
+            </Field>
           </div>
         </section>
 
-        {errors.form && (
-          <p role="alert" className="text-sm text-destructive">
-            {errors.form}
-          </p>
-        )}
+        {errors.form && <ErrorNote>{errors.form}</ErrorNote>}
         <div className="flex flex-wrap justify-end gap-2">
           <button type="submit" className="btn-primary" disabled={busy}>
             {busy ? "Saving…" : campaign ? "Save changes" : "Save draft"}

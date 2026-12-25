@@ -18,6 +18,8 @@ import {
 import { appToast, getErrorMessage } from "@/lib/toast";
 import { ConfirmButton } from "@/components/ConfirmDialog";
 import { Select } from "@/components/ui/select";
+import { Field } from "@/components/ui/field";
+import { EmptyState, ErrorNote } from "@/components/ui/states";
 
 const LINE_LABEL: Record<string, string> = {
   Personal: "Personal",
@@ -75,11 +77,11 @@ export default function UsageLimits({
         />
       )}
       {all.length === 0 ? (
-        <p className="log-empty">
+        <EmptyState>
           {scope === "Plan"
             ? "There are no billing plans yet."
             : `No ${scope === "User" ? "user" : "household"} has an override.`}
-        </p>
+        </EmptyState>
       ) : (
         <ul aria-label={`${scope} limits`}>
           {all.map((subject) => (
@@ -167,10 +169,10 @@ function AddSubject({
         aria-label={`Find a ${noun}`}
         className="mt-2 flex flex-wrap items-end gap-2"
       >
-        <div className="min-w-0 flex-1 basis-48">
-          <label htmlFor={`${id}-term`} className="label">
-            {scope === "User" ? "Name or email" : "Household name"}
-          </label>
+        <Field
+          className="min-w-0 flex-1 basis-48"
+          label={scope === "User" ? "Name or email" : "Household name"}
+        >
           <input
             id={`${id}-term`}
             className="input w-full"
@@ -178,15 +180,11 @@ function AddSubject({
             autoComplete="off"
             onChange={(event) => setTerm(event.target.value)}
           />
-        </div>
+        </Field>
         <button type="submit" className="btn-secondary btn-sm min-h-11">
           Search
         </button>
-        {error && (
-          <p role="alert" className="basis-full text-sm text-destructive">
-            {error}
-          </p>
-        )}
+        {error && <ErrorNote className="basis-full">{error}</ErrorNote>}
       </form>
       {results && (
         <ul aria-label={`${scope === "User" ? "Users" : "Households"} found`}>
@@ -452,10 +450,7 @@ function OverrideEditor({
         className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
         noValidate
       >
-        <div>
-          <label htmlFor={`${id}-line`} className="label">
-            Line
-          </label>
+        <Field label="Line">
           <Select
             id={`${id}-line`}
             value={form.line}
@@ -468,12 +463,9 @@ function OverrideEditor({
               })),
             ]}
           />
-        </div>
+        </Field>
         {FIELDS.map((field) => (
-          <div key={field.key}>
-            <label htmlFor={`${id}-${field.key}`} className="label">
-              {field.label}
-            </label>
+          <Field key={field.key} label={field.label}>
             <input
               id={`${id}-${field.key}`}
               className="input w-full"
@@ -484,30 +476,22 @@ function OverrideEditor({
                 setForm({ ...form, [field.key]: event.target.value })
               }
             />
-          </div>
+          </Field>
         ))}
-        <div className="sm:col-span-2 lg:col-span-1">
-          <label htmlFor={`${id}-note`} className="label">
-            Note (optional)
-          </label>
+        <Field className="sm:col-span-2 lg:col-span-1" label="Note (optional)">
           <input
             id={`${id}-note`}
             className="input w-full"
             value={form.note}
             onChange={(event) => setForm({ ...form, note: event.target.value })}
           />
-        </div>
+        </Field>
         <p className="text-xs text-muted-foreground sm:col-span-2 lg:col-span-3">
           An empty box inherits. Saving a line that already has an override
           replaces it.
         </p>
         {error && (
-          <p
-            role="alert"
-            className="text-sm text-destructive sm:col-span-2 lg:col-span-3"
-          >
-            {error}
-          </p>
+          <ErrorNote className="sm:col-span-2 lg:col-span-3">{error}</ErrorNote>
         )}
         <div className="sm:col-span-2 lg:col-span-3">
           <button

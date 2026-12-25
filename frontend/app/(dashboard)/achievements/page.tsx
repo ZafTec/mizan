@@ -7,6 +7,7 @@ import {
   LockedAchievementRow,
   ProgressAchievementRow,
 } from "./AchievementRow";
+import { EmptyState } from "@/components/ui/states";
 
 export const dynamic = "force-dynamic";
 
@@ -163,13 +164,10 @@ export default async function AchievementsPage() {
           </span>
         </header>
         {earned.length === 0 ? (
-          <div className="log-empty">
-            <p>Nothing earned yet.</p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              The first one is a single logged meal. The rest are listed below
-              so you know what counts.
-            </p>
-          </div>
+          <EmptyState title="Nothing earned yet">
+            The first one is a single logged meal. The rest are listed below so
+            you know what counts.
+          </EmptyState>
         ) : (
           <ul>
             {earned.map((achievement) => (

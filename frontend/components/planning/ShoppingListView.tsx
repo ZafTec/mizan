@@ -37,6 +37,8 @@ import { rowMotion } from "@/components/motion/list";
 import { changeList } from "@/components/motion/changeList";
 
 import { ListMoney, PaidForm } from "./ShoppingMoney";
+import { Field } from "@/components/ui/field";
+import { EmptyState, ErrorNote } from "@/components/ui/states";
 
 type Group = { key: string; title: string; items: ShoppingListItem[] };
 
@@ -102,10 +104,7 @@ function ItemForm({
         }
       }}
     >
-      <div className="min-w-0 flex-1 basis-40">
-        <label htmlFor={`${id}-name`} className="label">
-          Item
-        </label>
+      <Field className="min-w-0 flex-1 basis-40" label="Item">
         <input
           id={`${id}-name`}
           type="text"
@@ -114,11 +113,8 @@ function ItemForm({
           onChange={(event) => setValue({ ...value, name: event.target.value })}
           placeholder="Tomatoes"
         />
-      </div>
-      <div className="w-24">
-        <label htmlFor={`${id}-amount`} className="label">
-          Amount
-        </label>
+      </Field>
+      <Field className="w-24" label="Amount">
         <input
           id={`${id}-amount`}
           type="number"
@@ -131,11 +127,8 @@ function ItemForm({
             setValue({ ...value, amount: event.target.value })
           }
         />
-      </div>
-      <div className="w-24">
-        <label htmlFor={`${id}-unit`} className="label">
-          Unit
-        </label>
+      </Field>
+      <Field className="w-24" label="Unit">
         <input
           id={`${id}-unit`}
           type="text"
@@ -144,7 +137,7 @@ function ItemForm({
           onChange={(event) => setValue({ ...value, unit: event.target.value })}
           placeholder="g, kg, lb, pieces"
         />
-      </div>
+      </Field>
       <div className="flex gap-2">
         <button
           type="submit"
@@ -179,11 +172,7 @@ function ItemForm({
           </button>
         )}
       </div>
-      {error && (
-        <p role="alert" className="input-error basis-full text-sm">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote className="basis-full">{error}</ErrorNote>}
     </form>
   );
 }
@@ -748,17 +737,19 @@ export default function ShoppingListView({
       )}
 
       {list.items.length === 0 && !adding ? (
-        <p className="log-empty">
+        <EmptyState>
           Nothing on this list yet.
           {list.canEdit &&
             " Add what to buy, like 2 kg chicken. A weight gets a price."}
-        </p>
+        </EmptyState>
       ) : left === 0 && !checkingHome && list.items.length > 0 ? (
-        <p className="log-empty" data-testid="all-in-basket">
-          {checked > 0
-            ? "Everything is in the basket."
-            : "Everything is at home."}
-        </p>
+        <div data-testid="all-in-basket">
+          <EmptyState>
+            {checked > 0
+              ? "Everything is in the basket."
+              : "Everything is at home."}
+          </EmptyState>
+        </div>
       ) : (
         groupItems(toBuy).map((group, index, groups) => (
           <section key={group.key} aria-label={group.title}>

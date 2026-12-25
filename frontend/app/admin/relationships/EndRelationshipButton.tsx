@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { clientApi } from "@/lib/api.client";
 import { ConfirmButton } from "@/components/ConfirmDialog";
 import { appToast } from "@/lib/toast";
+import { Field } from "@/components/ui/field";
 
 /**
  * Ending someone else's coaching relationship is not a click you want to make
@@ -31,17 +32,14 @@ export default function EndRelationshipButton({
       pendingLabel="Ending…"
       errorFallback="Could not end the relationship"
       details={
-        <label className="block space-y-1">
-          <span className="text-xs text-muted-foreground">
-            Reason (recorded in the audit log)
-          </span>
+        <Field className="space-y-1" label="Reason (recorded in the audit log)">
           <input
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Client asked by email"
             className="input w-full !py-2 text-sm"
           />
-        </label>
+        </Field>
       }
       onConfirm={async () => {
         await clientApi(`/api/Admin/Relationships/${id}/end`, {

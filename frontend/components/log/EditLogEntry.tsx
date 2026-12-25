@@ -15,6 +15,8 @@ import { updateMealEntry } from "@/lib/api/meals";
 import { MEAL_TYPES, formatMealType } from "@/lib/utils/mealType";
 import { appToast, getErrorMessage } from "@/lib/toast";
 import { changeList } from "@/components/motion/changeList";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 /**
  * Changes one logged row in place (#234): its amount, meal or day. A row
@@ -117,10 +119,7 @@ export default function EditLogEntry({
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={save} className="space-y-4" noValidate>
-            <div>
-              <label htmlFor={`${fieldId}-amount`} className="label">
-                {byWeight ? "Amount (g)" : "Servings"}
-              </label>
+            <Field label={byWeight ? "Amount (g)" : "Servings"}>
               <input
                 id={`${fieldId}-amount`}
                 type="number"
@@ -132,12 +131,9 @@ export default function EditLogEntry({
                 onChange={(event) => setAmount(event.target.value)}
                 autoFocus
               />
-            </div>
+            </Field>
             <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label htmlFor={`${fieldId}-meal`} className="label">
-                  Meal
-                </label>
+              <Field label="Meal">
                 <Select
                   id={`${fieldId}-meal`}
                   value={meal}
@@ -147,11 +143,8 @@ export default function EditLogEntry({
                     label: formatMealType(type),
                   }))}
                 />
-              </div>
-              <div>
-                <label htmlFor={`${fieldId}-date`} className="label">
-                  Day
-                </label>
+              </Field>
+              <Field label="Day">
                 <input
                   id={`${fieldId}-date`}
                   type="date"
@@ -160,13 +153,9 @@ export default function EditLogEntry({
                   value={day}
                   onChange={(event) => setDay(event.target.value)}
                 />
-              </div>
+              </Field>
             </div>
-            {error && (
-              <p role="alert" className="input-error text-sm">
-                {error}
-              </p>
-            )}
+            {error && <ErrorNote>{error}</ErrorNote>}
             <div className="flex gap-3">
               <button
                 type="submit"

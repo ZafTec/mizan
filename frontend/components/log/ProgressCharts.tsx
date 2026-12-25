@@ -23,6 +23,8 @@ import type { BodyMeasurement } from "@/data/bodyMeasurement";
 import type { LogWorkout } from "@/data/log";
 import { LogEntryButton } from "@/components/logging/LogEntryButton";
 import { Select } from "@/components/ui/select";
+import { Field } from "@/components/ui/field";
+import { EmptyState } from "@/components/ui/states";
 
 const axis = { fill: "var(--muted-foreground)", fontSize: 11 };
 const dateTick = (date: string) =>
@@ -318,14 +320,15 @@ export default function ProgressCharts({
               />
             </>
           ) : (
-            <div className="log-empty">
-              <p className="text-sm text-muted-foreground">
-                Your calorie trend starts with a meal.
-              </p>
-              <LogEntryButton kind="meal" className="text-link mt-2">
-                Log a meal
-              </LogEntryButton>
-            </div>
+            <EmptyState
+              action={
+                <LogEntryButton kind="meal" className="text-link">
+                  Log a meal
+                </LogEntryButton>
+              }
+            >
+              Your calorie trend starts with a meal.
+            </EmptyState>
           )}
         </section>
 
@@ -409,11 +412,9 @@ export default function ProgressCharts({
               />
             </>
           ) : (
-            <div className="log-empty">
-              <p className="text-sm text-muted-foreground">
-                Log meals to track daily protein consistency.
-              </p>
-            </div>
+            <EmptyState>
+              Log meals to track daily protein consistency.
+            </EmptyState>
           )}
         </section>
       </div>
@@ -509,14 +510,15 @@ export default function ProgressCharts({
               />
             </>
           ) : (
-            <div className="log-empty">
-              <p className="text-sm text-muted-foreground">
-                Add a weigh-in to start seeing your rolling trend.
-              </p>
-              <LogEntryButton kind="measurement" className="text-link mt-2">
-                Add a measurement
-              </LogEntryButton>
-            </div>
+            <EmptyState
+              action={
+                <LogEntryButton kind="measurement" className="text-link">
+                  Add a measurement
+                </LogEntryButton>
+              }
+            >
+              Add a weigh-in to start seeing your rolling trend.
+            </EmptyState>
           )}
         </section>
 
@@ -558,10 +560,7 @@ export default function ProgressCharts({
           {selected ? (
             <>
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-[180px]">
-                  <label className="sr-only" htmlFor="trend-exercise">
-                    Exercise
-                  </label>
+                <Field className="min-w-[180px]" label="Exercise" hideLabel>
                   <Select
                     id="trend-exercise"
                     value={selected.id}
@@ -571,7 +570,7 @@ export default function ProgressCharts({
                       label: exercise.name,
                     }))}
                   />
-                </div>
+                </Field>
                 {bestStrength > 0 && (
                   <span className="tabular-nums text-xs font-semibold text-teal">
                     Best: {Math.round(bestStrength * 10) / 10} kg
@@ -647,14 +646,15 @@ export default function ProgressCharts({
               />
             </>
           ) : (
-            <div className="log-empty">
-              <p className="text-sm text-muted-foreground">
-                Complete weighted sets to see strength progression here.
-              </p>
-              <LogEntryButton kind="workout" className="text-link mt-2">
-                Start a workout
-              </LogEntryButton>
-            </div>
+            <EmptyState
+              action={
+                <LogEntryButton kind="workout" className="text-link">
+                  Start a workout
+                </LogEntryButton>
+              }
+            >
+              Complete weighted sets to see strength progression here.
+            </EmptyState>
           )}
         </section>
       </div>

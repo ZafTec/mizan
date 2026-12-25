@@ -10,6 +10,8 @@ import type {
   TrainerClientPagedResultDto,
 } from "@/types/api-contracts";
 import { getPagedItems } from "@/types/api-contracts";
+import { ListSkeleton } from "@/components/ui/skeletons";
+import { EmptyState } from "@/components/ui/states";
 
 export function ClientList() {
   const [clients, setClients] = useState<TrainerClientDto[]>([]);
@@ -42,19 +44,7 @@ export function ClientList() {
   });
 
   if (loading) {
-    return (
-      <div className="space-y-4">
-        {[1, 2, 3].map((i) => (
-          <div key={i} className="animate-pulse flex items-center space-x-4">
-            <div className="w-12 h-12 bg-border rounded-md"></div>
-            <div className="flex-1">
-              <div className="h-4 bg-border rounded w-1/4 mb-2"></div>
-              <div className="h-3 bg-border rounded w-1/3"></div>
-            </div>
-          </div>
-        ))}
-      </div>
-    );
+    return <ListSkeleton header={false} count={3} />;
   }
 
   return (
@@ -122,9 +112,7 @@ export function ClientList() {
         ))}
 
         {filteredClients.length === 0 && (
-          <p className="text-center text-muted-foreground py-8">
-            No clients found matching the filter.
-          </p>
+          <EmptyState>No client matches this filter.</EmptyState>
         )}
       </div>
     </div>

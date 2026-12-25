@@ -14,6 +14,7 @@ import {
 import type { ExerciseDto } from "@/types/workout";
 import { Select } from "@/components/ui/select";
 import { Icon } from "@/components/ui/icon";
+import { Field } from "@/components/ui/field";
 
 /** An exercise picked lately, offered before any search. */
 export type RecentExercise = {
@@ -272,18 +273,16 @@ function CreateExercise({
   return (
     <div className="mt-4 grid gap-3 border-t border-foreground pt-4">
       <h3 className="font-semibold">Create custom exercise</h3>
-      <label>
-        <span className="label">Name</span>
+      <Field label="Name">
         <input
           className="input"
           value={name}
           onChange={(event) => setName(event.target.value)}
           placeholder="Exercise name"
         />
-      </label>
+      </Field>
       <div className="grid gap-3 sm:grid-cols-3">
-        <label>
-          <span className="label">Kind</span>
+        <Field label="Kind">
           <Select
             value={category}
             onChange={setCategory}
@@ -291,24 +290,22 @@ function CreateExercise({
               (value) => ({ value, label: value }),
             )}
           />
-        </label>
-        <label>
-          <span className="label">Equipment</span>
+        </Field>
+        <Field label="Equipment">
           <Select
             value={equipment}
             onChange={setEquipment}
             options={EQUIPMENT.map((value) => ({ value, label: value }))}
           />
-        </label>
-        <label>
-          <span className="label">Muscle group</span>
+        </Field>
+        <Field label="Muscle group">
           <Select
             value={muscleGroup}
             onChange={setMuscleGroup}
             placeholder="Choose"
             options={MUSCLES.map((value) => ({ value, label: value }))}
           />
-        </label>
+        </Field>
       </div>
       <p className="text-xs text-muted-foreground">
         Logged as{" "}

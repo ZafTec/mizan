@@ -2,6 +2,7 @@ import Link from "next/link";
 import { listCampaignsServer } from "@/lib/api/admin-notifications.server";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { slugOf } from "@/lib/slug";
+import { EmptyState } from "@/components/ui/states";
 
 export const dynamic = "force-dynamic";
 
@@ -39,9 +40,9 @@ export default async function AdminNotificationsPage() {
       />
 
       {campaigns.length === 0 ? (
-        <p className="log-empty border-t border-foreground text-[14px] text-muted-foreground">
+        <EmptyState className="border-t border-foreground">
           No campaigns yet.
-        </p>
+        </EmptyState>
       ) : (
         <ul className="border-t border-foreground">
           {campaigns.map((c) => (

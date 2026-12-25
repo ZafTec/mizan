@@ -6,6 +6,8 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MessageSquare } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorNote } from "@/components/ui/states";
 
 interface ClientRelationship {
   relationshipId: string;
@@ -56,9 +58,10 @@ export function ClientHeader({ clientId, clientSlug }: ClientHeaderProps) {
 
   if (loading) {
     return (
-      <div className="animate-pulse">
-        <div className="h-8 bg-border rounded w-1/4 mb-4"></div>
-        <div className="h-12 bg-border rounded w-1/3"></div>
+      <div className="space-y-4" aria-busy>
+        <span className="sr-only">Loading…</span>
+        <Skeleton className="h-8 w-1/4" />
+        <Skeleton className="h-12 w-1/3" />
       </div>
     );
   }
@@ -66,17 +69,12 @@ export function ClientHeader({ clientId, clientSlug }: ClientHeaderProps) {
   if (!relationship) {
     return (
       <div>
-        <Link
-          href="/trainer"
-          className="inline-flex items-center text-muted-foreground hover:text-foreground mb-4"
-        >
+        <Link href="/trainer" className="text-link mb-4">
           Back to Dashboard
         </Link>
-        <div className="bg-warning-wash border border-warning/40 rounded-lg p-4">
-          <p className="text-warning">
-            Client not found or no active relationship
-          </p>
-        </div>
+        <ErrorNote>
+          This person is not your client, or the coaching ended.
+        </ErrorNote>
       </div>
     );
   }

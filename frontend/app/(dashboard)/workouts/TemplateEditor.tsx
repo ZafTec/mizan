@@ -7,6 +7,8 @@ import { asTracking, type Tracking } from "@/lib/workouts/draft";
 import type { WorkoutTemplateDto } from "@/types/workout";
 import { Select } from "@/components/ui/select";
 import ExercisePicker from "./ExercisePicker";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 type Target = "Reps" | "Time" | "Distance";
 
@@ -245,8 +247,7 @@ export default function TemplateEditor({
       </header>
       <fieldset disabled={saving} className="space-y-5">
         <div className="grid gap-3 sm:grid-cols-[2fr_2fr_1fr]">
-          <label>
-            <span className="label">Name</span>
+          <Field label="Name">
             <input
               className="input"
               value={name}
@@ -254,9 +255,8 @@ export default function TemplateEditor({
               onChange={(event) => setName(event.target.value)}
               placeholder="Push day"
             />
-          </label>
-          <label>
-            <span className="label">Program (optional)</span>
+          </Field>
+          <Field label="Program (optional)">
             <input
               className="input"
               value={programName}
@@ -264,9 +264,8 @@ export default function TemplateEditor({
               onChange={(event) => setProgramName(event.target.value)}
               placeholder="My split"
             />
-          </label>
-          <label>
-            <span className="label">Session</span>
+          </Field>
+          <Field label="Session">
             <input
               className="input"
               type="number"
@@ -278,17 +277,16 @@ export default function TemplateEditor({
                 setSessionOrder(Math.max(1, Number(event.target.value) || 1))
               }
             />
-          </label>
+          </Field>
         </div>
-        <label className="block">
-          <span className="label">Notes</span>
+        <Field label="Notes">
           <input
             className="input"
             value={notes}
             maxLength={500}
             onChange={(event) => setNotes(event.target.value)}
           />
-        </label>
+        </Field>
 
         <ol className="border-t border-foreground">
           {rows.map((row, index) => (
@@ -340,8 +338,7 @@ export default function TemplateEditor({
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
-                <label>
-                  <span className="label">Target</span>
+                <Field label="Target">
                   <Select
                     value={row.target}
                     onChange={(value) =>
@@ -353,7 +350,7 @@ export default function TemplateEditor({
                       { value: "Distance", label: "Distance" },
                     ]}
                   />
-                </label>
+                </Field>
                 <NumberField
                   label="Sets"
                   value={row.sets}
@@ -420,8 +417,7 @@ export default function TemplateEditor({
               <div className="flex flex-wrap items-end gap-3">
                 {row.target === "Reps" && row.repTracking === "WeightReps" && (
                   <>
-                    <label className="min-w-44">
-                      <span className="label">Progression</span>
+                    <Field className="min-w-44" label="Progression">
                       <Select
                         value={row.progression}
                         onChange={(value) =>
@@ -441,7 +437,7 @@ export default function TemplateEditor({
                           },
                         ]}
                       />
-                    </label>
+                    </Field>
                     {row.progression !== "None" && (
                       <NumberField
                         label="By (kg)"
@@ -468,8 +464,7 @@ export default function TemplateEditor({
                     Superset with the next
                   </label>
                 )}
-                <label className="min-w-0 flex-1">
-                  <span className="label">Note</span>
+                <Field label="Note" className="min-w-0 flex-1">
                   <input
                     className="input"
                     value={row.notes ?? ""}
@@ -478,7 +473,7 @@ export default function TemplateEditor({
                       update(row.key, { notes: event.target.value })
                     }
                   />
-                </label>
+                </Field>
               </div>
             </li>
           ))}
@@ -528,11 +523,7 @@ export default function TemplateEditor({
           </button>
         )}
 
-        {error && (
-          <p className="text-sm text-destructive" role="alert">
-            {error}
-          </p>
-        )}
+        {error && <ErrorNote>{error}</ErrorNote>}
         <div className="flex gap-2">
           <button type="button" className="btn-primary" onClick={save}>
             {saving ? "Saving…" : "Save template"}
@@ -562,8 +553,7 @@ function NumberField({
   step?: number;
 }) {
   return (
-    <label>
-      <span className="label">{label}</span>
+    <Field label={label}>
       <input
         className="input"
         type="number"
@@ -574,6 +564,6 @@ function NumberField({
         value={value ?? ""}
         onChange={(event) => onChange(num(event.target.value))}
       />
-    </label>
+    </Field>
   );
 }

@@ -11,6 +11,7 @@ import {
 } from "@/lib/api/prices";
 import { formatMoney, formatPriceDate } from "@/lib/prices/format";
 import { appToast } from "@/lib/toast";
+import { EmptyState } from "@/components/ui/states";
 
 const FILTER_LABELS: Record<(typeof REPORT_STATUSES)[number], string> = {
   Open: "Open",
@@ -75,11 +76,11 @@ export default function PriceReports({
         </nav>
       </header>
       {reports.length === 0 ? (
-        <p className="log-empty">
+        <EmptyState>
           {status === "Open"
             ? "No open reports."
             : `No ${status.toLowerCase()} reports.`}
-        </p>
+        </EmptyState>
       ) : (
         <ul>
           {reports.map((report) => (

@@ -5,7 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronRight } from "lucide-react";
-import Loading from "@/components/Loading";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useImageUpload } from "@/components/ImageUpload";
 import { AiSettings } from "@/components/ai/AiSettings";
@@ -27,6 +26,8 @@ import TimeZoneField from "@/components/appearance/TimeZoneField";
 import PriceRegionField from "@/components/prices/PriceRegionField";
 import { appToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { Field } from "@/components/ui/field";
+import { FormSkeleton } from "@/components/ui/skeletons";
 
 const DELETE_CONFIRMATION_TEXT = "DELETE";
 
@@ -58,11 +59,7 @@ export default function ProfileSettingsPage() {
   const active = useSectionInView(SECTION_IDS);
 
   if (isPending) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Loading />
-      </div>
-    );
+    return <FormSkeleton />;
   }
 
   if (!session?.user) {
@@ -755,10 +752,10 @@ function DataSection() {
               if (typed === DELETE_CONFIRMATION_TEXT) setShowModal(true);
             }}
           >
-            <div className="min-w-0 flex-1 basis-48">
-              <label htmlFor="delete-confirmation" className="label">
-                Type {DELETE_CONFIRMATION_TEXT} to confirm
-              </label>
+            <Field
+              className="min-w-0 flex-1 basis-48"
+              label={<>Type {DELETE_CONFIRMATION_TEXT} to confirm</>}
+            >
               <input
                 id="delete-confirmation"
                 type="text"
@@ -768,7 +765,7 @@ function DataSection() {
                 onChange={(event) => setTyped(event.target.value)}
                 autoFocus
               />
-            </div>
+            </Field>
             <button
               type="submit"
               disabled={deleting || typed !== DELETE_CONFIRMATION_TEXT}

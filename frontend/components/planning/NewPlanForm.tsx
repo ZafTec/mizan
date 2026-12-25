@@ -23,6 +23,8 @@ import { appToast, getErrorMessage } from "@/lib/toast";
 import PlanBasics, { type PlanBasicsValues } from "./PlanBasics";
 import RulesFields from "./RulesFields";
 import { slugOf } from "@/lib/slug";
+import { Field } from "@/components/ui/field";
+import { EmptyState, ErrorNote } from "@/components/ui/states";
 
 const budgetErrors = (errors: RulesFormErrors) => ({
   weeklyBudget: errors.weeklyBudget,
@@ -197,15 +199,17 @@ export default function NewPlanForm({
 
   if (sent && clientId)
     return (
-      <p role="status" className="log-empty">
-        Draft sent to {clientName ?? "your client"}.{" "}
-        <Link
-          href={`/trainer/clients/${clientSlug ?? clientId}`}
-          className="text-link"
-        >
-          Back to {clientName ?? "the client"}
-        </Link>
-      </p>
+      <div role="status">
+        <EmptyState>
+          Draft sent to {clientName ?? "your client"}.{" "}
+          <Link
+            href={`/trainer/clients/${clientSlug ?? clientId}`}
+            className="text-link"
+          >
+            Back to {clientName ?? "the client"}
+          </Link>
+        </EmptyState>
+      </div>
     );
 
   return (
@@ -289,10 +293,7 @@ export default function NewPlanForm({
       )}
 
       <section className="space-y-5">
-        <div>
-          <label htmlFor={`${id}-name`} className="label">
-            Name
-          </label>
+        <Field label="Name" error={planErrors.name}>
           <input
             id={`${id}-name`}
             type="text"
@@ -303,12 +304,8 @@ export default function NewPlanForm({
               template?.name ??
               (forClient ? `Plan for ${clientName ?? "client"}` : "This week")
             }
-            aria-invalid={planErrors.name ? true : undefined}
           />
-          {planErrors.name && (
-            <p className="input-error mt-1 text-sm">{planErrors.name}</p>
-          )}
-        </div>
+        </Field>
         <PlanBasics
           values={{
             startDate,
@@ -360,11 +357,7 @@ export default function NewPlanForm({
         />
       )}
 
-      {error && (
-        <p role="alert" className="input-error text-sm">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote>{error}</ErrorNote>}
 
       <button
         type="submit"

@@ -50,6 +50,8 @@ import AddBox from "./AddBox";
 import MacroBalance from "./MacroBalance";
 import MealLedger from "./MealLedger";
 import SheetTabs, { type ManualFood, type SheetTab } from "./SheetTabs";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 /** How long typing pauses before the sheet asks the server what the meal comes to. */
 const PREVIEW_DELAY_MS = 150;
@@ -572,13 +574,7 @@ export default function MealSheet({
             className="mt-3 grid grid-cols-2 gap-3"
           >
             <legend className="sr-only">The meal and its day</legend>
-            <div className="space-y-1.5">
-              <label
-                htmlFor={`${id}-type`}
-                className="block text-sm font-medium"
-              >
-                Meal
-              </label>
+            <Field className="space-y-1.5" label="Meal">
               <Select
                 id={`${id}-type`}
                 value={mealType}
@@ -588,14 +584,8 @@ export default function MealSheet({
                   label: formatMealType(type),
                 }))}
               />
-            </div>
-            <div className="space-y-1.5">
-              <label
-                htmlFor={`${id}-date`}
-                className="block text-sm font-medium"
-              >
-                Day
-              </label>
+            </Field>
+            <Field className="space-y-1.5" label="Day">
               <input
                 id={`${id}-date`}
                 type="date"
@@ -607,7 +597,7 @@ export default function MealSheet({
                 }
                 className="input min-h-11 w-full min-w-0"
               />
-            </div>
+            </Field>
           </fieldset>
         )}
       </header>
@@ -696,11 +686,7 @@ export default function MealSheet({
         onSubmit={submit}
         className={`shrink-0 space-y-3 border-t border-border bg-background pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-6 ${standalone ? "sticky bottom-0 z-10" : ""}`}
       >
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
+        {error && <ErrorNote>{error}</ErrorNote>}
         <MacroBalance preview={current} count={count} />
         <button
           type="submit"

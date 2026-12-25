@@ -1,9 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { FieldError } from "@/components/FieldError";
-import type { FormState } from "@/helper/FormErrorHandler";
-import { cn } from "@/lib/utils";
+import { getFieldError, type FormState } from "@/helper/FormErrorHandler";
+import { Field } from "@/components/ui/field";
 
 /**
  * A labelled number field that takes loose input: it is a text field with a
@@ -39,46 +38,29 @@ export function NumberField({
   after?: ReactNode;
   className?: string;
 }) {
-  const describedBy = [error && `${id}-error`, hint && `${id}-hint`]
-    .filter(Boolean)
-    .join(" ");
+  const wrong =
+    error || (formState && name ? getFieldError(formState, name) : undefined);
   return (
-    <div className={className}>
-      <label htmlFor={id} className="label">
-        {label}
-      </label>
-      <div className="flex gap-2">
-        <input
-          id={id}
-          name={name}
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
-          spellCheck={false}
-          placeholder={placeholder}
-          className={cn(
-            "input min-w-0 flex-1 tabular-nums",
-            error && "input-error",
-          )}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          onBlur={onBlur}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy || undefined}
-        />
-        {after}
-      </div>
-      {hint && (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-muted-foreground">
-          {hint}
-        </p>
-      )}
-      {error && (
-        <p id={`${id}-error`} className="mt-1 text-xs text-destructive">
-          {error}
-        </p>
-      )}
-      {formState && name && <FieldError formState={formState} name={name} />}
-    </div>
+    <Field
+      className={className}
+      label={label}
+      hint={hint}
+      error={wrong}
+      after={after}
+    >
+      <input
+        id={id}
+        name={name}
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
+        spellCheck={false}
+        placeholder={placeholder}
+        className="input tabular-nums"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        onBlur={onBlur}
+      />
+    </Field>
   );
 }

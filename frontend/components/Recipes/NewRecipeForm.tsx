@@ -9,6 +9,8 @@ import { newRow, notesFrom, stepsFrom } from "@/lib/recipes/step-rows";
 import { slugOf } from "@/lib/slug";
 import SourceFields, { sourcesToSend, type SourceDraft } from "./SourceFields";
 import StepsEditor, { type MethodDraft } from "./StepsEditor";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 /** One ingredient line: a catalogue food with its grams, or a note such as "salt to taste". */
 type NewLine =
@@ -167,10 +169,7 @@ export default function NewRecipeForm() {
     <form onSubmit={save} aria-label="New recipe">
       <fieldset disabled={busy} className="space-y-6">
         <div className="card p-6 space-y-4">
-          <div>
-            <label htmlFor={`${id}-title`} className="label">
-              Title
-            </label>
+          <Field label="Title">
             <input
               id={`${id}-title`}
               name="title"
@@ -179,11 +178,8 @@ export default function NewRecipeForm() {
               maxLength={255}
               placeholder="e.g. Chipotle steak alfredo"
             />
-          </div>
-          <div>
-            <label htmlFor={`${id}-servings`} className="label">
-              Servings
-            </label>
+          </Field>
+          <Field label="Servings">
             <input
               id={`${id}-servings`}
               name="servings"
@@ -194,7 +190,7 @@ export default function NewRecipeForm() {
               required
               defaultValue={1}
             />
-          </div>
+          </Field>
         </div>
 
         <section className="card p-6 space-y-4" aria-labelledby={`${id}-ing`}>
@@ -246,18 +242,17 @@ export default function NewRecipeForm() {
             </ul>
           )}
           <div>
-            <label htmlFor={`${id}-search`} className="label">
-              Add a food
-            </label>
-            <input
-              id={`${id}-search`}
-              type="search"
-              className="input"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search foods"
-              autoComplete="off"
-            />
+            <Field label="Add a food">
+              <input
+                id={`${id}-search`}
+                type="search"
+                className="input"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search foods"
+                autoComplete="off"
+              />
+            </Field>
             {term.length >= 2 && search?.term === term && (
               <ul className="mt-2 divide-y divide-border" aria-label="Foods">
                 {results.map((food) => (
@@ -350,10 +345,7 @@ export default function NewRecipeForm() {
           </p>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             {NUTRIENTS.map((nutrient) => (
-              <div key={nutrient.name}>
-                <label htmlFor={`${id}-${nutrient.name}`} className="label">
-                  {nutrient.label}
-                </label>
+              <Field key={nutrient.name} label={nutrient.label}>
                 <input
                   id={`${id}-${nutrient.name}`}
                   name={nutrient.name}
@@ -362,16 +354,12 @@ export default function NewRecipeForm() {
                   min={0}
                   step="any"
                 />
-              </div>
+              </Field>
             ))}
           </div>
         </section>
 
-        {error && (
-          <p role="alert" className="text-destructive text-sm">
-            {error}
-          </p>
-        )}
+        {error && <ErrorNote>{error}</ErrorNote>}
         <button type="submit" className="btn-primary">
           {busy ? "Saving…" : "Save recipe"}
         </button>

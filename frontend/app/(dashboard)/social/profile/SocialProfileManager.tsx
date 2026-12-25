@@ -5,6 +5,7 @@ import { clientApi } from "@/lib/api.client";
 import { appToast } from "@/lib/toast";
 import { ConfirmButton } from "@/components/ConfirmDialog";
 import type { FollowDto, SocialProfileDto } from "@/types/social";
+import { Field } from "@/components/ui/field";
 
 export default function SocialProfileManager() {
   const [profile, setProfile] = useState<SocialProfileDto | null>(null);
@@ -67,22 +68,20 @@ export default function SocialProfileManager() {
         <h2 className="text-2xl font-medium tracking-tight text-foreground">
           Profile
         </h2>
-        <label>
-          <span className="label">Display name</span>
+        <Field label="Display name">
           <input
             className="input"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
-        </label>
-        <label>
-          <span className="label">Bio</span>
+        </Field>
+        <Field label="Bio">
           <textarea
             className="input min-h-24"
             value={bio}
             onChange={(e) => setBio(e.target.value)}
           />
-        </label>
+        </Field>
         <label className="flex items-center justify-between rounded-md border p-4">
           <span>
             <strong className="block">Share by default</strong>

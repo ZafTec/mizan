@@ -25,6 +25,8 @@ import {
   type AudienceKind,
 } from "@/lib/admin-ops/schema";
 import { appToast, getErrorMessage } from "@/lib/toast";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 const AUDIENCES: { kind: AudienceKind; label: string }[] = [
   { kind: "all", label: "Everyone" },
@@ -156,11 +158,7 @@ export default function ComposeAnnouncement() {
                     Nobody in that audience can receive email.
                   </p>
                 )}
-                {errors.form && (
-                  <p role="alert" className="text-sm text-destructive">
-                    {errors.form}
-                  </p>
-                )}
+                {errors.form && <ErrorNote>{errors.form}</ErrorNote>}
               </DialogBody>
               <DialogFooter>
                 <button
@@ -195,54 +193,24 @@ export default function ComposeAnnouncement() {
               }}
             >
               <DialogBody className="space-y-4">
-                <div>
-                  <label className="label" htmlFor="announcement-subject">
-                    Subject
-                  </label>
+                <Field label="Subject" error={errors.subject}>
                   <input
                     id="announcement-subject"
-                    className={`input ${errors.subject ? "input-error" : ""}`}
+                    className="input"
                     value={subject}
                     maxLength={200}
                     onChange={(e) => setSubject(e.target.value)}
-                    aria-invalid={Boolean(errors.subject)}
-                    aria-describedby={
-                      errors.subject ? "announcement-subject-error" : undefined
-                    }
                   />
-                  {errors.subject && (
-                    <p
-                      id="announcement-subject-error"
-                      className="mt-1 text-sm text-destructive"
-                    >
-                      {errors.subject}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <label className="label" htmlFor="announcement-body">
-                    Message
-                  </label>
+                </Field>
+                <Field label="Message" error={errors.body}>
                   <textarea
                     id="announcement-body"
                     rows={6}
-                    className={`input ${errors.body ? "input-error" : ""}`}
+                    className="input"
                     value={body}
                     onChange={(e) => setBody(e.target.value)}
-                    aria-invalid={Boolean(errors.body)}
-                    aria-describedby={
-                      errors.body ? "announcement-body-error" : undefined
-                    }
                   />
-                  {errors.body && (
-                    <p
-                      id="announcement-body-error"
-                      className="mt-1 text-sm text-destructive"
-                    >
-                      {errors.body}
-                    </p>
-                  )}
-                </div>
+                </Field>
                 <fieldset>
                   <legend className="label">Audience</legend>
                   <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
@@ -275,11 +243,7 @@ export default function ComposeAnnouncement() {
                     error={errors.targetId}
                   />
                 )}
-                {errors.form && (
-                  <p role="alert" className="text-sm text-destructive">
-                    {errors.form}
-                  </p>
-                )}
+                {errors.form && <ErrorNote>{errors.form}</ErrorNote>}
               </DialogBody>
               <DialogFooter>
                 <button type="submit" className="btn-primary" disabled={busy}>
@@ -363,21 +327,18 @@ function TargetPicker({
 
   return (
     <div>
-      <label className="label" htmlFor="announcement-target">
-        {label}
-      </label>
-      <input
-        id="announcement-target"
-        type="search"
-        className={`input ${error ? "input-error" : ""}`}
-        placeholder={
-          kind === "household" ? "Name or member email" : "Name or email"
-        }
-        value={term}
-        onChange={(e) => setTerm(e.target.value)}
-        aria-invalid={Boolean(error)}
-      />
-      {error && <p className="mt-1 text-sm text-destructive">{error}</p>}
+      <Field label={label} error={error}>
+        <input
+          id="announcement-target"
+          type="search"
+          className="input"
+          placeholder={
+            kind === "household" ? "Name or member email" : "Name or email"
+          }
+          value={term}
+          onChange={(e) => setTerm(e.target.value)}
+        />
+      </Field>
       {shown.length > 0 && (
         <ul
           aria-label={`${label}: results`}

@@ -9,6 +9,7 @@ import {
 import { getPlatformUsageServer } from "@/lib/api/admin-platform.server";
 import { Select } from "@/components/ui/select";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import { Field } from "@/components/ui/field";
 
 export const dynamic = "force-dynamic";
 
@@ -97,10 +98,7 @@ export default async function AdminUsagePage({
         aria-label="Usage filters"
         className="flex flex-wrap items-end gap-3"
       >
-        <div>
-          <label htmlFor="usage-from" className="label">
-            From
-          </label>
+        <Field label="From">
           <input
             id="usage-from"
             name="from"
@@ -108,11 +106,8 @@ export default async function AdminUsagePage({
             className="input"
             defaultValue={usage.from}
           />
-        </div>
-        <div>
-          <label htmlFor="usage-to" className="label">
-            To
-          </label>
+        </Field>
+        <Field label="To">
           <input
             id="usage-to"
             name="to"
@@ -120,11 +115,8 @@ export default async function AdminUsagePage({
             className="input"
             defaultValue={usage.to}
           />
-        </div>
-        <div>
-          <label htmlFor="usage-group" className="label">
-            Group by
-          </label>
+        </Field>
+        <Field label="Group by">
           <Select
             id="usage-group"
             name="groupBy"
@@ -134,7 +126,7 @@ export default async function AdminUsagePage({
               label: GROUP_LABEL[group],
             }))}
           />
-        </div>
+        </Field>
         {filters.householdId && (
           <input type="hidden" name="householdId" value={filters.householdId} />
         )}

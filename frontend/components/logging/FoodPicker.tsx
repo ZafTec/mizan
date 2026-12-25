@@ -135,7 +135,7 @@ export default function FoodPicker({
 
   return (
     <section aria-label="Food and recipe picker" className="space-y-3">
-      <label htmlFor={id} className="block text-sm font-medium">
+      <label htmlFor={id} className="label">
         Find food or a recipe
       </label>
       <div className="relative">

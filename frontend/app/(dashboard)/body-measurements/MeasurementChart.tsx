@@ -19,6 +19,7 @@ import type {
 } from "recharts/types/component/DefaultTooltipContent";
 import type { BodyMeasurement } from "@/data/bodyMeasurement";
 import type { UserGoal } from "@/data/goal";
+import { EmptyState } from "@/components/ui/states";
 
 type TimeRange = "1M" | "3M" | "6M" | "1Y" | "ALL";
 type Tab = "composition" | "bodyFat" | "circumference";
@@ -496,9 +497,7 @@ export default function MeasurementChart({
         <header className="log-section-header">
           <h2 id="trend-title">Trend</h2>
         </header>
-        <p className="log-empty text-muted-foreground text-sm">
-          A second measurement draws the first line.
-        </p>
+        <EmptyState>A second measurement draws the first line.</EmptyState>
       </section>
     );
   }

@@ -7,6 +7,7 @@ import { NumberField } from "./NumberField";
 import { parseLooseNumber } from "./numbers";
 import { Segmented } from "./Segmented";
 import { ACTIVITY_FACTORS, estimateTdee, type ActivityKey } from "./tdee";
+import { Field } from "@/components/ui/field";
 
 /**
  * The calorie estimator, closed by default (most people already know their
@@ -156,10 +157,7 @@ export function TdeeEstimator({ onUse }: { onUse: (kcal: number) => void }) {
           )}
         </div>
 
-        <div>
-          <label htmlFor="activity" className="label">
-            Activity level
-          </label>
+        <Field label="Activity level">
           <Select
             id="activity"
             value={activity}
@@ -168,7 +166,7 @@ export function TdeeEstimator({ onUse }: { onUse: (kcal: number) => void }) {
               ([key, { label }]) => ({ value: key, label }),
             )}
           />
-        </div>
+        </Field>
 
         {result ? (
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4">

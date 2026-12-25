@@ -4,6 +4,7 @@ import { getExercises } from "@/data/exercise";
 import { getUserServer } from "@/helper/session";
 import Pagination from "@/components/Pagination";
 import SearchExercises from "./SearchExercises";
+import { EmptyState } from "@/components/ui/states";
 
 export const dynamic = "force-dynamic";
 
@@ -56,14 +57,16 @@ export default async function ExercisesPage({
           </span>
         </header>
         {exercises.length === 0 ? (
-          <div className="log-empty">
-            <p>No exercises match.</p>
-            {filtered && (
-              <Link href="/exercises" className="text-link mt-3 text-sm">
-                Clear the search
-              </Link>
-            )}
-          </div>
+          <EmptyState
+            title="No exercises match"
+            action={
+              filtered && (
+                <Link href="/exercises" className="text-link">
+                  Clear the search
+                </Link>
+              )
+            }
+          />
         ) : (
           <ul>
             {exercises.map((exercise) => (

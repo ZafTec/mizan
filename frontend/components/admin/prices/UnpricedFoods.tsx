@@ -20,6 +20,7 @@ import {
 import { appToast } from "@/lib/toast";
 import MatchForm, { sizeOf } from "./MatchForm";
 import PriceForm from "./PriceForm";
+import { EmptyState } from "@/components/ui/states";
 
 function uses(food: UnpricedFood): string {
   return [
@@ -115,9 +116,9 @@ export default function UnpricedFoods({
 
   if (foods.length === 0)
     return (
-      <p className="log-empty text-[14px] text-muted-foreground">
+      <EmptyState>
         Every food that plans and lists use in {region.name} has a price.
-      </p>
+      </EmptyState>
     );
 
   return (

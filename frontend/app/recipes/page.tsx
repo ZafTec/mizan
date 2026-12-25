@@ -13,6 +13,7 @@ import Pagination from "@/components/Pagination";
 import { slugOf } from "@/lib/slug";
 import RecipeSort from "./RecipeSort";
 import { dayValue, filterValue } from "./filters";
+import { EmptyState } from "@/components/ui/states";
 
 export const metadata = {
   title: "Recipes · Mizan",
@@ -332,28 +333,30 @@ export default async function RecipesPage({
             ))}
           </ul>
         ) : (
-          <div className="log-empty">
-            <h2>
-              {narrowed
+          <EmptyState
+            level={2}
+            title={
+              narrowed
                 ? "No recipes match your search"
                 : pinned
                   ? "Your pinned recipes will appear here"
-                  : "Your recipe collection starts with a meal"}
-            </h2>
-            <p className="text-muted-foreground mt-3 max-w-lg text-sm">
-              {narrowed
-                ? "Try another name, loosen a filter, or clear them all."
-                : "Write one from ingredients with New recipe, or save any multi-item meal from Today."}
-            </p>
-            {narrowed && (
-              <Link
-                href={pinned ? "/recipes?pinned=true" : "/recipes"}
-                className="btn-secondary mt-5"
-              >
-                Clear search
-              </Link>
-            )}
-          </div>
+                  : "Your recipe collection starts with a meal"
+            }
+            action={
+              narrowed && (
+                <Link
+                  href={pinned ? "/recipes?pinned=true" : "/recipes"}
+                  className="btn-secondary"
+                >
+                  Clear search
+                </Link>
+              )
+            }
+          >
+            {narrowed
+              ? "Try another name, loosen a filter, or clear them all."
+              : "Write one from ingredients with New recipe, or save any multi-item meal from Today."}
+          </EmptyState>
         )}
         <Pagination
           currentPage={page}

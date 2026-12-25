@@ -20,6 +20,7 @@ import {
 } from "@/lib/prices/format";
 import { appToast } from "@/lib/toast";
 import MatchForm, { sizeOf } from "./MatchForm";
+import { EmptyState } from "@/components/ui/states";
 
 const LABELS: Record<MatchStatus, string> = {
   waiting: "Waiting",
@@ -158,9 +159,9 @@ export default function PriceMatches({
       </form>
 
       {aliases.length === 0 ? (
-        <p className="log-empty text-[14px] text-muted-foreground">
+        <EmptyState>
           {search ? `No product here matches “${search}”.` : EMPTY[status]}
-        </p>
+        </EmptyState>
       ) : (
         <ul className="mt-4 border-t border-foreground">
           {aliases.map((alias) => (

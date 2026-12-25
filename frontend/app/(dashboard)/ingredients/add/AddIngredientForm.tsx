@@ -6,6 +6,7 @@ import Loading from "@/components/Loading";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Field } from "@/components/ui/field";
 
 export default function AddIngredientForm() {
   const router = useRouter();
@@ -88,10 +89,7 @@ export default function AddIngredientForm() {
           <h2 className="flex items-center gap-2 font-semibold text-foreground">
             Basic Information
           </h2>
-          <div>
-            <label htmlFor="name" className="label">
-              Ingredient Name
-            </label>
+          <Field label="Ingredient Name">
             <input
               type="text"
               id="name"
@@ -100,12 +98,9 @@ export default function AddIngredientForm() {
               placeholder="e.g., Chicken Breast, Brown Rice"
               required
             />
-          </div>
+          </Field>
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="brand" className="label">
-                Brand (optional)
-              </label>
+            <Field label="Brand (optional)">
               <input
                 type="text"
                 id="brand"
@@ -113,11 +108,8 @@ export default function AddIngredientForm() {
                 className="input"
                 placeholder="e.g., Organic Valley"
               />
-            </div>
-            <div>
-              <label htmlFor="barcode" className="label">
-                Barcode (optional)
-              </label>
+            </Field>
+            <Field label="Barcode (optional)">
               <input
                 type="text"
                 id="barcode"
@@ -125,7 +117,7 @@ export default function AddIngredientForm() {
                 className="input"
                 placeholder="e.g., 123456789"
               />
-            </div>
+            </Field>
           </div>
         </div>
 
@@ -135,10 +127,7 @@ export default function AddIngredientForm() {
           </h2>
 
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            <div>
-              <label htmlFor="calories" className="label">
-                Calories (kcal)
-              </label>
+            <Field label="Calories (kcal)">
               <input
                 type="number"
                 id="calories"
@@ -147,11 +136,8 @@ export default function AddIngredientForm() {
                 defaultValue={0}
                 className="input"
               />
-            </div>
-            <div>
-              <label htmlFor="protein" className="label">
-                Protein (g)
-              </label>
+            </Field>
+            <Field label="Protein (g)">
               <input
                 type="number"
                 id="protein"
@@ -161,11 +147,8 @@ export default function AddIngredientForm() {
                 defaultValue={0}
                 className="input"
               />
-            </div>
-            <div>
-              <label htmlFor="carbs" className="label">
-                Carbs (g)
-              </label>
+            </Field>
+            <Field label="Carbs (g)">
               <input
                 type="number"
                 id="carbs"
@@ -175,11 +158,8 @@ export default function AddIngredientForm() {
                 defaultValue={0}
                 className="input"
               />
-            </div>
-            <div>
-              <label htmlFor="fat" className="label">
-                Fat (g)
-              </label>
+            </Field>
+            <Field label="Fat (g)">
               <input
                 type="number"
                 id="fat"
@@ -189,11 +169,8 @@ export default function AddIngredientForm() {
                 defaultValue={0}
                 className="input"
               />
-            </div>
-            <div>
-              <label htmlFor="fiber" className="label">
-                Fiber (g)
-              </label>
+            </Field>
+            <Field label="Fiber (g)">
               <input
                 type="number"
                 id="fiber"
@@ -203,11 +180,8 @@ export default function AddIngredientForm() {
                 defaultValue={0}
                 className="input"
               />
-            </div>
-            <div>
-              <label htmlFor="servingSize" className="label">
-                Serving Size (g)
-              </label>
+            </Field>
+            <Field label="Serving Size (g)">
               <input
                 type="number"
                 id="servingSize"
@@ -216,7 +190,7 @@ export default function AddIngredientForm() {
                 defaultValue={100}
                 className="input"
               />
-            </div>
+            </Field>
           </div>
         </div>
 

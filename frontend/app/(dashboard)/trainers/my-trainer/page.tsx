@@ -13,6 +13,7 @@ import { appToast } from "@/lib/toast";
 import type { MyTrainerDto } from "@/types/api-contracts";
 import { CoachingHeader } from "../CoachingHeader";
 import { CoachAvatar } from "../CoachAvatar";
+import { EmptyState } from "@/components/ui/states";
 
 type GrantKey =
   | "canViewNutrition"
@@ -147,19 +148,19 @@ export default function MyTrainerPage() {
       {loading ? (
         <ListSkeleton header={false} count={3} />
       ) : !session?.user ? (
-        <p className="log-empty text-muted-foreground">
-          Sign in to see your coach.
-        </p>
+        <EmptyState>Sign in to see your coach.</EmptyState>
       ) : !trainer ? (
-        <div className="log-empty border-t border-foreground">
-          <p>No coach yet.</p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Ask a coach to work with you; they appear here once they accept.
-          </p>
-          <Link href="/trainers" className="btn-primary mt-5 min-h-11">
-            Find a coach
-          </Link>
-        </div>
+        <EmptyState
+          className="border-t border-foreground"
+          title="No coach yet"
+          action={
+            <Link href="/trainers" className="btn-primary">
+              Find a coach
+            </Link>
+          }
+        >
+          Ask a coach to work with you; they appear here once they accept.
+        </EmptyState>
       ) : (
         <div className="space-y-10">
           <section aria-labelledby="coach-title">

@@ -58,6 +58,8 @@ import {
 } from "@/lib/ai/chat-transport";
 import { getErrorMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 const QUICK_PROMPTS = [
   {
@@ -1049,11 +1051,7 @@ export default function AiChat({
               </div>
             )}
 
-            {error && (
-              <p role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
-            )}
+            {error && <ErrorNote>{error}</ErrorNote>}
           </div>
 
           <form
@@ -1204,10 +1202,7 @@ function ConversationList({
       aria-label="Conversations"
       className="flex min-h-0 flex-1 flex-col"
     >
-      <div className="px-4 pb-2 pt-3">
-        <label htmlFor="assistant-search" className="sr-only">
-          Search conversations
-        </label>
+      <Field className="px-4 pb-2 pt-3" label="Search conversations" hideLabel>
         <input
           id="assistant-search"
           type="search"
@@ -1216,7 +1211,7 @@ function ConversationList({
           placeholder="Search conversations"
           className="input min-h-11 w-full"
         />
-      </div>
+      </Field>
       {threads.length === 0 ? (
         <p className="px-4 py-3 text-sm text-muted-foreground">
           Your conversations will be listed here.

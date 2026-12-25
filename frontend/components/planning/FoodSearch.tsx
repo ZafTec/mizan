@@ -5,6 +5,8 @@ import { Search, X } from "lucide-react";
 import { clientApi } from "@/lib/api.client";
 import type { components } from "@/types/api.generated";
 import type { FoodChoice } from "@/lib/planning/rules";
+import { cn } from "@/lib/utils";
+import { Field } from "@/components/ui/field";
 
 type FoodPage = components["schemas"]["FoodDtoPagedResult"];
 
@@ -58,55 +60,58 @@ export default function FoodSearch({
 
   return (
     <div>
-      <label htmlFor={id} className="label">
-        {label}
-      </label>
-      {value.length > 0 && (
-        <ul className="mb-2 flex flex-wrap gap-2" aria-label={label}>
-          {value.map((food) => (
-            <li
-              key={food.id}
-              className="flex items-center gap-1 border border-border pl-2.5 text-sm"
-            >
-              {food.name}
-              <button
-                type="button"
-                aria-label={`Remove ${food.name}`}
-                className="icon-button"
-                onClick={() =>
-                  onChange(value.filter((item) => item.id !== food.id))
-                }
-              >
-                <X size={14} strokeWidth={1.7} aria-hidden="true" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="relative">
-        <Search
-          aria-hidden="true"
-          size={16}
-          strokeWidth={1.7}
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-        />
-        <input
-          id={id}
-          type="search"
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            if (!event.target.value.trim()) setResults(null);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") event.preventDefault();
-          }}
-          placeholder="Search foods"
-          autoComplete="off"
-          className="input w-full pl-9"
-          aria-invalid={error ? true : undefined}
-        />
-      </div>
+      <Field id={id} label={label} error={error}>
+        {(control) => (
+          <>
+            {" "}
+            {value.length > 0 && (
+              <ul className="mb-2 flex flex-wrap gap-2" aria-label={label}>
+                {value.map((food) => (
+                  <li
+                    key={food.id}
+                    className="flex items-center gap-1 border border-border pl-2.5 text-sm"
+                  >
+                    {food.name}
+                    <button
+                      type="button"
+                      aria-label={`Remove ${food.name}`}
+                      className="icon-button"
+                      onClick={() =>
+                        onChange(value.filter((item) => item.id !== food.id))
+                      }
+                    >
+                      <X size={14} strokeWidth={1.7} aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="relative">
+              <Search
+                aria-hidden="true"
+                size={16}
+                strokeWidth={1.7}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+              />
+              <input
+                {...control}
+                type="search"
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  if (!event.target.value.trim()) setResults(null);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") event.preventDefault();
+                }}
+                placeholder="Search foods"
+                autoComplete="off"
+                className={cn("input w-full pl-9", error && "input-error")}
+              />
+            </div>
+          </>
+        )}
+      </Field>
       {results && (
         <ul className="divide-y divide-border border-b border-border">
           {results.length === 0 ? (
@@ -128,7 +133,6 @@ export default function FoodSearch({
           )}
         </ul>
       )}
-      {error && <p className="input-error mt-1 text-sm">{error}</p>}
     </div>
   );
 }

@@ -43,6 +43,7 @@ import {
   SharedTitle,
 } from "@/components/motion/DirectionalTransition";
 import { slugOf } from "@/lib/slug";
+import { EmptyState } from "@/components/ui/states";
 
 const SLOT_ORDER = ["BREAKFAST", "LUNCH", "DINNER", "SNACK"];
 
@@ -484,7 +485,7 @@ export default function PlanDetail({
               </p>
             )}
             {day.entryCount === 0 ? (
-              <p className="log-empty">Nothing planned for this day.</p>
+              <EmptyState>Nothing planned for this day.</EmptyState>
             ) : (
               sortedSlots(day).map((slot) => (
                 <div className="mt-6" key={slot.slot}>

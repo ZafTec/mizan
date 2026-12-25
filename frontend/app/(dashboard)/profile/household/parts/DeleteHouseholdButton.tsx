@@ -18,6 +18,7 @@ import {
   type HouseholdDeletionResult,
 } from "@/data/household";
 import { appToast } from "@/lib/toast";
+import { ErrorNote } from "@/components/ui/states";
 
 function plural(count: number, one: string, many: string) {
   return `${count} ${count === 1 ? one : many}`;
@@ -154,11 +155,7 @@ export function DeleteHouseholdButton({
             </p>
           )}
 
-          {notice && (
-            <p role="alert" className="text-sm text-destructive">
-              {notice}
-            </p>
-          )}
+          {notice && <ErrorNote>{notice}</ErrorNote>}
         </DialogBody>
 
         <DialogFooter>

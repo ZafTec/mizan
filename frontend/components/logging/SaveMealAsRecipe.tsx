@@ -17,6 +17,8 @@ import { ApiError } from "@/lib/api";
 import { clientApi } from "@/lib/api.client";
 import { appToast, getErrorMessage } from "@/lib/toast";
 import { formatMealType } from "@/lib/utils/mealType";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 type WeightItem = { id: string; name: string; kind: "recipe" | "entry" };
 
@@ -118,10 +120,7 @@ export function SaveMealAsRecipe({
   const fields = (
     <form id={`${id}-form`} onSubmit={submit} className="space-y-4">
       <fieldset disabled={busy} className="space-y-4">
-        <div className="space-y-1.5">
-          <label htmlFor={`${id}-title`} className="block text-sm font-medium">
-            Recipe name
-          </label>
+        <Field className="space-y-1.5" label="Recipe name">
           <input
             id={`${id}-title`}
             name="title"
@@ -131,27 +130,20 @@ export function SaveMealAsRecipe({
             autoComplete="off"
             className="input min-h-11 w-full"
           />
-        </div>
+        </Field>
         {weights.map((item) => (
-          <div key={`${item.kind}:${item.id}`} className="space-y-1.5">
-            <label
-              htmlFor={`${id}-${item.id}`}
-              className="block text-sm font-medium"
-            >
-              {item.name} (g)
-            </label>
-            <p
-              id={`${id}-${item.id}-hint`}
-              className="text-xs leading-relaxed text-muted-foreground"
-            >
-              {item.kind === "recipe"
+          <Field
+            key={`${item.kind}:${item.id}`}
+            label={`${item.name} (g)`}
+            hint={
+              item.kind === "recipe"
                 ? "Finished weight of the entire recipe, before dividing into servings."
-                : "Weight of the amount you logged in this meal."}
-            </p>
+                : "Weight of the amount you logged in this meal."
+            }
+          >
             <input
               id={`${id}-${item.id}`}
               name={`weight-${item.id}`}
-              aria-describedby={`${id}-${item.id}-hint`}
               type="number"
               inputMode="decimal"
               required
@@ -159,14 +151,10 @@ export function SaveMealAsRecipe({
               step="any"
               className="input min-h-11 w-full"
             />
-          </div>
+          </Field>
         ))}
       </fieldset>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote>{error}</ErrorNote>}
     </form>
   );
   const save = (

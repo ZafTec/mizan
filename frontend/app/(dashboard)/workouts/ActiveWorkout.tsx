@@ -15,6 +15,8 @@ import {
 import ExercisePicker, { type RecentExercise } from "./ExercisePicker";
 import { Select } from "@/components/ui/select";
 import { Modal } from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
+import { EmptyState } from "@/components/ui/states";
 
 export type FinishMode = "as-is" | "only-done" | "all-done";
 
@@ -97,8 +99,7 @@ export default function ActiveWorkout({
       <fieldset disabled={finishing} className="space-y-5">
         <div className="flex items-start justify-between gap-3">
           <div className="grid flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3 sm:grid-cols-3">
-            <label className="min-w-0 sm:col-span-2">
-              <span className="label">Workout name</span>
+            <Field className="min-w-0 sm:col-span-2" label="Workout name">
               <input
                 className="input"
                 value={draft.name}
@@ -111,9 +112,8 @@ export default function ActiveWorkout({
                 }
                 placeholder="Upper body strength"
               />
-            </label>
-            <label className="min-w-0">
-              <span className="label">Date</span>
+            </Field>
+            <Field className="min-w-0" label="Date">
               <input
                 className="input"
                 type="date"
@@ -126,7 +126,7 @@ export default function ActiveWorkout({
                   })
                 }
               />
-            </label>
+            </Field>
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3 text-sm">
@@ -163,8 +163,7 @@ export default function ActiveWorkout({
             Bodyweight (optional)
           </summary>
           <div className="mt-3 grid items-end gap-3 sm:grid-cols-3">
-            <label>
-              <span className="label">Bodyweight (kg)</span>
+            <Field label="Bodyweight (kg)">
               <input
                 className="input"
                 type="number"
@@ -182,7 +181,7 @@ export default function ActiveWorkout({
                   })
                 }
               />
-            </label>
+            </Field>
             <div className="sm:col-span-2">
               <p className="text-sm text-muted-foreground">
                 Tap the check mark to mark a set complete or undo it. Edit
@@ -252,10 +251,10 @@ export default function ActiveWorkout({
         {draft.exercises.length === 0 && (
           <>
             <ExercisePicker dispatch={dispatch} recent={recent} />
-            <p className="log-empty text-sm text-muted-foreground">
+            <EmptyState>
               Add your first exercise: search the catalogue, pick a recent one,
               or create your own.
-            </p>
+            </EmptyState>
           </>
         )}
 

@@ -16,6 +16,7 @@ import { useProWall } from "@/components/billing/ProWall";
 import { isUpgradeRequired } from "@/lib/billing";
 import { CoachingHeader } from "./CoachingHeader";
 import { CoachAvatar } from "./CoachAvatar";
+import { EmptyState } from "@/components/ui/states";
 
 export default function TrainersPage() {
   const { data: session, isPending } = useSession();
@@ -87,9 +88,7 @@ export default function TrainersPage() {
       {isPending || (session?.user && isLoading) ? (
         <ListSkeleton header={false} count={4} />
       ) : !session?.user ? (
-        <p className="log-empty text-muted-foreground">
-          Sign in to find a coach.
-        </p>
+        <EmptyState>Sign in to find a coach.</EmptyState>
       ) : (
         <>
           <label className="directory-search">
@@ -112,11 +111,11 @@ export default function TrainersPage() {
               </span>
             </header>
             {filteredTrainers.length === 0 ? (
-              <p className="log-empty text-muted-foreground">
+              <EmptyState>
                 {trainers.length === 0
                   ? "Coaches appear here once they join Mizan as trainers."
                   : "No coach matches that name or specialty."}
-              </p>
+              </EmptyState>
             ) : (
               <ul>
                 {filteredTrainers.map((trainer) => {

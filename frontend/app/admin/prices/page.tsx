@@ -25,6 +25,7 @@ import {
   listPriceSourcesServer,
   listUnpricedFoodsServer,
 } from "@/lib/api/prices.server";
+import { EmptyState } from "@/components/ui/states";
 
 export const dynamic = "force-dynamic";
 
@@ -82,9 +83,7 @@ export default async function AdminPricesPage({
       ) : view === "reports" ? (
         <Reports params={params} />
       ) : !region ? (
-        <p className="log-empty text-[14px] text-muted-foreground">
-          No region is enabled. Add one under Sources.
-        </p>
+        <EmptyState>No region is enabled. Add one under Sources.</EmptyState>
       ) : view === "book" ? (
         <Book params={params} region={region} overview={overview} />
       ) : (

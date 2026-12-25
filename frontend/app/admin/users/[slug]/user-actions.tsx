@@ -11,6 +11,8 @@ import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Modal } from "@/components/ui/dialog";
 import { appToast } from "@/lib/toast";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 type Role = "user" | "trainer" | "admin";
 
@@ -221,11 +223,7 @@ export function UserActions({ user }: { user: User }) {
         </button>
       </div>
 
-      {error && (
-        <p role="alert" className="text-[14px] text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote>{error}</ErrorNote>}
 
       <BanDialog
         open={showBanDialog}
@@ -337,10 +335,7 @@ function BanDialog({
       }
     >
       <div className="space-y-4">
-        <div>
-          <label className="label" htmlFor="suspend-reason">
-            Reason
-          </label>
+        <Field label="Reason" error={touched && "A reason is required."}>
           <textarea
             id="suspend-reason"
             value={reason}
@@ -352,31 +347,19 @@ function BanDialog({
             rows={3}
             placeholder="Why is this account being suspended?"
           />
-          {touched && (
-            <p className="mt-1.5 text-xs text-destructive">
-              A reason is required.
-            </p>
-          )}
-        </div>
-        <div>
-          <label className="label" htmlFor="suspend-ends">
-            Ends (optional)
-          </label>
+        </Field>
+        <Field
+          label="Ends (optional)"
+          hint={<>Leave empty to suspend until someone lifts it.</>}
+        >
           <input
             id="suspend-ends"
             type="datetime-local"
             value={ends}
             onChange={(e) => setEnds(e.target.value)}
             className="input"
-            aria-describedby="suspend-ends-hint"
           />
-          <p
-            id="suspend-ends-hint"
-            className="mt-1 text-xs text-muted-foreground"
-          >
-            Leave empty to suspend until someone lifts it.
-          </p>
-        </div>
+        </Field>
       </div>
     </Modal>
   );
@@ -501,10 +484,7 @@ function PasswordDialog({
       }
     >
       <div className="space-y-4">
-        <div>
-          <label className="label" htmlFor="new-password">
-            New password
-          </label>
+        <Field label="New password">
           <input
             id="new-password"
             type="password"
@@ -513,11 +493,8 @@ function PasswordDialog({
             className="input"
             placeholder="Enter new password…"
           />
-        </div>
-        <div>
-          <label className="label" htmlFor="confirm-password">
-            Confirm password
-          </label>
+        </Field>
+        <Field label="Confirm password">
           <input
             id="confirm-password"
             type="password"
@@ -526,7 +503,7 @@ function PasswordDialog({
             className="input"
             placeholder="Confirm password…"
           />
-        </div>
+        </Field>
         {mismatch && (
           <p className="text-xs text-destructive">Passwords do not match.</p>
         )}

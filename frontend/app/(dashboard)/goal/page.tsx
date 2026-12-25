@@ -1,10 +1,13 @@
 "use client";
 
 import { useActionState, useRef, useState, type FormEvent } from "react";
-import { FieldError } from "@/components/FieldError";
 import { Select } from "@/components/ui/select";
 import { createGoal } from "@/data/goal";
-import { EMPTY_FORM_STATE, type FormState } from "@/helper/FormErrorHandler";
+import {
+  EMPTY_FORM_STATE,
+  type FormState,
+  getFieldError,
+} from "@/helper/FormErrorHandler";
 import GoalRecord, { dateLabel, useGoalRecord, type Goal } from "./GoalRecord";
 import {
   EMPTY_GOAL_VALUES,
@@ -22,6 +25,8 @@ import { NumberField } from "./NumberField";
 import { parseLooseNumber } from "./numbers";
 import { Segmented } from "./Segmented";
 import { TdeeEstimator } from "./TdeeEstimator";
+import { Field } from "@/components/ui/field";
+import { ErrorNote } from "@/components/ui/states";
 
 /** The form sends what was typed, each number cleaned ("72,5" becomes 72.5). */
 const saveGoal = (previous: FormState, formData: FormData) =>
@@ -169,10 +174,10 @@ export default function GoalPage() {
           </header>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="goalType" className="label">
-                Goal type
-              </label>
+            <Field
+              label="Goal type"
+              error={getFieldError(formState, "goalType")}
+            >
               <Select
                 id="goalType"
                 name="goalType"
@@ -184,8 +189,7 @@ export default function GoalPage() {
                 placeholder="Select a goal type"
                 options={GOAL_TYPES.map((type) => ({ ...type }))}
               />
-              <FieldError formState={formState} name="goalType" />
-            </div>
+            </Field>
             <NumberField
               {...numberProps("calories")}
               label="Calories (kcal)"
@@ -259,10 +263,7 @@ export default function GoalPage() {
                 />
               }
             />
-            <div>
-              <label htmlFor="targetDate" className="label">
-                Target date
-              </label>
+            <Field label="Target date">
               <input
                 type="date"
                 id="targetDate"
@@ -275,7 +276,7 @@ export default function GoalPage() {
                   setDirty(true);
                 }}
               />
-            </div>
+            </Field>
             <NumberField
               {...numberProps("targetBodyFatPercentage")}
               label="Target body fat (%)"
@@ -387,11 +388,7 @@ function SaveResult({
 }) {
   if (pending) return null;
   if (state.status === "error" && state.message) {
-    return (
-      <p role="alert" className="text-sm text-destructive">
-        {state.message}
-      </p>
-    );
+    return <ErrorNote>{state.message}</ErrorNote>;
   }
   if (state.status === "success" && state.warnings?.length) {
     return (

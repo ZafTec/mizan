@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type ReactNode } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { clientApi } from "@/lib/api.client";
 import { appToast } from "@/lib/toast";
@@ -16,30 +16,12 @@ import {
   type AdminBillingPlan,
 } from "@/lib/billing";
 import { Select } from "@/components/ui/select";
+import { Field } from "@/components/ui/field";
+import { EmptyState } from "@/components/ui/states";
 
 /** "2.99" -> 299. Empty or unparseable input is NaN, which the API rejects with a message. */
 function toCents(dollars: string): number {
   return Math.round(Number.parseFloat(dollars) * 100);
-}
-
-function Field({
-  label,
-  helper,
-  children,
-}: {
-  label: string;
-  helper?: string;
-  children: ReactNode;
-}) {
-  return (
-    <label className="block space-y-1.5">
-      <span className="text-sm font-medium text-foreground">{label}</span>
-      {children}
-      {helper && (
-        <span className="block text-xs text-muted-foreground">{helper}</span>
-      )}
-    </label>
-  );
 }
 
 /**
@@ -235,7 +217,7 @@ export default function BillingAdmin({
           Discounts and deals
         </h2>
         {catalog.discounts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No discounts yet.</p>
+          <EmptyState>No discounts yet.</EmptyState>
         ) : (
           <ul className="divide-y divide-border">
             {catalog.discounts.map((d) => (
@@ -437,7 +419,7 @@ function CreatePlan({
     >
       <h2 className="log-section-header text-[20px] font-semibold">New plan</h2>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Name" helper="Shown at checkout and on invoices.">
+        <Field label="Name" hint="Shown at checkout and on invoices.">
           <input
             className="input w-full"
             value={name}
@@ -467,7 +449,7 @@ function CreatePlan({
         </Field>
         <Field
           label="Free trial (days)"
-          helper="Blank for none. A card is still required."
+          hint="Blank for none. A card is still required."
         >
           <input
             className="input w-full tabular-nums"
@@ -478,7 +460,7 @@ function CreatePlan({
             onChange={(e) => setTrial(e.target.value)}
           />
         </Field>
-        <Field label="Order" helper="Lower shows first.">
+        <Field label="Order" hint="Lower shows first.">
           <input
             className="input w-full tabular-nums"
             type="number"
@@ -555,7 +537,7 @@ function CreateDiscount({
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
           label="Label"
-          helper='Shown on the pricing page, e.g. "Launch offer".'
+          hint='Shown on the pricing page, e.g. "Launch offer".'
         >
           <input
             className="input w-full"
@@ -565,7 +547,7 @@ function CreateDiscount({
             required
           />
         </Field>
-        <Field label="Code" helper="Optional. 3 to 16 letters or digits.">
+        <Field label="Code" hint="Optional. 3 to 16 letters or digits.">
           <input
             className="input w-full uppercase"
             value={code}
@@ -592,7 +574,7 @@ function CreateDiscount({
             required
           />
         </Field>
-        <Field label="Expires" helper="Blank for no end date.">
+        <Field label="Expires" hint="Blank for no end date.">
           <input
             className="input w-full"
             type="date"
@@ -612,7 +594,7 @@ function CreateDiscount({
           {recurring && (
             <Field
               label="For how many billing periods"
-              helper="Blank for as long as the subscription runs."
+              hint="Blank for as long as the subscription runs."
             >
               <input
                 className="input w-full tabular-nums"
@@ -770,7 +752,7 @@ function EditPlan({
     >
       <Field
         label="Name"
-        helper="Mizan's label. Paddle keeps the name the price was created with."
+        hint="Mizan's label. Paddle keeps the name the price was created with."
       >
         <input
           className="input w-full"

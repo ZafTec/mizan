@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, ChevronRight, X } from "lucide-react";
 import type { NavGroup, NavItem } from "@/components/Layout/nav";
+import { EmptyState } from "@/components/ui/states";
 
 export default function MoreDirectory({
   groups,
@@ -121,21 +122,24 @@ export default function MoreDirectory({
           ))}
         </div>
       ) : (
-        <div className="log-empty">
-          <h2 className="text-xl">No matching features</h2>
-          <p className="text-muted-foreground text-sm mt-3">
-            Try a shorter word, or clear the search to browse everything.
-          </p>
-          <button
-            className="btn-secondary mt-5"
-            onClick={() => {
-              setQuery("");
-              inputRef.current?.focus();
-            }}
-          >
-            Clear search
-          </button>
-        </div>
+        <EmptyState
+          level={2}
+          title="No matching features"
+          action={
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => {
+                setQuery("");
+                inputRef.current?.focus();
+              }}
+            >
+              Clear search
+            </button>
+          }
+        >
+          Try a shorter word, or clear the search to browse everything.
+        </EmptyState>
       )}
     </div>
   );
