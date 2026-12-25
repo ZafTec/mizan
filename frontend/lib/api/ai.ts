@@ -102,6 +102,13 @@ export const getAiChatThread = (id: string, before?: string) =>
     `/api/Ai/threads/${encodeURIComponent(id)}${before ? `?before=${encodeURIComponent(before)}` : ""}`,
   );
 
+/** The person's own name for a conversation; Mizan never replaces it. */
+export const renameAiChatThread = (id: string, title: string) =>
+  clientApi<AiChatThread>(`/api/Ai/threads/${id}`, {
+    method: "PUT",
+    body: { title },
+  });
+
 export const deleteAiChatThread = (id: string) =>
   clientApi<void>(`/api/Ai/threads/${id}`, { method: "DELETE" });
 

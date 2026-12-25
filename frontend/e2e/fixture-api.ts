@@ -368,6 +368,8 @@ function initialNotificationPreferences(
   };
 }
 type FixtureThread = {
+  /** The name the queue will write after the first answer. */
+  shortName?: string;
   id: string;
   slug: string;
   title: string;
@@ -1700,7 +1702,13 @@ const server = Bun.serve({
       state.writes.push({ path, body: { imageUrl } });
       return json(null, 204);
     }
-    if (path === "/api/Ai/threads" && method === "GET")
+    if (path === "/api/Ai/threads" && method === "GET") {
+      // AiChatNaming: the queue has written the short name by the time the list is read again.
+      for (const item of state.threads)
+        if (item.shortName) {
+          item.title = item.shortName;
+          item.shortName = undefined;
+        }
       return json(
         state.threads.map(({ id, title, updatedAt }) => ({
           id,
@@ -1708,6 +1716,7 @@ const server = Bun.serve({
           updatedAt,
         })),
       );
+    }
     const thread = path.match(/^\/api\/Ai\/threads\/([^/]+)$/);
     if (thread && method === "GET") {
       const found = state.threads.find((item) => item.id === thread[1]);
@@ -1724,6 +1733,17 @@ const server = Bun.serve({
         messages: found.messages.slice(start, end),
         hasOlder: start > 0,
       });
+    }
+    if (thread && method === "PUT") {
+      // RenameAiChatThreadCommand: a name on one line, at most 80 characters.
+      const found = state.threads.find((item) => item.id === thread[1]);
+      if (!found)
+        return json({ errorCode: "not_found", error: "Not found" }, 404);
+      const body = (await request.json()) as { title: string };
+      found.title = body.title.trim().replace(/\s+/g, " ");
+      state.writes.push({ path, body });
+      const { id, title, updatedAt } = found;
+      return json({ id, title, updatedAt, slug: "" });
     }
     if (thread && method === "DELETE") {
       state.threads = state.threads.filter((item) => item.id !== thread[1]);
@@ -1766,6 +1786,9 @@ const server = Bun.serve({
         title: message.slice(0, 40) || "Photo",
         updatedAt: now,
         messages: [],
+        shortName: image
+          ? "Rice and chicken"
+          : `About ${message.split(" ").at(-1)?.replace(/\W/g, "")}`,
       };
       if (!state.threads.includes(target)) state.threads.unshift(target);
       // "log ..." asks for a write; without the switch on, the turn comes back with the typed

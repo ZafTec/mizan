@@ -17,6 +17,9 @@ public static class AiFeatures
     /// <summary>Generating a meal plan draft. One row per budget ceiling, on its own allowance line.</summary>
     public const string Planning = "meal-planning";
 
+    /// <summary>Naming a conversation after its first answer. On its own line, so it never costs the person a message.</summary>
+    public const string ChatName = "chat-name";
+
     /// <summary>An admin running the eval suite. Billed like any other call, and visible in the same tab.</summary>
     public const string Eval = "eval";
 }

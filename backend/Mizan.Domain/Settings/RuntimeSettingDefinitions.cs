@@ -389,7 +389,7 @@ public static class RuntimeSettingDefinitions
             ("Free", "Free personal", 5, 20_000), ("Pro", "Pro personal", 200, 500_000), ("PlanningFree", "Free planning", 1, 30_000),
             ("PlanningPro", "Pro planning", 20, 400_000), ("EstimatesFree", "Free estimates", 3, 30_000),
             ("EstimatesPro", "Pro estimates", 100, 400_000), ("Onboarding", "Onboarding", 60, 60_000), ("Trainer", "Trainer-client", 300, 600_000),
-            ("Eval", "Evaluation", 400, 400_000),
+            ("ChatNames", "Conversation names", 50, 50_000), ("Eval", "Evaluation", 400, 400_000),
         })
         {
             list.Add(new($"Ai.{line}.DailyRequests", limits, $"{title} requests", $"Calls per person per UTC day on the {title.ToLowerInvariant()} line.", RuntimeSettingType.Int) { Max = 1_000_000, Default = Text(requests) });

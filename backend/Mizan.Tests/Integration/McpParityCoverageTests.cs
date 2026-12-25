@@ -138,6 +138,7 @@ public class McpParityCoverageTests
         ["PUT api/hydration/drinks/*"] = Hydration,
         ["DELETE api/hydration/drinks/*"] = Hydration,
         ["PUT api/hydration/target"] = Hydration,
+        ["PUT api/ai/threads/*"] = "Naming a chat with Mizan's own assistant tidies the person's list in the web; a connected app keeps its conversations itself.",
         ["GET api/ai/onboarding"] = Onboarding,
         ["GET api/ai/onboarding/tools"] = Onboarding,
         ["POST api/ai/onboarding"] = Onboarding,

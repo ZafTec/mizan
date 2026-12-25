@@ -45,6 +45,91 @@ public class AiChatTests
         turn.Message.ImageUrl.Should().BeNull();
     }
 
+    /// <summary>#369: once answered, a conversation is named from what it is about, not from its first words.</summary>
+    [Fact]
+    public async Task AfterTheFirstAnswer_AConversationIsNamedFromWhatItIsAbout_AndCostsThePersonNothing()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var (client, _) = await UserAsync();
+        _fixture.Ai.Reply("Two eggs and injera come to about 390 kcal.");
+        var first = await SendAsync(client, null, "Can you help me with my breakfast?");
+        _fixture.Ai.Reply("\"Eggs and injera breakfast.\"");
+        await _fixture.DrainOutboxAsync();
+
+        _fixture.Ai.Reply("Try oats with yoghurt.");
+        await SendAsync(client, null, "Can you help me with my breakfast?");
+        _fixture.Ai.Reply("Oats and yoghurt idea");
+        await _fixture.DrainOutboxAsync();
+        _fixture.Ai.LastCall.Messages[^1].Content.Should()
+            .Contain("oats with yoghurt").And.Contain("Eggs and injera breakfast", "the new name must differ from the ones in the list");
+
+        // A later answer does not name it again.
+        _fixture.Ai.Reply("Yes.");
+        await SendAsync(client, first.ThreadId, "And with one egg?");
+        await _fixture.DrainOutboxAsync();
+
+        var threads = await client.GetFromJsonAsync<List<AiChatThreadDto>>("/api/Ai/threads");
+        threads!.Select(t => t.Title).Should().Equal("Eggs and injera breakfast", "Oats and yoghurt idea");
+        // Three messages, three requests: the names are on their own line.
+        (await client.GetFromJsonAsync<MyAiUsageDto>("/api/Ai/usage"))!.Today.RequestsUsed.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task ANameThePersonGave_IsKept()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var (client, _) = await UserAsync();
+        _fixture.Ai.Reply("About 390 kcal.");
+        var turn = await SendAsync(client, null, "Can you help me with my breakfast?");
+
+        var renamed = await client.PutAsJsonAsync($"/api/Ai/threads/{turn.ThreadId}", new { title = "  My   breakfasts " });
+        renamed.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await renamed.Content.ReadFromJsonAsync<AiChatThreadDto>())!.Title.Should().Be("My breakfasts");
+        _fixture.Ai.Reply("Eggs and injera");
+        await _fixture.DrainOutboxAsync();
+
+        (await client.GetFromJsonAsync<AiChatThreadDetailDto>($"/api/Ai/threads/{turn.ThreadId}"))!.Title.Should().Be("My breakfasts");
+    }
+
+    [Fact]
+    public async Task WhenNoNameCanBeWritten_TheOpeningMessageStays()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var (client, _) = await UserAsync();
+        _fixture.Ai.Reply("About 390 kcal.");
+        var turn = await SendAsync(client, null, "How much is my breakfast?");
+        _fixture.Ai.IsConfigured = false;
+        await _fixture.DrainOutboxAsync();
+
+        (await client.GetFromJsonAsync<AiChatThreadDetailDto>($"/api/Ai/threads/{turn.ThreadId}"))!.Title.Should().Be("How much is my breakfast?");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("long")]
+    public async Task AConversationCannotLoseItsName_OrTakeOneThatFitsNoList(string title)
+    {
+        await _fixture.ResetDatabaseAsync();
+        var (client, _) = await UserAsync();
+        var turn = await SendAsync(client, null, "Hi");
+
+        var refused = await client.PutAsJsonAsync($"/api/Ai/threads/{turn.ThreadId}", new { title = title == "long" ? new string('a', 81) : title });
+
+        refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task AnotherPersonCannotRenameAConversation()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var (mine, _) = await UserAsync();
+        var (theirs, _) = await UserAsync();
+        var turn = await SendAsync(mine, null, "Hi");
+
+        (await theirs.PutAsJsonAsync($"/api/Ai/threads/{turn.ThreadId}", new { title = "Taken" })).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
     /// <summary>#155: a long conversation opens on its newest page and is walked back a page at a time.</summary>
     [Fact]
     public async Task ALongConversation_OpensOnItsNewestPage_AndWalksBackToTheFirstMessage()
