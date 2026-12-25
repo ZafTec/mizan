@@ -5,6 +5,7 @@ import {
   formatMoney,
   formatPriceDate,
   itemCount,
+  weekLabel,
 } from "./format";
 
 describe("formatMoney", () => {
@@ -51,5 +52,12 @@ describe("the other price words", () => {
 
   it("prints the UTC day", () => {
     expect(formatPriceDate("2026-10-24T23:30:00Z")).toBe("24 Oct 2026");
+  });
+});
+
+describe("weekLabel", () => {
+  it("calls a week a projection when the plan is shorter than one", () => {
+    expect(weekLabel(true)).toBe("At this rate, a week");
+    expect(weekLabel(false)).toBe("Cost a week");
   });
 });

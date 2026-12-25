@@ -28,7 +28,11 @@ export default async function TodayPlan({ date }: { date: string }) {
         .filter((slot) => slot.entries.length > 0)
         .map((slot) => {
           const toLog = slot.entries
-            .filter((entry) => !entry.logged && entry.kind !== "Text")
+            .filter(
+              (entry) =>
+                !entry.logged &&
+                (entry.kind === "Recipe" || entry.kind === "Food"),
+            )
             .map((entry) => entry.id);
           return (
             <div key={slot.slot} className="mt-4">

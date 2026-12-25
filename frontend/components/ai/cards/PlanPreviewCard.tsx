@@ -1,6 +1,6 @@
 import type { PlanPreviewCardData } from "@/lib/api/ai";
 import { formatPlanDate, STATUS_LABELS } from "@/lib/planning/rules";
-import { formatMoney } from "@/lib/prices/format";
+import { formatMoney, weekLabel } from "@/lib/prices/format";
 import CardFrame from "./CardFrame";
 
 /** `plan_preview`: a plan at a glance, with what breaks its rules. */
@@ -33,7 +33,9 @@ export default function PlanPreviewCard({
       </div>
       {data.weeklyCost != null && data.currency && (
         <p className="tabular-nums">
-          <span className="text-muted-foreground">Cost a week </span>
+          <span className="text-muted-foreground">
+            {weekLabel(data.weeklyCostIsProjected)}{" "}
+          </span>
           {formatMoney(data.weeklyCost, data.currency)}
           {data.budgetCeiling != null && (
             <span className="text-muted-foreground">

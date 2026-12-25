@@ -25,7 +25,8 @@ export type DraftSet = {
   uid: string;
   targetReps?: number;
   repsCompleted?: number;
-  weightKg: number;
+  /** Missing until it is known: a planned lift with no history has no weight. */
+  weightKg?: number;
   /** The planned time of a timed set, from the template. */
   targetSeconds?: number;
   durationSeconds?: number;
@@ -94,7 +95,7 @@ export type WorkoutDraftAction =
       type: "apply-weight";
       exerciseUid: string;
       setUid: string;
-      weightKg: number;
+      weightKg: number | undefined;
       scope: WeightScope;
     }
   | { type: "mark-all-done"; now: string }
@@ -182,7 +183,7 @@ export function workoutDraftReducer(
             {
               uid: crypto.randomUUID(),
               targetReps: previous?.targetReps,
-              weightKg: previous?.weightKg ?? 0,
+              weightKg: previous ? previous.weightKg : 0,
               targetSeconds: previous?.targetSeconds,
               targetDistanceMeters: previous?.targetDistanceMeters,
             },
@@ -341,7 +342,8 @@ export function draftFromTemplate(template: {
     restSecondsMax?: number | null;
     sets: Array<{
       targetReps?: number | null;
-      weightKg: number;
+      /** Null when nothing says a weight: the box stays empty. */
+      weightKg?: number | null;
       targetSeconds?: number | null;
       targetDistanceMeters?: number | null;
     }>;
@@ -368,7 +370,7 @@ export function draftFromTemplate(template: {
       sets: exercise.sets.map((set) => ({
         uid: crypto.randomUUID(),
         targetReps: set.targetReps ?? undefined,
-        weightKg: set.weightKg,
+        weightKg: set.weightKg ?? undefined,
         targetSeconds: set.targetSeconds ?? undefined,
         targetDistanceMeters: set.targetDistanceMeters ?? undefined,
       })),
@@ -490,7 +492,8 @@ export function toLogWorkoutPayload(
               reps: timed
                 ? null
                 : (set.repsCompleted ?? set.targetReps ?? null),
-              weightKg: tracking === "WeightReps" ? set.weightKg : null,
+              weightKg:
+                tracking === "WeightReps" ? (set.weightKg ?? null) : null,
               durationSeconds: timed
                 ? (set.durationSeconds ?? set.targetSeconds ?? null)
                 : null,

@@ -10,15 +10,20 @@ namespace Mizan.Domain.Planning;
 /// </summary>
 public static class DraftSummary
 {
+    private const int MostRepeatsNamed = 3;
+
     public sealed record Summary(string Note, IReadOnlyList<string> Unmet);
 
     /// <param name="violations">The checks' findings on the draft as saved.</param>
-    /// <param name="weeklyCost">The draft's cost for a week, in <paramref name="currency"/>.</param>
+    /// <param name="weeklyCost">The draft's cost for a week, in <paramref name="currency"/>; null when nothing is priced.</param>
     /// <param name="weeklyBudget">The weekly ceiling, in <paramref name="currency"/>.</param>
     /// <param name="unresolvedLines">Lines saved as text because the catalogue does not have them.</param>
     /// <param name="scaledDays">Days whose portions code scaled to the calorie target.</param>
     /// <param name="budgetReason">Why the budget is not met, from <see cref="BudgetReason"/>; added to the budget line.</param>
     /// <param name="budgetChanges">Lines code swapped or cut to bring the cost down.</param>
+    /// <param name="repeats">Foods or recipes the draft still serves at one meal too often (#137).</param>
+    /// <param name="durationDays">The draft's length; a week's cost of a shorter one is a projection (#193).</param>
+    /// <param name="totalCost">The draft's cost for its own days, in <paramref name="currency"/>.</param>
     public static Summary Describe(
         IReadOnlyList<PlanViolation> violations,
         decimal? weeklyCost,
@@ -27,13 +32,17 @@ public static class DraftSummary
         int unresolvedLines,
         IReadOnlyCollection<int> scaledDays,
         string? budgetReason = null,
-        int budgetChanges = 0)
+        int budgetChanges = 0,
+        IReadOnlyList<DraftVariety.Repeat>? repeats = null,
+        int durationDays = 7,
+        decimal? totalCost = null)
     {
+        var projected = PlanCostWords.WeekIsProjected(durationDays) && totalCost is not null && weeklyCost is not null;
         var unmet = new List<string>();
         foreach (var violation in violations)
         {
             var line = violation.Rule == PlanRuleNames.BudgetOver && weeklyCost is { } cost && weeklyBudget is { } budget
-                ? $"Budget not met: {Money.Format(cost, currency)} a week against {Money.Format(budget, currency)}."
+                ? $"Budget not met: {(projected ? "about " : "")}{Money.Format(cost, currency)} a week against {Money.Format(budget, currency)}."
                     + (string.IsNullOrWhiteSpace(budgetReason) ? "" : " " + budgetReason)
                 : violation.DayIndex is { } day
                     ? string.Create(CultureInfo.InvariantCulture, $"Day {day + 1}{(violation.Slot is null ? "" : $" {violation.Slot.ToLowerInvariant()}")}: {violation.Message}")
@@ -66,6 +75,13 @@ public static class DraftSummary
                 ? "1 line is not in the catalogue and is saved as text to review."
                 : string.Create(CultureInfo.InvariantCulture, $"{unresolvedLines} lines are not in the catalogue and are saved as text to review."));
         }
+        if (repeats is { Count: > 0 })
+        {
+            var most = string.Join(", ", repeats.Take(MostRepeatsNamed).Select(r => r.Fact));
+            parts.Add($"Some meals repeat: {most}. More foods or recipes that fit the rules would give more variety.");
+        }
+        if (projected && PlanCostWords.Say(1, totalCost!.Value, weeklyCost!.Value, durationDays, currency) is { } words)
+            parts.Add($"It costs {words}.");
         return new Summary(string.Join(" ", parts), unmet);
     }
 

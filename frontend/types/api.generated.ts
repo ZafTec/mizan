@@ -15714,6 +15714,7 @@ export interface components {
             regionCode: string;
             currency: string;
             priced: boolean;
+            unpricedReason?: string | null;
             /** Format: double */
             pricePerGram?: number | null;
             /** Format: double */
@@ -16323,6 +16324,7 @@ export interface components {
             totalCostToBuy?: number | null;
             /** Format: double */
             weeklyCost?: number | null;
+            weeklyCostIsProjected: boolean;
             budget?: components["schemas"]["PlanBudgetDto"];
             overBudget?: boolean | null;
             /** Format: double */
@@ -16591,6 +16593,7 @@ export interface components {
             name: string;
             programName?: string | null;
             exercises: components["schemas"]["NextSessionExerciseDto"][];
+            readonly weightNote?: string | null;
         };
         NextSessionExerciseDto: {
             /** Format: uuid */
@@ -16609,6 +16612,7 @@ export interface components {
             targetType: string;
             muscleGroup?: string | null;
             tracking: string;
+            weightSource: string;
         };
         NotificationAction: {
             label: string;
@@ -16821,6 +16825,7 @@ export interface components {
             items: components["schemas"]["PlanCostItemDto"][];
             /** Format: double */
             totalToBuy?: number | null;
+            weeklyCostIsProjected: boolean;
         };
         PlanCostItemDto: {
             name: string;
@@ -16969,6 +16974,7 @@ export interface components {
             currency?: string | null;
             violations: components["schemas"]["PlanViolationDto"][];
             planSlug: string;
+            weeklyCostIsProjected: boolean;
         };
         PlanRulesDto: {
             macroMode: string;
@@ -17045,7 +17051,7 @@ export interface components {
             /** Format: int32 */
             targetReps?: number | null;
             /** Format: double */
-            weightKg: number;
+            weightKg?: number | null;
             /** Format: int32 */
             targetSeconds?: number | null;
             /** Format: double */
@@ -18584,8 +18590,8 @@ export interface components {
         UpdateExerciseCommand: {
             /** Format: uuid */
             id: string;
-            name: string;
-            category: string;
+            name?: string | null;
+            category?: string | null;
             muscleGroup?: string | null;
             equipment?: string | null;
             description?: string | null;

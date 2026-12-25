@@ -29,6 +29,8 @@ export default function LogPlanEntryButton({
         ? entry.foodName
         : entry.text;
 
+  if (entry.kind === "Note") return null;
+
   if (entry.kind === "Text")
     return (
       <span

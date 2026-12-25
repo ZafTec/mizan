@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  draftFromTemplate,
   createEmptyDraft,
   describeSet,
   draftFromWorkout,
@@ -241,5 +242,38 @@ describe("drafts from a logged workout", () => {
     expect(draft.exercises[0].sets[0].completedAt).toBeDefined();
     expect(draft.exercises[0].sets[1].completedAt).toBeUndefined();
     expect(toLogWorkoutPayload(draft)).toMatchObject({ id: "w1" });
+  });
+});
+
+describe("a session that starts from a template", () => {
+  const session = (weightKg: number | null) =>
+    draftFromTemplate({
+      templateId: "t1",
+      name: "Push",
+      exercises: [
+        {
+          exerciseId: "bench",
+          name: "Bench press",
+          category: "Strength",
+          tracking: "WeightReps",
+          supersetWithNext: false,
+          sets: [{ targetReps: 8, weightKg }],
+        },
+      ],
+    });
+
+  it("leaves the weight empty when none is known, and does not send a zero", () => {
+    const draft = session(null);
+    expect(draft.exercises[0].sets[0].weightKg).toBeUndefined();
+    expect(session(55).exercises[0].sets[0].weightKg).toBe(55);
+  });
+
+  it("gives an added set the empty weight too", () => {
+    const draft = session(null);
+    const next = workoutDraftReducer(draft, {
+      type: "add-set",
+      exerciseUid: draft.exercises[0].uid,
+    });
+    expect(next.exercises[0].sets[1].weightKg).toBeUndefined();
   });
 });

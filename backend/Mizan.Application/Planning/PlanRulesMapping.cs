@@ -86,7 +86,7 @@ public class PlanEntryRequestValidator : AbstractValidator<PlanEntryRequest>
         RuleFor(e => e.DayIndex).GreaterThanOrEqualTo(0).WithMessage("Days are counted from 0, the first day of the plan.");
         RuleFor(e => e.Slot).Must(PlanSlots.IsValid)
             .WithMessage($"Slot must be one of: {string.Join(", ", PlanSlots.All)}");
-        RuleFor(e => e.Kind).Must(PlanRulesMapping.IsEnumName<PlanEntryKind>).WithMessage("Kind must be Recipe, Food or Text.");
+        RuleFor(e => e.Kind).Must(PlanRulesMapping.IsEnumName<PlanEntryKind>).WithMessage("Kind must be Recipe, Food, Text or Note.");
         RuleFor(e => e.Notes).MaximumLength(1000);
         RuleFor(e => e.Text).MaximumLength(255);
         RuleFor(e => e.SortOrder).GreaterThanOrEqualTo(0);
@@ -101,9 +101,9 @@ public class PlanEntryRequestValidator : AbstractValidator<PlanEntryRequest>
             RuleFor(e => e.FoodId).NotEmpty().WithMessage("A food entry needs a food.");
             RuleFor(e => e.Grams).NotNull().GreaterThan(0).WithMessage("A food entry needs a weight in grams above zero.");
         });
-        When(e => Is(e, PlanEntryKind.Text), () =>
+        When(e => Is(e, PlanEntryKind.Text) || Is(e, PlanEntryKind.Note), () =>
         {
-            RuleFor(e => e.Text).NotEmpty().WithMessage("A text entry needs its text.");
+            RuleFor(e => e.Text).NotEmpty().WithMessage("A text entry or a note needs its text.");
         });
     }
 

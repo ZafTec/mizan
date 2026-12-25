@@ -80,7 +80,7 @@ public sealed class PlanEntryBuilder
         entry.Servings = kind == PlanEntryKind.Recipe ? request.Servings : null;
         entry.FoodId = kind == PlanEntryKind.Food ? request.FoodId : null;
         entry.Grams = kind == PlanEntryKind.Food ? request.Grams : null;
-        entry.Text = kind == PlanEntryKind.Text ? request.Text!.Trim() : null;
+        entry.Text = kind is PlanEntryKind.Text or PlanEntryKind.Note ? request.Text!.Trim() : null;
 
         Guid? session = null;
         if (request.PrepSessionIndex is { } index && sessionIdsByIndex is not null)

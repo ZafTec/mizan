@@ -1,8 +1,10 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Mizan.Application.Common;
 using Mizan.Application.Interfaces;
 using Mizan.Application.Queries;
 using Mizan.Contracts.Mcp;
+using Mizan.Domain.Body;
 using Mizan.Domain.Entities;
 using Mizan.Domain.Streaks;
 
@@ -62,8 +64,8 @@ public class RecordGoalProgressHandler : IRequestHandler<RecordGoalProgressComma
                 "Recording a weight needs permission to change body measurements. Allow it under Connected apps, or leave the weight out.");
         }
 
-        if (request.ActualWeight is <= 0 or > 700)
-            return new RecordGoalProgressResult(false, "Weight must be between 0 and 700 kg.");
+        if (request.ActualWeight is { } given && !BodyRanges.Weight.Contains(given))
+            return new RecordGoalProgressResult(false, BodyRanges.Weight.Problem(given));
 
         var activeGoal = await _context.UserGoals
             .Where(g => g.UserId == userId && g.IsActive)
@@ -95,32 +97,26 @@ public class RecordGoalProgressHandler : IRequestHandler<RecordGoalProgressComma
             .Select(m => m.WeightKg)
             .FirstOrDefaultAsync(cancellationToken);
 
-        var progress = await _context.GoalProgress
-            .FirstOrDefaultAsync(p => p.UserId == userId && p.Date == date, cancellationToken);
-        var updating = progress is not null;
-
-        if (progress is null)
+        var actuals = new CheckIn(
+            request.ActualCalories ?? diary?.Calories ?? 0,
+            request.ActualProteinGrams ?? diary?.Protein ?? 0,
+            request.ActualCarbsGrams ?? diary?.Carbs ?? 0,
+            request.ActualFatGrams ?? diary?.Fat ?? 0,
+            weight,
+            request.Notes);
+        var (progress, updating) = await ApplyAsync(userId, activeGoal.Id, date, actuals, cancellationToken);
+        try
         {
-            progress = new GoalProgress
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                Date = date,
-                CreatedAt = DateTime.UtcNow,
-            };
-            _context.GoalProgress.Add(progress);
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (UniqueRace.Lost(ex, DayIndex))
+        {
+            // Another check-in for the day was saved between the read and this write (#198).
+            UniqueRace.DropPendingInserts<GoalProgress>(_context);
+            (progress, updating) = await ApplyAsync(userId, activeGoal.Id, date, actuals, cancellationToken);
+            await _context.SaveChangesAsync(cancellationToken);
         }
 
-        progress.UserGoalId = activeGoal.Id;
-        progress.ActualCalories = request.ActualCalories ?? diary?.Calories ?? 0;
-        progress.ActualProteinGrams = request.ActualProteinGrams ?? diary?.Protein ?? 0;
-        progress.ActualCarbsGrams = request.ActualCarbsGrams ?? diary?.Carbs ?? 0;
-        progress.ActualFatGrams = request.ActualFatGrams ?? diary?.Fat ?? 0;
-        // A check-in without a weight keeps the one already recorded for the day.
-        progress.ActualWeight = weight ?? progress.ActualWeight;
-        progress.Notes = request.Notes ?? progress.Notes;
-
-        await _context.SaveChangesAsync(cancellationToken);
         if (_achievements is not null) await _achievements.EvaluateAsync(cancellationToken, ["goal_progress_logged"]);
 
         return new RecordGoalProgressResult(true, updating ? "Progress updated successfully" : "Progress recorded successfully", progress.Id)
@@ -137,5 +133,39 @@ public class RecordGoalProgressHandler : IRequestHandler<RecordGoalProgressComma
                 Notes = progress.Notes,
             },
         };
+    }
+
+    private const string DayIndex = "IX_goal_progress_user_id_date";
+
+    private sealed record CheckIn(decimal Calories, decimal Protein, decimal Carbs, decimal Fat, decimal? Weight, string? Notes);
+
+    private async Task<(GoalProgress Progress, bool Updating)> ApplyAsync(
+        Guid userId, Guid goalId, DateOnly date, CheckIn actuals, CancellationToken cancellationToken)
+    {
+        var progress = await _context.GoalProgress
+            .FirstOrDefaultAsync(p => p.UserId == userId && p.Date == date, cancellationToken);
+        var updating = progress is not null;
+
+        if (progress is null)
+        {
+            progress = new GoalProgress
+            {
+                Id = Guid.NewGuid(),
+                UserId = userId,
+                Date = date,
+                CreatedAt = DateTime.UtcNow,
+            };
+            _context.GoalProgress.Add(progress);
+        }
+
+        progress.UserGoalId = goalId;
+        progress.ActualCalories = actuals.Calories;
+        progress.ActualProteinGrams = actuals.Protein;
+        progress.ActualCarbsGrams = actuals.Carbs;
+        progress.ActualFatGrams = actuals.Fat;
+        // A check-in without a weight keeps the one already recorded for the day.
+        progress.ActualWeight = actuals.Weight ?? progress.ActualWeight;
+        progress.Notes = actuals.Notes ?? progress.Notes;
+        return (progress, updating);
     }
 }

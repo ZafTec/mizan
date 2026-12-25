@@ -218,13 +218,11 @@ export default function WorkoutDashboard({
 
   async function template(id: string) {
     try {
-      begin(
-        draftFromTemplate(
-          await clientApi<NextSessionDto>(
-            `/api/WorkoutTemplates/${id}/next-session`,
-          ),
-        ),
+      const session = await clientApi<NextSessionDto>(
+        `/api/WorkoutTemplates/${id}/next-session`,
       );
+      begin(draftFromTemplate(session));
+      if (session.weightNote) appToast.info(session.weightNote);
     } catch (error) {
       appToast.error(error, "Could not start template");
     }

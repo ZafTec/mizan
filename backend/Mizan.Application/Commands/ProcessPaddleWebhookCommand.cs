@@ -110,10 +110,10 @@ public class ProcessPaddleWebhookCommandHandler
                 await _context.SaveChangesAsync(cancellationToken);
                 break;
             }
-            catch (DbUpdateException ex) when (attempt == 0 && IsDuplicateUserSubscription(ex))
+            catch (DbUpdateException ex) when (attempt == 0 && UniqueRace.Lost(ex, "IX_subscriptions_user_id"))
             {
                 _logger.LogInformation("Concurrent webhook created the subscription row first for {EventId}; retrying as update", eventId);
-                DetachPendingSubscriptionInserts();
+                UniqueRace.DropPendingInserts<Subscription>(_context);
             }
         }
 
@@ -193,25 +193,6 @@ public class ProcessPaddleWebhookCommandHandler
         sub.PaddlePriceId = _options.LifetimePriceId;
         sub.UpdatedAt = DateTime.UtcNow;
         return sub.UserId;
-    }
-
-    private static bool IsDuplicateUserSubscription(DbUpdateException ex) =>
-        ex.InnerException is System.Data.Common.DbException { SqlState: "23505" } dbEx
-            && dbEx.Message.Contains("IX_subscriptions_user_id", StringComparison.Ordinal);
-
-    private void DetachPendingSubscriptionInserts()
-    {
-        if (_context is not DbContext dbContext)
-        {
-            return;
-        }
-
-        foreach (var entry in dbContext.ChangeTracker.Entries<Subscription>()
-            .Where(e => e.State == EntityState.Added)
-            .ToList())
-        {
-            entry.State = EntityState.Detached;
-        }
     }
 
     private Subscription? Resolve(Guid? userId, string? subscriptionId, string? customerId)

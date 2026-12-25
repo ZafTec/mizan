@@ -136,7 +136,7 @@ public class SyncTests
         {
             var db = scope.ServiceProvider.GetRequiredService<MizanDbContext>();
             for (var i = 0; i < 7; i++)
-                db.BodyMeasurements.Add(new BodyMeasurement { Id = Guid.NewGuid(), UserId = user, MeasurementDate = DateOnly.FromDateTime(DateTime.UtcNow), WeightKg = 70 + i, CreatedAt = DateTime.UtcNow });
+                db.BodyMeasurements.Add(new BodyMeasurement { Id = Guid.NewGuid(), UserId = user, MeasurementDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-i), WeightKg = 70 + i, CreatedAt = DateTime.UtcNow });
             await db.SaveChangesAsync();
         }
 

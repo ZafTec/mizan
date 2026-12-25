@@ -4,6 +4,7 @@ using System.Text.Json;
 using Mizan.Contracts.Meals;
 using Mizan.Contracts.Measurements;
 using Mizan.Contracts.Workouts;
+using Mizan.Domain.Body;
 using Mizan.Mcp.Server.Services;
 using ModelContextProtocol.Server;
 using ModelContextProtocol.Protocol;
@@ -34,10 +35,9 @@ public sealed class MealTools
         if (meals.Count == 0 && exercises.Count == 0 && !weightKg.HasValue)
             throw new ArgumentException("Supply mealsJson, exercisesJson, or weightKg to log a day.");
         if (meals.Count > 100) throw new ArgumentException("A day can contain at most 100 meal entries.", nameof(mealsJson));
-        if (weightKg is <= 0 or > 1000) throw new ArgumentException("weightKg must be greater than zero and at most 1000.", nameof(weightKg));
+        if (weightKg is { } weight && !BodyRanges.Weight.Contains(weight)) throw new ArgumentException(BodyRanges.Weight.Problem(weight), nameof(weightKg));
         if (workoutName?.Length > 100) throw new ArgumentException("workoutName must be at most 100 characters.", nameof(workoutName));
         if (workoutDurationMinutes is < 1 or > 1440) throw new ArgumentException("workoutDurationMinutes must be between 1 and 1440.", nameof(workoutDurationMinutes));
-        if (exercises.Count > 0 && weightKg is < 20 or > 500) throw new ArgumentException("A workout bodyweight must be between 20 and 500 kg.", nameof(weightKg));
         ValidateExercises(exercises);
 
         var writes = new List<DayWrite>();

@@ -42,7 +42,8 @@ public record PlanPreviewCardData(
     decimal? WeeklyCost,
     string? Currency,
     IReadOnlyList<PlanViolationDto> Violations,
-    string PlanSlug = "");
+    string PlanSlug = "",
+    bool WeeklyCostIsProjected = false);
 
 /// <summary><c>day_plan</c>: one day of a plan in the same shape the plan page shows.</summary>
 public record DayPlanCardData(Guid PlanId, string? PlanName, PlanDayDto Day, string PlanSlug = "");

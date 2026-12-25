@@ -2872,9 +2872,11 @@ const server = Bun.serve({
             supersetWithNext: false,
             restSecondsMin: 60,
             restSecondsMax: 120,
+            weightSource: "last_session",
             sets: [{ targetReps: 8, weightKg: 55 }],
           },
         ],
+        weightNote: null,
       });
     if (path === "/api/Social/profile")
       return json({ error: "No social profile" }, 404);

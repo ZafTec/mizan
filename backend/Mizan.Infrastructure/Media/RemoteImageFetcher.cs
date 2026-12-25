@@ -12,13 +12,12 @@ namespace Mizan.Infrastructure.Media;
 /// server-side request forgery risk, guarded the way client metadata documents are: https on the default port
 /// only, a host given as an address must be public, the connection goes only to addresses checked after DNS
 /// resolution (<see cref="OAuthClientMetadataFetcher.GuardedConnectAsync"/>), redirects are not followed, and the
-/// download stops at <see cref="MaxBytes"/> or <see cref="Timeout"/>. The bytes, not the Content-Type header,
+/// download stops at <see cref="PhotoLimits.MaxBytes"/> or <see cref="Timeout"/>. The bytes, not the Content-Type header,
 /// decide whether it is an image.
 /// </summary>
 public sealed class RemoteImageFetcher : IRemoteImageFetcher
 {
     public const string HttpClientName = "remote-image";
-    public const int MaxBytes = 4 * 1024 * 1024;
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
     private readonly IHttpClientFactory _factory;
@@ -43,7 +42,7 @@ public sealed class RemoteImageFetcher : IRemoteImageFetcher
                 throw new DomainValidationException("That image address redirects elsewhere. Pass the address it ends at.");
             if (response.StatusCode != HttpStatusCode.OK)
                 throw new DomainValidationException($"The image could not be downloaded: the server answered {(int)response.StatusCode}.");
-            if (response.Content.Headers.ContentLength > MaxBytes)
+            if (response.Content.Headers.ContentLength > PhotoLimits.MaxBytes)
                 throw TooLarge();
 
             await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token);
@@ -53,7 +52,7 @@ public sealed class RemoteImageFetcher : IRemoteImageFetcher
             while ((read = await stream.ReadAsync(chunk, timeout.Token)) > 0)
             {
                 buffer.Write(chunk, 0, read);
-                if (buffer.Length > MaxBytes) throw TooLarge();
+                if (buffer.Length > PhotoLimits.MaxBytes) throw TooLarge();
             }
 
             bytes = buffer.ToArray();
@@ -89,5 +88,5 @@ public sealed class RemoteImageFetcher : IRemoteImageFetcher
     }
 
     private static DomainValidationException TooLarge() =>
-        new($"That image is larger than {MaxBytes / 1024 / 1024} MB.");
+        new($"That image is too large. {PhotoLimits.Problem}");
 }

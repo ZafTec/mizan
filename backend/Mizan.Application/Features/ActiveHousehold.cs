@@ -28,7 +28,16 @@ public sealed class ActiveHousehold
             .Select(p => p.ActiveHouseholdId)
             .FirstOrDefaultAsync(cancellationToken);
 
-        if (preferred is { } id && memberships.Any(m => m.HouseholdId == id)) return id;
-        return memberships.OrderBy(m => m.Name, StringComparer.Ordinal).ThenBy(m => m.HouseholdId).First().HouseholdId;
+        return Pick(preferred, memberships.Select(m => (m.HouseholdId, m.Name)));
+    }
+
+    /// <summary>The preferred household while it is one of <paramref name="memberships"/>, else the first by name; null for none.</summary>
+    public static Guid? Pick(Guid? preferred, IEnumerable<(Guid Id, string Name)> memberships)
+    {
+        var all = memberships.ToList();
+        if (all.Count == 0) return null;
+        return preferred is { } id && all.Any(m => m.Id == id)
+            ? id
+            : all.OrderBy(m => m.Name, StringComparer.Ordinal).ThenBy(m => m.Id).First().Id;
     }
 }

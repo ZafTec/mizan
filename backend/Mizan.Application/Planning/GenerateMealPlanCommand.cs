@@ -241,7 +241,8 @@ public class GenerateMealPlanCommandHandler : IRequestHandler<GenerateMealPlanCo
         var currency = rulesDto.Currency ?? detail.Currency;
         var summary = DraftSummary.Describe(
             attempt.Violations, detail.WeeklyCost, ceiling, currency, read.Unresolved.Count, attempt.ScaledDays,
-            BudgetReason(cost, ceiling, targets, context, currency, request.DurationDays, request.People), attempt.BudgetChanges);
+            BudgetReason(cost, ceiling, targets, context, currency, request.DurationDays, request.People), attempt.BudgetChanges,
+            attempt.Repeats, request.DurationDays, detail.TotalCost);
 
         return new GeneratedPlanDto
         {
@@ -395,7 +396,8 @@ public class GenerateMealPlanCommandHandler : IRequestHandler<GenerateMealPlanCo
         // The unsaved plan read as the plan page reads it: day totals, costs and the checks.
         var detail = await _readModel.BuildAsync(plan, userId, canEdit: true, cancellationToken);
         var violations = detail.Violations.Select(v => new PlanViolation(v.DayIndex, v.Slot, v.Rule, v.Message)).ToList();
-        // Variety is asked of a draft, not held against a plan: it goes to the repair call, never into the violations.
+        // Variety is asked of a draft, not held against a plan: it goes to the repair call, never into the violations,
+        // and what still repeats is said in the draft's note (#137).
         var repeats = DraftVariety.Repeats(
             detail.Days.SelectMany(d => d.Slots).SelectMany(slot => slot.Entries)
                 .Where(e => e.RecipeId is not null || e.FoodId is not null)
@@ -414,7 +416,7 @@ public class GenerateMealPlanCommandHandler : IRequestHandler<GenerateMealPlanCo
             .ToList();
         return new DraftAttempt(response, draft, read, emptyDays, missing, plan, detail, violations, problems, scaledDays)
         {
-            Repeats = repeats.Count,
+            Repeats = repeats,
         };
     }
 
@@ -502,7 +504,7 @@ public class GenerateMealPlanCommandHandler : IRequestHandler<GenerateMealPlanCo
         public int BudgetChanges { get; init; }
 
         /// <summary>Foods or recipes served at one meal on too many days (<see cref="DraftVariety"/>).</summary>
-        public int Repeats { get; init; }
+        public IReadOnlyList<DraftVariety.Repeat> Repeats { get; init; } = [];
 
         /// <summary>
         /// Fewer empty days first, then fewer rule violations, then fewer unknown names, then fewer repeated
@@ -513,7 +515,7 @@ public class GenerateMealPlanCommandHandler : IRequestHandler<GenerateMealPlanCo
             if (EmptyDays.Count != other.EmptyDays.Count) return EmptyDays.Count < other.EmptyDays.Count;
             if (Violations.Count != other.Violations.Count) return Violations.Count < other.Violations.Count;
             if (Missing.Count != other.Missing.Count) return Missing.Count < other.Missing.Count;
-            if (Repeats != other.Repeats) return Repeats < other.Repeats;
+            if (Repeats.Count != other.Repeats.Count) return Repeats.Count < other.Repeats.Count;
             return OverBudget && other.OverBudget && Detail?.WeeklyCost < other.Detail?.WeeklyCost;
         }
 

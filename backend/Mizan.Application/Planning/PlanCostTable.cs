@@ -69,7 +69,8 @@ public sealed class PlanCostTable
                     i.PackPrice,
                     i.CostBasis))
                 .ToList(),
-            summary.PricedItems == 0 ? null : summary.TotalToBuy);
+            summary.PricedItems == 0 ? null : summary.TotalToBuy,
+            PlanCostWords.WeekIsProjected(plan.DurationDays));
     }
 }
 

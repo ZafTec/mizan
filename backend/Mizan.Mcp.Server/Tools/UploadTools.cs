@@ -3,6 +3,7 @@ using Mizan.Contracts.Media;
 using Mizan.Mcp.Server.Services;
 using ModelContextProtocol.Extensions.Apps;
 using ModelContextProtocol.Server;
+using Mizan.Domain.Media;
 
 namespace Mizan.Mcp.Server.Tools;
 
@@ -13,7 +14,7 @@ namespace Mizan.Mcp.Server.Tools;
 /// caller passes a public https address, which the API downloads, or base64.
 /// Base64 has to be written out by the client's model, which is slow and
 /// tempts it to shrink the photo, so both tools prefer the address. The
-/// ceiling is 4 MB either way, below the API's own limit.
+/// limit is <see cref="PhotoLimits"/> either way, the same as the API's.
 /// </summary>
 [McpServerToolType]
 public sealed class UploadTools
@@ -23,7 +24,6 @@ public sealed class UploadTools
     /// pushing it. Rejected here with a message that says what to do, rather
     /// than by the API after the round trip.
     /// </summary>
-    private const int MaxBytes = 4 * 1024 * 1024;
 
     private readonly IBackendApiClient _api;
 
@@ -101,15 +101,15 @@ public sealed class UploadTools
 
     private const string ImageArguments =
         "Prefer imageUrl whenever the photo has a public https address: Mizan "
-        + "downloads it (up to 4 MB), so you never write the bytes out. Use "
+        + "downloads it (up to 8 MB), so you never write the bytes out. Use "
         + "imageBase64 only when there is no address. Send the original file "
         + "either way: never shrink, crop or re-encode the photo.";
 
     private const string ImageUrlArgument =
-        "A public https address of the original image (JPEG, PNG, WebP or GIF, up to 4 MB). Preferred.";
+        "A public https address of the original image (JPEG, PNG, WebP or GIF, up to 8 MB). Preferred.";
 
     private const string ImageBase64Argument =
-        "The original file's bytes, base64-encoded, up to about 4 MB decoded. Only when there is no imageUrl.";
+        "The original file's bytes, base64-encoded, up to 8 MB decoded. Only when there is no imageUrl.";
 
     /// <summary>The URL when one was given; otherwise base64 must be. Both, or neither, is a mistake worth naming.</summary>
     private static string? OneOf(string? imageUrl, string? imageBase64)
@@ -146,10 +146,10 @@ public sealed class UploadTools
 
         if (bytes.Length == 0) throw new ArgumentException("imageBase64 decoded to nothing.");
 
-        if (bytes.Length > MaxBytes)
+        if (bytes.Length > PhotoLimits.MaxBytes)
         {
             throw new ArgumentException(
-                $"That image is {bytes.Length / 1024 / 1024} MB decoded; the limit here is 4 MB. Resize it first.");
+                $"That image is {bytes.Length / 1024 / 1024} MB decoded; the limit is 8 MB. Resize it first.");
         }
 
         return bytes;

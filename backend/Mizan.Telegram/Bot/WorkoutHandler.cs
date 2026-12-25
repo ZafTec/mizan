@@ -118,6 +118,7 @@ public sealed class WorkoutHandler
         var text = new StringBuilder("<b>").Append(Escape(session.Name)).Append("</b>");
         foreach (var exercise in session.Exercises)
             text.Append("\n• ").Append(Escape(exercise.Name)).Append(": ").Append(Sets(exercise));
+        if (session.WeightNote is { } note) text.Append("\n\n").Append(Escape(note));
         text.Append("\n\nLog it as planned when you have done every set. To change a set, log it in the app.");
         return text.ToString();
     }
@@ -138,7 +139,7 @@ public sealed class WorkoutHandler
         "Distance" => set.TargetDistanceMeters is { } metres
             ? metres >= 1000 ? $"{(metres / 1000m).ToString("0.##", CultureInfo.InvariantCulture)} km" : $"{metres.ToString("0", CultureInfo.InvariantCulture)} m"
             : set.TargetSeconds is { } seconds ? $"{seconds / 60} min" : "as far as you go",
-        "WeightReps" when set.WeightKg > 0 => $"{set.TargetReps?.ToString(CultureInfo.InvariantCulture) ?? "?"} @ {set.WeightKg.ToString("0.##", CultureInfo.InvariantCulture)} kg",
+        "WeightReps" when set.WeightKg is > 0 and var kg => $"{set.TargetReps?.ToString(CultureInfo.InvariantCulture) ?? "?"} @ {kg.ToString("0.##", CultureInfo.InvariantCulture)} kg",
         _ => set.TargetReps?.ToString(CultureInfo.InvariantCulture) ?? "as many as you can",
     };
 
@@ -183,9 +184,9 @@ public sealed class WorkoutHandler
     internal sealed record WorkoutPage(List<WorkoutRow> Items);
     internal sealed record WorkoutRow(Guid Id, string? Name, DateOnly WorkoutDate, int? DurationMinutes, int CompletedSets, List<object> Exercises);
     internal sealed record TemplateRow(Guid Id, string Name, string? ProgramName, bool IsBuiltIn, bool IsNext, DateOnly? LastLoggedOn);
-    internal sealed record PlannedSet(int SetNumber, int? TargetReps, decimal WeightKg, int? TargetSeconds, decimal? TargetDistanceMeters);
+    internal sealed record PlannedSet(int SetNumber, int? TargetReps, decimal? WeightKg, int? TargetSeconds, decimal? TargetDistanceMeters);
     internal sealed record SessionExercise(string Name, string Tracking, List<PlannedSet> Sets);
-    internal sealed record SessionRow(Guid TemplateId, string Name, List<SessionExercise> Exercises);
+    internal sealed record SessionRow(Guid TemplateId, string Name, List<SessionExercise> Exercises, string? WeightNote = null);
     internal sealed record RecordRow(string ExerciseName, string Measure, decimal Value);
     internal sealed record LoggedRow(Guid Id, int TotalExercises, int TotalSets, List<RecordRow> PersonalRecords);
 }

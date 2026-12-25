@@ -30,8 +30,11 @@ public enum PlanEntryKind
     /// <summary>A catalogue food and a weight. Nutrition is per 100 g times grams / 100.</summary>
     Food,
 
-    /// <summary>A plain line with no nutrition, listed as unresolved.</summary>
+    /// <summary>A meal in words that no catalogue food or recipe stands for yet. It has no nutrition and is listed as unresolved.</summary>
     Text,
+
+    /// <summary>A reminder that is not food, such as "Drink 3 L of water": no nutrition, no violation, nothing to buy (#186).</summary>
+    Note,
 }
 
 /// <summary>The macro mode of a plan. It sets default targets that explicit targets override.</summary>

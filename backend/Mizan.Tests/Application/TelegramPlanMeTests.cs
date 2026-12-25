@@ -44,7 +44,7 @@ public class TelegramPlanMeTests
         (posted.TryGetProperty("startDate", out var startDate) ? startDate.ValueKind : JsonValueKind.Null).Should().Be(JsonValueKind.Null);
 
         _world.LastText.Should().StartWith("<b>High protein week</b> (draft)")
-            .And.Contain("About <b>ETB 1,240.00</b> a week (budget ETB 1,500.00), 9 of 11 items priced")
+            .And.Contain("Costs <b>ETB 1,240.00 a week</b> (budget ETB 1,500.00), 9 of 11 items priced")
             .And.Contain("Day 1: Eggs, Shiro &amp; injera")
             .And.Contain("<b>Not met</b>\n• Day 3: 95 g protein is under the 120 g target.")
             .And.Contain("1 line(s) to review");

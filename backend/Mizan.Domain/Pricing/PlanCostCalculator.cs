@@ -48,6 +48,9 @@ public sealed record CostSummary(
 /// </summary>
 public static class PlanCostCalculator
 {
+    /// <summary>Why a food has no price, on a list, a plan and its own page.</summary>
+    public const string NoPrice = "No price for this region yet.";
+
     public static CostSummary Cost(
         IEnumerable<ShoppingDraftItem> items,
         IReadOnlyDictionary<Guid, FoodPriceQuote> quotes,
@@ -72,7 +75,7 @@ public static class PlanCostCalculator
             }
             if (!quotes.TryGetValue(foodId, out var quote))
             {
-                costs.Add(new ItemCost(item.Name, foodId, grams, null, null, "No price for this region yet."));
+                costs.Add(new ItemCost(item.Name, foodId, grams, null, null, NoPrice));
                 continue;
             }
 

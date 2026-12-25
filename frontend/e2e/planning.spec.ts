@@ -638,6 +638,22 @@ test("a person edits a plan: a new entry and a cooking session", async ({
   expect(s.unhandled).toEqual([]);
 });
 
+test("a person adds a note that is not food", async ({ page, context }) => {
+  await signIn(context);
+  await page.goto(`/meal-plan/${ACTIVE_PLAN_ID}/edit`);
+  await page.getByRole("button", { name: "Add entry" }).click();
+  await page.getByRole("radio", { name: "A note, not food" }).check();
+  await page.getByLabel("Note", { exact: true }).fill("Drink 3 L of water");
+  await page.getByRole("button", { name: "Save entry" }).click();
+  await expect(page.getByText("Drink 3 L of water")).toBeVisible();
+
+  const s = await state(context);
+  expect(writesTo(s, /\/entries(\/[^/]+)?$/).map((w) => w.body)).toContainEqual(
+    expect.objectContaining({ kind: "Note", text: "Drink 3 L of water" }),
+  );
+  expect(s.unhandled).toEqual([]);
+});
+
 test.describe("a coach drafts for a client", () => {
   test("the form sends the draft when the client allows planning", async ({
     page,

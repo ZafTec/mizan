@@ -304,7 +304,7 @@ public static class PlanningTools
             Title = "Edit a meal plan",
             Description = "Add or rewrite a plan's entries and prep sessions in one call. Changes are made in order and are not one transaction: "
                 + "the receipt says what completed, what failed and what remains, so send only what remains. update_entry changes only the fields given. An entry is a recipe (recipeId, servings), "
-                + "a catalogue food (foodId, grams) or a plain text line. Remove one with delete.",
+                + "a catalogue food (foodId, grams), a meal in words (text) or a note (text, isNote). Remove one with delete.",
             Kind = ToolKind.Write,
             Required = ["planId", "changes"],
             Properties = new JsonObject
@@ -316,12 +316,13 @@ public static class PlanningTools
                     ["entryId"] = ToolSchema.Id("update_entry: the entry's own id from get_meal_plan, not the recipe or food id."),
                     ["sessionId"] = ToolSchema.Id("update_prep: the prep session."),
                     ["dayIndex"] = ToolSchema.Integer("0 is the plan's first day."),
-                    ["slot"] = ToolSchema.Enum("Entries: the slot.", ["BREAKFAST", "LUNCH", "DINNER", "SNACK", "DRINK", "MEAL"]),
+                    ["slot"] = ToolSchema.Enum("Entries: the slot.", Domain.Planning.PlanSlots.All),
                     ["recipeId"] = ToolSchema.Id("Entries: one of the person's recipes; makes a recipe entry."),
                     ["servings"] = ToolSchema.Number("Entries: recipe servings, 1 by default."),
                     ["foodId"] = ToolSchema.Id("Entries: a catalogue food from find_food; makes a food entry."),
                     ["grams"] = ToolSchema.Number("Entries: grams of the food."),
-                    ["text"] = ToolSchema.String("Entries: a plain line when there is no recipe or food."),
+                    ["text"] = ToolSchema.String("Entries: a meal in words when there is no recipe or food for it; it is listed for review."),
+                    ["isNote"] = ToolSchema.Boolean("Entries, with text: true for a reminder that is not food, such as 'Drink 3 L of water'. It has no nutrition and stays off the shopping list."),
                     ["prepSessionId"] = ToolSchema.Id("Entries: the prep session that cooks it. Optional."),
                     ["title"] = ToolSchema.String("Prep: the session's title, such as 'Sunday batch'."),
                     ["notes"] = ToolSchema.String("A note. Optional."),
@@ -455,7 +456,7 @@ public static class PlanningTools
                 new ToolMode
                 {
                     Name = "from_plan",
-                    Summary = "A list made from planId's recipes and foods, grouped by prep session; or replaceListId's items replaced.",
+                    Summary = "A list made from planId's recipes and foods, grouped by prep session: a food can have one line for a session and one for the rest of the plan, which are not duplicates. Or replaceListId's items replaced.",
                     Area = McpScopes.PlanningWrite,
                     Surfaces = ToolSurface.Both,
                     Requests = [typeof(GenerateShoppingListCommand)],
@@ -687,7 +688,6 @@ public static class PlanningTools
             Requests = [typeof(DeleteMealPlanCommand)],
             Replaces = ["delete_meal_plan"],
             Build = (args, _) => new DeleteMealPlanCommand(args.RequiredGuid("id")),
-            Shape = _ => new { deleted = true },
             Confirm = new ToolConfirmStep(
                 typeof(GetMealPlanDeletePreviewQuery),
                 (args, _) => new GetMealPlanDeletePreviewQuery(args.RequiredGuid("id")),
@@ -705,7 +705,6 @@ public static class PlanningTools
                 args.RequiredGuid("planId"),
                 args.RequiredGuid("id"),
                 DraftOnly: context.Surface == ToolSurface.Assistant),
-            Shape = _ => new { removed = true },
             Describe = _ => "Removed that entry.",
         },
         new ToolMode
@@ -716,7 +715,6 @@ public static class PlanningTools
             Requests = [typeof(RemovePrepSessionCommand)],
             Replaces = ["remove_prep_session"],
             Build = (args, _) => new RemovePrepSessionCommand(args.RequiredGuid("planId"), args.RequiredGuid("id")),
-            Shape = _ => new { removed = true },
         },
         new ToolMode
         {
@@ -726,7 +724,6 @@ public static class PlanningTools
             Requests = [typeof(DeleteShoppingListCommand)],
             Replaces = ["delete_shopping_list"],
             Build = (args, _) => new DeleteShoppingListCommand(args.RequiredGuid("id")),
-            Shape = _ => new { deleted = true },
         },
         new ToolMode
         {
@@ -736,7 +733,6 @@ public static class PlanningTools
             Requests = [typeof(DeleteShoppingListItemCommand)],
             Replaces = ["delete_shopping_list_item"],
             Build = (args, _) => new DeleteShoppingListItemCommand(args.RequiredGuid("id")),
-            Shape = _ => new { deleted = true },
         },
         new ToolMode
         {
@@ -759,7 +755,6 @@ public static class PlanningTools
             Requests = [typeof(DeleteReminderCommand)],
             Replaces = ["delete_reminder"],
             Build = (args, _) => new DeleteReminderCommand(args.RequiredGuid("id")),
-            Shape = _ => new { deleted = true },
         },
     ];
 
@@ -843,7 +838,7 @@ public static class PlanningTools
             Given: action == EditMealPlanCommand.UpdateEntry ? EntryFields.Where(change.Has).ToList() : null);
     }
 
-    private static readonly string[] EntryFields = ["dayIndex", "slot", "recipeId", "servings", "foodId", "grams", "text", "notes", "prepSessionId"];
+    private static readonly string[] EntryFields = ["dayIndex", "slot", "recipeId", "servings", "foodId", "grams", "text", "isNote", "notes", "prepSessionId"];
 
     /// <summary>The flat schedule fields read by the create reader, which needs a kind it does not use for the schedule.</summary>
     private static System.Text.Json.JsonElement WithKind(ToolArgs args)
