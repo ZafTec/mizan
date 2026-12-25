@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.5.0](https://github.com/ZafTec/mizan/compare/v4.4.0...v4.5.0) (2026-12-25)
+
+
+### Features
+
+* a lighter web app with one set of components, and coaches can open their clients ([#375](https://github.com/ZafTec/mizan/issues/375)) ([cd061ab](https://github.com/ZafTec/mizan/commit/cd061ab29dd093f0f4e6f8fddb5b822972eece1e))
+* share workouts from anywhere, cited health notes, a week in a picture, and badge stickers ([#371](https://github.com/ZafTec/mizan/issues/371)) ([d29bfef](https://github.com/ZafTec/mizan/commit/d29bfeff19688c3fcfbcf844cb9c2b72009d84ae))
+
 ## [4.4.0](https://github.com/ZafTec/mizan/compare/v4.3.0...v4.4.0) (2026-12-25)
 
 
