@@ -153,6 +153,23 @@ public sealed partial record IngredientLine(string? Section, string Name, decima
     }
 
     /// <summary>
+    /// The kitchen measure a line is written with, such as "3 tbsp" or "2"; null when it gives a weight, which is
+    /// stored and shown in grams, or no amount.
+    /// </summary>
+    public static string? KitchenMeasure(string text)
+    {
+        text = Spaces().Replace(text, " ").Trim();
+        if (SectionPrefix().Match(text) is { Success: true } section && Read(text).Section is not null) text = section.Groups["body"].Value;
+        if (Multiplied().IsMatch(text)) return null;
+        var lead = LeadingQuantity().Match(text);
+        var match = lead.Success ? lead : TrailingQuantity().Match(text);
+        if (!match.Success || Quantity(match) is null || IsWeight(match)) return null;
+        // "lemon, 1 lemon" ends in a count of itself.
+        if (!match.Groups["unit"].Success && !lead.Success) return match.Groups["amount"].Value;
+        return MeasureLead().Replace(InTotal().Replace(EstimateMark().Replace(match.Value, string.Empty), string.Empty), string.Empty).Trim();
+    }
+
+    /// <summary>
     /// The heading each line sits under, in order. Two spellings that differ only in a remark in brackets,
     /// "Baharat (2 tbsp in all)" and "Baharat", are one part, named as it is written first.
     /// </summary>
@@ -293,6 +310,12 @@ public sealed partial record IngredientLine(string? Section, string Name, decima
 
     [GeneratedRegex(@"\(est\.?\)|\best\.", RegexOptions.IgnoreCase)]
     private static partial Regex EstimateMark();
+
+    [GeneratedRegex(@"\s+(?:in\s+)?total\s*$", RegexOptions.IgnoreCase)]
+    private static partial Regex InTotal();
+
+    [GeneratedRegex(@"^[\s,;]*(?:(?:about|approx\.?|around|a generous|generous)\s+|~\s*)?", RegexOptions.IgnoreCase)]
+    private static partial Regex MeasureLead();
 
     [GeneratedRegex(@"^of\s+", RegexOptions.IgnoreCase)]
     private static partial Regex LeadingOf();

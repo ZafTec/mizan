@@ -37,6 +37,7 @@ public class UpdateRecipeCommandValidator : AbstractValidator<UpdateRecipeComman
         RuleFor(x => x.ClearStatedNutrition).Equal(false).When(x => x.StatedNutritionPerServing is not null)
             .WithMessage("Send new stated nutrition or clear it, not both.");
         RuleForEach(x => x.Ingredients).SetValidator(new RecipeIngredientValidator());
+        Include(new RecipeMethodValidator());
         RuleFor(x => x.Sources!.Count).LessThanOrEqualTo(RecipeSourceRules.MaxSources).When(x => x.Sources is not null)
             .WithName("Sources").WithMessage($"A recipe holds at most {RecipeSourceRules.MaxSources} sources.");
         RuleForEach(x => x.Sources).SetValidator(new RecipeSourceValidator());
@@ -87,7 +88,7 @@ public class UpdateRecipeCommandHandler : IRequestHandler<UpdateRecipeCommand, U
 
         recipe.Title = request.Title;
         recipe.Description = request.Description;
-        recipe.Instructions = request.Instructions;
+        recipe.Instructions = RecipeWriting.Method(recipe.Instructions, request.Instructions, request.Steps, request.Notes);
         recipe.Servings = request.Servings;
         recipe.PrepTimeMinutes = request.PrepTimeMinutes;
         recipe.CookTimeMinutes = request.CookTimeMinutes;

@@ -10354,6 +10354,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Recipes/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The recipe's slug or id. */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SetRecipeStepsRequest"];
+                    "text/json": components["schemas"]["SetRecipeStepsRequest"];
+                    "application/*+json": components["schemas"]["SetRecipeStepsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SetRecipeStepsResult"];
+                        "application/json": components["schemas"]["SetRecipeStepsResult"];
+                        "text/json": components["schemas"]["SetRecipeStepsResult"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Recipes/promote": {
         parameters: {
             query?: never;
@@ -15249,6 +15295,8 @@ export interface components {
             title: string;
             description?: string | null;
             instructions?: string | null;
+            steps?: components["schemas"]["RecipeStepInput"][] | null;
+            notes?: string[] | null;
             /** Format: int32 */
             servings: number;
             /** Format: int32 */
@@ -17540,6 +17588,8 @@ export interface components {
             unresolvedIngredients: string[];
             ingredients: components["schemas"]["RecipeIngredientDto"][];
             instructions?: string | null;
+            steps: components["schemas"]["RecipeStepDto"][];
+            notes: string[];
             sources: components["schemas"]["RecipeSourceDto"][];
             /** Format: date-time */
             createdAt: string;
@@ -17661,6 +17711,27 @@ export interface components {
             label?: string | null;
             site?: string | null;
             siteName?: string | null;
+        };
+        RecipeStepDto: {
+            text: string;
+            section?: string | null;
+            estimated: boolean;
+            ingredients: components["schemas"]["RecipeStepIngredientDto"][];
+            timers: components["schemas"]["RecipeStepTimerDto"][];
+        };
+        RecipeStepIngredientDto: {
+            name: string;
+            amount: string;
+        };
+        RecipeStepInput: {
+            text: string;
+            section?: string | null;
+            estimated: boolean;
+        };
+        RecipeStepTimerDto: {
+            /** Format: int32 */
+            seconds: number;
+            label: string;
         };
         RecognizedFood: {
             name: string;
@@ -18000,6 +18071,19 @@ export interface components {
         };
         SetModelRequest: {
             modelUrl?: string | null;
+        };
+        SetRecipeStepsRequest: {
+            steps?: components["schemas"]["RecipeStepInput"][] | null;
+            notes?: string[] | null;
+        };
+        SetRecipeStepsResult: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            title: string;
+            /** Format: int32 */
+            stepCount: number;
+            instructions?: string | null;
         };
         SetRuntimeSettingRequest: {
             value: string;
@@ -18790,6 +18874,8 @@ export interface components {
             title: string;
             description?: string | null;
             instructions?: string | null;
+            steps?: components["schemas"]["RecipeStepInput"][] | null;
+            notes?: string[] | null;
             /** Format: int32 */
             servings: number;
             /** Format: int32 */

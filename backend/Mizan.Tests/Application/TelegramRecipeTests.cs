@@ -63,6 +63,20 @@ public class TelegramRecipeTests
         posted.GetProperty("sources")[0].GetProperty("url").GetString().Should().Be("https://youtu.be/abc");
     }
 
+    /// <summary>#361: numbered lines are the method, wherever they stand.</summary>
+    [Fact]
+    public async Task Recipe_TakesNumberedLinesAsItsSteps()
+    {
+        _world.RecipeDetailJson = """{"nutrition":null,"unresolvedIngredients":[]}""";
+
+        await _world.Handler().HandleAsync(Text("/recipe Omelette | 1\n2 eggs\n1. Beat the eggs.\n2) Fry for 2 minutes.\n1.5 tbsp butter"), CancellationToken.None);
+
+        var posted = _world.RecipesPosted.Should().ContainSingle().Subject;
+        posted.GetProperty("ingredients").EnumerateArray().Select(i => i.GetProperty("ingredientText").GetString()).Should().Equal("2 eggs", "1.5 tbsp butter");
+        posted.GetProperty("steps").EnumerateArray().Select(s => s.GetProperty("text").GetString()).Should().Equal("Beat the eggs.", "Fry for 2 minutes.");
+        _world.LastText.Should().StartWith("Saved <b>Omelette</b>, 1 serving, 2 steps.");
+    }
+
     [Fact]
     public async Task Recipe_WithoutNutrition_SaysWhichLinesItWaitsOn()
     {

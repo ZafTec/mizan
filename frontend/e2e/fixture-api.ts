@@ -513,6 +513,26 @@ const sourcesOf = (sent: unknown) =>
       siteName: youtube ? "YouTube" : host,
     };
   });
+type SentStep = { text: string; section?: string | null; estimated?: boolean };
+/** A step as the API returns it. The amounts and times are the API's to find, so a test gives them. */
+const methodStep = (
+  step: SentStep,
+  ingredients: { name: string; amount: string }[] = [],
+  timers: { seconds: number; label: string }[] = [],
+) => ({ section: null, estimated: false, ...step, ingredients, timers });
+/** What the API keeps of a method it was sent: the steps, the notes and both as one text. */
+const methodOf = (body: Record<string, unknown>) => {
+  const steps = ((body.steps ?? []) as SentStep[]).map((step) =>
+    methodStep(step),
+  );
+  const notes = (body.notes ?? []) as string[];
+  return {
+    steps,
+    notes,
+    instructions:
+      [...steps.map((step) => step.text), ...notes].join("\n") || null,
+  };
+};
 const foodId = (n: number) => `f0000000-0000-4000-8000-00000000000${n}`;
 const copiedRecipe = {
   id: "55555555-5555-4555-8555-555555555555",
@@ -529,7 +549,37 @@ const copiedRecipe = {
   updatedAt: "2026-12-24T18:14:00Z",
   description: "An iconic tapa from Sevilla, for four people.",
   instructions:
-    "Fry the bread and garlic in the oil until golden.\nBlend with the vinegar, cumin and paprika.\nWilt the spinach, add the chickpeas and stir the sauce through.",
+    "Wilt the spinach in a dry pan, then drain it.\nSauce:\nFry the garlic in the olive oil for 2 minutes.\nStir in the paprika off the heat.\nTo finish:\nAdd the chickpeas and the spinach, and simmer for 10 to 12 minutes. (est.)\nNotes:\nKeeps for 3 days in the fridge.",
+  steps: [
+    methodStep({ text: "Wilt the spinach in a dry pan, then drain it." }, [
+      { name: "fresh spinach", amount: "400 g" },
+    ]),
+    methodStep(
+      {
+        text: "Fry the garlic in the olive oil for 2 minutes.",
+        section: "Sauce",
+      },
+      [
+        { name: "garlic", amount: "3 cloves" },
+        { name: "olive oil", amount: "50 ml" },
+      ],
+      [{ seconds: 120, label: "2 minutes" }],
+    ),
+    methodStep(
+      { text: "Stir in the paprika off the heat.", section: "Sauce" },
+      [{ name: "paprika", amount: "1 generous tsp" }],
+    ),
+    methodStep(
+      {
+        text: "Add the chickpeas and the spinach, and simmer for 10 to 12 minutes.",
+        section: "To finish",
+        estimated: true,
+      },
+      [{ name: "chickpeas", amount: "500 g" }],
+      [{ seconds: 600, label: "10 to 12 minutes" }],
+    ),
+  ],
+  notes: ["Keeps for 3 days in the fridge."],
   sources: [
     {
       url: "https://youtube.com/shorts/d-RPec0cA2g",
@@ -758,7 +808,12 @@ function initialState(empty = false): FixtureState {
             createdAt: "2026-09-01T12:00:00Z",
             updatedAt: "2026-11-20T08:30:00Z",
             description: "A breakfast to come back to.",
-            instructions: "Stir the yogurt and oats together. Serve chilled.",
+            instructions: "Stir the yogurt and oats together.\nServe chilled.",
+            steps: [
+              methodStep({ text: "Stir the yogurt and oats together." }),
+              methodStep({ text: "Serve chilled." }),
+            ],
+            notes: [],
             ingredients: [
               {
                 foodId: food.id,
@@ -798,6 +853,8 @@ function initialState(empty = false): FixtureState {
             updatedAt: "2026-11-20T08:30:00Z",
             description: null,
             instructions: null,
+            steps: [],
+            notes: [],
             lastUsedAt: null,
             nutrition: null,
             ingredients: [
@@ -1051,6 +1108,8 @@ const server = Bun.serve({
         /** A conversation of 120 short messages, "line 1" to "line 120". */
         longChat?: boolean;
         telegram?: TelegramOptions;
+        /** Changes to the copied recipe, "Espinacas con garbanzos". */
+        recipe?: Record<string, unknown>;
         /** A recipe logged at dinner today, as two ingredient rows in one group. */
         recipeGroup?: boolean;
         /** An achievement notification as the writer stores it: badge, facts and two actions. */
@@ -1073,6 +1132,11 @@ const server = Bun.serve({
             ).toISOString(),
           })),
         });
+      if (options.recipe)
+        Object.assign(
+          state.recipes.find((item) => item.id === copiedRecipe.id)!,
+          options.recipe,
+        );
       // `unread` seeds that many unread notifications above one already read, newest first.
       if (options.unread)
         state.notifications = [
@@ -2111,7 +2175,7 @@ const server = Bun.serve({
         id: crypto.randomUUID(),
         title: String(body.title).trim(),
         servings,
-        instructions: body.instructions ?? null,
+        ...methodOf(body),
         sources: sourcesOf(body.sources),
         isOwner: true,
         isFavorited: false,
@@ -2253,7 +2317,7 @@ const server = Bun.serve({
       return json({ recipeId: recipe.id, id: recipe.id, success: true });
     }
     const recipePath = path.match(
-      /^\/api\/Recipes\/([^/]+)(?:\/(favorite|preparation))?$/,
+      /^\/api\/Recipes\/([^/]+)(?:\/(favorite|preparation|steps))?$/,
     );
     if (recipePath) {
       const recipe = state.recipes.find(
@@ -2266,6 +2330,11 @@ const server = Bun.serve({
         return json({ isFavorited: recipe.isFavorited });
       }
       const body = (await request.json()) as Record<string, unknown>;
+      if (method === "PUT" && recipePath[2] === "steps") {
+        Object.assign(recipe, methodOf(body));
+        state.writes.push({ path, body });
+        return json({ id: recipe.id, slug: recipe.slug, title: recipe.title });
+      }
       if (method === "PUT") {
         const ingredients = body.ingredients as {
           foodId: string;
