@@ -16,8 +16,9 @@ public class Recipe : ISlugged
     public string? Description { get; set; }
 
     /// <summary>
-    /// Free text. Replaced the recipe_instructions table: ordered rows bought
-    /// nothing a numbered list in one column does not - see docs/ARCHITECTURE.md#navigation-and-logging.
+    /// The method, one step per line, read and written by <see cref="Recipes.RecipeMethod"/> - see
+    /// docs/ARCHITECTURE.md#recipe-steps. It replaced the recipe_instructions table: ordered rows
+    /// bought nothing that lines in one column do not.
     /// </summary>
     public string? Instructions { get; set; }
     public int Servings { get; set; } = 1;

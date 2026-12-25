@@ -17,7 +17,12 @@ test("a person writes out a recipe from More and sees its nutrition", async ({
 
   await page.getByLabel("Title").fill("Yogurt oat bowl");
   await page.getByLabel("Servings").fill("2");
-  await page.getByLabel("Method").fill("Stir together.\nChill overnight.");
+  await page
+    .getByLabel("Step 1", { exact: true })
+    .fill("Stir together.\nChill overnight.");
+  await expect(page.getByLabel("Step 2", { exact: true })).toHaveValue(
+    "Chill overnight.",
+  );
 
   const search = page.getByLabel("Add a food");
   await search.fill("yog");
@@ -47,6 +52,11 @@ test("a person writes out a recipe from More and sees its nutrition", async ({
   await expect(strip).toContainText("39");
   await expect(strip).toContainText("11");
   await expect(page.getByText("2 servings")).toBeVisible();
+  await expect(
+    page
+      .getByRole("list", { name: "Steps", exact: true })
+      .getByRole("listitem"),
+  ).toHaveText([/Stir together\./, /Chill overnight\./]);
 });
 
 test("a recipe without ingredients is not sent", async ({ page }) => {

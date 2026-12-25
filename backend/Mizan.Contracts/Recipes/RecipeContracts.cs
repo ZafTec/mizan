@@ -42,14 +42,50 @@ public record RecipeSourceDto
     public string? SiteName { get; init; }
 }
 
+/// <summary>One step of a recipe's method.</summary>
+public record RecipeStepInput
+{
+    /// <summary>One action, with the amounts it needs: "Fry 2 cloves of garlic in 1 tbsp olive oil for 1 minute."</summary>
+    public string Text { get; init; } = string.Empty;
+
+    /// <summary>The part it belongs to, such as "Sauce"; the ingredients use the same names. Left out, it joins the part of the step before it.</summary>
+    public string? Section { get; init; }
+
+    /// <summary>True when nobody gave this step and it is a guess. It is shown with the step.</summary>
+    public bool Estimated { get; init; }
+}
+
+/// <summary>A request that carries a recipe's method as steps and notes.</summary>
+public interface IRecipeMethodRequest
+{
+    List<RecipeStepInput>? Steps { get; }
+    List<string>? Notes { get; }
+}
+
+/// <summary>Body of PUT /api/Recipes/{id}/steps: the method alone. Nothing else about the recipe changes.</summary>
+public record SetRecipeStepsRequest : IRecipeMethodRequest
+{
+    /// <summary>The new list of steps. Left out, the steps stay; an empty list removes them.</summary>
+    public List<RecipeStepInput>? Steps { get; init; }
+
+    /// <summary>What is not a step, such as how long it keeps. Left out, the notes stay; an empty list removes them.</summary>
+    public List<string>? Notes { get; init; }
+}
+
 /// <summary>Body of POST /api/Recipes.</summary>
-public record CreateRecipeRequest
+public record CreateRecipeRequest : IRecipeMethodRequest
 {
     public string Title { get; init; } = string.Empty;
     public string? Description { get; init; }
 
-    /// <summary>Free text. Was an ordered table; see docs/ARCHITECTURE.md#navigation-and-logging.</summary>
+    /// <summary>The method as text, one step per line (docs/ARCHITECTURE.md#recipe-steps). <see cref="Steps"/> takes its place.</summary>
     public string? Instructions { get; init; }
+
+    /// <summary>The method as steps. Optional.</summary>
+    public List<RecipeStepInput>? Steps { get; init; }
+
+    /// <summary>What is not a step, such as how long it keeps. Optional.</summary>
+    public List<string>? Notes { get; init; }
 
     public int Servings { get; init; } = 1;
     public int? PrepTimeMinutes { get; init; }
@@ -81,14 +117,23 @@ public record StatedRecipeNutrition
 }
 
 /// <summary>Body of PUT /api/Recipes/{id}.</summary>
-public record UpdateRecipeRequest
+public record UpdateRecipeRequest : IRecipeMethodRequest
 {
     public Guid Id { get; init; }
     public string Title { get; init; } = string.Empty;
     public string? Description { get; init; }
 
-    /// <summary>Free text. Was an ordered table; see docs/ARCHITECTURE.md#navigation-and-logging.</summary>
+    /// <summary>
+    /// The method as text, one step per line (docs/ARCHITECTURE.md#recipe-steps). Left out, the method stays as it
+    /// is; an empty text removes it.
+    /// </summary>
     public string? Instructions { get; init; }
+
+    /// <summary>The new list of steps, in place of <see cref="Instructions"/>. Left out, the steps stay; an empty list removes them.</summary>
+    public List<RecipeStepInput>? Steps { get; init; }
+
+    /// <summary>The new list of notes. Left out, the notes stay; an empty list removes them.</summary>
+    public List<string>? Notes { get; init; }
 
     public int Servings { get; init; } = 1;
     public int? PrepTimeMinutes { get; init; }

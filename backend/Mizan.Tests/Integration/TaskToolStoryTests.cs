@@ -182,6 +182,49 @@ public class TaskToolStoryTests
         await WithDbAsync(async db => (await db.RecipeNutritionSnapshots.AnyAsync(s => s.RecipeId == recipeId)).Should().BeFalse());
     }
 
+    /// <summary>#361: an agent writes the steps and changes them later without sending the recipe again.</summary>
+    [Fact]
+    public async Task AConnectedApp_WritesTheSteps_AndChangesThemAlone()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var user = Guid.NewGuid();
+        await _fixture.SeedUserAsync(user, $"u-{user:N}@example.com");
+        using var app = AppClient(user, await GrantAsync(user, [McpScopes.NutritionWrite, McpScopes.NutritionRead]));
+
+        var saved = await CallAsync(app, "save_food", new
+        {
+            kind = "recipe",
+            title = "Garbanzos",
+            servings = 2,
+            ingredients = new object[] { new { ingredientText = "500 g chickpeas" }, new { ingredientText = "Sauce: 2 tbsp olive oil" } },
+            steps = new object[] { new { text = "Boil the chickpeas for 20 minutes." } },
+            notes = new[] { "Keeps 3 days." },
+        });
+        saved.GetProperty("isError").GetBoolean().Should().BeFalse(saved.ToString());
+        var recipeId = saved.GetProperty("data").GetProperty("recipeId").GetGuid();
+
+        var changed = await CallAsync(app, "save_food", new
+        {
+            kind = "recipe",
+            recipeId,
+            steps = new object[] { new { text = "Boil the chickpeas for 20 minutes." }, new { text = "Warm the oil.", section = "Sauce", estimated = true } },
+        });
+        changed.GetProperty("isError").GetBoolean().Should().BeFalse(changed.ToString());
+        changed.GetProperty("data").GetProperty("stepCount").GetInt32().Should().Be(2);
+
+        var found = (await CallAsync(app, "find_food", new { kind = "recipe", recipeId })).GetProperty("data");
+        found.GetProperty("ingredients").GetArrayLength().Should().Be(2);
+        found.GetProperty("notes")[0].GetString().Should().Be("Keeps 3 days.");
+        found.GetProperty("steps")[0].GetProperty("timers")[0].GetProperty("seconds").GetInt32().Should().Be(1200);
+        var sauce = found.GetProperty("steps")[1];
+        (sauce.GetProperty("section").GetString(), sauce.GetProperty("estimated").GetBoolean()).Should().Be(("Sauce", true));
+        sauce.GetProperty("ingredients")[0].GetProperty("amount").GetString().Should().Be("2 tbsp");
+
+        var refused = await CallAsync(app, "save_food", new { kind = "recipe", recipeId, steps = new object[] { new { text = "Sauce:" } } });
+        refused.GetProperty("isError").GetBoolean().Should().BeTrue();
+        refused.GetProperty("text").GetString().Should().Contain("name of a part in section");
+    }
+
     [Fact]
     public async Task AConnectedApp_SetsThePersonsTimeZone()
     {

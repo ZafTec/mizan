@@ -75,6 +75,13 @@ public class RecipesController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>Changes the recipe's steps and notes and leaves the rest of it alone (#361).</summary>
+    [HttpPut("{id}/steps")]
+    [Authorize(Policy = AuthPolicies.UserOrMcp)]
+    public async Task<ActionResult<SetRecipeStepsResult>> SetSteps(
+        [RecordKey<Mizan.Domain.Entities.Recipe>] Guid id, [FromBody] Mizan.Contracts.Recipes.SetRecipeStepsRequest request) =>
+        Ok(await _mediator.Send(new SetRecipeStepsCommand { RecipeId = id, Steps = request.Steps, Notes = request.Notes }));
+
     [HttpDelete("{id}")]
     [Authorize(Policy = AuthPolicies.UserOrMcp)]
     public async Task<ActionResult<DeleteRecipeResult>> DeleteRecipe([RecordKey<Mizan.Domain.Entities.Recipe>] Guid id)
