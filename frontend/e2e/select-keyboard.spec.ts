@@ -123,7 +123,8 @@ test("on a phone the list is a sheet from the bottom that takes the keyboard too
   await expect(sheet).toBeHidden();
   await expect(select).toHaveText("Once a month");
   await select.click();
-  await expect(sheet).toBeVisible();
+  // Escape goes to the sheet once it holds the focus.
+  await expect(list).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   // Only the sheet closed; the dialog it opened from is still there.
