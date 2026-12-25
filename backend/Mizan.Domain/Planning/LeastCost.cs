@@ -48,15 +48,17 @@ public static class LeastCost
 
         // The dual: a price on protein that is missing and on carbs that are over. For given prices the best day is found
         // by taking the cheapest calories first, and the highest value over all prices is the cost of the real best day.
-        // When no day meets the targets the value rises with a price for ever, and the search ends at its edge.
-        var edge = items.Max(i => i.Cost / i.Calories) * 1000;
+        // No value is above the cost of a real day, so one above the cost of eating everything means that no day meets the
+        // targets. The prices have no edge of their own: foods close in protein per calorie need a very high one (#354).
+        var start = items.Max(i => i.Cost / i.Calories);
+        var everything = items.Sum(i => i.Most * i.Cost);
+        var allCarbs = items.Sum(i => i.Most * i.Carbs);
         double Value(double proteinPrice, double carbPrice) =>
             CheapestDay(items, low, high, proteinPrice, carbPrice) + proteinPrice * protein - carbPrice * (carbs ?? 0);
-        (double Value, double At) BestProtein(double carbPrice) => protein == 0 ? (Value(0, carbPrice), 0) : Highest(p => Value(p, carbPrice), edge);
-        var carb = carbs is null ? (Value: 0d, At: 0d) : Highest(c => BestProtein(c).Value, edge);
-        var best = BestProtein(carb.At);
-        if (carb.At > edge * 0.99 || best.At > edge * 0.99) return null;
-        return Math.Round((decimal)Math.Max(0, best.Value), 4);
+        double BestProtein(double carbPrice) =>
+            protein == 0 ? Value(0, carbPrice) : Highest(p => Value(p, carbPrice), start, everything + carbPrice * allCarbs);
+        var best = carbs is null ? BestProtein(0) : Highest(BestProtein, start, everything);
+        return double.IsPositiveInfinity(best) ? null : Math.Round((decimal)Math.Max(0, best), 4);
     }
 
     /// <summary>The least cost, at these prices on protein and carbs, of a day with calories between the two bounds.</summary>
@@ -84,9 +86,23 @@ public static class LeastCost
         return cost;
     }
 
-    /// <summary>The highest value of a concave function from 0 to <paramref name="to"/>, and where it is.</summary>
-    private static (double Value, double At) Highest(Func<double, double> value, double to)
+    /// <summary>
+    /// The highest value of a concave function from 0 up. The range grows from <paramref name="to"/> until the function no
+    /// longer rises at its end; a value above <paramref name="most"/>, which no real day costs, is infinity.
+    /// </summary>
+    private static double Highest(Func<double, double> value, double to, double most)
     {
+        var limit = most * (1 + 1e-9) + 1e-9;
+        var before = value(0);
+        for (var end = value(to); ; end = value(to))
+        {
+            if (before > limit || end > limit) return double.PositiveInfinity;
+            if (end <= before) break;
+            before = end;
+            to *= 4;
+            if (!double.IsFinite(to)) return double.PositiveInfinity;
+        }
+
         double from = 0;
         for (var i = 0; i < 48; i++)
         {
@@ -94,8 +110,7 @@ public static class LeastCost
             if (value(from + third) < value(to - third)) from += third;
             else to -= third;
         }
-        var (start, middle) = (value(0), value((from + to) / 2));
-        return start >= middle ? (start, 0) : (middle, (from + to) / 2);
+        return Math.Max(value(0), value((from + to) / 2));
     }
 
     private readonly record struct Item(double Cost, double Calories, double Protein, double Carbs, double Most);

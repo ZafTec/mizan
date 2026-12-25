@@ -78,6 +78,8 @@ public static class ShoppingAggregator
                         else bucket.NeedsReview = true;
                         break;
                     }
+                case PlanEntryKind.Note:
+                    break;
                 default:
                     {
                         var text = string.IsNullOrWhiteSpace(entry.Text) ? "Unnamed item" : entry.Text.Trim();

@@ -28,6 +28,8 @@ import {
   formatCoverage,
   formatMoney,
   itemCount,
+  NO_PRICES,
+  weekLabel,
 } from "@/lib/prices/format";
 import { DRAFTED_BY_ASSISTANT, isGenerated } from "@/lib/planning/draft";
 import { appToast } from "@/lib/toast";
@@ -159,18 +161,40 @@ export function DayTotals({
 
 /**
  * The week's cost, how much of the plan has a price and
- * how sure that price is. Every number is the API's; nothing shows when the
- * region has no prices (`weeklyCost` is null).
+ * how sure that price is. Every number is the API's. A plan shorter than a
+ * week leads with what its days cost, because its week is only projected
+ * (#193). A plan with no priced item says so (#138).
  */
 export function PlanCost({ plan }: { plan: MealPlanDetail }) {
-  if (plan.weeklyCost == null) return null;
+  if (plan.weeklyCost == null)
+    return plan.entryCount > 0 ? (
+      <p
+        className="text-sm text-muted-foreground"
+        data-testid="plan-without-prices"
+      >
+        {NO_PRICES}
+      </p>
+    ) : null;
+  const projected = plan.weeklyCostIsProjected && plan.totalCost != null;
   return (
     <section aria-label="Plan cost" className="facts-strip">
       <div data-testid="plan-weekly-cost">
-        <p className="text-sm text-muted-foreground">Cost a week</p>
-        <p className="tabular-nums nutrition-value text-xl! break-words sm:text-2xl!">
-          {formatMoney(plan.weeklyCost, plan.currency)}
+        <p className="text-sm text-muted-foreground">
+          {projected
+            ? `Cost for ${plan.durationDays} ${plan.durationDays === 1 ? "day" : "days"}`
+            : weekLabel(false)}
         </p>
+        <p className="tabular-nums nutrition-value text-xl! break-words sm:text-2xl!">
+          {formatMoney(
+            projected ? plan.totalCost! : plan.weeklyCost,
+            plan.currency,
+          )}
+        </p>
+        {projected && (
+          <p className="tabular-nums mt-1 text-sm text-muted-foreground">
+            {weekLabel(true)}: {formatMoney(plan.weeklyCost, plan.currency)}
+          </p>
+        )}
         {plan.totalCostToBuy != null &&
           plan.totalCost != null &&
           plan.totalCostToBuy !== plan.totalCost && (
@@ -217,7 +241,9 @@ function EntryRow({
       ? `${Math.round(entry.nutrition.proteinGrams)} g protein`
       : entry.kind === "Text"
         ? "No nutrition"
-        : null,
+        : entry.kind === "Note"
+          ? "Note"
+          : null,
     sessionTitle ? `Cook: ${sessionTitle}` : null,
   ].filter(Boolean);
   return (

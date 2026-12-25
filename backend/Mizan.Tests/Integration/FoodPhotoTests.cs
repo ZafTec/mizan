@@ -186,8 +186,8 @@ public class FoodPhotoTests
     [InlineData("pdf", "does not serve a JPEG")]
     [InlineData("redirect", "redirects elsewhere")]
     [InlineData("missing", "answered 404")]
-    [InlineData("huge", "larger than 4 MB")]
-    public async Task WhatIsAtTheAddressMustBeAnImageOfAtMost4Mb_OrNothingIsSpent(string kind, string message)
+    [InlineData("huge", "8 MB at most")]
+    public async Task WhatIsAtTheAddressMustBeAnImageWithinTheLimit_OrNothingIsSpent(string kind, string message)
     {
         await _fixture.ResetDatabaseAsync();
         var (client, _) = await ProUserAsync();
@@ -196,7 +196,7 @@ public class FoodPhotoTests
         {
             case "pdf": _fixture.RemoteImages.Serve(url, [0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x37]); break;
             case "redirect": _fixture.RemoteImages.Redirect(url, "https://10.0.0.5/plate.jpg"); break;
-            case "huge": _fixture.RemoteImages.Serve(url, [.. Jpeg, .. new byte[4 * 1024 * 1024]]); break;
+            case "huge": _fixture.RemoteImages.Serve(url, [.. Jpeg, .. new byte[8 * 1024 * 1024]]); break;
         }
 
         var response = await client.PostAsJsonAsync("/api/Nutrition/ai/analyze-image-url", new ImageUrlRequest(url));

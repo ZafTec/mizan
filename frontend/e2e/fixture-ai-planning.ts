@@ -91,6 +91,7 @@ function cost(budget: number | null): PlanCost {
     currency: "ETB",
     total: 1180,
     weeklyTotal: 1180,
+    weeklyCostIsProjected: false,
     weeklyBudget: budget,
     pricedItems: 2,
     totalItems: 3,
@@ -416,6 +417,7 @@ export async function handleAiPlanning(
             unresolvedCount: 1,
             budgetCeiling: 1500,
             weeklyCost: 1180,
+            weeklyCostIsProjected: false,
             currency: "ETB",
             violations: [
               {

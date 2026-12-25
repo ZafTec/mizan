@@ -48,13 +48,17 @@ import { slugOf } from "@/lib/slug";
 type EntryDraft = {
   dayIndex: number;
   slot: string;
-  kind: "Recipe" | "Food" | "Text";
+  kind: "Recipe" | "Food" | "Text" | "Note";
   item: { id: string; name: string } | null;
   amount: string;
   text: string;
   notes: string;
   prepSessionId: string;
 };
+
+/** A meal in words, or a note that is not food: both are a line of text. */
+const isWords = (kind: EntryDraft["kind"]) =>
+  kind === "Text" || kind === "Note";
 
 function draftFrom(entry: PlanEntry): EntryDraft {
   return {
@@ -79,8 +83,11 @@ function toRequest(
   sortOrder: number,
 ): PlanEntryRequest | string {
   const amount = Number(draft.amount);
-  if (draft.kind === "Text") {
-    if (!draft.text.trim()) return "Write what the meal is.";
+  if (isWords(draft.kind)) {
+    if (!draft.text.trim())
+      return draft.kind === "Note"
+        ? "Write the note."
+        : "Write what the meal is.";
   } else {
     if (!draft.item) return "Pick a food or a recipe.";
     if (!(amount > 0))
@@ -96,7 +103,7 @@ function toRequest(
     servings: draft.kind === "Recipe" ? amount : null,
     foodId: draft.kind === "Food" ? draft.item!.id : null,
     grams: draft.kind === "Food" ? amount : null,
-    text: draft.kind === "Text" ? draft.text.trim() : null,
+    text: isWords(draft.kind) ? draft.text.trim() : null,
     notes: draft.notes.trim() || null,
     sortOrder,
     prepSessionId: draft.prepSessionId || null,
@@ -196,10 +203,11 @@ function EntryForm({
           [
             ["Recipe", "Food or recipe"],
             ["Text", "Just text"],
+            ["Note", "A note, not food"],
           ] as const
         ).map(([value, label]) => {
           const selected =
-            value === "Text" ? draft.kind === "Text" : draft.kind !== "Text";
+            value === "Recipe" ? !isWords(draft.kind) : draft.kind === value;
           return (
             <label
               key={value}
@@ -210,19 +218,17 @@ function EntryForm({
                 name={`${id}-kind`}
                 className="accent-brand-700"
                 checked={selected}
-                onChange={() =>
-                  set("kind", value === "Text" ? "Text" : "Recipe")
-                }
+                onChange={() => set("kind", value)}
               />
               {label}
             </label>
           );
         })}
       </div>
-      {draft.kind === "Text" ? (
+      {isWords(draft.kind) ? (
         <div>
           <label htmlFor={`${id}-text`} className="label">
-            What to eat
+            {draft.kind === "Note" ? "Note" : "What to eat"}
           </label>
           <input
             id={`${id}-text`}
@@ -231,8 +237,15 @@ function EntryForm({
             className="input w-full"
             value={draft.text}
             onChange={(event) => set("text", event.target.value)}
-            placeholder="Eat out"
+            placeholder={
+              draft.kind === "Note" ? "Drink 3 L of water" : "Eat out"
+            }
           />
+          {draft.kind === "Note" && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              A note has no nutrition and stays off the shopping list.
+            </p>
+          )}
         </div>
       ) : (
         <>
@@ -270,18 +283,20 @@ function EntryForm({
         </>
       )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor={`${id}-notes`} className="label">
-            Notes
-          </label>
-          <input
-            id={`${id}-notes`}
-            type="text"
-            className="input w-full"
-            value={draft.notes}
-            onChange={(event) => set("notes", event.target.value)}
-          />
-        </div>
+        {draft.kind !== "Note" && (
+          <div>
+            <label htmlFor={`${id}-notes`} className="label">
+              Notes
+            </label>
+            <input
+              id={`${id}-notes`}
+              type="text"
+              className="input w-full"
+              value={draft.notes}
+              onChange={(event) => set("notes", event.target.value)}
+            />
+          </div>
+        )}
         {plan.prepSessions.length > 0 && (
           <div>
             <label htmlFor={`${id}-session`} className="label">

@@ -114,13 +114,14 @@ public class AiEvalRunner : IAiEvalRunner
         messages.Add(new AiMessage(AiRole.User, evalCase.Input));
 
         var estimated = Math.Max(256, (systemPrompt.Length + evalCase.Input.Length) / 4);
+        // Read first: whatever throws here must not leave a reservation nobody settles (#202).
+        var options = await _settings.GetAsync(cancellationToken);
+        var model = (await _provider.GetStatusAsync(cancellationToken)).Model;
         var lease = await _quota.ReserveAsync(
             adminUserId, null, AiFeatures.Eval, estimated, version.Id, cancellationToken);
 
         var stopwatch = Stopwatch.StartNew();
         var usage = AiTokenUsage.None;
-        var options = await _settings.GetAsync(cancellationToken);
-        var model = (await _provider.GetStatusAsync(cancellationToken)).Model;
         var callOutcome = AiCallOutcome.ProviderError;
         AiCompletionResponse? response = null;
         string? errorReason = null;

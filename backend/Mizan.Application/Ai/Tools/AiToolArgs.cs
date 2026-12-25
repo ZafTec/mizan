@@ -110,14 +110,14 @@ public static class AiToolArgs
     {
         /// <summary>
         /// One entry. The kind follows from what is given: a recipe id makes a recipe entry, a
-        /// food id a food entry, and text alone a text entry, so the model cannot ask for a food
-        /// entry with no food.
+        /// food id a food entry, and text alone a text entry, or a note when <c>isNote</c> says it is
+        /// not food, so the model cannot ask for a food entry with no food.
         /// </summary>
         public static Contracts.Planning.PlanEntryRequest Entry(JsonElement args)
         {
             var recipeId = OptionalGuid(args, "recipeId");
             var foodId = OptionalGuid(args, "foodId");
-            var kind = recipeId is not null ? "Recipe" : foodId is not null ? "Food" : "Text";
+            var kind = recipeId is not null ? "Recipe" : foodId is not null ? "Food" : args.TryGetProperty("isNote", out var note) && note.ValueKind == JsonValueKind.True ? "Note" : "Text";
             return new Contracts.Planning.PlanEntryRequest
             {
                 DayIndex = OptionalInt(args, "dayIndex") ?? 0,
@@ -127,7 +127,7 @@ public static class AiToolArgs
                 Servings = kind == "Recipe" ? OptionalDecimal(args, "servings") ?? 1 : null,
                 FoodId = foodId,
                 Grams = kind == "Food" ? OptionalDecimal(args, "grams") : null,
-                Text = kind == "Text" ? OptionalString(args, "text") : null,
+                Text = kind is "Text" or "Note" ? OptionalString(args, "text") : null,
                 Notes = OptionalString(args, "notes"),
             };
         }

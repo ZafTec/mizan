@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Mizan.Application.Common;
 using Mizan.Application.Interfaces;
 using Mizan.Domain;
+using Mizan.Domain.Entities;
 using Mizan.Domain.Ai;
 using Mizan.Application.Exceptions;
 
@@ -101,7 +102,19 @@ public sealed class GetWorkoutTemplatesQueryHandler : IRequestHandler<GetWorkout
     }
 }
 
-public record PlannedSetDto(int SetNumber, int? TargetReps, decimal WeightKg, int? TargetSeconds, decimal? TargetDistanceMeters);
+/// <summary>Where a planned weight comes from.</summary>
+public static class PlannedWeightSource
+{
+    /// <summary>The last workout logged with the template, with the template's progression applied.</summary>
+    public const string LastSession = "last_session";
+    /// <summary>An earlier workout of the template, because the last one has no weight for the exercise.</summary>
+    public const string EarlierSession = "earlier_session";
+    public const string TemplateTarget = "template_target";
+    public const string None = "none";
+}
+
+/// <param name="WeightKg">Null when nothing says which weight to use; never a made-up 0.</param>
+public record PlannedSetDto(int SetNumber, int? TargetReps, decimal? WeightKg, int? TargetSeconds, decimal? TargetDistanceMeters);
 public record NextSessionExerciseDto(Guid ExerciseId, string Name, string Category, string? Notes, bool SupersetWithNext,
     int? RestSecondsMin, int? RestSecondsMax, int? RestSecondsFailure, IReadOnlyList<PlannedSetDto> Sets)
 {
@@ -110,8 +123,25 @@ public record NextSessionExerciseDto(Guid ExerciseId, string Name, string Catego
 
     /// <summary>How a set is recorded: WeightReps, Reps, Time or Distance.</summary>
     public string Tracking { get; init; } = ExerciseTracking.WeightReps;
+
+    /// <summary>Where the weights come from: last_session, earlier_session, template_target or none.</summary>
+    public string WeightSource { get; init; } = PlannedWeightSource.None;
 }
-public record NextSessionDto(Guid TemplateId, string Name, string? ProgramName, IReadOnlyList<NextSessionExerciseDto> Exercises);
+public record NextSessionDto(Guid TemplateId, string Name, string? ProgramName, IReadOnlyList<NextSessionExerciseDto> Exercises)
+{
+    /// <summary>Names the lifts that have no weight to plan with and says what to do; null when every lift has one.</summary>
+    public string? WeightNote
+    {
+        get
+        {
+            var names = Exercises.Where(e => e.Tracking == ExerciseTracking.WeightReps && e.WeightSource == PlannedWeightSource.None)
+                .Select(e => e.Name).Distinct().ToList();
+            return names.Count == 0
+                ? null
+                : $"No weight is known yet for {string.Join(", ", names)}. Choose one before the first set, or set a target weight in the template.";
+        }
+    }
+}
 public record GetNextTemplateSessionQuery(Guid Id) : IRequest<NextSessionDto?>;
 public sealed class GetNextTemplateSessionQueryHandler : IRequestHandler<GetNextTemplateSessionQuery, NextSessionDto?>
 {
@@ -125,6 +155,7 @@ public sealed class GetNextTemplateSessionQueryHandler : IRequestHandler<GetNext
         if (template is null) return null;
         var last = await _context.Workouts.AsNoTracking().Include(w => w.Exercises).ThenInclude(e => e.Sets)
             .Where(w => w.UserId == userId && w.TemplateId == template.Id).OrderByDescending(w => w.WorkoutDate).ThenByDescending(w => w.CreatedAt).FirstOrDefaultAsync(ct);
+        var earlier = last is null ? [] : await EarlierAsync(userId, template, last, ct);
         var result = new List<NextSessionExerciseDto>();
         // An exercise can appear more than once in a template (a move early and again as a cool-down).
         // The nth copy in the template follows the nth copy in the last workout.
@@ -133,23 +164,61 @@ public sealed class GetNextTemplateSessionQueryHandler : IRequestHandler<GetNext
         {
             var occurrence = seen.TryGetValue(exercise.ExerciseId, out var count) ? count : 0;
             seen[exercise.ExerciseId] = occurrence + 1;
-            var previous = last?.Exercises.Where(e => e.ExerciseId == exercise.ExerciseId).OrderBy(e => e.SortOrder).ElementAtOrDefault(occurrence);
-            var weights = previous?.Sets.OrderBy(s => s.SetNumber).Select(s => s.WeightKg ?? exercise.TargetWeightKg ?? 0).ToArray()
-                ?? Enumerable.Repeat(exercise.TargetWeightKg ?? 0, exercise.Sets).ToArray();
-            if (weights.Length != exercise.Sets) weights = Enumerable.Range(0, exercise.Sets).Select(i => i < weights.Length ? weights[i] : weights.LastOrDefault()).ToArray();
-            var succeeded = previous is not null && previous.Sets.Count == exercise.Sets && previous.Sets.All(s => s.Completed && (!exercise.RepsPerSet.HasValue || s.Reps >= exercise.RepsPerSet));
-            var progressed = succeeded ? WorkoutProgression.Apply(weights, exercise.ProgressionType, exercise.ProgressionAmountKg ?? 0, exercise.ProgressionStrategy) : weights;
+            var fromLast = Lifted(last, exercise.ExerciseId, occurrence);
+            var previous = fromLast ?? earlier.Select(w => Lifted(w, exercise.ExerciseId, occurrence)).FirstOrDefault(e => e is not null);
+            var source = fromLast is not null ? PlannedWeightSource.LastSession
+                : previous is not null ? PlannedWeightSource.EarlierSession
+                : exercise.TargetWeightKg.HasValue ? PlannedWeightSource.TemplateTarget
+                : PlannedWeightSource.None;
+            var weights = Weights(exercise, previous);
             result.Add(new NextSessionExerciseDto(exercise.ExerciseId, exercise.Exercise.Name, exercise.Exercise.Category, exercise.Notes,
                 exercise.SupersetWithNext, exercise.RestSecondsMin, exercise.RestSecondsMax, exercise.RestSecondsFailure,
-                progressed.Select((weight, index) => new PlannedSetDto(index + 1, exercise.RepsPerSet, weight, exercise.TargetSeconds, exercise.TargetDistanceMeters)).ToList())
+                Enumerable.Range(0, exercise.Sets).Select(index => new PlannedSetDto(index + 1, exercise.RepsPerSet, weights?[index], exercise.TargetSeconds, exercise.TargetDistanceMeters)).ToList())
             {
                 TargetType = exercise.TargetType,
                 MuscleGroup = exercise.Exercise.MuscleGroup,
                 Tracking = ExerciseTracking.For(exercise.Exercise.Category, exercise.Exercise.Equipment, exercise.TargetType, exercise.Exercise.Name),
+                WeightSource = source,
             });
         }
         return new NextSessionDto(template.Id, template.Name, template.ProgramName, result);
     }
+
+    /// <summary>The nth copy of the exercise in a workout, when a weight was logged for it.</summary>
+    private static WorkoutExercise? Lifted(Workout? workout, Guid exerciseId, int occurrence) =>
+        workout?.Exercises.Where(e => e.ExerciseId == exerciseId).OrderBy(e => e.SortOrder).ElementAtOrDefault(occurrence) is { } copy
+        && copy.Sets.Any(s => s.WeightKg > 0) ? copy : null;
+
+    /// <summary>One weight for each planned set, or null when there is nothing to take one from.</summary>
+    private static decimal[]? Weights(WorkoutTemplateExercise exercise, WorkoutExercise? previous)
+    {
+        if (previous is null)
+            return exercise.TargetWeightKg is { } target ? Enumerable.Repeat(target, exercise.Sets).ToArray() : null;
+
+        var logged = previous.Sets.OrderBy(s => s.SetNumber).Select(s => s.WeightKg ?? exercise.TargetWeightKg ?? 0).ToArray();
+        var weights = Enumerable.Range(0, exercise.Sets).Select(i => logged[Math.Min(i, logged.Length - 1)]).ToArray();
+        var succeeded = previous.Sets.Count == exercise.Sets && previous.Sets.All(s => s.Completed && (!exercise.RepsPerSet.HasValue || s.Reps >= exercise.RepsPerSet));
+        return succeeded ? WorkoutProgression.Apply(weights, exercise.ProgressionType, exercise.ProgressionAmountKg ?? 0, exercise.ProgressionStrategy).ToArray() : weights;
+    }
+
+    /// <summary>
+    /// Earlier workouts of the template, newest first, that logged a weight for an exercise the last one has no weight
+    /// for (#194). Only the newest <see cref="EarlierWorkouts"/> are read.
+    /// </summary>
+    private async Task<List<Workout>> EarlierAsync(Guid userId, WorkoutTemplate template, Workout last, CancellationToken ct)
+    {
+        var missing = template.Exercises.GroupBy(e => e.ExerciseId)
+            .Where(g => Lifted(last, g.Key, g.Count() - 1) is null)
+            .Select(g => g.Key).ToList();
+        if (missing.Count == 0) return [];
+        return await _context.Workouts.AsNoTracking().Include(w => w.Exercises).ThenInclude(e => e.Sets)
+            .Where(w => w.UserId == userId && w.TemplateId == template.Id && w.Id != last.Id
+                && w.Exercises.Any(e => missing.Contains(e.ExerciseId) && e.Sets.Any(s => s.WeightKg > 0)))
+            .OrderByDescending(w => w.WorkoutDate).ThenByDescending(w => w.CreatedAt)
+            .Take(EarlierWorkouts).ToListAsync(ct);
+    }
+
+    private const int EarlierWorkouts = 20;
 }
 
 /// <summary>

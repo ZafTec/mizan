@@ -5,6 +5,7 @@ using Mizan.Application.Common;
 using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
 using Mizan.Domain;
+using Mizan.Domain.Body;
 using Mizan.Domain.Entities;
 using Mizan.Domain.Nutrition;
 using Mizan.Contracts.Workouts;
@@ -45,7 +46,7 @@ public abstract class LogWorkoutRequestValidator<T> : AbstractValidator<T> where
         RuleFor(x => x.Notes).MaximumLength(500);
         RuleFor(x => x.DurationMinutes).InclusiveBetween(1, 1_440).When(x => x.DurationMinutes.HasValue);
         RuleFor(x => x.CaloriesBurned).InclusiveBetween(0, 20_000).When(x => x.CaloriesBurned.HasValue);
-        RuleFor(x => x.BodyweightKg).InclusiveBetween(20, 500).When(x => x.BodyweightKg.HasValue);
+        RuleFor(x => x.BodyweightKg).Within(BodyRanges.Weight);
         RuleFor(x => x.Exercises).NotEmpty().Must(x => x.Count <= 30);
         RuleForEach(x => x.Exercises).ChildRules(exercise =>
         {
@@ -186,16 +187,19 @@ public class LogWorkoutCommandHandler : IRequestHandler<LogWorkoutCommand, LogWo
             if (request.BodyweightKg.HasValue)
             {
                 // The day's weight, not a second row beside the one log_day or the form wrote.
-                await BodyMeasurementRecorder.RecordAsync(
+                await BodyMeasurementRecorder.SaveAsync(
                     _context,
                     _currentUser.UserId.Value,
                     request.WorkoutDate,
-                    new Mizan.Domain.Body.BodyMeasurementValues(WeightKg: request.BodyweightKg),
+                    new BodyMeasurementValues(WeightKg: request.BodyweightKg),
                     notes: null,
                     ct,
                     noteForNewDay: "Workout bodyweight");
             }
-            await _context.SaveChangesAsync(ct);
+            else
+            {
+                await _context.SaveChangesAsync(ct);
+            }
 
             var streak = await _streakService.RecordActivityAsync("workout", request.WorkoutDate, ct);
             var unlocked = await _achievements.EvaluateAsync(ct,

@@ -6,13 +6,14 @@ using Mizan.Application.Common;
 using Mizan.Application.Interfaces;
 using Mizan.Contracts.Prices;
 using Mizan.Domain.Entities;
+using Mizan.Domain.Pricing;
 
 namespace Mizan.Application.Prices;
 
 /// <summary>
 /// POST /api/admin/prices/import-starter-foods: adds the <see cref="StarterFoods"/> to the shared
-/// catalogue. Safe to repeat: a food whose derived id exists, or a shared food with the same name,
-/// is left alone, so an administrator's corrections stay.
+/// catalogue. Safe to repeat: a food whose derived id exists, or a shared food that is the same one in the
+/// same state ("Tilapia (raw)" for "Tilapia"), is left alone, so an administrator's corrections stay and no food is there twice (#188).
 /// </summary>
 public record ImportStarterFoodsCommand : IRequest<ImportStarterFoodsResult>;
 
@@ -84,20 +85,19 @@ public class StarterFoodImport
     public async Task<ImportStarterFoodsResult> ImportAsync(CancellationToken cancellationToken)
     {
         var ids = StarterFoods.All.Select(f => StarterFoods.IdFor(f.Name)).ToList();
-        var names = StarterFoods.All.Select(f => f.Name.ToLower()).ToList();
         var existing = await _context.Foods.AsNoTracking()
-            .Where(f => ids.Contains(f.Id) || (f.UserId == null && names.Contains(f.Name.ToLower())))
+            .Where(f => ids.Contains(f.Id) || f.UserId == null)
             .Select(f => new { f.Id, f.Name })
             .ToListAsync(cancellationToken);
         var existingIds = existing.Select(f => f.Id).ToHashSet();
-        var existingNames = existing.Select(f => f.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var existingNames = existing.Where(f => !ProductMatch.IsCooked(f.Name)).Select(f => ProductMatch.RawName(f.Name)).ToHashSet(StringComparer.Ordinal);
 
         var now = DateTime.UtcNow;
         var created = new List<string>();
         foreach (var starter in StarterFoods.All)
         {
             var id = StarterFoods.IdFor(starter.Name);
-            if (existingIds.Contains(id) || existingNames.Contains(starter.Name)) continue;
+            if (existingIds.Contains(id) || existingNames.Contains(ProductMatch.RawName(starter.Name))) continue;
             _context.Foods.Add(new Food
             {
                 Id = id,

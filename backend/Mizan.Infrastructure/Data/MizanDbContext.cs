@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Mizan.Application.Commands;
 using Mizan.Application.Interfaces;
 using Mizan.Domain;
 using Mizan.Domain.Entities;
@@ -1216,6 +1217,7 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.Property(e => e.Notes).HasColumnName("notes");
             entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("NOW()");
             entity.Property(e => e.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("NOW()");
+            entity.HasIndex(e => new { e.UserId, e.MeasurementDate }).IsUnique().HasDatabaseName(BodyMeasurementRecorder.DayIndex);
             entity.HasIndex(e => new { e.UserId, e.UpdatedAt });
             entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
         });

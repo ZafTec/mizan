@@ -31,4 +31,4 @@ When someone cooks a large batch and eats it over several days, call `save_food`
 
 ## Photos
 
-`save_food` (kind `image`) stores a recipe photo from `imageUrl` (preferred) or `imageBase64` and returns its address for the recipe's `imageUrl`. Images are limited to about 4 MB.
+`save_food` (kind `image`) stores a recipe photo from `imageUrl` (preferred) or `imageBase64` and returns its address for the recipe's `imageUrl`. Images are limited to 8 MB.

@@ -625,13 +625,16 @@ function SetRow({
             min={0}
             max={1000}
             step="0.5"
-            value={set.weightKg}
+            value={set.weightKg ?? ""}
             onChange={(event) =>
               dispatch({
                 type: "apply-weight",
                 exerciseUid: exercise.uid,
                 setUid: set.uid,
-                weightKg: Number(event.target.value),
+                weightKg:
+                  event.target.value === ""
+                    ? undefined
+                    : Number(event.target.value),
                 scope: weightScope,
               })
             }

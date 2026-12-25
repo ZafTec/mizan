@@ -24,10 +24,11 @@ public static class AiPlanningTools
         draft.Plan.EntryCount,
         draft.Unresolved.Count,
         draft.BudgetCeiling,
-        draft.Cost.WeeklyTotal,
+        draft.Cost.PricedItems == 0 ? null : draft.Cost.WeeklyTotal,
         draft.Cost.Currency,
         draft.Violations,
-        draft.Plan.Slug);
+        draft.Plan.Slug,
+        draft.Cost.WeeklyCostIsProjected);
 
     /// <summary>What the model reads back: each draft with its ids, entries, cost and problems, in plain lines.</summary>
     internal static string DescribeGenerated(GenerateMealPlanResult result)
@@ -36,9 +37,10 @@ public static class AiPlanningTools
         foreach (var draft in result.Drafts)
         {
             var plan = draft.Plan;
+            var costs = PlanCostWords.Say(draft.Cost.PricedItems, draft.Cost.Total, draft.Cost.WeeklyTotal, plan.DurationDays, draft.Cost.Currency);
             text.Append(CultureInfo.InvariantCulture,
                 $"Drafted \"{plan.Name}\" (plan {plan.Id}, {plan.Status}): {plan.DurationDays} days, {plan.EntryCount} entries, "
-                + $"{Money.Format(draft.Cost.WeeklyTotal, draft.Cost.Currency)} a week ({draft.Cost.PricedItems} of {draft.Cost.TotalItems} lines priced)");
+                + $"{costs ?? "cost not known, because nothing in it has a price in this region yet"} ({draft.Cost.PricedItems} of {draft.Cost.TotalItems} lines priced)");
             if (draft.BudgetCeiling is { } ceiling) text.Append(CultureInfo.InvariantCulture, $" against a {Money.Format(ceiling, plan.Rules.Currency ?? draft.Cost.Currency)} budget");
             text.Append(".\n");
             foreach (var day in plan.Days)
@@ -104,15 +106,24 @@ public static class AiPlanningTools
                 ? left < 0 ? $"; {Money.Format(-left, list.Currency)} over." : $"; {Money.Format(left, list.Currency)} left."
                 : ".");
         }
-        foreach (var item in list.Items)
+        // One food can have a line for a prep session and one for the rest of the plan (#187), so each line stands under its session.
+        var bySession = list.Items.GroupBy(i => i.PrepSessionTitle).ToList();
+        foreach (var session in bySession)
         {
-            var state = item.PaidPrice is { } paid ? $"paid {Money.Format(paid, item.PaidCurrency)}"
-                : item.HaveAtHome ? "at home"
-                : item.IsChecked ? "ticked"
-                : item.CostToBuy is { } cost ? $"about {Money.Format(cost, list.Currency)}" : "no price";
-            text.Append(CultureInfo.InvariantCulture, $"\n{item.Id} {item.ItemName}{(item.AmountText is { } amount ? $" {amount}" : "")}: {state}");
+            if (bySession.Count > 1 || session.Key is not null)
+                text.Append(session.Key is { } title ? $"\nFor \"{title}\":" : "\nFor the rest of the plan:");
+            foreach (var item in session) text.Append(Line(item, list.Currency));
         }
         return text.ToString();
+    }
+
+    private static string Line(ShoppingListItemDto item, string? currency)
+    {
+        var state = item.PaidPrice is { } paid ? $"paid {Money.Format(paid, item.PaidCurrency)}"
+            : item.HaveAtHome ? "at home"
+            : item.IsChecked ? "ticked"
+            : item.CostToBuy is { } cost ? $"about {Money.Format(cost, currency)}" : "no price";
+        return $"\n{item.Id} {item.ItemName}{(item.AmountText is { } amount ? $" {amount}" : "")}: {state}";
     }
 
     internal static string DescribeDay(PlanDayViewDto view)
@@ -135,6 +146,7 @@ public static class AiPlanningTools
         {
             "Recipe" => string.Create(CultureInfo.InvariantCulture, $"{entry.RecipeTitle} x{entry.Servings:0.##}"),
             "Food" => string.Create(CultureInfo.InvariantCulture, $"{entry.FoodName} {entry.Grams:0} g"),
+            "Note" => $"\"{entry.Text}\" (note)",
             _ => $"\"{entry.Text}\" (text)",
         };
         return $"{entry.Slot} {entry.Id} {what}";

@@ -718,6 +718,7 @@ export function detail(plan: StoredPlan, host: PlanningHost): MealPlanDetail {
     currency: cost.currency,
     totalCost: cost.total,
     weeklyCost: weekly,
+    weeklyCostIsProjected: plan.durationDays < 7,
     overBudget:
       weekly === null ||
       plan.rules.weeklyBudget == null ||
@@ -948,7 +949,10 @@ function validEntry(
     return "A recipe entry needs a recipe and servings.";
   if (request.kind === "Food" && (!request.foodId || !(request.grams! > 0)))
     return "A food entry needs a food and grams.";
-  if (request.kind === "Text" && !request.text?.trim())
+  if (
+    (request.kind === "Text" || request.kind === "Note") &&
+    !request.text?.trim()
+  )
     return "A text entry needs text.";
   return null;
 }
@@ -968,7 +972,10 @@ function storedEntry(
     servings: request.kind === "Recipe" ? (request.servings ?? null) : null,
     foodId: request.kind === "Food" ? (request.foodId ?? null) : null,
     grams: request.kind === "Food" ? (request.grams ?? null) : null,
-    text: request.kind === "Text" ? (request.text ?? null) : null,
+    text:
+      request.kind === "Text" || request.kind === "Note"
+        ? (request.text ?? null)
+        : null,
     notes: request.notes ?? null,
     sortOrder: request.sortOrder ?? 0,
     prepSessionId:

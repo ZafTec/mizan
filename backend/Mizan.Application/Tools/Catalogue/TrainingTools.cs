@@ -109,7 +109,7 @@ public static class TrainingTools
                 new ToolMode
                 {
                     Name = "next_session",
-                    Summary = "A template's next session (templateId): each exercise with the weights progression sets from the last workout logged with it.",
+                    Summary = "A template's next session (templateId): each exercise with its planned weights and weightSource (last_session, earlier_session, template_target or none). With none the weight is null: ask the person, or set targetWeightKg in the template; never use 0.",
                     Area = McpScopes.TrainingRead,
                     Requests = [typeof(GetNextTemplateSessionQuery)],
                     Replaces = ["get_next_workout_session"],
@@ -267,20 +267,18 @@ public static class TrainingTools
                 new ToolMode
                 {
                     Name = "exercise",
-                    Summary = "Add a custom exercise, or change exerciseId (one of the person's own).",
+                    Summary = "Add a custom exercise, with name and category, or change exerciseId (one of the person's own): a value left out stays as it is.",
                     Area = McpScopes.TrainingWrite,
                     Requests = [typeof(CreateExerciseCommand), typeof(UpdateExerciseCommand)],
                     Replaces = ["create_exercise", "update_exercise"],
                     Build = (args, _) => args.OptionalGuid("exerciseId") is { } exerciseId
                         ? new UpdateExerciseCommand(
                             exerciseId,
-                            args.RequiredString("name"),
-                            args.RequiredString("category"),
+                            args.OptionalString("name"),
+                            args.OptionalString("category"),
                             args.OptionalString("muscleGroup"),
                             args.OptionalString("equipment"),
-                            args.OptionalString("description"),
-                            null,
-                            null)
+                            args.OptionalString("description"))
                         : new CreateExerciseCommand
                         {
                             Name = args.RequiredString("name"),

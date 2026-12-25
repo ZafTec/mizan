@@ -142,7 +142,9 @@ public sealed class PlanMeHandler
 
         var cost = draft.Cost;
         var currency = plan.Rules.Currency ?? cost.Currency;
-        text.Append("About <b>").Append(Escape(Money.Format(cost.WeeklyTotal, cost.Currency))).Append("</b> a week");
+        text.Append(PlanCostWords.Say(cost.PricedItems, cost.Total, cost.WeeklyTotal, plan.DurationDays, cost.Currency) is { } costs
+            ? $"Costs <b>{Escape(costs)}</b>"
+            : "Cost not known: nothing in it has a price in your region yet");
         if (draft.BudgetCeiling is { } budget) text.Append(" (budget ").Append(Escape(Money.Format(budget, currency))).Append(')');
         if (plan.Rules.DailyBudget is { } daily) text.Append(", at most ").Append(Escape(Money.Format(daily, currency))).Append(" a day");
         if (cost.TotalItems > 0) text.Append(CultureInfo.InvariantCulture, $", {cost.PricedItems} of {cost.TotalItems} items priced");

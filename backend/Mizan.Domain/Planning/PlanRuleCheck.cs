@@ -108,7 +108,7 @@ public static class PlanRuleCheck
 
         if (OverBudget(weeklyCost, rules.WeeklyBudget) is { } cost)
             violations.Add(new PlanViolation(null, null, PlanRuleNames.BudgetOver,
-                $"{Money.Format(cost, rules.Currency)} a week is over the {Money.Format(rules.WeeklyBudget!.Value, rules.Currency)} budget."));
+                $"{(PlanCostWords.WeekIsProjected(days.Count) ? "About " : "")}{Money.Format(cost, rules.Currency)} a week is over the {Money.Format(rules.WeeklyBudget!.Value, rules.Currency)} budget."));
 
         return violations;
     }

@@ -10,10 +10,13 @@ using Mizan.Application.Queries;
 using Mizan.Contracts.Mcp;
 using Mizan.Contracts.Meals;
 using Mizan.Contracts.Nutrition;
+using Mizan.Contracts.Prices;
 using Mizan.Domain.Ai;
 using Mizan.Domain.Constants;
 using Mizan.Domain.Goals;
+using Mizan.Domain.Media;
 using Mizan.Domain.Nutrition;
+using Mizan.Domain.Pricing;
 
 namespace Mizan.Application.Tools.Catalogue;
 
@@ -77,6 +80,7 @@ public static class NutritionTools
                     {
                         PagedResult<FoodDto> { Items.Count: > 0 } foods => string.Join("\n", foods.Items.Select(FoodLine)),
                         PagedResult<FoodDto> => "No foods matched that.",
+                        FoodDetailResult { Price: { } price } food => $"{FoodLine(food)}. {PriceText(price)}",
                         FoodDto food => FoodLine(food),
                         _ => TaskToolRunner.Serialize(result),
                     },
@@ -335,7 +339,7 @@ public static class NutritionTools
             Properties = new JsonObject
             {
                 ["text"] = ToolSchema.String($"text: what was eaten, in words, up to {EstimateFoodFromTextCommand.MaxDescriptionLength} characters."),
-                ["imageUrl"] = ToolSchema.String("photo: a public https address of the original photo (JPEG, PNG or WebP, up to 4 MB). Preferred: Mizan downloads it."),
+                ["imageUrl"] = ToolSchema.String($"photo: a public https address of the original photo (JPEG, PNG or WebP, up to {PhotoLimits.Megabytes} MB). Preferred: Mizan downloads it."),
                 ["imageBase64"] = ToolSchema.String("photo: the original file's bytes in base64, only when there is no address. Never shrink, crop or re-encode the photo."),
             },
             Modes =
@@ -676,7 +680,6 @@ public static class NutritionTools
             Requests = [typeof(DeleteUserGoalCommand)],
             Replaces = ["delete_goal"],
             Build = (args, _) => new DeleteUserGoalCommand(args.RequiredGuid("id")),
-            Shape = result => new { deleted = result is true },
         },
         new ToolMode
         {
@@ -686,7 +689,6 @@ public static class NutritionTools
             Requests = [typeof(DeleteGoalProgressCommand)],
             Replaces = ["delete_goal_progress"],
             Build = (args, _) => new DeleteGoalProgressCommand(args.RequiredGuid("id")),
-            Shape = result => new { deleted = result is true },
         },
         new ToolMode
         {
@@ -715,6 +717,11 @@ public static class NutritionTools
 
     private static string FoodLine(FoodDto f) =>
         $"{f.Id} — {f.Name}, one serving {f.ServingSize:0.##} {f.ServingUnit}; per 100g: {f.CaloriesPer100g} kcal, P{f.ProteinPer100g} C{f.CarbsPer100g} F{f.FatPer100g}";
+
+    private static string PriceText(FoodPriceQuoteDto price) =>
+        price is { Priced: true, PricePerKg: { } perKg }
+            ? $"Price in {price.RegionCode}: {Money.Format(perKg, price.Currency)} a kg ({price.Confidence?.ToLowerInvariant()}{(price.OutOfDate ? ", out of date" : "")})."
+            : $"{price.UnpricedReason ?? PlanCostCalculator.NoPrice} Region {price.RegionCode}.";
 
     private static string RecipesText(PagedResult<RecipeDto> recipes) =>
         string.Join("\n", recipes.Items.Select(r =>

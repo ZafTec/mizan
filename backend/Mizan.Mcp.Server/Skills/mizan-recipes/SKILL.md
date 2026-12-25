@@ -25,4 +25,4 @@ When someone cooks a large batch and eats it over several days, call `promote_re
 
 ## Photos
 
-`upload_image` stores a recipe photo (folder `recipes`) and returns a key and URL. Images are limited to about 4 MB.
+`upload_image` stores a recipe photo (folder `recipes`) and returns a key and URL. Images are limited to 8 MB.

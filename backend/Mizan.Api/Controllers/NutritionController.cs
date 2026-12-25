@@ -10,6 +10,7 @@ using Mizan.Contracts.Media;
 using Mizan.Contracts.Nutrition;
 using Mizan.Application.Features;
 using Mizan.Domain.Features;
+using Mizan.Domain.Media;
 
 namespace Mizan.Api.Controllers;
 
@@ -55,7 +56,7 @@ public class NutritionController : ControllerBase
 
     [HttpPost("ai/analyze-image")]
     [RequiresFeature(FeatureFlags.AiAssistant)]
-    [RequestSizeLimit(10_000_000)]
+    [RequestSizeLimit(PhotoLimits.MaxRequestBytes)]
     public async Task<ActionResult<FoodAnalysisResult>> AnalyzeFoodImage(IFormFile image)
     {
         using var memoryStream = new MemoryStream();
@@ -64,7 +65,7 @@ public class NutritionController : ControllerBase
     }
 
     /// <summary>
-    /// The same analysis for a photo at a public https address, which the API downloads (at most 4 MB, no
+    /// The same analysis for a photo at a public https address, which the API downloads (no larger than an upload, no
     /// redirects). An MCP client passes the address of a photo it holds instead of writing out its bytes.
     /// </summary>
     [HttpPost("ai/analyze-image-url")]

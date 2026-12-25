@@ -36,6 +36,8 @@ public static class StarterFoods
         new("Pasta", 371m, 13.0m, 74.7m, 1.5m, 3.2m, UsdaSrLegacy),
         new("Lentils", 352m, 24.6m, 63.4m, 1.1m, 10.7m, UsdaSrLegacy),
         new("Chickpeas", 378m, 20.5m, 62.9m, 6.0m, 12.2m, UsdaSrLegacy),
+        new("Black beans", 341m, 21.6m, 62.4m, 1.4m, 15.5m, UsdaSrLegacy),
+        new("Kidney beans", 333m, 23.6m, 60.0m, 0.8m, 24.9m, UsdaSrLegacy),
         new("Broad beans", 341m, 26.1m, 58.3m, 1.5m, 25.0m, UsdaSrLegacy),
 
         // Vegetables and fruit, raw.

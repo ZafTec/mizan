@@ -71,6 +71,7 @@ public sealed class PlanReadModel
             TotalCost = resolved.Cost.TotalCost,
             TotalCostToBuy = resolved.Cost.TotalCost is null ? null : resolved.Cost.Summary.TotalToBuy,
             WeeklyCost = resolved.Cost.WeeklyCost,
+            WeeklyCostIsProjected = PlanCostWords.WeekIsProjected(plan.DurationDays),
             Budget = PlanBudgets.Of(plan, resolved.Cost, resolved.Currency),
             OverBudget = PlanCosting.OverBudget(resolved.Cost.WeeklyCost, plan.Rules.WeeklyBudget, plan.Rules.Currency, resolved.Currency),
             CostCoverage = resolved.Cost.Summary.Coverage,

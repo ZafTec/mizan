@@ -12,7 +12,7 @@ The other pages are grouped as **People**, **Food**, **Money** and **System** (`
 | --- | --- |
 | Broken | Jobs that gave up, emails that failed in the last day, a price source whose last run failed or saved no price, a worker that does not answer, a part of the system that is down |
 | Waiting | Contact messages, reported content, price reports, products to match, foods in use without a price in a region people use |
-| Not set up | Email, AI provider, Telegram, push, storage or the prices worker without its settings |
+| Not set up | Email, AI provider, Telegram, push, storage or the prices worker without its settings; no price at all, or none in a region people use. A region with no price gets one row in place of a row for each food |
 
 A failed run or mail row quotes the latest error. Failures are acted on in the list:
 
@@ -129,6 +129,16 @@ docker compose -f docker-compose.prod.yml run --rm --no-deps mizan-backend --cre
 ```
 
 `Mizan.Api --create-admin <email>` creates a verified account with the `admin` role, or promotes an existing one, and prints a link that sets its password. The link works once, for 24 hours, and goes to the terminal only, never to the log. It needs no email settings, so the administrator can then sign in and fill in the rest of this page. It removes the account's cached access status from Redis, so a person who is already signed in gets the admin area on their next request; an API instance that already holds its own in-process copy keeps it for at most a minute.
+
+### First prices
+
+A new deployment has the starter foods and no price, so plans have no cost and a budget cannot be checked. In **Admin > Prices**:
+
+1. Under **Sources**, check that the region people use is there, or add it.
+2. Under **Book**, import the starter foods if the catalogue is empty, then seed the staples (Addis Ababa) or type prices.
+3. Turn on a source for the region and **Run now**. **Needs a price** then lists what is left.
+
+The row on `/admin` goes away with the region's first price.
 
 ### Moving settings out of the environment
 

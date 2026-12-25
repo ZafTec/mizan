@@ -89,7 +89,7 @@ public class AiController : ControllerBase
     /// lands in the same thread.
     /// </summary>
     [HttpPost("chat/image")]
-    [RequestSizeLimit(10_000_000)]
+    [RequestSizeLimit(PhotoLimits.MaxRequestBytes)]
     public async Task<ActionResult<AiChatTurnDto>> ChatWithImage(
         IFormFile image,
         [FromForm] string? message,
@@ -101,9 +101,9 @@ public class AiController : ControllerBase
             throw new DomainValidationException("No image was uploaded.");
         }
 
-        if (image.Length > 8_000_000)
+        if (image.Length > PhotoLimits.MaxBytes)
         {
-            throw new DomainValidationException("Image must be 8 MB or smaller.");
+            throw new DomainValidationException(PhotoLimits.Problem);
         }
 
         using var buffer = new MemoryStream();

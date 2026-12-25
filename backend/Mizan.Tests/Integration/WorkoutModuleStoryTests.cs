@@ -129,7 +129,7 @@ public sealed class WorkoutModuleStoryTests
         next!.Exercises.Select(e => e.Tracking).Should().Equal("Reps", "Time", "Reps");
         next.Exercises.Select(e => e.TargetType).Should().Equal("Reps", "Time", "Reps");
         next.Exercises[0].Sets.Single().WeightKg.Should().Be(5m);
-        next.Exercises[2].Sets.Single().WeightKg.Should().Be(0m);
+        next.Exercises[2].Sets.Single().WeightKg.Should().BeNull("nothing says a weight for it");
         next.Exercises[2].Sets.Single().TargetReps.Should().Be(15);
     }
 
@@ -284,7 +284,7 @@ public sealed class WorkoutModuleStoryTests
     private sealed record LoggedResponse(Guid Id, List<RecordResponse> PersonalRecords);
     private sealed record WorkoutResponse(Guid Id, int? DurationMinutes);
     private sealed record StatsResponse(decimal AverageSessionMinutes, int PersonalRecordCount);
-    private sealed record PlannedSet(int SetNumber, int? TargetReps, decimal WeightKg, int? TargetSeconds);
+    private sealed record PlannedSet(int SetNumber, int? TargetReps, decimal? WeightKg, int? TargetSeconds);
     private sealed record NextExercise(Guid ExerciseId, string TargetType, string Tracking, List<PlannedSet> Sets);
     private sealed record NextSessionResponse(List<NextExercise> Exercises);
     private sealed record LoggedSet(int? Reps, decimal? WeightKg, int? DurationSeconds);

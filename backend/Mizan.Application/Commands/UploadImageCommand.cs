@@ -62,6 +62,7 @@ public sealed class UploadImageCommandHandler : IRequestHandler<UploadImageComma
         else
         {
             bytes = request.Bytes!;
+            if (bytes.Length > PhotoLimits.MaxBytes) throw new DomainValidationException(PhotoLimits.Problem);
             contentType = ImageFormat.Detect(bytes.AsSpan(0, Math.Min(ImageFormat.HeaderBytes, bytes.Length)))
                 ?? throw new DomainValidationException("That file is not a JPEG, PNG, WebP or GIF image.");
             fileName = string.IsNullOrWhiteSpace(request.FileName) ? $"upload{ImageFormat.Extension(contentType)}" : request.FileName;

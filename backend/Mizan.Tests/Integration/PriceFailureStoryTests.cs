@@ -81,6 +81,22 @@ public class PriceFailureStoryTests
             .Regions.Single(r => r.Code == "ET-AA").OutOfDate.Should().Be(1);
     }
 
+    /// <summary>#138: a deployment, or a region people use, where no food has a price asks for prices to be set up.</summary>
+    [Fact]
+    public async Task ADeploymentWithNoPrice_AsksForPricesToBeSetUp()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var (_, admin) = await _world.PersonAsync("admin", role: "admin");
+        var teff = await _world.FoodAsync("Teff", 367, 13, 73, 2.4m);
+
+        (await NeedAsync(admin, "prices_setup")).Should().Match<AdminNeedDto>(n => n.Level == "setup" && n.Title == "Prices are not set up" && n.Link == "/admin/prices");
+
+        (await admin.PostAsJsonAsync("/api/admin/prices/regions", new CreatePriceRegionRequest("US-SGF", "Springfield, Missouri", "USD"))).EnsureSuccessStatusCode();
+        (await admin.PostAsJsonAsync("/api/admin/prices/prices", new CreateManualPriceRequest(teff.Id, "US-SGF", 9, 1, "kg", "Observed"))).EnsureSuccessStatusCode();
+        (await NeedAsync(admin, "prices_setup")).Should().BeNull("one region has prices");
+        (await NeedAsync(admin, "prices_setup:ET-AA"))!.Title.Should().StartWith("Prices are not set up in ");
+    }
+
     private sealed record Paged<T>(List<T> Items, int TotalCount);
 
     private static async Task RanAsync(HttpClient worker, Guid sourceId, DateTime at) =>

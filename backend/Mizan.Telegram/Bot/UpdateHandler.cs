@@ -12,6 +12,7 @@ using Mizan.Contracts.Telegram;
 using Mizan.Contracts.Users;
 using Mizan.Domain.Nutrition;
 using Mizan.Telegram.Backend;
+using Mizan.Domain.Media;
 
 namespace Mizan.Telegram.Bot;
 
@@ -24,9 +25,6 @@ namespace Mizan.Telegram.Bot;
 /// </summary>
 public sealed class UpdateHandler
 {
-    /// <summary>Telegram compresses photos hard; anything above this is not a meal photo.</summary>
-    private const int MaxPhotoBytes = 4 * 1024 * 1024;
-
     private readonly TelegramClient _telegram;
     private readonly MizanApiClient _api;
     private readonly TelegramBotOptions _options;
@@ -335,7 +333,7 @@ public sealed class UpdateHandler
 
         await _telegram.SendTypingAsync(message.Chat.Id, ct);
 
-        var bytes = await _telegram.DownloadAsync(photo.FileId, MaxPhotoBytes, ct);
+        var bytes = await _telegram.DownloadAsync(photo.FileId, PhotoLimits.MaxBytes, ct);
         if (bytes is null)
         {
             await _telegram.SendMessageAsync(
@@ -1267,9 +1265,9 @@ public sealed class UpdateHandler
     internal static string EntryName(PlanEntryDto entry) =>
         entry.RecipeTitle ?? entry.FoodName ?? entry.Text ?? "Entry";
 
-    /// <summary>One Log button per entry the API would accept: unlogged, and not a free-text line.</summary>
+    /// <summary>One Log button per entry the API would accept: unlogged, and a recipe or a food.</summary>
     internal static bool CanLog(PlanEntryDto entry) =>
-        !entry.Logged && !string.Equals(entry.Kind, "Text", StringComparison.OrdinalIgnoreCase);
+        !entry.Logged && (entry.Kind.ToLowerInvariant() is "recipe" or "food");
 
     /// <summary>
     /// A Log row per loggable entry, then Tomorrow, then Open when the Mini App is reachable.
