@@ -1,4 +1,4 @@
-import { z } from "@/lib/zod";
+import * as z from "@/lib/zod";
 
 /**
  * The allowance override form as an administrator types it: an empty box

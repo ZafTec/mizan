@@ -1,4 +1,4 @@
-import { z } from "@/lib/zod";
+import * as z from "@/lib/zod";
 
 /**
  * The contact, announcement, reply and note forms as a person types them,
