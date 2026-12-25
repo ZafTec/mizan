@@ -26,7 +26,7 @@ type GenerateResult = Schemas["GenerateMealPlanResult"];
 type PlanCost = Schemas["PlanCostDto"];
 type ChatTurn = Schemas["AiChatTurnDto"];
 /** A stored conversation, as GET /api/Ai/threads/{id} answers it. */
-type ChatThread = Schemas["AiChatThreadDetailDto"];
+type ChatThread = Omit<Schemas["AiChatThreadDetailDto"], "hasOlder">;
 
 export type AiPlanningOptions = {
   /** Whether the person let the assistant use their log (default false, like the API). */

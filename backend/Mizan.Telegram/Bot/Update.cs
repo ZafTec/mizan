@@ -15,6 +15,9 @@ public sealed record Update
     [JsonPropertyName("message")] public Message? Message { get; init; }
     [JsonPropertyName("edited_message")] public Message? EditedMessage { get; init; }
     [JsonPropertyName("callback_query")] public CallbackQuery? CallbackQuery { get; init; }
+
+    /// <summary>The chat to answer in, or null for an update this service does not handle.</summary>
+    [JsonIgnore] public long? ChatId => Message?.Chat.Id ?? CallbackQuery?.Message?.Chat.Id ?? CallbackQuery?.From?.Id;
 }
 
 public sealed record Message

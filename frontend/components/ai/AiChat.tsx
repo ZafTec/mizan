@@ -44,6 +44,7 @@ import {
   type AiCard,
   type AiChatMessage,
   type AiChatThread,
+  type AiChatThreadDetail,
   type AiConsent,
   type AiConsentRequirement,
 } from "@/lib/api/ai";
@@ -243,6 +244,14 @@ export default function AiChat({
   const [view, setView] = useState<"chat" | "history">("chat");
   const [threads, setThreads] = useState<AiChatThread[]>([]);
   const [messages, setMessages] = useState<AiChatMessage[]>([]);
+  // A conversation opens on its newest page; earlier ones are fetched above it.
+  const [hasOlder, setHasOlder] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const heightBeforeOlder = useRef<number | null>(null);
+  const show = useCallback((page: AiChatThreadDetail | null) => {
+    setMessages(page?.messages ?? []);
+    setHasOlder(page?.hasOlder ?? false);
+  }, []);
   // What each reply did, the cards it carried, the switches it was refused for and the questions it
   // asked, keyed by message id. A reply still arriving is keyed by its live id until it is stored.
   const [extras, setExtras] = useState<Record<string, ReplyExtras>>({});
@@ -314,7 +323,7 @@ export default function AiChat({
     if (!threadId) {
       loaded.current = null;
       // eslint-disable-next-line react-hooks/set-state-in-effect -- clearing the thread empties the view together with loaded.current, which only this effect owns
-      setMessages([]);
+      show(null);
       return;
     }
     let current = true;
@@ -323,7 +332,7 @@ export default function AiChat({
       .then((thread) => {
         if (!current) return;
         loaded.current = thread.id;
-        setMessages(thread.messages);
+        show(thread);
         stickToBottom.current = true;
         // A link names the conversation by its slug (#287); the panel carries on with its id.
         if (thread.id !== threadId) onThreadChange(thread.id);
@@ -335,7 +344,7 @@ export default function AiChat({
     return () => {
       current = false;
     };
-  }, [threadId, onThreadChange, transport]);
+  }, [threadId, onThreadChange, transport, show]);
 
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -377,6 +386,33 @@ export default function AiChat({
       if (el && stickToBottom.current) el.scrollTo({ top: el.scrollHeight });
     });
   }, []);
+
+  // Earlier messages go above what the person is reading, so what they read stays in place.
+  useLayoutEffect(() => {
+    const el = transcript.current;
+    if (!el || heightBeforeOlder.current === null) return;
+    el.scrollTop += el.scrollHeight - heightBeforeOlder.current;
+    heightBeforeOlder.current = null;
+  }, [messages]);
+
+  async function loadOlder() {
+    const id = loaded.current;
+    const first = messages[0];
+    if (!id || !first || loadingOlder) return;
+    setLoadingOlder(true);
+    try {
+      const page = await transport.load(id, first.id);
+      if (loaded.current !== id) return;
+      heightBeforeOlder.current = transcript.current?.scrollHeight ?? null;
+      stickToBottom.current = false;
+      setMessages((current) => [...page.messages, ...current]);
+      setHasOlder(page.hasOlder);
+    } catch (cause) {
+      setError(getErrorMessage(cause, "Could not load earlier messages."));
+    } finally {
+      setLoadingOlder(false);
+    }
+  }
 
   useLayoutEffect(() => {
     // The empty state reads top-down; only a transcript follows its newest line.
@@ -422,7 +458,7 @@ export default function AiChat({
         const thread = await transport.load(id);
         loaded.current = thread.id;
         onThreadChange(thread.id);
-        setMessages(thread.messages);
+        show(thread);
         stickToBottom.current = true;
         showChat();
       } catch (cause) {
@@ -434,7 +470,7 @@ export default function AiChat({
   function startNew() {
     loaded.current = null;
     onThreadChange(null);
-    setMessages([]);
+    show(null);
     setError(null);
     showChat();
   }
@@ -448,7 +484,7 @@ export default function AiChat({
     if (threadId === thread.id) {
       loaded.current = null;
       onThreadChange(null);
-      setMessages([]);
+      show(null);
     }
   }
 
@@ -977,6 +1013,19 @@ export default function AiChat({
                   className="text-link underline underline-offset-4"
                 >
                   Allow access
+                </button>
+              </div>
+            )}
+
+            {hasOlder && (
+              <div className="text-center">
+                <button
+                  type="button"
+                  className="btn-ghost btn-sm min-h-11"
+                  disabled={loadingOlder || pending}
+                  onClick={() => void loadOlder()}
+                >
+                  {loadingOlder ? "Loading…" : "Show earlier messages"}
                 </button>
               </div>
             )}

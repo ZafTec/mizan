@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using MimeKit;
 using Mizan.Application.Interfaces;
+using Mizan.Application.Mail;
 
 namespace Mizan.Infrastructure.Email;
 
@@ -56,7 +57,7 @@ public class SmtpEmailSender : IEmailSender
         mime.From.Add(from);
         mime.To.Add(MailboxAddress.Parse(message.To));
         mime.Subject = message.Subject;
-        mime.Body = new BodyBuilder { HtmlBody = message.Html, TextBody = message.Text }.ToMessageBody();
+        mime.Body = BodyOf(message);
 
         using var client = new SmtpClient { LocalDomain = localDomain };
 
@@ -85,6 +86,28 @@ public class SmtpEmailSender : IEmailSender
             _logger.LogDebug("SMTP disconnect failed after acceptance ({ErrorType})", exception.GetType().Name);
         }
     }
+
+    /// <summary>The text, the HTML and the logo the HTML shows, as one body. The logo is part of the message, not a file attached to it.</summary>
+    public static MimeEntity BodyOf(OutgoingEmail message)
+    {
+        var body = new BodyBuilder { HtmlBody = message.Html, TextBody = message.Text };
+        if (message.Html.Contains($"cid:{EmailLayout.LogoContentId}", StringComparison.Ordinal))
+        {
+            var logo = body.LinkedResources.Add("logo.png", Logo.Value, new ContentType("image", "png"));
+            logo.ContentId = EmailLayout.LogoContentId;
+            logo.ContentDisposition = new ContentDisposition(ContentDisposition.Inline);
+        }
+        return body.ToMessageBody();
+    }
+
+    private static readonly Lazy<byte[]> Logo = new(() =>
+    {
+        using var stream = typeof(SmtpEmailSender).Assembly.GetManifestResourceStream("Mizan.Email.logo.png")
+            ?? throw new InvalidOperationException("The email logo is not in the assembly.");
+        using var copy = new MemoryStream();
+        stream.CopyTo(copy);
+        return copy.ToArray();
+    });
 
     private void NotConfigured(OutgoingEmail message)
     {

@@ -52,12 +52,21 @@ public sealed class UpdateHandler
         _workout = new WorkoutHandler(telegram, api, _context, options.Value, ExplainFailure);
     }
 
-    public async Task HandleAsync(Update update, CancellationToken ct)
+    /// <summary>Handles an update that is not tried again: a failure is told to the person.</summary>
+    public Task HandleAsync(Update update, CancellationToken ct) => TryHandleAsync(update, lastAttempt: true, ct);
+
+    /// <summary>
+    /// Handles an update and says whether it worked. A failure with an attempt left is only logged. Its writes carry
+    /// keys made from the update's id, so the next attempt does not write them twice.
+    /// </summary>
+    public async Task<bool> TryHandleAsync(Update update, bool lastAttempt, CancellationToken ct)
     {
+        _api.KeyWritesBy(update.UpdateId);
         try
         {
             if (update.CallbackQuery is { } callback) await OnCallbackAsync(callback, ct);
             else if (update.Message is { } message) await OnMessageAsync(message, ct);
+            return true;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -65,12 +74,17 @@ public sealed class UpdateHandler
             // for either. The update id is enough to correlate.
             _logger.LogError(ex, "Failed to handle update {UpdateId}", update.UpdateId);
 
-            var chatId = update.Message?.Chat.Id ?? update.CallbackQuery?.Message?.Chat.Id;
-            if (chatId is { } id)
-            {
-                await _telegram.SendMessageAsync(id, "Something went wrong on my side. Try again in a moment.", ct: ct);
-            }
+            if (lastAttempt) await ApologiseAsync(update, ct);
+            return false;
         }
+    }
+
+    /// <summary>Tells the person that their message was not handled.</summary>
+    public async Task<bool> ApologiseAsync(Update update, CancellationToken ct)
+    {
+        if (update.ChatId is { } id)
+            await _telegram.SendMessageAsync(id, "Something went wrong on my side. Try again in a moment.", ct: ct);
+        return true;
     }
 
     // ---- Messages ---------------------------------------------------------

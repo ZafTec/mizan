@@ -76,6 +76,39 @@ public class TelegramController : ControllerBase
         return removed ? NoContent() : NotFound();
     }
 
+    /// <summary>Keeps a webhook update before the bot answers Telegram. The same update again changes nothing.</summary>
+    [HttpPost("updates")]
+    [Authorize(Policy = AuthPolicies.TelegramService)]
+    public async Task<IActionResult> StoreUpdate([FromBody] StoreTelegramUpdateRequest request)
+    {
+        await _mediator.Send(new StoreTelegramUpdateCommand(request.UpdateId, request.ChatId, request.Payload));
+        return NoContent();
+    }
+
+    /// <summary>The next update to handle, held for the bot, or 204 when nothing waits.</summary>
+    [HttpPost("updates/claim")]
+    [Authorize(Policy = AuthPolicies.TelegramService)]
+    public async Task<ActionResult<ClaimedTelegramUpdate>> ClaimUpdate()
+        => await _mediator.Send(new ClaimTelegramUpdateCommand()) is { } next ? Ok(next) : NoContent();
+
+    /// <summary>Ends an attempt on an update. A failed one runs again until no attempt is left.</summary>
+    [HttpPost("updates/{updateId:long}/finish")]
+    [Authorize(Policy = AuthPolicies.TelegramService)]
+    public async Task<IActionResult> FinishUpdate(long updateId, [FromBody] FinishTelegramUpdateRequest request)
+    {
+        await _mediator.Send(new FinishTelegramUpdateCommand(updateId, request.Succeeded));
+        return NoContent();
+    }
+
+    /// <summary>Lets go of what the bot was handling when it stopped. Sent once when the bot starts.</summary>
+    [HttpPost("updates/release")]
+    [Authorize(Policy = AuthPolicies.TelegramService)]
+    public async Task<IActionResult> ReleaseUpdates()
+    {
+        await _mediator.Send(new ReleaseTelegramUpdatesCommand());
+        return NoContent();
+    }
+
     /// <summary>
     /// A session for the Mini App. The bot calls this after verifying Telegram's
     /// signed <c>initData</c>; the token comes back to the page as the ordinary

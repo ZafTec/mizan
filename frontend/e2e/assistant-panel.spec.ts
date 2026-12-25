@@ -7,9 +7,13 @@ type State = {
   unhandled: string[];
 };
 
-async function signIn(context: BrowserContext, consented: boolean) {
+async function signIn(
+  context: BrowserContext,
+  consented: boolean,
+  options: { longChat?: boolean } = {},
+) {
   const result = await context.request.post(`${apiURL}/__fixture/session`, {
-    data: { aiPlanning: { consented } },
+    data: { aiPlanning: { consented }, ...options },
   });
   expect(result.ok()).toBeTruthy();
 }
@@ -206,6 +210,28 @@ test("/ai opens the panel, and /ai?thread= opens that conversation", async ({
   await page.goto("/ai?thread=thread-1");
   await page.waitForURL(/\/today$/);
   await expect(page.getByText("You averaged")).toBeVisible();
+});
+
+// #155: a long conversation opens on its newest page.
+test("a long conversation shows earlier messages on request and keeps the reader's place", async ({
+  context,
+  page,
+}) => {
+  await signIn(context, true, { longChat: true });
+  await page.goto("/ai?thread=thread-long");
+  const log = page.getByRole("log", { name: "Conversation" });
+  await expect(log.getByText("line 120", { exact: true })).toBeInViewport();
+  await expect(log.getByText("line 70", { exact: true })).toHaveCount(0);
+
+  const earlier = log.getByRole("button", { name: "Show earlier messages" });
+  await earlier.click();
+  await expect(log.getByText("line 21", { exact: true })).toHaveCount(1);
+  await expect(log.getByText("line 71", { exact: true })).toBeInViewport();
+
+  await earlier.click();
+  await expect(log.getByText("line 1", { exact: true })).toHaveCount(1);
+  await expect(earlier).toHaveCount(0);
+  await expect(log.getByText(/^line \d+$/)).toHaveCount(120);
 });
 
 test("on a 360px phone the panel is a sheet that holds focus, and nothing overflows", async ({

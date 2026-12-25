@@ -80,6 +80,7 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>, IAsyncLifet
         "subscriptions",
         "audit_logs",
         "outbox_jobs",
+        "telegram_updates",
         // Runtime settings an admin test set; data_protection_keys stays, like a real key ring.
         "system_settings",
         "user_activity_counters",

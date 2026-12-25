@@ -17,7 +17,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225041755_OneOfEach";
+    public override string LastMigrationId => "20261225044454_TelegramUpdates";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -4767,6 +4767,52 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("telegram_links");
+            });
+
+        modelBuilder.Entity("Mizan.Domain.Entities.TelegramUpdate", b =>
+            {
+                b.Property<long>("UpdateId")
+                    .HasColumnType("bigint")
+                    .HasColumnName("update_id");
+
+                b.Property<int>("Attempts")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(0)
+                    .HasColumnName("attempts");
+
+                b.Property<long>("ChatId")
+                    .HasColumnType("bigint")
+                    .HasColumnName("chat_id");
+
+                b.Property<DateTime?>("CompletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("completed_at");
+
+                b.Property<DateTime?>("HeldUntil")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("held_until");
+
+                b.Property<string>("Payload")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("payload");
+
+                b.Property<DateTime>("ReceivedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("received_at")
+                    .HasDefaultValueSql("NOW()");
+
+                b.HasKey("UpdateId");
+
+                b.HasIndex("ReceivedAt")
+                    .HasDatabaseName("ix_telegram_updates_received_at");
+
+                b.HasIndex("ChatId", "UpdateId")
+                    .HasDatabaseName("ix_telegram_updates_waiting")
+                    .HasFilter("completed_at IS NULL");
+
+                b.ToTable("telegram_updates");
             });
 
         modelBuilder.Entity("Mizan.Domain.Entities.TrainerClientRelationship", b =>

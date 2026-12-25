@@ -1105,6 +1105,8 @@ const server = Bun.serve({
         planning?: PlanningOptions;
         prices?: PricesOptions;
         aiPlanning?: AiPlanningOptions;
+        /** A conversation of 120 short messages, "line 1" to "line 120". */
+        longChat?: boolean;
         telegram?: TelegramOptions;
         /** Changes to the copied recipe, "Espinacas con garbanzos". */
         recipe?: Record<string, unknown>;
@@ -1115,6 +1117,21 @@ const server = Bun.serve({
       };
       const token = crypto.randomUUID();
       const state = initialState(options.empty);
+      if (options.longChat)
+        state.threads.push({
+          id: "thread-long",
+          slug: "thread-long",
+          title: "A long talk",
+          updatedAt: `${dateAgo(2)}T09:00:00Z`,
+          messages: Array.from({ length: 120 }, (_, index) => ({
+            id: `long-${index + 1}`,
+            fromUser: index % 2 === 0,
+            content: `line ${index + 1}`,
+            createdAt: new Date(
+              Date.parse(`${dateAgo(2)}T07:00:00Z`) + index * 60_000,
+            ).toISOString(),
+          })),
+        });
       if (options.recipe)
         Object.assign(
           state.recipes.find((item) => item.id === copiedRecipe.id)!,
@@ -1605,9 +1622,19 @@ const server = Bun.serve({
     const thread = path.match(/^\/api\/Ai\/threads\/([^/]+)$/);
     if (thread && method === "GET") {
       const found = state.threads.find((item) => item.id === thread[1]);
-      return found
-        ? json(found)
-        : json({ errorCode: "not_found", error: "Not found" }, 404);
+      if (!found)
+        return json({ errorCode: "not_found", error: "Not found" }, 404);
+      // GetAiChatThreadQuery: the newest 50, or the 50 before a message.
+      const before = url.searchParams.get("before");
+      const end = before
+        ? found.messages.findIndex((message) => message.id === before)
+        : found.messages.length;
+      const start = Math.max(0, end - 50);
+      return json({
+        ...found,
+        messages: found.messages.slice(start, end),
+        hasOlder: start > 0,
+      });
     }
     if (thread && method === "DELETE") {
       state.threads = state.threads.filter((item) => item.id !== thread[1]);

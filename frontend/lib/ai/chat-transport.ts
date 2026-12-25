@@ -107,7 +107,8 @@ export interface ChatTransport {
     result: unknown,
   ): Promise<void>;
   list(): Promise<AiChatThread[]>;
-  load(id: string): Promise<AiChatThreadDetail>;
+  /** The newest page, or the page before the message `before`. */
+  load(id: string, before?: string): Promise<AiChatThreadDetail>;
   remove(id: string): Promise<void>;
 }
 
@@ -247,6 +248,6 @@ export const mizanChatTransport: ChatTransport = {
     throw new ChatTransportUnsupported("a tool result");
   },
   list: () => listAiChatThreads(),
-  load: (id) => getAiChatThread(id),
+  load: (id, before) => getAiChatThread(id, before),
   remove: (id) => deleteAiChatThread(id),
 };
