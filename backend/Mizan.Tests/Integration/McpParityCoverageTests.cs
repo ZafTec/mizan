@@ -133,6 +133,11 @@ public class McpParityCoverageTests
         ["POST api/recipes"] = "Writing out a recipe is the task tool save_food (kind recipe); the legacy tools save one from the meal log (promote_to_recipe).",
         ["POST api/workouttemplates/*/log-planned"] = "Telegram's one-tap \"log it as planned\"; an app reads get_training next_session and logs it with log_workout and templateId.",
         ["POST api/ai/chat/image"] = "The web chat's photo upload; upload_image and analyze_food_image do it for an app.",
+        ["GET api/hydration"] = Hydration,
+        ["POST api/hydration/drinks"] = Hydration,
+        ["PUT api/hydration/drinks/*"] = Hydration,
+        ["DELETE api/hydration/drinks/*"] = Hydration,
+        ["PUT api/hydration/target"] = Hydration,
         ["PUT api/ai/threads/*"] = "Naming a chat with Mizan's own assistant tidies the person's list in the web; a connected app keeps its conversations itself.",
         ["GET api/ai/onboarding"] = Onboarding,
         ["GET api/ai/onboarding/tools"] = Onboarding,
@@ -163,6 +168,7 @@ public class McpParityCoverageTests
     private const string Billing = "Payments go through Paddle's checkout and portal in a browser; get_my_subscription reads the plan.";
     private const string AdminBilling = "Changes live prices in Paddle; administrators do it in the console with Paddle's preview.";
     private const string Public = "A public page or signed link, reached without an account.";
+    private const string Hydration = "Drinks came after the legacy tools: the task tools log_food (volumeMl), get_nutrition, edit_food_log and delete (kind drink) and set_goal (water) cover them.";
     private const string Onboarding = "The web's first-run conversation; an app uses ask_ai and the logging tools.";
     private const string Files = "A file download or upload for the console.";
     private const string TaskTools = "The task tools' manifest and runner, which the MCP server forwards to in tasks mode.";

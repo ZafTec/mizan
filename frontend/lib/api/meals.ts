@@ -1,4 +1,5 @@
 import { clientApi } from "@/lib/api.client";
+import { deleteDrink } from "@/lib/api/hydration";
 import type { components } from "@/types/api.generated";
 
 /**
@@ -53,13 +54,19 @@ export const logFood = (
   body: Omit<Schemas["LogFoodCommand"], "servings"> & { servings?: number },
 ) => clientApi<LogFoodResult>("/api/Nutrition/log", { method: "POST", body });
 
-/** Removes one logged row, or every row of a logged recipe by its group. */
-export const deleteLogged = (ref: { id: string; groupId?: string | null }) =>
-  ref.groupId
-    ? clientApi<unknown>(`/api/Meals/groups/${ref.groupId}`, {
-        method: "DELETE",
-      })
-    : clientApi<unknown>(`/api/Meals/${ref.id}`, { method: "DELETE" });
+/** Removes one logged row, every row of a logged recipe by its group, or a drink that is in no meal. */
+export const deleteLogged = (ref: {
+  id: string;
+  groupId?: string | null;
+  drink?: boolean;
+}) =>
+  ref.drink
+    ? deleteDrink(ref.id)
+    : ref.groupId
+      ? clientApi<unknown>(`/api/Meals/groups/${ref.groupId}`, {
+          method: "DELETE",
+        })
+      : clientApi<unknown>(`/api/Meals/${ref.id}`, { method: "DELETE" });
 
 export type RecipeFitResult = Schemas["RecipeFitResult"];
 

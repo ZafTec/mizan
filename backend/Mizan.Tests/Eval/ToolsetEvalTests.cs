@@ -44,7 +44,7 @@ public class ToolsetEvalTests(ApiTestFixture fixture, ITestOutputHelper output)
 
         await fixture.ResetDatabaseAsync();
         await RaiseAiCeilingsAsync();
-        fixture.Ai.Fallback = request => request.ResponseSchema?.Name == "food_analysis_v2"
+        fixture.Ai.Fallback = request => request.ResponseSchema?.Name == "food_analysis_v3"
             ? new AiCompletionResponse(EvalWorld.SoupEstimate, new AiTokenUsage(40, 60), "test-model")
             : null;
         await EvalWorld.SeedCatalogueAsync(fixture);

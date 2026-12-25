@@ -75,6 +75,8 @@ The coaching chat (`get_clients` and `get_my_coach` view `chat`, web `GET /api/C
 
 ### Confirming a high-impact action
 
+<a id="drinks"></a>Drinks use the same tools as food, under the same scopes. `log_food` takes `volumeMl` on an item: with nutrition it logs a meal and its volume, and alone it logs a drink such as water, whose receipt line has the kind `drink`. `get_nutrition` returns the day's `hydration`. `edit_food_log` with `kind: "drink"` changes a drink's volume, name or day, `delete` with `kind: "drink"` removes it, and `set_goal` with `action: "water"` sets the daily target. The model asks for an amount it was not given. See [hydration](ARCHITECTURE.md#hydration).
+
 Deleting a meal plan, a recipe, a household membership (leaving, or removing a member), the social profile, or a shopping list's ticked items does not happen on the first call. `delete` returns a preview of what goes and a `confirmation` token; the model shows the preview, and only when the person agrees calls `delete` again with `kind: "confirm"` and the token. The token is stored hashed in `pending_tool_actions` with the arguments and a hash of the preview's facts. It works once, for ten minutes, for the same person and connection, and only while that connection still allows the action. Confirming rebuilds the command from the stored arguments, runs the preview again and refuses with `facts_changed` if what the person saw has changed, `token_used` or `token_expired` otherwise. The audit entry records the confirmed action. Every kind answers with the same receipt, `deleted`, `kind` and `id`; an id that is not there is `not_found`.
 
 ### Tool hints

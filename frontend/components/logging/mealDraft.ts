@@ -4,13 +4,17 @@ import { useSyncExternalStore } from "react";
 import type { NutritionPer100g } from "@/lib/api/food-photo";
 import type { MealSelection } from "./logging";
 
-/** A food the assistant proposed: its name, the grams the person confirms, and its figures per 100 g. */
+/**
+ * A food or drink the assistant proposed: its name, the amount the person confirms (grams, or ml of a drink; blank
+ * when nobody knows how much was drunk), and its figures per 100 g. Water has none: it counts in hydration alone.
+ */
 export type ProposedItem = {
   key: string;
   idempotencyKey: string;
   name: string;
   grams: string;
-  per100g: NutritionPer100g;
+  per100g: NutritionPer100g | null;
+  drink?: boolean;
 };
 
 /** A food typed in by hand, with its nutrition for the amount eaten. */

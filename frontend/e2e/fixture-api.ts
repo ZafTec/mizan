@@ -16,6 +16,13 @@ import {
   type PricesOptions,
   type PricesState,
 } from "./fixture-prices";
+import {
+  drinksAnalysis,
+  handleHydration,
+  initialHydration,
+  newDrink,
+  type HydrationState,
+} from "./fixture-hydration";
 import { handleTelegram } from "./fixture-tg";
 import { handleAdminSettings } from "./fixture-admin-settings";
 import {
@@ -259,6 +266,9 @@ type FixtureState = {
   checkIns: components["schemas"]["GoalProgressEntryDto"][];
   /** Analysis photos the person deleted before their 30 days were up. */
   deletedPhotos: string[];
+  hydration: HydrationState;
+  /** The next photo holds a plate, a glass of water and a can (#88), not the usual plate. */
+  photoWithDrinks: boolean;
 };
 type FixtureNotification = components["schemas"]["NotificationDto"];
 type FixtureReminder = components["schemas"]["ReminderDto"];
@@ -448,8 +458,15 @@ const photoAnalysis: components["schemas"]["FoodAnalysisResult"] = {
       protein: 40,
       carbs: 62,
       fat: 20,
+      isDrink: false,
+      hydrationOnly: false,
     },
-    { ...analysis.foods[1], source: "estimate" },
+    {
+      ...analysis.foods[1],
+      source: "estimate",
+      isDrink: false,
+      hydrationOnly: false,
+    },
   ],
   totalCalories: 774,
   confidence: 0.8,
@@ -793,6 +810,8 @@ function initialState(empty = false): FixtureState {
     writeFailures: {},
     unhandled: [],
     deletedPhotos: [],
+    hydration: initialHydration(today, empty),
+    photoWithDrinks: false,
     writes: [],
     recipeSearches: [],
     connections: empty
@@ -1150,6 +1169,7 @@ const server = Bun.serve({
         role?: string;
         pro?: boolean;
         estimatesUsed?: number;
+        photoWithDrinks?: boolean;
         userId?: string;
         empty?: boolean;
         unread?: number;
@@ -1261,6 +1281,7 @@ const server = Bun.serve({
       state.role = options.role ?? "user";
       state.pro = options.pro ?? false;
       state.estimatesUsed = options.estimatesUsed ?? 0;
+      state.photoWithDrinks = options.photoWithDrinks ?? false;
       state.planning = initialPlanning(state.userId, today, {
         none: options.empty,
         ...options.planning,
@@ -1393,6 +1414,22 @@ const server = Bun.serve({
       json,
     );
     if (assisted) return assisted;
+    const hydration = await handleHydration(
+      request,
+      path,
+      method,
+      today,
+      state.hydration,
+      (body) => state.writes.push({ path, body }),
+      (id, volumeMl) => {
+        const row = state.meals.find((meal) => meal.id === id);
+        if (!row?.amountGrams) return;
+        row.calories = ((row.calories ?? 0) * volumeMl) / row.amountGrams;
+        row.amountGrams = volumeMl;
+      },
+      json,
+    );
+    if (hydration) return hydration;
     if (path === "/api/Auth/me")
       return json({
         ...user,
@@ -1654,7 +1691,7 @@ const server = Bun.serve({
       if (!state.pro) state.estimatesUsed += 1;
       const form = await request.formData();
       state.writes.push({ path, body: { image: Boolean(form.get("image")) } });
-      return json(photoAnalysis);
+      return json(state.photoWithDrinks ? drinksAnalysis : photoAnalysis);
     }
     if (path === "/api/Nutrition/ai/photo" && method === "DELETE") {
       // DeleteAnalysisPhotoCommand: the caller's own photo, once; anything else is a 404.
@@ -2367,6 +2404,16 @@ const server = Bun.serve({
           multiplier,
       };
       state.meals.push(entry);
+      // A drink with calories: its row holds the nutrition, and its volume joins the day's water.
+      if (body.volumeMl)
+        state.hydration.drinks.push(
+          newDrink(
+            entry.name,
+            Number(body.volumeMl),
+            String(body.entryDate),
+            entry.id,
+          ),
+        );
       state.writes.push({ path, body });
       return json({ id: entry.id, success: true, warnings: [] });
     }
@@ -2735,7 +2782,25 @@ const server = Bun.serve({
         id: crypto.randomUUID(),
         loggedAt: `${body.entryDate}T12:00:00Z`,
       };
+      const per100g = body.per100g as components["schemas"]["NutritionPer100g"];
+      if (per100g) {
+        const factor = Number(body.amountGrams) / 100;
+        entry.calories = per100g.calories * factor;
+        entry.proteinGrams = per100g.proteinGrams * factor;
+        entry.carbsGrams = per100g.carbsGrams * factor;
+        entry.fatGrams = per100g.fatGrams * factor;
+      }
       state.meals.push(entry);
+      // A drink with calories: its row holds the nutrition, and its volume joins the day's water.
+      if (body.volumeMl)
+        state.hydration.drinks.push(
+          newDrink(
+            entry.name,
+            Number(body.volumeMl),
+            String(body.entryDate),
+            entry.id,
+          ),
+        );
       state.writes.push({ path, body });
       return json({ id: entry.id, success: true, warnings: [] });
     }
@@ -3002,9 +3067,12 @@ const server = Bun.serve({
         state.writes.push({ path, body: {} });
         return json({ deleted: rows.length, groupName: rows[0].groupName });
       }
-      if (path.startsWith("/api/Meals/"))
+      if (path.startsWith("/api/Meals/")) {
         state.meals = state.meals.filter((item) => item.id !== id);
-      else if (path.startsWith("/api/Workouts/"))
+        state.hydration.drinks = state.hydration.drinks.filter(
+          (item) => item.diaryEntryId !== id,
+        );
+      } else if (path.startsWith("/api/Workouts/"))
         state.workouts = state.workouts.filter((item) => item.id !== id);
       else if (path.startsWith("/api/WorkoutTemplates/"))
         state.templates = state.templates.filter((item) => item.id !== id);

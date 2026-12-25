@@ -5,15 +5,18 @@ import { useRouter } from "next/navigation";
 import { logFood, type MealLogSuggestion } from "@/lib/api/meals";
 import { publishLogFeedback } from "@/lib/log-feedback";
 import type { GamificationFeedback } from "@/types/gamification";
+import { formatMl } from "@/lib/api/hydration";
 import { appToast } from "@/lib/toast";
 import { formatMealType } from "@/lib/utils/mealType";
 import { showLoggedToast } from "@/components/logging/loggedToast";
 import { changeList } from "@/components/motion/changeList";
 
 function amount(suggestion: MealLogSuggestion) {
-  return suggestion.grams != null
-    ? `${Math.round(suggestion.grams * 10) / 10} g`
-    : `${suggestion.servings ?? 1} ${suggestion.servings === 1 ? "serving" : "servings"}`;
+  return suggestion.volumeMl != null
+    ? formatMl(suggestion.volumeMl)
+    : suggestion.grams != null
+      ? `${Math.round(suggestion.grams * 10) / 10} g`
+      : `${suggestion.servings ?? 1} ${suggestion.servings === 1 ? "serving" : "servings"}`;
 }
 
 /**
@@ -43,6 +46,7 @@ export default function QuickRow({
           ? {
               foodId: suggestion.foodId,
               amountGrams: suggestion.grams,
+              volumeMl: suggestion.volumeMl,
             }
           : {
               recipeId: suggestion.recipeId,
@@ -62,6 +66,7 @@ export default function QuickRow({
             name: suggestion.name,
             amountGrams: food ? suggestion.grams : null,
             servings: food ? undefined : (suggestion.servings ?? 1),
+            volumeMl: suggestion.volumeMl,
             mealType,
             date,
           },

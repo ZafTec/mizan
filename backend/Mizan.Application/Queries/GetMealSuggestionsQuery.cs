@@ -48,7 +48,18 @@ public class GetMealSuggestionsQueryHandler : IRequestHandler<GetMealSuggestions
         var rows = await _context.FoodDiaryEntries.AsNoTracking()
             .Where(e => e.UserId == userId && e.EntryDate >= from && e.EntryDate <= request.Date
                         && (e.FoodId != null || e.RecipeId != null))
-            .Select(e => new { e.FoodId, e.RecipeId, e.GroupId, e.EntryDate, e.MealType, e.LoggedAt, e.AmountGrams, e.Calories })
+            .Select(e => new
+            {
+                e.FoodId,
+                e.RecipeId,
+                e.GroupId,
+                e.EntryDate,
+                e.MealType,
+                e.LoggedAt,
+                e.AmountGrams,
+                e.Calories,
+                VolumeMl = _context.DrinkEntries.Where(d => d.DiaryEntryId == e.Id).Select(d => (int?)d.VolumeMl).FirstOrDefault()
+            })
             .ToListAsync(cancellationToken);
 
         // A logged recipe is several rows under one group; it counts once, at the calories of the whole group.
@@ -58,6 +69,9 @@ public class GetMealSuggestionsQueryHandler : IRequestHandler<GetMealSuggestions
                 Calories: g.Sum(r => r.Calories ?? 0)))
             .ToList();
         var foodLogs = rows.Where(r => r.FoodId != null && r.GroupId == null && r.AmountGrams is > 0).ToList();
+
+        // A coffee or a juice is offered as the drink it was last time, so one tap counts in hydration again.
+        var lastVolume = foodLogs.GroupBy(r => r.FoodId!.Value).ToDictionary(g => g.Key, g => g.MaxBy(r => r.LoggedAt)!.VolumeMl);
 
         var recipeIds = recipeLogs.Select(l => l.RecipeId).Concat(request.RecipeIds).Distinct().ToList();
         var usableRecipes = recipeIds.Count == 0
@@ -106,6 +120,7 @@ public class GetMealSuggestionsQueryHandler : IRequestHandler<GetMealSuggestions
                     Grams = Math.Round(item.LastAmount, 1),
                     Calories = Math.Round(nutrition.Calories, 1),
                     ProteinGrams = Math.Round(nutrition.ProteinGrams, 1),
+                    VolumeMl = lastVolume[id],
                     TimesLogged = item.Times,
                 };
             }

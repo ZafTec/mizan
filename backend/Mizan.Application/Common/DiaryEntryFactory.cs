@@ -1,5 +1,6 @@
 using Mizan.Application.Exceptions;
 using Mizan.Domain.Constants;
+using Mizan.Domain.Nutrition;
 using Mizan.Domain.Entities;
 using Mizan.Domain.Recipes;
 
@@ -31,6 +32,18 @@ public static class DiaryEntryFactory
             LoggedAt = loggedAt
         };
     }
+
+    /// <summary>The hydration entry of a drink whose nutrition <paramref name="row"/> holds.</summary>
+    public static DrinkEntry DrinkOf(FoodDiaryEntry row, int volumeMl) => new()
+    {
+        Id = Guid.CreateVersion7(),
+        UserId = row.UserId,
+        DiaryEntryId = row.Id,
+        EntryDate = row.EntryDate,
+        Name = Hydration.Name(row.Name),
+        VolumeMl = volumeMl,
+        LoggedAt = row.LoggedAt,
+    };
 
     /// <summary>
     /// One diary row per measured ingredient. When a line cannot be resolved,

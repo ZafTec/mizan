@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
 using Mizan.Application.Common;
+using Mizan.Application.Drinks;
 using Mizan.Application.Interfaces;
 
 namespace Mizan.Application.Commands;
@@ -22,9 +23,11 @@ public class DeleteFoodDiaryEntryCommandHandler : IRequestHandler<DeleteFoodDiar
     private readonly IMizanDbContext _context;
     private readonly ICurrentUserService _currentUser;
     private readonly HybridCache _cache;
+    private readonly HydrationDays _hydration;
 
-    public DeleteFoodDiaryEntryCommandHandler(IMizanDbContext context, ICurrentUserService currentUser, HybridCache cache)
+    public DeleteFoodDiaryEntryCommandHandler(IMizanDbContext context, ICurrentUserService currentUser, HybridCache cache, HydrationDays hydration)
     {
+        _hydration = hydration;
         _context = context;
         _currentUser = currentUser;
         _cache = cache;
@@ -53,6 +56,7 @@ public class DeleteFoodDiaryEntryCommandHandler : IRequestHandler<DeleteFoodDiar
             };
         }
 
+        _context.DrinkEntries.RemoveRange(await _hydration.OfRowsAsync(entry.UserId, [entry.Id], cancellationToken));
         _context.FoodDiaryEntries.Remove(entry);
         await _context.SaveChangesAsync(cancellationToken);
 
@@ -79,9 +83,11 @@ public class DeleteDiaryGroupCommandHandler : IRequestHandler<DeleteDiaryGroupCo
     private readonly IMizanDbContext _context;
     private readonly ICurrentUserService _currentUser;
     private readonly HybridCache _cache;
+    private readonly HydrationDays _hydration;
 
-    public DeleteDiaryGroupCommandHandler(IMizanDbContext context, ICurrentUserService currentUser, HybridCache cache)
+    public DeleteDiaryGroupCommandHandler(IMizanDbContext context, ICurrentUserService currentUser, HybridCache cache, HydrationDays hydration)
     {
+        _hydration = hydration;
         _context = context;
         _currentUser = currentUser;
         _cache = cache;
@@ -95,6 +101,7 @@ public class DeleteDiaryGroupCommandHandler : IRequestHandler<DeleteDiaryGroupCo
             .ToListAsync(cancellationToken);
         if (rows.Count == 0) return new DeleteDiaryGroupResult(0, null);
 
+        _context.DrinkEntries.RemoveRange(await _hydration.OfRowsAsync(userId, rows.Select(r => r.Id).ToList(), cancellationToken));
         _context.FoodDiaryEntries.RemoveRange(rows);
         await _context.SaveChangesAsync(cancellationToken);
         await _cache.RemoveByTagAsync(CacheTags.Nutrition(userId), cancellationToken);

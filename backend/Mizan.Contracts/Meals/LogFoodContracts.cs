@@ -36,6 +36,12 @@ public sealed record LogFoodItem
     public decimal? CarbsPer100g { get; init; }
     public decimal? FatPer100g { get; init; }
     public decimal? FiberPer100g { get; init; }
+
+    /// <summary>
+    /// A drink's volume in ml. With a food or nutrition, the row holds the nutrition and the volume
+    /// counts in hydration; alone, with or without a name, it is water or another drink with no nutrition.
+    /// </summary>
+    public int? VolumeMl { get; init; }
 }
 
 /// <summary>
@@ -58,7 +64,11 @@ public sealed record LoggedFoodItem(
     string? MealType,
     IReadOnlyList<Guid> EntryIds,
     Guid? GroupId,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings,
+    /// <summary>The volume added to hydration, for a drink.</summary>
+    int? VolumeMl = null,
+    /// <summary>The hydration entry of a drink without nutrition, which has no diary row.</summary>
+    Guid? DrinkId = null);
 
 /// <summary>The item that stopped the batch. When <see cref="MayHaveBeenSaved"/>, check the diary before sending it again.</summary>
 public sealed record FailedFoodItem(int Index, string Kind, string Error, bool MayHaveBeenSaved);

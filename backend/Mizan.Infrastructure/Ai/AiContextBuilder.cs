@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Mizan.Application.Drinks;
 using Mizan.Application.Interfaces;
 using Mizan.Domain.Ai;
 using Mizan.Domain.Nutrition;
@@ -16,8 +17,11 @@ public class AiContextBuilder : IAiContextBuilder
     private readonly IMizanDbContext _context;
     private readonly IDataAccessPolicy _policy;
 
-    public AiContextBuilder(IMizanDbContext context, IDataAccessPolicy policy)
+    private readonly HydrationDays _hydration;
+
+    public AiContextBuilder(IMizanDbContext context, IDataAccessPolicy policy, HydrationDays hydration)
     {
+        _hydration = hydration;
         _context = context;
         _policy = policy;
     }
@@ -112,9 +116,12 @@ public class AiContextBuilder : IAiContextBuilder
             eatenToday?.Calories ?? 0, eatenToday?.Protein ?? 0, eatenToday?.Carbs ?? 0, eatenToday?.Fat ?? 0));
         if (remaining.Length > 0) text.Append("Today: ").Append(remaining).Append(".\n");
 
+        var hydration = await _hydration.ReadAsync(userId, today, cancellationToken);
+        text.Append("Drunk today: ").Append(Hydration.Text(hydration.TotalMl, hydration.TargetMl)).Append(".\n");
+
         if (days.Count == 0)
         {
-            text.Append("Nothing logged.\n");
+            text.Append("Nothing eaten is logged.\n");
             return text.ToString();
         }
 

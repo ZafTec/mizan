@@ -46,6 +46,10 @@ Usage comes from the answer's `usage`. When it is missing, or one side of it is,
 
 Reasoning models on Azure refuse function tools on `/chat/completions` together with their default reasoning ("Function tools with reasoning_effort are not supported … set reasoning_effort to 'none'"). Set `AI_REASONING_EFFORT=none` (or `Ai.ReasoningEffort` in the admin area) for such a deployment. When it is unset, a tool request that the provider refuses for `reasoning_effort` is sent again once, inside the same metered call, with `reasoning_effort: none`, and later tool requests to that endpoint and model start with it until the process restarts; a warning names the setting to change. Requests without tools are unchanged. The Responses API (`/v1/responses`) is not supported. **Test provider** checks a tool call as well as a plain reply ([administration](ADMIN.md#runtime-settings)).
 
+### Drinks
+
+Each food in the proposal says whether it is a drink (`isDrink`), its `volumeMl`, and whether hydration alone needs it (`hydrationOnly`: water, and anything that comes to no nutrition). The code-owned `DrinkContract` goes with the schema (`food_analysis_v3`), so an edited prompt cannot change it: the model gives a volume only when the person said it, a label shows it, or it is a sealed can or bottle of a standard size. For a glass or a cup of unknown size `volumeMl` is null, and the web sheet and the Telegram card ask for it instead of guessing. `FoodAnalysisCatalogue` drops a volume outside 1 to 5,000 ml. A drink with calories is logged as a meal row with its volume; water goes to `POST /api/Hydration/drinks`. Both are saved only when the person confirms. See [hydration](ARCHITECTURE.md#hydration).
+
 ### Photos
 
 An endpoint that does not take images can leave photos to another: `Ai.Vision.BaseUrl`, `Ai.Vision.ApiKey` (secret) and `Ai.Vision.Model` under **Admin → Settings → AI provider**. A request with a photo goes there; each empty field falls back to the main one. Photo requests carry no end-user token, since the photo endpoint is not the gateway.

@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using MediatR;
 using Mizan.Contracts.Notifications;
+using Mizan.Contracts.Nutrition;
 using Microsoft.EntityFrameworkCore;
 using Mizan.Application.Interfaces;
 using Mizan.Domain.Entities;
@@ -58,6 +59,7 @@ public record SyncChangesResult
     public List<SyncDiaryEntryDto> DiaryEntries { get; init; } = new();
     public List<WorkoutSummaryDto> Workouts { get; init; } = new();
     public List<BodyMeasurementDto> BodyMeasurements { get; init; } = new();
+    public List<DrinkDto> Drinks { get; init; } = new();
     public List<NotificationDto> Notifications { get; init; } = new();
     public List<SyncDeletionDto> Deleted { get; init; } = new();
 }
@@ -106,13 +108,15 @@ public sealed class GetSyncChangesQueryHandler : IRequestHandler<GetSyncChangesQ
             w => w.UpdatedAt, floor, limit, ct);
         var measurements = await Page(
             _context.BodyMeasurements.Where(m => m.UserId == userId), m => m.UpdatedAt, floor, limit, ct);
+        var drinks = await Page(
+            _context.DrinkEntries.Where(d => d.UserId == userId), d => d.UpdatedAt, floor, limit, ct);
         var notifications = await Page(
             _context.Notifications.Where(n => n.UserId == userId), n => n.ReadAt ?? n.CreatedAt, floor, limit, ct);
         var deleted = await Page(
             _context.DeletedRecords.Where(d => d.UserId == userId), d => d.DeletedAt, floor, limit, ct);
 
         // The cursor stops at the earliest point any list was cut, so nothing past a cut is skipped.
-        var cuts = new[] { diary.CutAt, workouts.CutAt, measurements.CutAt, notifications.CutAt, deleted.CutAt }
+        var cuts = new[] { diary.CutAt, workouts.CutAt, measurements.CutAt, drinks.CutAt, notifications.CutAt, deleted.CutAt }
             .Where(c => c is not null).Select(c => c!.Value).ToList();
         var hasMore = cuts.Count > 0;
         var next = hasMore ? cuts.Min() + Microsecond : now - Overlap;
@@ -128,6 +132,7 @@ public sealed class GetSyncChangesQueryHandler : IRequestHandler<GetSyncChangesQ
             BodyMeasurements = measurements.Items.Select(m => new BodyMeasurementDto(
                 m.Id, m.MeasurementDate.ToDateTime(TimeOnly.MinValue), m.WeightKg, m.BodyFatPercentage, m.MuscleMassKg, m.WaistCm,
                 m.HipsCm, m.ChestCm, m.LeftArmCm, m.RightArmCm, m.LeftThighCm, m.RightThighCm, m.Notes)).ToList(),
+            Drinks = drinks.Items.Select(d => new DrinkDto(d.Id, d.Name, d.VolumeMl, d.EntryDate, d.LoggedAt, d.DiaryEntryId)).ToList(),
             Notifications = notifications.Items.Select(NotificationViews.ToDto).ToList(),
             Deleted = deleted.Items.Select(d => new SyncDeletionDto(d.EntityType, d.EntityId, d.DeletedAt)).ToList(),
         };

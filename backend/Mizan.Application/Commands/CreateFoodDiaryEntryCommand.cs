@@ -56,13 +56,17 @@ public class CreateFoodDiaryEntryCommandValidator : AbstractValidator<CreateFood
         RuleFor(x => x.FiberGrams).GreaterThanOrEqualTo(0).When(x => x.FiberGrams.HasValue);
         When(x => x.Per100g is not null, () =>
         {
-            RuleFor(x => x.AmountGrams).NotNull().WithMessage("Per100g needs amountGrams to scale to");
+            RuleFor(x => x.AmountGrams).NotNull().When(x => x.VolumeMl is null).WithMessage("Per100g needs amountGrams or volumeMl to scale to");
             RuleFor(x => x.Per100g!.Calories).GreaterThanOrEqualTo(0);
             RuleFor(x => x.Per100g!.ProteinGrams).GreaterThanOrEqualTo(0);
             RuleFor(x => x.Per100g!.CarbsGrams).GreaterThanOrEqualTo(0);
             RuleFor(x => x.Per100g!.FatGrams).GreaterThanOrEqualTo(0);
             RuleFor(x => x.Per100g!.FiberGrams).GreaterThanOrEqualTo(0).When(x => x.Per100g!.FiberGrams.HasValue);
         });
+        RuleFor(x => x.VolumeMl).Must(v => Hydration.VolumeProblem(v!.Value) is null).When(x => x.VolumeMl.HasValue)
+            .WithMessage(x => Hydration.VolumeProblem(x.VolumeMl!.Value) ?? string.Empty);
+        RuleFor(x => x.VolumeMl).Null().When(x => x.RecipeId.HasValue)
+            .WithMessage("A recipe takes no volume. Log the drink on its own as well.");
         RuleFor(x => x.EntryDate)
             .Must(date => DiaryDates.Problem(date!.Value, DateOnly.FromDateTime(DateTime.UtcNow)) is null)
             .When(x => x.EntryDate.HasValue)
@@ -130,7 +134,7 @@ public class CreateFoodDiaryEntryCommandHandler : IRequestHandler<CreateFoodDiar
         string name = request.Name;
         decimal? calories = request.Calories, protein = request.ProteinGrams,
             carbs = request.CarbsGrams, fat = request.FatGrams, fiber = request.FiberGrams;
-        if (request.Per100g is { } per100g && request.AmountGrams is { } grams)
+        if (request.Per100g is { } per100g && (request.AmountGrams ?? request.VolumeMl) is { } grams)
         {
             // The server owns the arithmetic: the same rounding the food path
             // uses, from the per-100 g figures and the grams the person
@@ -173,7 +177,7 @@ public class CreateFoodDiaryEntryCommandHandler : IRequestHandler<CreateFoodDiar
             if (string.IsNullOrWhiteSpace(name)) name = recipe.Title;
         }
 
-        var amountGrams = food != null ? food.ServingSize * request.Servings : request.AmountGrams;
+        var amountGrams = food != null ? food.ServingSize * request.Servings : request.AmountGrams ?? request.VolumeMl;
 
         // A shared meal arrives whole and is logged as one person's share. The
         // rule lives in the domain, not in whichever client asked (docs/TELEGRAM.md).
@@ -210,6 +214,12 @@ public class CreateFoodDiaryEntryCommandHandler : IRequestHandler<CreateFoodDiar
 
         var entries = recipeEntries ?? [entry];
         _context.FoodDiaryEntries.AddRange(entries);
+        if (request.VolumeMl is { } volume)
+        {
+            // One person's share of a shared bottle, like the nutrition above.
+            var mine = request.SharedBetween is { } between ? Hydration.Scale(volume, 1m / between) : volume;
+            _context.DrinkEntries.Add(DiaryEntryFactory.DrinkOf(entry, mine));
+        }
         await _context.SaveChangesAsync(cancellationToken);
 
         await _cache.RemoveByTagAsync(CacheTags.Nutrition(_currentUser.UserId.Value), cancellationToken);

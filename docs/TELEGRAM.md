@@ -17,6 +17,7 @@ The bot is a Pro feature. Issuing a link code answers 402 for a Free account. A 
 | Input | Behavior |
 | --- | --- |
 | `/today` | Daily totals against the user's targets |
+| `/water`, `/water 300`, `/water 330 ml coffee` | Shows what was drunk today against the target, with a button for 250, 500 and 750 ml (`wt:{ml}`), or adds the drink that is named. The reply has **Undo** (`wu:{drinkId}`). An amount that could be glasses or litres, such as `/water 2`, is asked for again. `/today` has the same line. See [hydration](ARCHITECTURE.md#hydration). |
 | `/week` | The last seven days as a picture with the same facts in its caption, and **The week before** (`wk:{yyyy-MM-dd}`). See [the week in a picture](#the-week-in-a-picture). |
 | `/weight 82.4` | Records a weigh-in |
 | `/plan`, `/plan tomorrow`, `/plan 2026-10-23` | The active plan's day: entries per slot with ✓ on logged ones, totals against the plan's rules, violations, the eating window. One **Log** button per unlogged recipe or food entry, a **Tomorrow** button, and **Open** to `{MiniAppUrl}/plan?plan=<slug>&day=...`. No active plan points at `/meal-plan`. |
@@ -118,6 +119,8 @@ The stored update is the person's message: its content is removed when the updat
 ## Conversation and photos
 
 Free text goes to the conversation `GET /api/Ai/conversation` names, with any waiting app context; after a quiet gap that is a new thread. Chat replays the last ten turns and a rolling summary stored on the shared thread. Summary refresh happens after a saved reply; a failed refresh preserves the previous summary without failing the turn. The reply ends with one line per performed action (`✓` or `✗` with the error), so a request to create a list shows that it happened.
+
+A photo card has one button for each drink on it (`dr:{ml}|{name}`), and two amounts, 250 and 500 ml, when the volume is not known. A button logs the volume with `POST /api/Hydration/drinks` and leaves the card, so a drink is counted once. **Log it** logs the food and the nutrition of a drink with calories; a card with only water has no **Log it**.
 
 The bot reads and writes the records in `Mizan.Contracts` (`LogMealRequest`, `DailyNutritionTotals`, `FoodAnalysisResult`, `AiChatTurnDto`) and formats `/today` with `Mizan.Domain.Nutrition.NutritionText`, the same wording the assistant's tools and context use.
 

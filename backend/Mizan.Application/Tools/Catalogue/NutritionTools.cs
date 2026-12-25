@@ -4,6 +4,7 @@ using Mizan.Application.Ai.Tools;
 using Mizan.Application.Commands;
 using Mizan.Application.Common;
 using Mizan.Application.Exceptions;
+using Mizan.Application.Drinks;
 using Mizan.Application.Interfaces;
 using Mizan.Application.Prices;
 using Mizan.Application.Queries;
@@ -143,7 +144,7 @@ public static class NutritionTools
         {
             Name = "get_nutrition",
             Title = "Nutrition for a day, a range, or the goal",
-            Description = "What the person ate against their targets: one day's totals (with its diary entries and the goal on request), daily totals over a range, a week's report, "
+            Description = "What the person ate and drank against their targets: one day's totals with its water and other drinks (and its diary entries and the goal on request), daily totals over a range, a week's report, "
                 + "or the goal with its history and check-ins. The day view renders the nutrition-day view in hosts that show apps.",
             Kind = ToolKind.Read,
             ModeArgument = "view",
@@ -181,6 +182,7 @@ public static class NutritionTools
                         ? $"{day.Date:yyyy-MM-dd}: " + NutritionText.Summary(NutritionText.Daily(
                             day.TotalCalories, day.TotalProtein, day.TotalCarbs, day.TotalFat,
                             day.TargetCalories, day.TargetProtein, day.TargetCarbs, day.TargetFat))
+                            + (result is NutritionDayResult { Hydration: { } drunk } ? $". Drunk: {Hydration.Text(drunk.TotalMl, drunk.TargetMl)}" : string.Empty)
                         : "No totals for that day.",
                 },
                 new ToolMode
@@ -245,9 +247,9 @@ public static class NutritionTools
         new TaskTool
         {
             Name = "log_food",
-            Title = "Log food eaten",
-            Description = "Log one or many things eaten to the diary, and get a receipt. Each item is one of a food (foodId), a recipe (recipeId), "
-                + "a meal plan entry (planEntryId with planId) or a name with the nutrition eaten. Search first; servings count the food's own serving, not grams, so give amountGrams for a weight; "
+            Title = "Log food and drink",
+            Description = "Log one or many things eaten or drunk to the diary, and get a receipt. Each item is one of a food (foodId), a recipe (recipeId), "
+                + "a meal plan entry (planEntryId with planId) or a name with the nutrition eaten. Water is volumeMl alone; a drink with calories is a food or a name with volumeMl too, which counts its volume in hydration without counting its nutrition twice. Never guess a volume: ask. Search first; servings count the food's own serving, not grams, so give amountGrams for a weight; "
                 + "never guess nutrition. The items are saved one by one: when one fails, retry only the remaining ones, and check an unconfirmed one in the diary first. "
                 + "Workouts and weight have their own tools.",
             Kind = ToolKind.Write,
@@ -276,6 +278,7 @@ public static class NutritionTools
                         ["carbsGrams"] = ToolSchema.Number("name: carbs eaten, g."),
                         ["fatGrams"] = ToolSchema.Number("name: fat eaten, g."),
                         ["fiberGrams"] = ToolSchema.Number("name: fibre eaten, g."),
+                        ["volumeMl"] = ToolSchema.Integer($"A drink's volume in ml, {Hydration.MinVolumeMl} to {Hydration.MaxVolumeMl}. Alone it is water; with foodId and no amountGrams, 1 ml counts as 1 g."),
                         ["caloriesPer100g"] = ToolSchema.Number("name: calories per 100 g, as an estimate returns them."),
                         ["proteinPer100g"] = ToolSchema.Number("name: protein per 100 g."),
                         ["carbsPer100g"] = ToolSchema.Number("name: carbs per 100 g."),
@@ -307,28 +310,32 @@ public static class NutritionTools
         new TaskTool
         {
             Name = "edit_food_log",
-            Title = "Change a logged food",
-            Description = "Change one diary row from get_nutrition: its amount (amountGrams for a row logged by weight, servings for one logged in servings), "
+            Title = "Change a logged food or drink",
+            Description = "Change one logged drink (kind drink), or one diary row from get_nutrition: its amount (amountGrams for a row logged by weight, servings for one logged in servings), "
                 + "its meal or its day. The row's nutrition scales with the amount. A new meal or day moves every row of a logged recipe together. "
                 + "To remove a row, use delete.",
             Kind = ToolKind.Write,
             // Amounts are absolute, so the same call twice leaves the row as the first left it.
             Idempotent = true,
+            ModeArgument = "kind",
+            DefaultMode = "food",
             Required = ["entryId"],
             Properties = new JsonObject
             {
-                ["entryId"] = ToolSchema.Id("The diary row's id."),
-                ["amountGrams"] = ToolSchema.Number("The new weight eaten, in grams, for a row logged by weight."),
-                ["servings"] = ToolSchema.Number("The new servings, for a row logged in servings."),
-                ["mealType"] = ToolSchema.Enum("The meal to move the row to.", MealSlots),
-                ["date"] = ToolSchema.Date("The day to move the row to, YYYY-MM-DD."),
+                ["entryId"] = ToolSchema.Id("food: the diary row's id. drink: the drink's id, from hydration.drinks."),
+                ["volumeMl"] = ToolSchema.Integer("drink: the new volume in ml."),
+                ["name"] = ToolSchema.String("drink: what it was."),
+                ["amountGrams"] = ToolSchema.Number("food: the new weight eaten, in grams, for a row logged by weight."),
+                ["servings"] = ToolSchema.Number("food: the new servings, for a row logged in servings."),
+                ["mealType"] = ToolSchema.Enum("food: the meal to move the row to.", MealSlots),
+                ["date"] = ToolSchema.Date("The day to move it to, YYYY-MM-DD."),
             },
             Modes =
             [
                 new ToolMode
                 {
-                    Name = "change",
-                    Summary = "Change the row; returns its new amount, meal, day and calories.",
+                    Name = "food",
+                    Summary = "Change a diary row; returns its new amount, meal, day and calories. The default.",
                     Area = McpScopes.NutritionWrite,
                     Surfaces = ToolSurface.Both,
                     Requests = [typeof(UpdateFoodDiaryEntryCommand)],
@@ -346,6 +353,25 @@ public static class NutritionTools
                         ? $"Changed the entry: {(changed.AmountGrams is { } g ? $"{g:0.#} g" : $"{changed.Servings:0.##} servings")}, {changed.MealType.ToLowerInvariant()} on {changed.EntryDate:yyyy-MM-dd}, {changed.Calories ?? 0:0} kcal."
                         : "Changed the entry.",
                 },
+                new ToolMode
+                {
+                    Name = "drink",
+                    Summary = "Change a drink's volume, name or day. One with calories takes its diary row with it.",
+                    Area = McpScopes.NutritionWrite,
+                    Surfaces = ToolSurface.Both,
+                    Requests = [typeof(UpdateDrinkCommand)],
+                    Build = (args, _) => new UpdateDrinkCommand(
+                        args.RequiredGuid("entryId"),
+                        new UpdateDrinkRequest
+                        {
+                            VolumeMl = args.OptionalInt("volumeMl"),
+                            Name = args.OptionalString("name"),
+                            Date = args.OptionalDate("date"),
+                        }),
+                    Describe = result => result is DrinkResult changed
+                        ? $"Changed it to {changed.Drink.Name}, {changed.Drink.VolumeMl} ml. {changed.Day.Date:yyyy-MM-dd}: {Hydration.Text(changed.Day.TotalMl, changed.Day.TargetMl)}."
+                        : "Changed the drink.",
+                },
             ],
         },
         new TaskTool
@@ -353,7 +379,7 @@ public static class NutritionTools
             Name = "estimate_food",
             Title = "Estimate a meal",
             Description = "Estimate the foods and macros of a meal from a photo or from words. Pro only, and it spends the AI allowance. Nothing is logged: "
-                + "show the estimate, then log it with log_food. Each food says its source: \"recipe\" (recipeId, servings), \"catalogue\" (foodId) or \"estimate\" (log by name with its figures). "
+                + "show the estimate, then log it with log_food. Each food says its source: \"recipe\" (recipeId, servings), \"catalogue\" (foodId) or \"estimate\" (log by name with its figures). A drink has isDrink, and volumeMl when the amount is plain; when it is null, ask how much. "
                 + "A photo renders the food-photo view in hosts that show apps.",
             Kind = ToolKind.Write,
             Additive = true,
@@ -604,7 +630,7 @@ public static class NutritionTools
             Name = "set_goal",
             Title = "Set the goal or check in",
             Description = "Set the person's nutrition goal and daily targets (this replaces the active goal; the old one stays in the history), "
-                + "or record a day's check-in against it. A check-in takes that day's diary for what is left out.",
+                + "record a day's check-in against it, or set how much water to drink a day. A check-in takes that day's diary for what is left out.",
             Kind = ToolKind.Write,
             ModeArgument = "action",
             DefaultMode = "set",
@@ -626,6 +652,7 @@ public static class NutritionTools
                 ["actualFatGrams"] = ToolSchema.Number("check_in: fat eaten, g."),
                 ["currentWeightKg"] = ToolSchema.Number("check_in: weight in kg; that day's body measurement when left out. Needs body write permission too."),
                 ["notes"] = ToolSchema.String("check_in: a note."),
+                ["waterTargetMl"] = ToolSchema.Integer($"water: ml a day, {Hydration.MinTargetMl} to {Hydration.MaxTargetMl}. Leave it out to go back to the default, {Hydration.DefaultTargetMl}."),
             },
             Modes =
             [
@@ -678,6 +705,16 @@ public static class NutritionTools
                     },
                     Describe = _ => "Recorded your progress for that day.",
                 },
+                new ToolMode
+                {
+                    Name = "water",
+                    Summary = "Set the daily water target; the nutrition goal stays as it is.",
+                    Area = McpScopes.NutritionWrite,
+                    Surfaces = ToolSurface.Both,
+                    Requests = [typeof(SetHydrationTargetCommand)],
+                    Build = (args, _) => new SetHydrationTargetCommand(args.OptionalInt("waterTargetMl")),
+                    Describe = result => result is HydrationDayDto day ? $"The water target is {day.TargetMl} ml a day." : "Saved the water target.",
+                },
             ],
         },
     ];
@@ -710,6 +747,14 @@ public static class NutritionTools
             Requests = [typeof(DeleteDiaryGroupCommand)],
             Replaces = ["delete_meal_group"],
             Build = (args, _) => new DeleteDiaryGroupCommand(args.RequiredGuid("id")),
+        },
+        new ToolMode
+        {
+            Name = "drink",
+            Summary = "One drink in the hydration log, by id. A diary row with its nutrition stays; delete that row to remove both.",
+            Area = McpScopes.NutritionWrite,
+            Requests = [typeof(DeleteDrinkCommand)],
+            Build = (args, _) => new DeleteDrinkCommand(args.RequiredGuid("id")),
         },
         new ToolMode
         {

@@ -44,6 +44,12 @@ public record LogMealRequest
     /// alongside, so every client logs the same numbers for the same food.
     /// </summary>
     public NutritionPer100g? Per100g { get; init; }
+
+    /// <summary>
+    /// A drink's volume in ml, 1 to 5000. The row holds the nutrition and the volume counts in
+    /// hydration, saved together. Without a weight, 1 ml is taken as 1 g. Not for a recipe.
+    /// </summary>
+    public int? VolumeMl { get; init; }
 }
 
 /// <summary>
@@ -63,6 +69,9 @@ public record LogFoodRequest
 
     /// <summary>The weight of a food eaten, in grams. When set, it wins over <c>Servings</c>.</summary>
     public decimal? AmountGrams { get; init; }
+
+    /// <summary>A drink's volume in ml, 1 to 5000, counted in hydration with the row. Without <c>AmountGrams</c>, 1 ml is taken as 1 g. Not for a recipe.</summary>
+    public int? VolumeMl { get; init; }
 }
 
 /// <summary>Nutrition for 100 g of a food, as the AI proposal reports it and as a client logs it.</summary>
@@ -181,6 +190,9 @@ public record MealLogSuggestion
     public decimal? Servings { get; init; }
     public decimal? Calories { get; init; }
     public decimal? ProteinGrams { get; init; }
+
+    /// <summary>The ml it counted as in hydration the last time it was logged; none when it was not a drink.</summary>
+    public int? VolumeMl { get; init; }
 
     /// <summary>How often it was logged where it counted: in this meal slot, or with what is in the meal.</summary>
     public int TimesLogged { get; init; }

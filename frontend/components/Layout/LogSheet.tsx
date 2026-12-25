@@ -12,10 +12,16 @@ import { useNarrowScreen } from "@/lib/hooks/useMediaQuery";
 import MealSheet, {
   type LoggedMeal,
 } from "@/components/logging/sheet/MealSheet";
-import { showLoggedToast } from "@/components/logging/loggedToast";
+import {
+  drinkRef,
+  loggedName,
+  showLoggedToast,
+} from "@/components/logging/loggedToast";
 import { markSheetOpen } from "@/components/logging/mealDraft";
 import { changeList } from "@/components/motion/changeList";
 import { formatMealType } from "@/lib/utils/mealType";
+import DrinkLogForm from "@/components/hydration/DrinkLogForm";
+import type { Drink } from "@/lib/api/hydration";
 import MeasurementLogForm from "@/components/logging/MeasurementLogForm";
 import { type LogKind } from "@/components/logging/LogEntryButton";
 import type { RecipeResult } from "@/components/logging/logging";
@@ -57,19 +63,23 @@ export default function LogSheet({
   const title =
     kind === "meal"
       ? "Log a meal"
-      : kind === "measurement"
-        ? "Log a measurement"
-        : kind === "workout"
-          ? "Log a workout"
-          : "What would you like to log?";
+      : kind === "drink"
+        ? "Log a drink"
+        : kind === "measurement"
+          ? "Log a measurement"
+          : kind === "workout"
+            ? "Log a workout"
+            : "What would you like to log?";
   const description =
     kind === "meal"
       ? "Say what you ate, show it, or search. You check everything before it is saved."
-      : kind === "measurement"
-        ? "A quick check-in. Add only the measurements you took."
-        : kind === "workout"
-          ? "Start a session or pick up where you left off."
-          : "A meal, a training session, or a body measurement.";
+      : kind === "drink"
+        ? "Water, coffee, or anything else you drank."
+        : kind === "measurement"
+          ? "A quick check-in. Add only the measurements you took."
+          : kind === "workout"
+            ? "Start a session or pick up where you left off."
+            : "A meal, a drink, a training session, or a body measurement.";
 
   useEffect(() => {
     titleRef.current?.focus();
@@ -86,11 +96,19 @@ export default function LogSheet({
     onClose();
   }
 
+  function drinkLogged(drink: Drink) {
+    const refresh = () => changeList(() => router.refresh());
+    const ref = drinkRef(drink);
+    showLoggedToast(`Logged ${loggedName(ref)}`, [ref], refresh);
+    refresh();
+    onClose();
+  }
+
   function mealLogged({ mealType, refs }: LoggedMeal) {
     const title =
       refs.length === 1
-        ? `Logged ${refs[0].name}${refs[0].amountGrams ? `, ${Math.round(refs[0].amountGrams * 10) / 10} g` : ""}`
-        : `Logged ${formatMealType(mealType)}, ${refs.length} items`;
+        ? `Logged ${loggedName(refs[0])}`
+        : `Logged ${refs.every((ref) => ref.drink) ? `${refs.length} drinks` : `${formatMealType(mealType)}, ${refs.length} items`}`;
     showLoggedToast(title, refs, () => changeList(() => router.refresh()));
     changeList(() => router.refresh());
     onClose();
@@ -180,6 +198,11 @@ export default function LogSheet({
                     detail: "Describe it, snap it, or search",
                   },
                   {
+                    kind: "drink",
+                    title: "Water or a drink",
+                    detail: "A glass, a bottle, or any amount",
+                  },
+                  {
                     kind: "workout",
                     title: "Workout",
                     detail: "Exercises, sets, and reps",
@@ -212,6 +235,14 @@ export default function LogSheet({
                 </button>
               ))}
             </div>
+          )}
+          {kind === "drink" && (
+            <DrinkLogForm
+              initialDate={initialDate}
+              timeZone={timeZone}
+              onSaved={drinkLogged}
+              onBusyChange={setBusy}
+            />
           )}
           {kind === "measurement" && (
             <MeasurementLogForm

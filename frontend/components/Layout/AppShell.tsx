@@ -35,7 +35,12 @@ import type { GamificationFeedback } from "@/types/gamification";
 import logoTransparent from "@/public/logo_transparent.png";
 import HouseholdSwitcher from "./HouseholdSwitcher";
 import CommandPalette from "./CommandPalette";
-import { EditLogEntry, LogSheet, useFetchWhenIdle } from "./onDemand";
+import {
+  EditDrink,
+  EditLogEntry,
+  LogSheet,
+  useFetchWhenIdle,
+} from "./onDemand";
 import {
   EDIT_LOGGED_EVENT,
   type LoggedRef,
@@ -158,10 +163,12 @@ export default function AppShell({ user, children }: AppShellProps) {
     function onEditLogged(event: Event) {
       const refs = (event as CustomEvent<LoggedRef[]>).detail ?? [];
       if (!refs.length) return;
-      if (refs.length === 1 && !refs[0].groupId) setEditing(refs[0]);
+      // Water beside a meal has its own list, so the meal is what is shown.
+      const shown = refs.find((ref) => !ref.drink) ?? refs[0];
+      if (refs.length === 1 && !shown.groupId) setEditing(shown);
       else
         router.push(
-          `/today?date=${refs[0].date}&focus=${encodeURIComponent(refs[0].mealType.toUpperCase())}`,
+          `/today?date=${shown.date}&focus=${encodeURIComponent(shown.drink ? "WATER" : shown.mealType.toUpperCase())}`,
           { scroll: false },
         );
     }
@@ -410,7 +417,18 @@ export default function AppShell({ user, children }: AppShellProps) {
             initialRecipe={logOptions.recipe}
           />
         )}
-        {editing && (
+        {editing?.drink && (
+          <EditDrink
+            key={editing.id}
+            drink={{
+              id: editing.id,
+              name: editing.name,
+              volumeMl: editing.volumeMl ?? 0,
+            }}
+            onClose={() => setEditing(null)}
+          />
+        )}
+        {editing && !editing.drink && (
           <EditLogEntry
             key={editing.id}
             id={editing.id}

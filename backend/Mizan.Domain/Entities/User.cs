@@ -32,6 +32,8 @@ public class User : ISlugged
 
     /// <summary>The <see cref="PriceRegion"/> whose prices the person sees. Null means the default region.</summary>
     public string? PriceRegionCode { get; set; }
+    /// <summary>What the person means to drink a day, in ml. Null means the default (<see cref="Nutrition.Hydration.DefaultTargetMl"/>).</summary>
+    public int? WaterTargetMl { get; set; }
     public string? PasswordHash { get; set; }
     public int AccessFailedCount { get; set; }
     public DateTime? LockoutEnd { get; set; }

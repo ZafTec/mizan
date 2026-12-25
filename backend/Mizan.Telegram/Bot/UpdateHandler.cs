@@ -34,6 +34,7 @@ public sealed class UpdateHandler
     private readonly RecipeHandler _recipe;
     private readonly WorkoutHandler _workout;
     private readonly WeekHandler _week;
+    private readonly WaterHandler _water;
     private readonly ChatContext _context;
 
     public UpdateHandler(
@@ -52,6 +53,7 @@ public sealed class UpdateHandler
         _recipe = new RecipeHandler(telegram, api, _context, options.Value, ExplainFailure);
         _workout = new WorkoutHandler(telegram, api, _context, options.Value, ExplainFailure);
         _week = new WeekHandler(telegram, api, _context);
+        _water = new WaterHandler(telegram, api, _context);
     }
 
     /// <summary>Handles an update that is not tried again: a failure is told to the person.</summary>
@@ -237,6 +239,10 @@ public sealed class UpdateHandler
                 await _recipe.HandleCommandAsync(chatId, user, argument, ct);
                 return;
 
+            case WaterHandler.Command:
+                await _water.HandleCommandAsync(chatId, user, argument, ct);
+                return;
+
             case WeekHandler.Command:
                 await _week.SendAsync(chatId, user, to: null, ct);
                 return;
@@ -406,6 +412,8 @@ public sealed class UpdateHandler
         {
             text.Line(NutritionText.Describe(amount, actual => $"<b>{actual}</b>"));
         }
+        if (await _api.GetAsAsync<HydrationDayDto>(user.UserId, "api/Hydration", ct) is { } water)
+            text.Line($"Water: <b>{Hydration.Text(water.TotalMl, water.TargetMl)}</b>");
 
         await _telegram.SendMessageAsync(chatId, text.ToString(), ct: ct);
         await _context.ReportAsync(user, ChatContext.Showed("The /today command", text.ToString()), ct);
@@ -635,6 +643,18 @@ public sealed class UpdateHandler
             return;
         }
 
+        if (data.StartsWith(PhotoCard.DrinkPrefix, StringComparison.Ordinal))
+        {
+            await LogDrinkMatchAsync(chatId, user, card, data, ct);
+            return;
+        }
+
+        if (WaterHandler.IsCallback(data))
+        {
+            await _water.HandleCallbackAsync(chatId, user, data, ct);
+            return;
+        }
+
         if (data.StartsWith(WeekHandler.Prefix, StringComparison.Ordinal))
         {
             await _week.HandleCallbackAsync(chatId, user, data, ct);
@@ -786,7 +806,8 @@ public sealed class UpdateHandler
     internal static InlineKeyboardMarkup ConfirmKeyboard(FoodAnalysisResult analysis)
     {
         var recipes = PhotoCard.Recipes(analysis);
-        var rest = analysis.Foods.Where(f => !recipes.Contains(f)).ToList();
+        // Water has nothing for the meal log; a drink with calories stays in it, and its volume has a button of its own.
+        var rest = analysis.Foods.Where(f => !recipes.Contains(f) && !f.HydrationOnly).ToList();
         string? restData = null;
 
         if (rest.Count > 0)
@@ -820,6 +841,21 @@ public sealed class UpdateHandler
             .. carried ?? [],
         ],
     };
+
+    /// <summary>A drink on the photo card: its volume goes to the hydration log. Its nutrition, if any, is the meal's.</summary>
+    private async Task LogDrinkMatchAsync(long chatId, ResolvedUser user, Message card, string data, CancellationToken ct)
+    {
+        if (!PhotoCard.TryParseDrink(data, out var volume, out var name))
+        {
+            await _telegram.SendMessageAsync(chatId, "That card is too old to use. Send the photo again.", ct: ct);
+            return;
+        }
+
+        var (reply, drink) = await _water.SaveAsync(user, volume, name, ct);
+        if (drink is not null) await SendRestOfCardAsync(chatId, card, data, Escape(reply), ct);
+        else await _telegram.SendMessageAsync(chatId, Escape(reply), ct: ct);
+        await _context.ReportAsync(user, $"The person pressed a drink on a meal photo estimate in Telegram. {reply}", ct);
+    }
 
     private async Task LogShareAsync(long chatId, ResolvedUser user, Message card, string pressed, CancellationToken ct)
     {
@@ -1553,6 +1589,7 @@ public sealed class UpdateHandler
         + "<b>/today</b> - totals against your targets\n"
         + "<b>/week</b> - your last 7 days in a picture; ask me for a report in your own words too\n"
         + "<b>/weight 82.4</b> - log a weigh-in\n"
+        + "<b>/water</b> - what you drank today, with buttons to add more (<b>/water 330 ml coffee</b> works too)\n"
         + "<b>/plan</b> - today's meal plan, with a Log button per entry (<b>/plan tomorrow</b> works too)\n"
         + "<b>/shop</b> - your shopping list, tick items off as you go\n"
         + "<b>/fit</b> - your recipes that best fit what is left today, with a Log button each\n"
@@ -1569,8 +1606,10 @@ public sealed class UpdateHandler
 
         foreach (var food in analysis.Foods)
         {
-            text.Line(
-                $"• {Escape(food.Name)} — {food.PortionGrams:0}g, {food.Calories:0} kcal");
+            text.Line(food.IsDrink
+                ? $"• {Escape(food.Name)}, {(food.VolumeMl is { } ml ? WaterHandler.Ml((int)ml) : "how much?")}"
+                    + (food.HydrationOnly ? string.Empty : $", {food.Calories:0} kcal")
+                : $"• {Escape(food.Name)} — {food.PortionGrams:0}g, {food.Calories:0} kcal");
         }
 
         text.Line();

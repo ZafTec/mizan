@@ -3,6 +3,7 @@ using Mizan.Application.Common;
 using Mizan.Application.Interfaces;
 using Mizan.Contracts.Nutrition;
 using Mizan.Domain.Entities;
+using Mizan.Domain.Nutrition;
 using Mizan.Domain.Planning;
 
 namespace Mizan.Application.Services;
@@ -28,7 +29,26 @@ public sealed class FoodAnalysisCatalogue
     public async Task<FoodAnalysisResult> MatchAsync(Guid userId, FoodAnalysisResult result, CancellationToken cancellationToken)
     {
         if (result.Foods.Count == 0) return result;
+        return WithDrinks(await MatchFoodsAsync(userId, result, cancellationToken));
+    }
 
+    /// <summary>
+    /// What each drink means for the two logs, once its nutrition is settled: a volume only when the model named one a
+    /// drink can have, and whether the meal log needs it at all (#88).
+    /// </summary>
+    private static FoodAnalysisResult WithDrinks(FoodAnalysisResult result) => result with
+    {
+        Foods = result.Foods.Select(food => food.IsDrink
+            ? food with
+            {
+                VolumeMl = Hydration.EstimatedVolume(food.VolumeMl),
+                HydrationOnly = !Hydration.HasNutrition(food.Calories, food.Protein, food.Carbs, food.Fat),
+            }
+            : food with { VolumeMl = null, HydrationOnly = false }).ToList(),
+    };
+
+    private async Task<FoodAnalysisResult> MatchFoodsAsync(Guid userId, FoodAnalysisResult result, CancellationToken cancellationToken)
+    {
         var recipes = await _context.Recipes.AsNoTracking()
             .Where(r => r.UserId == userId)
             .OrderByDescending(r => r.UpdatedAt)

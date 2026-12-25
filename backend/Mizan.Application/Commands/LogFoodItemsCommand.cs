@@ -3,10 +3,12 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Mizan.Application.Exceptions;
+using Mizan.Application.Drinks;
 using Mizan.Application.Interfaces;
 using Mizan.Application.Planning;
 using Mizan.Contracts.Meals;
 using Mizan.Domain.Constants;
+using Mizan.Domain.Nutrition;
 
 namespace Mizan.Application.Commands;
 
@@ -98,11 +100,13 @@ public sealed class LogFoodItemsCommandHandler : IRequestHandler<LogFoodItemsCom
             {
                 (item.FoodId.HasValue, "foodId"), (item.RecipeId.HasValue, "recipeId"),
                 (item.PlanEntryId.HasValue, "planEntryId"), (!string.IsNullOrWhiteSpace(item.Name), "name"),
+                // Water needs no name: the volume alone says what it is.
+                (item.VolumeMl.HasValue && item is { FoodId: null, RecipeId: null, PlanEntryId: null } && string.IsNullOrWhiteSpace(item.Name), "volumeMl"),
             }
             .Where(source => source.Given).Select(source => source.Name).ToList();
         if (sources.Count != 1)
             throw new DomainValidationException(sources.Count == 0
-                ? $"items[{index}] needs exactly one of foodId, recipeId, planEntryId, or a name with its nutrition."
+                ? $"items[{index}] needs exactly one of foodId, recipeId, planEntryId, a name with its nutrition, or volumeMl for water."
                 : $"items[{index}] has {string.Join(" and ", sources)}; send exactly one. A name with nutrition is only for food without an id, and an id brings its own nutrition.");
         if (item.FoodId == Guid.Empty || item.RecipeId == Guid.Empty || item.PlanEntryId == Guid.Empty)
             throw new DomainValidationException($"items[{index}] has an empty id.");
@@ -120,6 +124,13 @@ public sealed class LogFoodItemsCommandHandler : IRequestHandler<LogFoodItemsCom
         if (new[] { item.Calories, item.ProteinGrams, item.CarbsGrams, item.FatGrams, item.FiberGrams,
                 item.CaloriesPer100g, item.ProteinPer100g, item.CarbsPer100g, item.FatPer100g, item.FiberPer100g }.Any(v => v < 0))
             throw new DomainValidationException($"items[{index}] nutrition values cannot be negative.");
+        if (item.VolumeMl is { } volume)
+        {
+            if (Hydration.VolumeProblem(volume) is { } problem) throw new DomainValidationException($"items[{index}]: {problem}");
+            if (item.RecipeId.HasValue || item.PlanEntryId.HasValue)
+                throw new DomainValidationException($"items[{index}].volumeMl goes with a food or a name. For a drink made from a recipe, log the recipe, then its volume as an item of its own.");
+        }
+        if (KindOf(item) == Drink) return;
         if (!string.IsNullOrWhiteSpace(item.Name) && item.Calories is null && item.CaloriesPer100g is null)
             throw new DomainValidationException($"items[{index}] needs calories, or amountGrams with caloriesPer100g.");
     }
@@ -131,7 +142,7 @@ public sealed class LogFoodItemsCommandHandler : IRequestHandler<LogFoodItemsCom
     private async Task<decimal> ServingsAsync(LogFoodItem item, CancellationToken cancellationToken)
     {
         if (item.Servings is { } servings) return servings;
-        if (item.FoodId is { } foodId && item.AmountGrams is > 0 and { } grams)
+        if (item.FoodId is { } foodId && (item.AmountGrams ?? item.VolumeMl) is > 0 and { } grams)
         {
             var size = await _context.Foods.Where(f => f.Id == foodId).Select(f => (decimal?)f.ServingSize).FirstOrDefaultAsync(cancellationToken);
             if (size is > 0) return Math.Round(grams / size.Value, 4);
@@ -139,8 +150,15 @@ public sealed class LogFoodItemsCommandHandler : IRequestHandler<LogFoodItemsCom
         return 1;
     }
 
+    private const string Drink = "drink";
+
+    /// <summary>A volume with no nutrition is a drink for the hydration log alone; anything else with one is a meal row too.</summary>
+    private static bool IsDrinkAlone(LogFoodItem item) =>
+        item is { VolumeMl: not null, FoodId: null, RecipeId: null, PlanEntryId: null }
+        && !Hydration.HasNutrition(item.Calories ?? item.CaloriesPer100g, item.ProteinGrams ?? item.ProteinPer100g, item.CarbsGrams ?? item.CarbsPer100g, item.FatGrams ?? item.FatPer100g);
+
     private static string KindOf(LogFoodItem item) =>
-        item.FoodId.HasValue ? "food" : item.RecipeId.HasValue ? "recipe" : item.PlanEntryId.HasValue ? "plan_entry" : "manual";
+        IsDrinkAlone(item) ? Drink : item.FoodId.HasValue ? "food" : item.RecipeId.HasValue ? "recipe" : item.PlanEntryId.HasValue ? "plan_entry" : "manual";
 
     private async Task<LoggedFoodItem> LogAsync(LogFoodItemsCommand request, LogFoodItem item, int index, string kind, CancellationToken cancellationToken)
     {
@@ -153,6 +171,18 @@ public sealed class LogFoodItemsCommandHandler : IRequestHandler<LogFoodItemsCom
                 item.Date ?? request.Date,
                 string.IsNullOrWhiteSpace(mealType) ? null : mealType.Trim().ToUpperInvariant()), cancellationToken);
             return new LoggedFoodItem(index, kind, logged.Date, logged.MealType, logged.DiaryEntryIds, null, []);
+        }
+
+        if (kind == Drink)
+        {
+            var drunk = await _sender.Send(new LogDrinkCommand
+            {
+                VolumeMl = item.VolumeMl!.Value,
+                Name = item.Name,
+                Date = item.Date ?? request.Date,
+                LoggedAt = item.LoggedAt,
+            }, cancellationToken);
+            return new LoggedFoodItem(index, kind, drunk.Drink.Date, null, [], null, [], drunk.Drink.VolumeMl, drunk.Drink.Id);
         }
 
         var per100g = item.CaloriesPer100g is { } calories
@@ -183,10 +213,11 @@ public sealed class LogFoodItemsCommandHandler : IRequestHandler<LogFoodItemsCom
             FatGrams = item.FatGrams,
             FiberGrams = item.FiberGrams,
             Per100g = per100g,
+            VolumeMl = item.VolumeMl,
         }, cancellationToken);
         if (!result.Success) throw new DomainValidationException(result.Message ?? "That item could not be logged.");
 
         var entryIds = result.EntryIds.Count > 0 ? result.EntryIds : [result.Id];
-        return new LoggedFoodItem(index, kind, date, type, entryIds, result.GroupId, result.Warnings);
+        return new LoggedFoodItem(index, kind, date, type, entryIds, result.GroupId, result.Warnings, item.VolumeMl);
     }
 }

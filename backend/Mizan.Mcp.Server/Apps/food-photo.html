@@ -33,7 +33,7 @@ input, select { font: inherit; color: var(--ink); background: var(--card); borde
 <div id="view" hidden>
   <div class="card" style="padding:0">
     <table style="width:100%;border-collapse:collapse">
-      <thead><tr class="muted" style="text-align:left"><th style="padding:8px 10px;width:32px"><span class="sr-only" style="position:absolute;left:-9999px">Include</span></th><th style="padding:8px 4px">Food</th><th style="padding:8px 4px;width:92px">Grams</th><th style="padding:8px 10px;text-align:right;width:84px">kcal</th></tr></thead>
+      <thead><tr class="muted" style="text-align:left"><th style="padding:8px 10px;width:32px"><span class="sr-only" style="position:absolute;left:-9999px">Include</span></th><th style="padding:8px 4px">Food</th><th style="padding:8px 4px;width:92px">Amount</th><th style="padding:8px 10px;text-align:right;width:84px">kcal</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
   </div>
@@ -50,7 +50,7 @@ input, select { font: inherit; color: var(--ink); background: var(--card); borde
 let foods = [];
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 // A preview for the screen only. The tool is sent the grams and the per-100 g figures, and the server does the arithmetic.
-const previewKcal = (food, grams) => food.per100g.calories * grams / 100;
+const previewKcal = (food, grams) => food.per100g ? food.per100g.calories * grams / 100 : 0;
 
 function totals() {
   const chosen = foods.filter((f) => f.include);
@@ -65,7 +65,7 @@ function renderRows() {
     return el("tr", { style: "border-top:1px solid var(--rule)" },
       el("td", { style: "padding:8px 10px" }, el("input", { type: "checkbox", checked: food.include, "aria-label": `Include ${food.name}`, onchange: (e) => { food.include = e.target.checked; totals(); } })),
       el("td", { style: "padding:8px 4px" }, el("input", { type: "text", value: food.name, "aria-label": "Food name", style: "width:100%", oninput: (e) => { food.name = e.target.value; } })),
-      el("td", { style: "padding:8px 4px" }, el("input", { type: "number", min: "1", step: "1", value: String(Math.round(food.grams)), "aria-label": `Grams of ${food.name}`, style: "width:80px", oninput: (e) => { food.grams = Math.max(0, Number(e.target.value) || 0); kcal.textContent = num(previewKcal(food, food.grams)); totals(); } })),
+      el("td", { style: "padding:8px 4px" }, el("input", { type: "number", min: "1", step: "1", value: food.grams ? String(Math.round(food.grams)) : "", placeholder: food.drink ? "ml" : "g", "aria-label": `${food.drink ? "Ml" : "Grams"} of ${food.name}`, style: "width:60px", oninput: (e) => { food.grams = Math.max(0, Number(e.target.value) || 0); kcal.textContent = num(previewKcal(food, food.grams)); totals(); } }), food.drink ? " ml" : " g"),
       kcal);
   }));
   totals();
@@ -76,8 +76,14 @@ window.onToolResult = (result) => {
   if (result.isError) { status.className = "err"; status.textContent = textOf(result) || "Could not analyze that photo."; return; }
   const data = dataOf(result);
   if (!data || !Array.isArray(data.foods)) { status.className = "muted"; status.textContent = "Nothing was recognized in that photo."; return; }
-  // A food without a weight or per-100 g figures cannot be scaled by the server, so it is not offered.
-  foods = data.foods.filter((f) => f && f.per100g && Number(f.portionGrams) > 0).map((f) => ({ name: f.name || "Food", grams: Number(f.portionGrams), per100g: f.per100g, include: true, logged: false }));
+  // A food without a weight or per-100 g figures cannot be scaled by the server, so it is not offered. A drink is
+  // counted in ml, blank until the person says how much when nobody knows; water needs no figures. Only log_food
+  // takes a volume, so with the older tools a drink is a food by weight.
+  const drinks = toolset === "tasks";
+  foods = data.foods.filter((f) => f && ((drinks && f.hydrationOnly) || (f.per100g && Number(f.portionGrams) > 0))).map((f) => {
+    const drink = drinks && !!f.isDrink;
+    return { name: f.name || "Food", drink, grams: Number(drink ? f.volumeMl : f.portionGrams) || 0, per100g: f.hydrationOnly && drinks ? null : f.per100g, include: true, logged: false };
+  });
   if (foods.length === 0) { status.className = "err"; status.textContent = "Nothing in that photo could be weighed."; return; }
   const confidence = Number(data.confidence);
   document.getElementById("note").textContent = (isFinite(confidence) && confidence > 0 ? `Estimate (${Math.round(confidence * (confidence <= 1 ? 100 : 1))}% confident). ` : "Estimate. ") + (data.note || "Check the amounts before you log.");
@@ -92,7 +98,9 @@ document.getElementById("log").addEventListener("click", async () => {
   const date = document.getElementById("date").value || today();
   const mealType = document.getElementById("meal").value;
   button.disabled = true; status.className = "muted";
-  const manual = (food) => ({ name: food.name.trim() || "Food", amountGrams: food.grams, caloriesPer100g: food.per100g.calories, proteinPer100g: food.per100g.proteinGrams, carbsPer100g: food.per100g.carbsGrams, fatPer100g: food.per100g.fatGrams });
+  const unclear = foods.find((f) => f.include && !f.logged && f.drink && !(f.grams >= 1));
+  if (unclear) { status.className = "err"; status.textContent = `Say how much ${unclear.name} it was, in ml.`; button.disabled = false; return; }
+  const manual = (food) => !food.per100g ? { name: food.name.trim() || "Water", volumeMl: Math.round(food.grams) } : ({ name: food.name.trim() || "Food", ...(food.drink ? { volumeMl: Math.round(food.grams) } : {}), amountGrams: food.grams, caloriesPer100g: food.per100g.calories, proteinPer100g: food.per100g.proteinGrams, carbsPer100g: food.per100g.carbsGrams, fatPer100g: food.per100g.fatGrams });
   if (toolset === "tasks") {
     // One log_food call for every ticked item. The receipt says which were saved; those are unticked, so a retry sends only the rest.
     const chosen = foods.filter((f) => f.include && !f.logged);

@@ -51,6 +51,13 @@ export function getDayDiary(date: string) {
   return serverApi<DayDiary>(`/api/Meals?date=${date}`);
 }
 
+/** The day's drinks, their total and the person's target (#88). */
+export function getHydrationDay(date: string) {
+  return serverApi<components["schemas"]["HydrationDayDto"]>(
+    `/api/Hydration?date=${date}`,
+  );
+}
+
 export async function getLogNutrition(days: number, endDate: string) {
   return (
     await serverApi<{ days: DailyNutritionSummary[] }>(

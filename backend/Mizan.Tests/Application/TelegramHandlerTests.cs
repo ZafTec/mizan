@@ -22,7 +22,8 @@ public class TelegramHandlerTests
             + "Calories: <b>1860</b> / 2000 kcal (93%)\n"
             + "Protein: <b>120</b> / 150 g (80%)\n"
             + "Carbs: <b>200</b> g\n"
-            + "Fat: <b>60</b> g\n");
+            + "Fat: <b>60</b> g\n"
+            + "Water: <b>0 of 2,000 ml</b>\n");
         _world.LastSend.GetProperty("parse_mode").GetString().Should().Be("HTML");
     }
 

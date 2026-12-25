@@ -10,10 +10,12 @@ import { useEffect } from "react";
  */
 const loadLogSheet = () => import("./LogSheet");
 const loadEditLogEntry = () => import("@/components/log/EditLogEntry");
+const loadEditDrink = () => import("@/components/hydration/EditDrink");
 const loadAiChat = () => import("@/components/ai/AiChat");
 
 export const LogSheet = dynamic(loadLogSheet, { ssr: false });
 export const EditLogEntry = dynamic(loadEditLogEntry, { ssr: false });
+export const EditDrink = dynamic(loadEditDrink, { ssr: false });
 export const AiChat = dynamic(loadAiChat, { ssr: false });
 
 export function useFetchWhenIdle() {

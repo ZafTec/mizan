@@ -109,7 +109,7 @@ A list made from a plan follows the plan's budget (`budgetFromPlan`) until it ge
 
 `FoodDiaryEntry.PlanEntryId` (nullable) records that a diary row came from a plan entry. Adherence for a day is the share of entries with a diary row. Logging a plan entry uses the existing diary commands. A household plan may log a household recipe.
 
-`PUT /api/Meals/{id}` (`UpdateMealEntryRequest`: `amountGrams`, `servings`, `mealType`, `entryDate`) changes a logged row. `DiaryEntryScaling` in Domain scales the row's nutrition by the new amount over the old one: grams for a row logged by weight, servings for a row logged in servings. A row logged in one unit refuses a change in the other. A new meal or day moves every row of a logged recipe together. MCP has the legacy tool `update_meal` and the task tool `edit_food_log`. On the web, **Today** has an edit button on each row, an **Add** button on each meal, and **Log all** on each slot of today's plan.
+`PUT /api/Meals/{id}` (`UpdateMealEntryRequest`: `amountGrams`, `servings`, `mealType`, `entryDate`) changes a logged row. `DiaryEntryScaling` in Domain scales the row's nutrition by the new amount over the old one: grams for a row logged by weight, servings for a row logged in servings. A row logged in one unit refuses a change in the other. A new meal or day moves every row of a logged recipe together. MCP has the legacy tool `update_meal` and the task tool `edit_food_log` (kind `food`). On the web, **Today** has an edit button on each row, an **Add** button on each meal, and **Log all** on each slot of today's plan.
 
 ### Trainer drafts
 

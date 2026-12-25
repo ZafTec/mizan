@@ -42,6 +42,18 @@ internal sealed class TelegramFakeWorld : HttpMessageHandler
     /// <summary>Every imageUrl the bot asked the API to delete, and what the API answers.</summary>
     public List<string> PhotoDeletes { get; } = [];
     public HttpStatusCode PhotoDeleteStatus { get; set; } = HttpStatusCode.NoContent;
+    /// <summary>The hydration log the API holds for the person today.</summary>
+    public List<(Guid Id, string Name, int VolumeMl)> Drinks { get; } = [];
+
+    private static string DrinkJson((Guid Id, string Name, int VolumeMl) d) =>
+        $$"""{"id":"{{d.Id}}","name":"{{d.Name}}","volumeMl":{{d.VolumeMl}},"date":"2026-10-22","loggedAt":"2026-10-22T08:00:00Z"}""";
+
+    private string HydrationJson()
+    {
+        var total = Drinks.Sum(d => d.VolumeMl);
+        return $$"""{"date":"2026-10-22","totalMl":{{total}},"targetMl":2000,"remainingMl":{{Math.Max(0, 2000 - total)}},"percent":{{Math.Min(100, total / 20)}},"drinks":[{{string.Join(',', Drinks.Select(DrinkJson))}}]}""";
+    }
+
     public HttpStatusCode MealsStatus { get; set; } = HttpStatusCode.OK;
     public string DailyJson { get; set; } = """
         {"date":"2026-10-22","totalCalories":1860,"totalProtein":120,"totalCarbs":200,"totalFat":60,
@@ -447,6 +459,21 @@ internal sealed class TelegramFakeWorld : HttpMessageHandler
                 {"id":"{{User}}","email":"t@example.com","name":"Tester","image":null,"createdAt":"2026-10-01T00:00:00Z",
                  "currentGoal":null,"streakCount":0,"priceRegionCode":"ET-AA","notifyByTelegram":{{NotifyByTelegram.ToString().ToLowerInvariant()}}}
                 """);
+        }
+        if (url.Contains("api/Hydration"))
+        {
+            // The API's day, kept the way it would: a POST adds a drink, a DELETE takes one out.
+            if (request.Method == HttpMethod.Post)
+            {
+                var posted = JsonDocument.Parse(body).RootElement;
+                var name = posted.TryGetProperty("name", out var given) && given.ValueKind == JsonValueKind.String ? given.GetString()! : "Water";
+                Drinks.Add((Guid.NewGuid(), name, posted.GetProperty("volumeMl").GetInt32()));
+                return Json($$"""{"drink":{{DrinkJson(Drinks[^1])}},"day":{{HydrationJson()}}}""");
+            }
+            if (request.Method == HttpMethod.Delete
+                && Drinks.RemoveAll(d => url.EndsWith($"drinks/{d.Id}", StringComparison.OrdinalIgnoreCase)) == 0)
+                return Json("""{"errorCode":"not_found","error":"Not found"}""", HttpStatusCode.NotFound);
+            return Json(HydrationJson());
         }
         if (url.Contains("api/Nutrition/daily")) return Json(DailyJson);
         if (url.Contains("api/Nutrition/week-report/image"))
