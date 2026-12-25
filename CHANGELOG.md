@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.5.1](https://github.com/ZafTec/mizan/compare/v4.5.0...v4.5.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* a press on an admin price row is not lost while another row leaves ([#377](https://github.com/ZafTec/mizan/issues/377)) ([d45d24a](https://github.com/ZafTec/mizan/commit/d45d24a313b280a152c4c1494ef43df18ccf315f))
+
 ## [4.5.0](https://github.com/ZafTec/mizan/compare/v4.4.0...v4.5.0) (2026-12-25)
 
 
