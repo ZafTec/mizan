@@ -32,11 +32,11 @@ public class TaskToolStoryTests
         using var client = _fixture.CreateAuthenticatedClient(user, "u@example.com");
 
         var mcp = await ManifestAsync(client, "mcp");
-        mcp.Should().HaveCount(27).And.Contain(["find_food", "log_food", "get_body_trend", "delete", "manage_household"]);
+        mcp.Should().HaveCount(28).And.Contain(["find_food", "log_food", "get_body_trend", "delete", "manage_household"]);
         mcp.Should().NotContain(name => name.StartsWith("admin_") || name == "get_clients");
 
         var assistant = await ManifestAsync(client, "assistant");
-        assistant.Should().HaveCount(17).And.NotContain(["get_social", "social_action", "get_my_coach", "update_my_settings"]);
+        assistant.Should().HaveCount(18).And.NotContain(["get_social", "social_action", "get_my_coach", "update_my_settings"]);
 
         (await client.GetAsync("/api/tools?surface=telegram")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
@@ -49,7 +49,7 @@ public class TaskToolStoryTests
         await _fixture.SeedUserAsync(user, $"u-{user:N}@example.com");
 
         using var body = AppClient(user, await GrantAsync(user, [McpScopes.BodyRead]));
-        (await ManifestAsync(body, "mcp")).Should().BeEquivalentTo(["get_body_trend", "get_my_account"]);
+        (await ManifestAsync(body, "mcp")).Should().BeEquivalentTo(["get_body_trend", "get_my_account", "get_health_notes"], "the notes hold nothing about anyone");
 
         // A grant made before the areas reaches the modes that replace its tools, and no more.
         using var legacy = AppClient(user, await GrantAsync(user, ["recipes:read"]));

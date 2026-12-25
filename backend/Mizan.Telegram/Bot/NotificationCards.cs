@@ -2,8 +2,8 @@ using Mizan.Contracts.Telegram;
 
 namespace Mizan.Telegram.Bot;
 
-/// <summary>A notification ready to send: the HTML, the picture to send it as a caption of (or null), and the buttons.</summary>
-public sealed record RenderedNotification(string Html, string? PhotoUrl, InlineKeyboardMarkup? Keyboard);
+/// <summary>A notification ready to send: the HTML, the picture to send it as a caption of (or null), the buttons, and the sticker to send above it in place of the picture (or null).</summary>
+public sealed record RenderedNotification(string Html, string? PhotoUrl, InlineKeyboardMarkup? Keyboard, string? StickerUrl = null);
 
 /// <summary>
 /// How a notification looks in Telegram (docs/TELEGRAM.md#notifications-in-telegram): the title in
@@ -52,7 +52,8 @@ public static class NotificationCards
         // A reminder's Done, Snooze and Skip today answer here in the chat, side by side under the links.
         if (card.Callbacks is { Count: > 0 } callbacks)
             rows.Add(callbacks.Select(c => InlineKeyboardButton.Callback(c.Label, c.Data)).ToList());
-        return new RenderedNotification(Fit(html, limit), photo, rows.Count == 0 ? null : new InlineKeyboardMarkup { InlineKeyboard = rows });
+        return new RenderedNotification(Fit(html, limit), photo, rows.Count == 0 ? null : new InlineKeyboardMarkup { InlineKeyboard = rows },
+            asPhoto && IsHttps(card.StickerUrl) ? card.StickerUrl : null);
     }
 
     private static InlineKeyboardButton? Button(TelegramNotifyButton button, TelegramBotOptions options)

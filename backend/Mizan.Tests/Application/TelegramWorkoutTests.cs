@@ -45,4 +45,17 @@ public class TelegramWorkoutTests
     public void TheLoggedCardNamesEachNewBest()
         => WorkoutHandler.LoggedCard(new WorkoutHandler.LoggedRow(Guid.NewGuid(), 2, 4, [new("Sit-Up", "Reps", 32), new("Plank", "Time", 60)]))
             .Should().Be("Logged: 2 exercises, 4 sets.\nNew best: Sit-Up, 32 reps\nNew best: Plank, 60 s");
+
+    [Fact]
+    public void SomeoneWhoSharesWorkoutsMayKeepOneOffTheFeed()
+    {
+        var id = Guid.NewGuid();
+        WorkoutHandler.SessionKeyboard(id, shares: false).InlineKeyboard.SelectMany(row => row).Select(b => (b.Text, b.CallbackData))
+            .Should().Equal(("Log it as planned", $"wl:{id:N}"));
+        WorkoutHandler.SessionKeyboard(id, shares: true).InlineKeyboard.SelectMany(row => row).Select(b => (b.Text, b.CallbackData))
+            .Should().Equal(("Log it and share it", $"wl:{id:N}"), ("Log it, don't share", $"wq:{id:N}"));
+
+        WorkoutHandler.LoggedCard(new WorkoutHandler.LoggedRow(id, 1, 1, [], FeedItemId: Guid.NewGuid()))
+            .Should().Be("Logged: 1 exercise, 1 set.\nIt is on your feed.");
+    }
 }

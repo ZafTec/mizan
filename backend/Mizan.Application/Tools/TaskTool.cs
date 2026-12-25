@@ -109,6 +109,12 @@ public sealed class ToolMode
     /// <summary>The axis the assistant's consent is checked on. Taken from <see cref="Area"/> when not set.</summary>
     public DataAxis? Axis { get; init; }
 
+    /// <summary>
+    /// A read that holds nothing about the person, such as the health notes. The assistant may use it without any
+    /// consent; a mode with no consent axis that is not marked so is never run by the assistant.
+    /// </summary>
+    public bool Impersonal { get; init; }
+
     /// <summary>Set for a high-impact action: the call previews it and returns a token instead of doing it.</summary>
     public ToolConfirmStep? Confirm { get; init; }
 

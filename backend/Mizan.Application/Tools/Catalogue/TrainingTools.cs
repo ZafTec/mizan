@@ -158,6 +158,7 @@ public static class TrainingTools
                 ["caloriesBurned"] = ToolSchema.Integer("Calories burned, when a device measured them."),
                 ["notes"] = ToolSchema.String("A note."),
                 ["templateId"] = ToolSchema.Id("The template it followed, so its next session progresses from it."),
+                ["publish"] = ToolSchema.Boolean("log: true puts it on the person's feed, false keeps it off. Leave it out and their own setting decides; send a value only when they said so."),
                 ["exercises"] = ToolSchema.Array("The exercises in order. update replaces every exercise with these.", ToolSchema.Object(
                     "One exercise: exerciseId, or exerciseName, with its sets.",
                     new JsonObject
@@ -180,9 +181,11 @@ public static class TrainingTools
                     Surfaces = ToolSurface.Both,
                     Requests = [typeof(SaveNamedWorkoutCommand)],
                     Replaces = ["log_workout"],
-                    Build = (args, _) => Workout(args, NamedWorkoutAction.Log),
+                    Build = (args, context) => Workout(args, NamedWorkoutAction.Log) with { Publish = Publish(args, context) },
                     Describe = result => result is NamedWorkoutResult { Logged: { } workout }
                         ? $"Logged {workout.TotalExercises} exercise(s), {workout.TotalSets} set(s)."
+                            + (workout.FeedItemId is null ? string.Empty : " It is on their feed.")
+                            + (workout.FeedNote is { } note ? $" {note}" : string.Empty)
                         : "Logged that workout.",
                 },
                 new ToolMode
@@ -345,6 +348,20 @@ public static class TrainingTools
         args.OptionalString("notes"),
         args.OptionalGuid("templateId"),
         args.As<List<NamedWorkoutExercise>>("exercises") ?? throw new DomainValidationException("'exercises' is required: the exercises with their sets."));
+
+    /// <summary>
+    /// Whether this workout goes to the feed. Asking for it is a social write, so a connection without that area
+    /// is refused; keeping one off the feed, or leaving it to the person's own setting, needs nothing more.
+    /// </summary>
+    private static bool? Publish(ToolArgs args, ToolCallContext context)
+    {
+        var publish = args.OptionalBool("publish");
+        if (publish == true && context.Grant is { } grant && !McpScopes.Allows(grant.Scopes, McpScopes.SocialWrite))
+            throw new DomainValidationException(
+                "Nothing was logged. 'publish': true needs the social permission, which this connection does not have. "
+                + "Leave 'publish' out, or the person can allow it in Mizan, More, Connected apps.");
+        return publish;
+    }
 
     private static object BriefHistory(PagedResult<WorkoutSummaryDto> page) => new
     {

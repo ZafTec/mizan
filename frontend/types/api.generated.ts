@@ -9422,6 +9422,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Nutrition/week-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["WeekReportDto"];
+                        "application/json": components["schemas"]["WeekReportDto"];
+                        "text/json": components["schemas"]["WeekReportDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Nutrition/week-report/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/png": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Nutrition/ai/analyze-image": {
         parameters: {
             query?: never;
@@ -13918,7 +13994,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    publish?: boolean;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -16298,6 +16376,7 @@ export interface components {
             caloriesBurned?: number | null;
             notes?: string | null;
             exercises: components["schemas"]["WorkoutExerciseDto"][];
+            publish?: boolean | null;
         };
         LogWorkoutResult: {
             /** Format: uuid */
@@ -16310,6 +16389,9 @@ export interface components {
             streak?: components["schemas"]["StreakUpdate"];
             unlockedAchievements: components["schemas"]["UnlockedAchievement"][];
             personalRecords: components["schemas"]["PersonalRecordResult"][];
+            /** Format: uuid */
+            feedItemId?: string | null;
+            feedNote?: string | null;
         };
         LoginRequest: {
             email: string;
@@ -19064,6 +19146,58 @@ export interface components {
             targetCarbsGrams?: number | null;
             /** Format: double */
             targetFatGrams?: number | null;
+        };
+        WeekReportCardData: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        };
+        WeekReportDay: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            calories?: number | null;
+            /** Format: double */
+            proteinGrams?: number | null;
+            isToday: boolean;
+        };
+        WeekReportDto: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            days: components["schemas"]["WeekReportDay"][];
+            /** Format: double */
+            targetCalories?: number | null;
+            /** Format: double */
+            targetProteinGrams?: number | null;
+            /** Format: int32 */
+            loggedDays: number;
+            /** Format: double */
+            averageCalories?: number | null;
+            /** Format: double */
+            averageProteinGrams?: number | null;
+            averageLeavesOutToday: boolean;
+            training?: components["schemas"]["WeekReportTraining"];
+            weight?: components["schemas"]["WeekReportWeight"];
+            summary: string[];
+        };
+        WeekReportTraining: {
+            /** Format: int32 */
+            workouts: number;
+            /** Format: int32 */
+            sets: number;
+        };
+        WeekReportWeight: {
+            /** Format: double */
+            kg: number;
+            /** Format: date */
+            measuredOn: string;
+            /** Format: double */
+            changeKg?: number | null;
+            /** Format: date */
+            since?: string | null;
         };
         WorkoutDraftDto: {
             payload: string;

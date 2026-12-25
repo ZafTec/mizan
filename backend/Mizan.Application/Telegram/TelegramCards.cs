@@ -1,4 +1,5 @@
 using Mizan.Application.Interfaces;
+using Mizan.Application.Notifications;
 using Mizan.Contracts.Notifications;
 using Mizan.Contracts.Telegram;
 using Mizan.Domain.Notifications;
@@ -40,6 +41,7 @@ public static class TelegramCards
                 message.Facts ?? [],
                 reminderId is { } id ? TelegramReminderCallbacks.For(id)
                 : message.Kind == NotificationKinds.Marketing ? TelegramMarketingCallbacks.For()
-                : null));
+                : null,
+                NotificationMessages.BadgeSticker(message.ImageUrl)));
     }
 }

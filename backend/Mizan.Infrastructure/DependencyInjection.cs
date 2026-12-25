@@ -97,6 +97,7 @@ public static class DependencyInjection
         services.AddScoped<IStreakService, StreakService>();
         services.AddScoped<IAchievementEvaluator, AchievementEvaluator>();
         services.AddScoped<IAchievementCards, AchievementCards>();
+        services.AddSingleton<IWeekReportImage, Reports.WeekReportImage>();
         services.AddScoped<INotificationWriter, NotificationWriter>();
 
         // Identity - the backend owns auth end to end since v2 (docs/ARCHITECTURE.md#identity).

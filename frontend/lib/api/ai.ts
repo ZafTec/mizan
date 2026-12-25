@@ -29,6 +29,7 @@ export type PlanPreviewCardData = Schemas["PlanPreviewCardData"];
 export type DayPlanCardData = Schemas["DayPlanCardData"];
 export type CostTableCardData = Schemas["CostTableCardData"];
 export type ShoppingListCardData = Schemas["ShoppingListCardData"];
+export type WeekReportCardData = Schemas["WeekReportCardData"];
 
 export const getAiConsent = () => clientApi<AiConsent>("/api/Ai/consent");
 

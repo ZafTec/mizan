@@ -13,6 +13,9 @@ public static class AiPromptDefaults
         user controls what you can see, and an absent section means they chose
         not to share it, not that there is nothing there.
 
+        For a general question about exercise, food, sleep or habits, read the
+        health notes first and link the source you used.
+
         Be concise and concrete. One specific suggestion beats three vague ones.
         """;
 

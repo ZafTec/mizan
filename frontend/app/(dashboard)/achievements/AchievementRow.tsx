@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { Award, ChevronRight } from "lucide-react";
 import { Modal } from "@/components/ui/dialog";
 import type { AchievementDto } from "@/types/api-contracts";
 import { cn } from "@/lib/utils";
@@ -39,7 +39,20 @@ function BadgeMark({
   iconUrl: string | null | undefined;
   earned: boolean;
 }) {
-  if (!iconUrl) return <span aria-hidden="true" className="size-7 shrink-0" />;
+  // One an administrator added without a badge still has a mark in its place.
+  if (!iconUrl)
+    return (
+      <Award
+        aria-hidden="true"
+        strokeWidth={1.6}
+        className={cn(
+          "size-7 shrink-0 p-0.5",
+          earned
+            ? "text-brand-600 dark:text-brand-400"
+            : "text-muted-foreground",
+        )}
+      />
+    );
   return (
     <Image
       src={iconUrl}

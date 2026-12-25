@@ -54,6 +54,19 @@ public class NutritionController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>The seven days that end on <paramref name="to"/> (today by default): food against the targets, training and weight.</summary>
+    [HttpGet("week-report")]
+    public async Task<ActionResult<WeekReportDto>> GetWeekReport([FromQuery] DateOnly? to) =>
+        Ok(await _mediator.Send(new GetWeekReportQuery(to)));
+
+    /// <summary>The same week as a PNG, for a chat.</summary>
+    [HttpGet("week-report/image")]
+    [Produces("image/png")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ResponseCache(NoStore = true)]
+    public async Task<IActionResult> GetWeekReportImage([FromQuery] DateOnly? to) =>
+        File(await _mediator.Send(new GetWeekReportImageQuery(to)), "image/png");
+
     [HttpPost("ai/analyze-image")]
     [RequiresFeature(FeatureFlags.AiAssistant)]
     [RequestSizeLimit(PhotoLimits.MaxRequestBytes)]

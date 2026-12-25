@@ -317,6 +317,16 @@ public sealed class PublishFeedItemCommandHandler : IRequestHandler<PublishFeedI
             throw new EntityNotFoundException("Achievement not found");
         }
 
+        // A workout has one post. Sharing it again, as the web's review does after an agent logged it
+        // to the feed, returns that post, with the caption when this time there is one.
+        if (request is { Type: "WorkoutCompleted", WorkoutId: { } workoutId }
+            && await _context.FeedItems.FirstOrDefaultAsync(item => item.UserId == userId && item.WorkoutId == workoutId, ct) is { } posted)
+        {
+            if (!string.IsNullOrWhiteSpace(request.Caption)) posted.Caption = request.Caption;
+            await _context.SaveChangesAsync(ct);
+            return posted.Id;
+        }
+
         var feedItem = new FeedItem
         {
             Id = Guid.NewGuid(),

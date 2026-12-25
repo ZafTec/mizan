@@ -74,6 +74,15 @@ public static class NotificationMessages
             ? "/badges/512/" + iconUrl["/badges/128/".Length..]
             : iconUrl;
 
+    /// <summary>
+    /// The sticker of a shipped badge, from its 512px address: the same name under /badges/sticker, as WebP
+    /// (design/achievement-badges/make_stickers.py). An uploaded or drawn picture has none.
+    /// </summary>
+    public static string? BadgeSticker(string? imageUrl) =>
+        imageUrl is not null && imageUrl.EndsWith(".png", StringComparison.Ordinal) && imageUrl.Contains("/badges/512/", StringComparison.Ordinal)
+            ? imageUrl.Replace("/badges/512/", "/badges/sticker/", StringComparison.Ordinal)[..^".png".Length] + ".webp"
+            : null;
+
     public static NotificationMessage PlanDrafted(string coachName, MealPlan plan) =>
         new(
             NotificationKinds.Planning,

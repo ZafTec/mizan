@@ -1035,6 +1035,20 @@ const achievements = [
     isEarned: false,
     earnedAt: null,
   },
+  {
+    // Added by an administrator, without a badge.
+    id: "ac000000-0000-0000-0000-0000000000f1",
+    name: "Two-Month Habit",
+    description: "Log meals 60 days in a row",
+    iconUrl: null,
+    points: 350,
+    category: "consistency",
+    criteriaType: "streak_nutrition",
+    threshold: 60,
+    progress: 0,
+    isEarned: false,
+    earnedAt: null,
+  },
 ];
 const goal = {
   id: "goal-1",
@@ -2101,6 +2115,10 @@ const server = Bun.serve({
       } else return json({ error: "Not found" }, 404);
       return json(null, 204);
     }
+    if (path === "/api/Nutrition/week-report/image")
+      return new Response(Bun.file(`${import.meta.dir}/week-report.png`), {
+        headers: { "Content-Type": "image/png" },
+      });
     if (path === "/api/Achievements/streak")
       return json({
         currentStreak: 4,
