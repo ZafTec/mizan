@@ -132,7 +132,7 @@ public sealed class RecipeTools
         [Description("Number of servings")] int? servings = null,
         [Description("Prep time in minutes")] int? prepTimeMinutes = null,
         [Description("Cook time in minutes")] int? cookTimeMinutes = null,
-        [Description("Method as free text; newlines separate steps")] string? instructions = null,
+        [Description("Method as text, one step per line; a line that is only a name and a colon starts a part. Left out, the method stays")] string? instructions = null,
         [Description("Make recipe public")] bool? isPublic = null,
         [Description("Image URL for the recipe")] string? imageUrl = null,
         CancellationToken ct = default)
@@ -152,6 +152,26 @@ public sealed class RecipeTools
             Ingredients = ingredients,
             Instructions = instructions,
         }, ct);
+    }
+
+    [McpServerTool(Name = "set_recipe_steps", Idempotent = true)]
+    [Description("Change a recipe's steps and notes and nothing else. The lists replace the old ones; leave one out to keep it. Only the recipe owner can.")]
+    public Task<string> SetRecipeSteps(
+        [Description("Recipe UUID")] string id,
+        [Description("JSON array of every step in order. Each has 'text' (one action with its amounts, heat and time). Optional: 'section' (the part it belongs to, such as \"Sauce\") and 'estimated' (true for a step the source does not give).")] string? stepsJson = null,
+        [Description("JSON array of notes, such as how long it keeps")] string? notesJson = null,
+        CancellationToken ct = default) =>
+        _api.PutAsync($"/api/Recipes/{ToolArguments.ParseId(id, "id")}/steps", new SetRecipeStepsRequest
+        {
+            Steps = ParseList<RecipeStepInput>(stepsJson, nameof(stepsJson)),
+            Notes = ParseList<string>(notesJson, nameof(notesJson)),
+        }, ct);
+
+    private static List<T>? ParseList<T>(string? json, string name)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try { return JsonSerializer.Deserialize<List<T>>(json, JsonSerializerOptions.Web); }
+        catch (JsonException error) { throw new ArgumentException($"Invalid {name}: {error.Message}", name); }
     }
 
     [McpServerTool(Name = "delete_recipe", Destructive = true)]
