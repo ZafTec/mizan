@@ -10,19 +10,8 @@ import {
   useLayoutEffect,
   startTransition as startViewChange,
   addTransitionType,
-  type FormEvent,
-  type KeyboardEvent,
   ViewTransition,
 } from "react";
-import {
-  ArrowLeft,
-  History,
-  SquarePen,
-  ChevronDown,
-  X,
-  Plus,
-  ArrowUp,
-} from "lucide-react";
 import {
   mizanChatTransport,
   type ChatTransport,
@@ -47,27 +36,22 @@ import AiPermissionGate, {
 import { ErrorNote } from "@/components/ui/states";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import {
-  type ReplyExtras,
   readNotNow,
   writeNotNow,
-  NO_EXTRAS,
   type Confirmation,
   chatErrorLine,
   hasPassed,
   allows,
   NO_ACCESS_LINE,
 } from "./chat";
+import { ChatHeader } from "./ChatHeader";
+import { Composer, type Attachment } from "./Composer";
 import { MessageView } from "./MessageView";
-import {
-  PermissionNeeded,
-  ConfirmationCard,
-  PictureImage,
-  Lightbox,
-} from "./cards";
+import { useLiveReply } from "./useLiveReply";
+import { usePhotoPreviews } from "./usePhotoPreviews";
+import { PermissionNeeded, ConfirmationCard, Lightbox } from "./cards";
 import { ConversationList } from "./ConversationList";
 import { EmptyState } from "./EmptyChat";
-
-const MAX_ROWS = 6;
 
 /** The conversation and the list of conversations replace each other with a short fade. */
 const PANEL_VIEW = "panel-view";
@@ -125,26 +109,22 @@ export default function AiChat({
     setMessages(page?.messages ?? []);
     setHasOlder(page?.hasOlder ?? false);
   }, []);
-  // What each reply did, the cards it carried, the switches it was refused for and the questions it
-  // asked, keyed by message id. A reply still arriving is keyed by its live id until it is stored.
-  const [extras, setExtras] = useState<Record<string, ReplyExtras>>({});
-  // The reply being written: its words so far and the tools running for it.
-  const [live, setLive] = useState<{
-    id: string;
-    threadId: string | null;
-    text: string;
-    running: { callId: string; label: string }[];
-  } | null>(null);
+  const {
+    live,
+    extras,
+    start: startReply,
+    apply,
+    keepAs,
+    discard,
+    setConfirmation,
+  } = useLiveReply();
   const inFlight = useRef<AbortController | null>(null);
   useEffect(() => () => inFlight.current?.abort(), []);
   const [consent, setConsent] = useState<AiConsent | null>(null);
   const [consentChecked, setConsentChecked] = useState(false);
   const [notNow, setNotNow] = useState(false);
   const [granting, setGranting] = useState<string | null>(null);
-  const [attachment, setAttachment] = useState<{
-    file: File;
-    url: string;
-  } | null>(null);
+  const [attachment, setAttachment] = useState<Attachment | null>(null);
   const [input, setInput] = useState("");
   // What is typed is kept for the conversation it was typed in, so closing the tab mid-sentence loses nothing.
   const type = useCallback(
@@ -164,8 +144,6 @@ export default function AiChat({
   const [search, setSearch] = useState("");
   const transcript = useRef<HTMLDivElement>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
-  const historyButton = useRef<HTMLButtonElement>(null);
   const stickToBottom = useRef(true);
   // The conversation on screen. A thread the shell names that is not this one is loaded.
   const loaded = useRef<string | null>(null);
@@ -219,6 +197,7 @@ export default function AiChat({
     };
   }, [threadId, onThreadChange, transport, show]);
 
+  const { preview, release } = usePhotoPreviews();
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!focusToken || !consentChecked) return;
@@ -232,26 +211,6 @@ export default function AiChat({
     });
     return () => cancelAnimationFrame(frame);
   }, [focusToken, consentChecked]);
-
-  // A thumbnail's address is a handle on memory. It is released when the photo is removed, when the server's
-  // stored address replaces it in the transcript, or when the screen goes - never while something still shows it.
-  const previews = useRef(new Set<string>());
-  const preview = useCallback((file: File) => {
-    const url = URL.createObjectURL(file);
-    previews.current.add(url);
-    return url;
-  }, []);
-  const release = useCallback((url: string) => {
-    if (!previews.current.delete(url)) return;
-    URL.revokeObjectURL(url);
-  }, []);
-  useEffect(
-    () => () => {
-      for (const url of previews.current) URL.revokeObjectURL(url);
-      previews.current.clear();
-    },
-    [],
-  );
 
   const scrollToBottom = useCallback(() => {
     requestAnimationFrame(() => {
@@ -291,15 +250,6 @@ export default function AiChat({
     // The empty state reads top-down; only a transcript follows its newest line.
     if (messages.length > 0 || pending) scrollToBottom();
   }, [messages, pending, scrollToBottom]);
-
-  // The box grows with what is typed, up to a few lines, then scrolls.
-  useLayoutEffect(() => {
-    const el = textarea.current;
-    if (!el) return;
-    el.style.height = "auto";
-    const line = parseFloat(getComputedStyle(el).lineHeight) || 20;
-    el.style.height = `${Math.min(el.scrollHeight, line * MAX_ROWS + 24)}px`;
-  }, [input]);
 
   // The composer takes focus back once it can: it is disabled while a turn or a thread loads.
   const [focusRequest, setFocusRequest] = useState(0);
@@ -392,109 +342,6 @@ export default function AiChat({
     }
   }
 
-  function addTo(id: string, change: (current: ReplyExtras) => ReplyExtras) {
-    setExtras((all) => ({ ...all, [id]: change(all[id] ?? NO_EXTRAS) }));
-  }
-
-  function setConfirmation(
-    id: string,
-    callId: string,
-    state: Confirmation["state"],
-  ) {
-    addTo(id, (current) => ({
-      ...current,
-      confirmations: current.confirmations.map((c) =>
-        c.callId === callId ? { ...c, state } : c,
-      ),
-    }));
-  }
-
-  /** One event of the turn in flight, applied to the reply being written. */
-  function apply(event: ChatEvent, liveId: string, thread: string | null) {
-    switch (event.type) {
-      case "turn_started":
-        setLive((current) =>
-          current?.id === liveId
-            ? { ...current, threadId: event.threadId ?? thread }
-            : current,
-        );
-        break;
-      case "text":
-        setLive((current) =>
-          current?.id === liveId
-            ? { ...current, text: current.text + event.delta }
-            : current,
-        );
-        break;
-      case "tool_started":
-        setLive((current) =>
-          current?.id === liveId
-            ? {
-                ...current,
-                running: [
-                  ...current.running,
-                  { callId: event.callId, label: event.label },
-                ],
-              }
-            : current,
-        );
-        break;
-      case "tool_finished":
-        setLive((current) =>
-          current?.id === liveId
-            ? {
-                ...current,
-                running: current.running.filter(
-                  (r) => r.callId !== event.callId,
-                ),
-              }
-            : current,
-        );
-        addTo(liveId, (current) => ({
-          ...current,
-          actions: [
-            ...current.actions,
-            {
-              callId: event.callId,
-              succeeded: event.succeeded,
-              label: event.label,
-            },
-          ],
-        }));
-        break;
-      case "cards":
-        addTo(liveId, (current) => ({
-          ...current,
-          cards: [...current.cards, ...event.cards],
-        }));
-        break;
-      case "consent_required":
-        addTo(liveId, (current) => ({
-          ...current,
-          refusals: [...current.refusals, ...event.requirements],
-        }));
-        break;
-      case "confirmation_requested":
-        addTo(liveId, (current) => ({
-          ...current,
-          confirmations: [
-            ...current.confirmations,
-            {
-              callId: event.callId,
-              question: event.question,
-              fields: event.fields,
-              expiresAt: event.expiresAt,
-              state: "open",
-            },
-          ],
-        }));
-        break;
-      case "client_tool_call":
-        void runClientTool(event, thread);
-        break;
-    }
-  }
-
   /** A tool the run asked this page to perform. The run waits for its result. */
   async function runClientTool(
     event: Extract<ChatEvent, { type: "client_tool_call" }>,
@@ -563,7 +410,7 @@ export default function AiChat({
         imageUrl: photo?.url ?? null,
       },
     ]);
-    setLive({ id: liveId, threadId: thread, text: "", running: [] });
+    startReply(liveId, thread);
     type("", thread);
     setAttachment(null);
     setError(null);
@@ -586,6 +433,10 @@ export default function AiChat({
             break;
           }
           if (event.type === "tool_finished" && event.succeeded) wrote = true;
+          if (event.type === "client_tool_call") {
+            void runClientTool(event, thread);
+            continue;
+          }
           if (event.type !== "turn_finished") {
             apply(event, liveId, thread);
             continue;
@@ -618,12 +469,7 @@ export default function AiChat({
       );
       // The turn was never recorded, so the screen must not keep it, and the person gets their words back.
       setMessages((current) => current.filter((m) => m.id !== optimisticId));
-      setLive(null);
-      setExtras((all) => {
-        const rest = { ...all };
-        delete rest[liveId];
-        return rest;
-      });
+      discard(liveId);
       type(text, thread);
       // The preview was never released, so the same photo returns to the composer as it was.
       if (photo) setAttachment(photo);
@@ -645,23 +491,7 @@ export default function AiChat({
       ...current.map((m) => (m.id === optimisticId ? event.message : m)),
       reply,
     ]);
-    setLive(null);
-    // What arrived with the reply moves to its stored id; a question it left unanswered is closed.
-    setExtras((all) => {
-      const rest = { ...all };
-      const arrived = rest[liveId];
-      delete rest[liveId];
-      if (!arrived) return rest;
-      rest[reply.id] = {
-        ...arrived,
-        confirmations: arrived.confirmations.map((c) =>
-          c.state === "open" || c.state === "sending"
-            ? { ...c, state: "closed" }
-            : c,
-        ),
-      };
-      return rest;
-    });
+    keepAs(liveId, reply.id);
     setThreads((current) => [
       {
         id: event.threadId,
@@ -681,23 +511,6 @@ export default function AiChat({
     for (let i = index - 1; i >= 0; i--)
       if (messages[i].fromUser) return messages[i].content;
     return "";
-  }
-
-  function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    void send(input);
-  }
-
-  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    // Enter sends, Shift+Enter starts a new line. Not while an input method is still composing a word.
-    if (
-      event.key === "Enter" &&
-      !event.shiftKey &&
-      !event.nativeEvent.isComposing
-    ) {
-      event.preventDefault();
-      void send(input);
-    }
   }
 
   function replyView(message: AiChatMessage, streaming = false) {
@@ -772,74 +585,15 @@ export default function AiChat({
           <span className="h-1 w-9 rounded-full bg-border" />
         </div>
       )}
-      <header className="flex items-center gap-1 border-b border-border py-2 pl-4 pr-2">
-        {view === "history" ? (
-          <>
-            <button
-              type="button"
-              onClick={showChat}
-              aria-label="Back to the conversation"
-              title="Back to the conversation"
-              className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-sm hover:bg-muted"
-            >
-              <ArrowLeft aria-hidden="true" size={19} strokeWidth={1.7} />
-            </button>
-            <h2
-              id="assistant-title"
-              className="min-w-0 flex-1 truncate text-base font-semibold"
-            >
-              Conversations
-            </h2>
-          </>
-        ) : (
-          <div className="min-w-0 flex-1">
-            <h2
-              id="assistant-title"
-              className="text-base font-semibold leading-tight"
-            >
-              Mizan
-            </h2>
-            <p className="truncate text-xs text-muted-foreground">
-              {title ?? "New conversation"}
-            </p>
-          </div>
-        )}
-        {view === "chat" && (
-          <button
-            ref={historyButton}
-            type="button"
-            onClick={() => switchView("history")}
-            aria-pressed={false}
-            aria-label="Past conversations"
-            title="Past conversations"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm hover:bg-muted"
-          >
-            <History aria-hidden="true" size={19} strokeWidth={1.7} />
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={startNew}
-          aria-label="New conversation"
-          title="New conversation"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm hover:bg-muted"
-        >
-          <SquarePen aria-hidden="true" size={18} strokeWidth={1.7} />
-        </button>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close assistant"
-          title="Close assistant"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm hover:bg-muted"
-        >
-          {phone ? (
-            <ChevronDown aria-hidden="true" size={20} strokeWidth={1.7} />
-          ) : (
-            <X aria-hidden="true" size={19} strokeWidth={1.7} />
-          )}
-        </button>
-      </header>
+      <ChatHeader
+        phone={phone}
+        history={view === "history"}
+        title={title}
+        onShowChat={showChat}
+        onShowHistory={() => switchView("history")}
+        onNew={startNew}
+        onClose={onClose}
+      />
 
       {!consentChecked ? (
         <div className="flex-1" />
@@ -925,98 +679,17 @@ export default function AiChat({
             {error && <ErrorNote>{error}</ErrorNote>}
           </div>
 
-          <form
-            onSubmit={onSubmit}
-            className="space-y-2 border-t border-border p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]"
-          >
-            {attachment && (
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setLightbox({ src: attachment.url, label: "Photo to send" })
-                  }
-                  aria-label="Preview the photo to send"
-                  className="relative h-14 w-14 shrink-0 overflow-hidden rounded-sm border border-border"
-                >
-                  <PictureImage
-                    src={attachment.url}
-                    alt=""
-                    className="object-cover"
-                  />
-                </button>
-                <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
-                  {attachment.file.name}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => attach(null)}
-                  aria-label="Remove photo"
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm hover:bg-muted"
-                >
-                  <X aria-hidden="true" size={18} strokeWidth={1.7} />
-                </button>
-              </div>
-            )}
-
-            <div className="rounded-md border border-border bg-background transition-colors focus-within:border-foreground">
-              <input
-                ref={fileInput}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="hidden"
-                aria-label="Choose a photo"
-                onChange={(event) => {
-                  const picked = event.target.files?.[0] ?? null;
-                  event.target.value = "";
-                  if (picked) attach(picked);
-                }}
-              />
-              <label htmlFor="ai-message" className="sr-only">
-                Message the assistant
-              </label>
-              <textarea
-                id="ai-message"
-                ref={textarea}
-                value={input}
-                rows={1}
-                onChange={(event) => type(event.target.value, threadId)}
-                onKeyDown={onKeyDown}
-                disabled={pending}
-                placeholder={
-                  attachment
-                    ? "Say something about it (optional)"
-                    : "Ask, log or plan…"
-                }
-                className="block w-full resize-none bg-transparent px-4 pb-1 pt-3 leading-6 text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60"
-              />
-              <div className="flex items-center justify-between px-2 pb-2">
-                <button
-                  type="button"
-                  onClick={() => fileInput.current?.click()}
-                  disabled={pending}
-                  aria-label="Attach a photo"
-                  title="Attach a photo"
-                  className="flex size-11 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60"
-                >
-                  <Plus aria-hidden="true" size={20} strokeWidth={1.7} />
-                </button>
-                <button
-                  type="submit"
-                  disabled={pending || (!input.trim() && !attachment)}
-                  aria-label="Send"
-                  className="flex size-11 items-center justify-center rounded-full bg-teal text-background transition-colors hover:bg-teal/85 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ArrowUp aria-hidden="true" size={18} strokeWidth={2} />
-                </button>
-              </div>
-            </div>
-            {!phone && (
-              <p className="text-xs text-muted-foreground">
-                Enter sends. Shift and Enter start a new line.
-              </p>
-            )}
-          </form>
+          <Composer
+            textareaRef={textarea}
+            text={input}
+            onText={(text) => type(text, threadId)}
+            attachment={attachment}
+            onAttach={attach}
+            onPreview={(src) => setLightbox({ src, label: "Photo to send" })}
+            onSend={() => void send(input)}
+            disabled={pending}
+            keyboardHint={!phone}
+          />
         </ViewTransition>
       )}
 
