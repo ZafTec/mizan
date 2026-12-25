@@ -218,6 +218,16 @@ public sealed class MizanApiClient
         return await ReadAsync<TResponse>(response, ct);
     }
 
+    /// <summary>A picture the API draws, or null when it could not be fetched.</summary>
+    public async Task<byte[]?> GetImageAsync(Guid userId, string path, CancellationToken ct)
+    {
+        using var request = Impersonating(HttpMethod.Get, path, userId);
+        using var response = await _http.SendAsync(request, ct);
+        if (response.IsSuccessStatusCode) return await response.Content.ReadAsByteArrayAsync(ct);
+        _logger.LogWarning("API responded {Status} to an image", (int)response.StatusCode);
+        return null;
+    }
+
     public Task<ApiResult<object>> LogMeasurementAsync(
         Guid userId, LogMeasurementRequest measurement, CancellationToken ct) =>
         SendForResultAsync<object>(userId, HttpMethod.Post, "api/BodyMeasurements", measurement, ct);

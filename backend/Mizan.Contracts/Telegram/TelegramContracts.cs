@@ -50,13 +50,15 @@ public record TelegramNotifyRequest(long TelegramUserId, string Text, string? Op
 /// </summary>
 /// <param name="ImageUrl">A public HTTPS image Telegram fetches itself; when it cannot, the bot sends the text alone.</param>
 /// <param name="Callbacks">Buttons the bot answers itself, such as a reminder's <b>Done</b>, <b>Snooze 30 min</b> and <b>Skip today</b>; in one row under the others.</param>
+/// <param name="StickerUrl">The same image as a WebP sticker, for a badge. The bot sends it above the text in place of the photo, whose background Telegram fills in.</param>
 public record TelegramNotifyCard(
     string Title,
     string? Body,
     string? ImageUrl,
     IReadOnlyList<TelegramNotifyButton> Buttons,
     IReadOnlyList<Notifications.NotificationFact> Facts,
-    IReadOnlyList<TelegramCallbackButton>? Callbacks = null);
+    IReadOnlyList<TelegramCallbackButton>? Callbacks = null,
+    string? StickerUrl = null);
 
 /// <summary>A button whose press comes back to the bot as <see cref="Data"/> (at most 64 bytes).</summary>
 public record TelegramCallbackButton(string Label, string Data);

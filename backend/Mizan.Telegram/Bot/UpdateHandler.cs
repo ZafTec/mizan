@@ -33,6 +33,7 @@ public sealed class UpdateHandler
     private readonly RemindHandler _remind;
     private readonly RecipeHandler _recipe;
     private readonly WorkoutHandler _workout;
+    private readonly WeekHandler _week;
     private readonly ChatContext _context;
 
     public UpdateHandler(
@@ -50,6 +51,7 @@ public sealed class UpdateHandler
         _remind = new RemindHandler(telegram, api, _context, ExplainFailure);
         _recipe = new RecipeHandler(telegram, api, _context, options.Value, ExplainFailure);
         _workout = new WorkoutHandler(telegram, api, _context, options.Value, ExplainFailure);
+        _week = new WeekHandler(telegram, api, _context);
     }
 
     /// <summary>Handles an update that is not tried again: a failure is told to the person.</summary>
@@ -235,6 +237,10 @@ public sealed class UpdateHandler
                 await _recipe.HandleCommandAsync(chatId, user, argument, ct);
                 return;
 
+            case WeekHandler.Command:
+                await _week.SendAsync(chatId, user, to: null, ct);
+                return;
+
             case WorkoutHandler.Command:
                 await _workout.HandleCommandAsync(chatId, user, ct);
                 return;
@@ -290,6 +296,7 @@ public sealed class UpdateHandler
                 chatId,
                 TelegramMarkdown.ToHtml(reply) + PerformedLines(turn.Performed) + ConsentLine(turn.ConsentRequired),
                 ct: ct);
+            await _week.SendCardsAsync(chatId, user, turn.Cards, ct);
             return;
         }
 
@@ -625,6 +632,12 @@ public sealed class UpdateHandler
         if (data.StartsWith(PhotoCard.RecipePrefix, StringComparison.Ordinal))
         {
             await LogRecipeMatchAsync(chatId, user, card, data, ct);
+            return;
+        }
+
+        if (data.StartsWith(WeekHandler.Prefix, StringComparison.Ordinal))
+        {
+            await _week.HandleCallbackAsync(chatId, user, data, ct);
             return;
         }
 
@@ -1538,6 +1551,7 @@ public sealed class UpdateHandler
         "Send me a photo of a meal and I will estimate it. You choose to log it, split it with the people you ate with, or discard it.\n"
         + "Ask me anything the way you would on the website; it is the same conversation.\n\n"
         + "<b>/today</b> - totals against your targets\n"
+        + "<b>/week</b> - your last 7 days in a picture; ask me for a report in your own words too\n"
         + "<b>/weight 82.4</b> - log a weigh-in\n"
         + "<b>/plan</b> - today's meal plan, with a Log button per entry (<b>/plan tomorrow</b> works too)\n"
         + "<b>/shop</b> - your shopping list, tick items off as you go\n"

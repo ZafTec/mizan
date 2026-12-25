@@ -8,6 +8,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Email\Assets\logo.png" LogicalName="Mizan.Email.logo.png" />
+    <EmbeddedResource Include="Reports\Fonts\Archivo-400.ttf" LogicalName="Mizan.Reports.Archivo-400.ttf" />
+    <EmbeddedResource Include="Reports\Fonts\Archivo-600.ttf" LogicalName="Mizan.Reports.Archivo-600.ttf" />
     <EmbeddedResource Include="Data\Legacy\ImportLegacyRecipeNutrition.sql" LogicalName="Mizan.Legacy.ImportLegacyRecipeNutrition.sql" />
   </ItemGroup>
 
@@ -29,6 +31,9 @@
     <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="11.0.1" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     <PackageReference Include="NSec.Cryptography" Version="26.4.0" />
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <!-- The build without fontconfig: the report brings its own font, and the image has none. -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
     <PackageReference Include="StackExchange.Redis" Version="3.6.0" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
     <!-- Microsoft.IdentityModel.Tokens 8.25 still asks for 10.0.2, which has GHSA-jhxf-6qff-p2jg. -->
