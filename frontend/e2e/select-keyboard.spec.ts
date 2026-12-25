@@ -131,3 +131,32 @@ test("on a phone the list is a sheet from the bottom that takes the keyboard too
   await expect(select).toBeVisible();
   await expect(select).toBeFocused();
 });
+
+test("escape pressed the moment a phone's list takes focus closes only the list", async ({
+  context,
+  page,
+}) => {
+  await signIn(context);
+  await page.setViewportSize({ width: 375, height: 740 });
+  const select = await openReminderForm(page);
+  // The dialog behind stops listening for Escape a render after the list takes focus.
+  await page.evaluate(() => {
+    const escape = (event: FocusEvent) => {
+      const list = event.target as HTMLElement;
+      if (list.getAttribute("role") !== "listbox") return;
+      document.removeEventListener("focusin", escape);
+      list.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    };
+    document.addEventListener("focusin", escape);
+  });
+  await select.click();
+  await expect(page.getByRole("dialog", { name: "How often" })).toBeHidden();
+  await expect(select).toBeVisible();
+  await expect(select).toBeFocused();
+});

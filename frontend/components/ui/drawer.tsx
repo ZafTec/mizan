@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Drawer as Vaul } from "vaul";
-import { NoteFocus } from "@/components/ui/dialog";
+import { NoteFocus, escapeIsForAnother } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 
@@ -68,34 +68,53 @@ const DrawerContent = React.forwardRef<
     /** The bar a bottom sheet is dragged by; off when the content draws its own. */
     handle?: boolean;
   }
->(({ className, children, handle = true, onCloseAutoFocus, ...props }, ref) => {
-  const direction = React.useContext(DirectionContext);
-  const returnTo = React.useRef<HTMLElement | null>(null);
-  return (
-    <Vaul.Portal>
-      <Vaul.Overlay className="fixed inset-0 z-[100] bg-surface-inset" />
-      <Vaul.Content
-        ref={ref}
-        className={cn(SURFACE, DIRECTIONS[direction], className)}
-        // Radix returns focus only to a trigger; focus goes back to whatever opened the drawer.
-        onCloseAutoFocus={(event) => {
-          onCloseAutoFocus?.(event);
-          if (event.defaultPrevented) return;
-          event.preventDefault();
-          if (returnTo.current?.isConnected) returnTo.current.focus();
-        }}
-        {...props}
-      >
-        <NoteFocus targetRef={returnTo} />
-        {direction === "bottom" && handle && (
-          // Vaul styles the handle with an unlayered rule, so the theme's colour needs `!`.
-          <Vaul.Handle className="mt-2 mb-1 shrink-0 bg-border! opacity-100!" />
-        )}
-        {children}
-      </Vaul.Content>
-    </Vaul.Portal>
-  );
-});
+>(
+  (
+    {
+      className,
+      children,
+      handle = true,
+      onCloseAutoFocus,
+      onEscapeKeyDown,
+      ...props
+    },
+    forwardedRef,
+  ) => {
+    const direction = React.useContext(DirectionContext);
+    const returnTo = React.useRef<HTMLElement | null>(null);
+    const content = React.useRef<HTMLDivElement | null>(null);
+    React.useImperativeHandle(forwardedRef, () => content.current!);
+    return (
+      <Vaul.Portal>
+        <Vaul.Overlay className="fixed inset-0 z-[100] bg-surface-inset" />
+        <Vaul.Content
+          ref={content}
+          onEscapeKeyDown={(event) => {
+            onEscapeKeyDown?.(event);
+            if (escapeIsForAnother(event, content.current))
+              event.preventDefault();
+          }}
+          className={cn(SURFACE, DIRECTIONS[direction], className)}
+          // Radix returns focus only to a trigger; focus goes back to whatever opened the drawer.
+          onCloseAutoFocus={(event) => {
+            onCloseAutoFocus?.(event);
+            if (event.defaultPrevented) return;
+            event.preventDefault();
+            if (returnTo.current?.isConnected) returnTo.current.focus();
+          }}
+          {...props}
+        >
+          <NoteFocus targetRef={returnTo} />
+          {direction === "bottom" && handle && (
+            // Vaul styles the handle with an unlayered rule, so the theme's colour needs `!`.
+            <Vaul.Handle className="mt-2 mb-1 shrink-0 bg-border! opacity-100!" />
+          )}
+          {children}
+        </Vaul.Content>
+      </Vaul.Portal>
+    );
+  },
+);
 DrawerContent.displayName = "DrawerContent";
 
 /** The title row: title and description on the left, the close button on the right. */
