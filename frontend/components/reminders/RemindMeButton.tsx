@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Button, type ButtonProps } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -21,15 +20,11 @@ export function RemindMeButton({
   base,
   heading,
   label = "Remind me",
-  variant = "ghost",
-  size = "sm",
-  className,
+  className = "btn-ghost btn-sm",
 }: {
   base: CreateReminder;
   heading: string;
   label?: string;
-  variant?: ButtonProps["variant"];
-  size?: ButtonProps["size"];
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -53,15 +48,9 @@ export function RemindMeButton({
 
   return (
     <>
-      <Button
-        type="button"
-        variant={variant}
-        size={size}
-        className={className}
-        onClick={() => setOpen(true)}
-      >
+      <button type="button" className={className} onClick={() => setOpen(true)}>
         {label}
-      </Button>
+      </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>

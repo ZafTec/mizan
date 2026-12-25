@@ -22,7 +22,7 @@ export default async function ClientDetailPage({
   const id = client.clientId;
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="log-page">
       <ClientHeader
         clientId={id}
         clientSlug={slugOf({ id, slug: client.clientSlug })}

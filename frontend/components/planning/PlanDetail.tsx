@@ -352,8 +352,7 @@ export default function PlanDetail({
                       mealPlanId: plan.id,
                       prepSessionId: session.id,
                     }}
-                    variant="outline"
-                    className="h-11 shrink-0"
+                    className="btn-secondary btn-sm shrink-0"
                   />
                 )}
               </li>

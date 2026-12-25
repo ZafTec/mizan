@@ -293,7 +293,7 @@ export function TemplateList({
                     <RemindMeButton
                       heading={`Remind me to train: ${template.name}`}
                       base={{ kind: "workout", workoutTemplateId: template.id }}
-                      className="shrink-0"
+                      className="btn-ghost btn-sm shrink-0"
                     />
                   </div>
                 </div>

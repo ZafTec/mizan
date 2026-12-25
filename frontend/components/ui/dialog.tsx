@@ -27,7 +27,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "animate-overlay-in data-[state=closed]:animate-overlay-out fixed inset-0 z-[100] bg-surface-inset",
+      "animate-overlay-in data-[state=closed]:animate-overlay-out fixed inset-0 z-[100] bg-scrim",
       className,
     )}
     {...props}

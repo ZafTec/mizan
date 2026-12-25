@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Icon } from "@/components/ui/icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -15,7 +14,7 @@ import { householdSummary, summarizeAccess } from "@/lib/mcp-permissions";
 import type { McpConnection } from "@/types/mcp";
 import { EditAccessDialog } from "./EditAccessDialog";
 import { AddAppGuide } from "./AddAppGuide";
-import { EmptyState } from "@/components/ui/states";
+import { ErrorNote, EmptyState } from "@/components/ui/states";
 
 const formatWhen = (value?: string | null) =>
   value
@@ -56,11 +55,7 @@ export default function McpPage() {
         </p>
       </div>
 
-      {error && (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
+      {error && <ErrorNote>{error}</ErrorNote>}
 
       <Tabs defaultValue="apps">
         <TabsList>

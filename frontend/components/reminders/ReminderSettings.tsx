@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { Button } from "@/components/ui/button";
 import { ToggleRow } from "@/components/ui/toggle-row";
 import { ReminderForm } from "@/components/reminders/ReminderForm";
 import {
@@ -150,13 +149,13 @@ export function ReminderSettings({
             onCancel={() => setAdding(false)}
           />
         ) : (
-          <Button
+          <button
+            className="btn-secondary"
             type="button"
-            variant="outline"
             onClick={() => setAdding(true)}
           >
             Add a reminder
-          </Button>
+          </button>
         )}
       </div>
       <ConfirmDialog

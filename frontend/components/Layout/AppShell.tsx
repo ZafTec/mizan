@@ -16,6 +16,7 @@ import type { User } from "@/lib/auth";
 import { SignOutDialog } from "@/components/SignOutDialog";
 import { dateInTimeZone, isLogDate } from "@/lib/log-date";
 import { Icon } from "@/components/ui/icon";
+import { Initial } from "@/components/ui/initial";
 import { cn } from "@/lib/utils";
 import {
   Popover,
@@ -51,8 +52,6 @@ import {
   type LogEntryOptions,
 } from "@/components/logging/LogEntryButton";
 
-const USER_INITIAL =
-  "inline-flex size-[30px] shrink-0 items-center justify-center rounded-full border border-border bg-muted text-[12px] font-semibold text-foreground";
 const ACCOUNT_LINK =
   "flex min-h-11 w-full items-center gap-2.5 px-3 py-2.5 text-[14px] hover:bg-muted hover:text-foreground";
 
@@ -111,9 +110,10 @@ function UserMark({ user }: { user: User }) {
       </span>
     );
   return (
-    <span className={USER_INITIAL} aria-hidden="true">
-      {(user.name || user.email).charAt(0).toUpperCase()}
-    </span>
+    <Initial
+      name={user.name || user.email}
+      className="size-[30px] text-[12px]"
+    />
   );
 }
 

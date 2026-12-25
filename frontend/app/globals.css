@@ -5,124 +5,13 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Direction C - "Daylight", as specified in design/Language.dc.html and
- * design/Main.dc.html. An editorial ruled sheet: cream paper, near-black ink,
- * one accent, 3px radii, hairline rules, and no elevation anywhere.
- *
- * Every ramp below is anchored on an exact hex from the design spec, converted
- * to OKLCH. The ramp *names* are unchanged (166 files reference
- * `charcoal-blue-*`), so re-anchoring the values repaints the whole app
- * without touching a component. The intermediate steps interpolate between
- * the spec's anchors.
- *
- *   50  #FBFAF7 paper      300 #D6D1C6 quiet border   700 #55514A body
- *   100 #EDE9E0 hairline   400 #B8B2A4 disabled ink   800 #3A3730 strong body
- *   200 #E3DFD6 rule       500 #A19B8D faint          900 #1A1815 ink
- *                          600 #8C8779 muted          950         page (dark)
+ * Mizan's design tokens, the authority for DESIGN.md. A ruled sheet: cream
+ * paper, near-black ink, one teal accent, 3px corners, hairline rules and no
+ * elevation. A colour is a role with a value for each theme, never a step of
+ * a palette, and lib/design-guard.test.ts fails when a component names
+ * another value or when DESIGN.md states a different one.
  */
 @theme {
-  --color-charcoal-blue-50: oklch(98.5% 0.004 91);
-  --color-charcoal-blue-100: oklch(93.47% 0.013 87);
-  --color-charcoal-blue-200: oklch(90.43% 0.013 87);
-  --color-charcoal-blue-300: oklch(86.16% 0.016 86);
-  --color-charcoal-blue-400: oklch(76.46% 0.021 88);
-  --color-charcoal-blue-500: oklch(69.06% 0.021 88);
-  --color-charcoal-blue-600: oklch(62.37% 0.021 91);
-  --color-charcoal-blue-700: oklch(43.65% 0.012 82);
-  --color-charcoal-blue-800: oklch(33.75% 0.013 88);
-  --color-charcoal-blue-900: oklch(21.02% 0.007 78);
-  --color-charcoal-blue-950: oklch(17.2% 0.005 80);
-
-  /* The one accent. #1F6F68 at 700, its hover #164F4A at 800, and #63C9BE at
-     400 for dark mode - the three values the spec actually names. */
-  --color-verdigris-50: oklch(97.6% 0.011 187);
-  --color-verdigris-100: oklch(94% 0.023 186);
-  --color-verdigris-200: oklch(89% 0.045 186);
-  --color-verdigris-300: oklch(83% 0.07 186);
-  --color-verdigris-400: oklch(77.18% 0.097 186);
-  --color-verdigris-500: oklch(68% 0.098 186);
-  --color-verdigris-600: oklch(58.5% 0.09 187);
-  --color-verdigris-700: oklch(49.28% 0.076 187);
-  --color-verdigris-800: oklch(38.98% 0.058 187);
-  --color-verdigris-900: oklch(29% 0.042 187);
-  --color-verdigris-950: oklch(22% 0.03 187);
-
-  /* Warning / carbs. Anchored on the spec's --warn: #8A5E17 light,
-     #D6A254 dark. */
-  --color-tuscan-sun-50: oklch(97.2% 0.014 76);
-  --color-tuscan-sun-100: oklch(94% 0.029 76);
-  --color-tuscan-sun-200: oklch(89% 0.056 76);
-  --color-tuscan-sun-300: oklch(83% 0.084 76);
-  --color-tuscan-sun-400: oklch(74.56% 0.114 76);
-  --color-tuscan-sun-500: oklch(66% 0.116 75);
-  --color-tuscan-sun-600: oklch(58.5% 0.108 74);
-  --color-tuscan-sun-700: oklch(51.69% 0.1 74);
-  --color-tuscan-sun-800: oklch(40% 0.077 74);
-  --color-tuscan-sun-900: oklch(28% 0.052 74);
-  --color-tuscan-sun-950: oklch(21% 0.038 74);
-
-  /* Fat / secondary data series. A muted clay, between the warn and danger
-     hues, so a macro row reads as one family rather than four hues. */
-  --color-sandy-brown-50: oklch(96.8% 0.014 52);
-  --color-sandy-brown-100: oklch(93% 0.029 52);
-  --color-sandy-brown-200: oklch(87% 0.058 52);
-  --color-sandy-brown-300: oklch(80% 0.088 50);
-  --color-sandy-brown-400: oklch(71% 0.118 46);
-  --color-sandy-brown-500: oklch(62% 0.128 42);
-  --color-sandy-brown-600: oklch(54% 0.126 39);
-  --color-sandy-brown-700: oklch(46% 0.114 37);
-  --color-sandy-brown-800: oklch(36% 0.088 36);
-  --color-sandy-brown-900: oklch(26% 0.06 35);
-  --color-sandy-brown-950: oklch(20% 0.042 34);
-
-  /* Danger / calories. Anchored on the spec's --danger: #A33A2A light,
-     #E88171 dark. */
-  --color-burnt-peach-50: oklch(97.77% 0.009 45);
-  --color-burnt-peach-100: oklch(93% 0.026 36);
-  --color-burnt-peach-200: oklch(86% 0.055 33);
-  --color-burnt-peach-300: oklch(79% 0.089 31);
-  --color-burnt-peach-400: oklch(71.27% 0.13 30);
-  --color-burnt-peach-500: oklch(61% 0.15 31);
-  --color-burnt-peach-600: oklch(54% 0.147 31);
-  --color-burnt-peach-700: oklch(49.51% 0.142 31);
-  --color-burnt-peach-800: oklch(38% 0.11 31);
-  --color-burnt-peach-900: oklch(27% 0.076 30);
-  --color-burnt-peach-950: oklch(22.71% 0.013 26);
-
-  --color-brand-50: var(--color-verdigris-50);
-  --color-brand-100: var(--color-verdigris-100);
-  --color-brand-200: var(--color-verdigris-200);
-  --color-brand-300: var(--color-verdigris-300);
-  --color-brand-400: var(--color-verdigris-400);
-  --color-brand-500: var(--color-verdigris-500);
-  --color-brand-600: var(--color-verdigris-600);
-  --color-brand-700: var(--color-verdigris-700);
-  --color-brand-800: var(--color-verdigris-800);
-  --color-brand-900: var(--color-verdigris-900);
-  --color-brand-950: var(--color-verdigris-950);
-
-  --color-accent-50: var(--color-sandy-brown-50);
-  --color-accent-100: var(--color-sandy-brown-100);
-  --color-accent-200: var(--color-sandy-brown-200);
-  --color-accent-300: var(--color-sandy-brown-300);
-  --color-accent-400: var(--color-sandy-brown-400);
-  --color-accent-500: var(--color-sandy-brown-500);
-  --color-accent-600: var(--color-sandy-brown-600);
-  --color-accent-700: var(--color-sandy-brown-700);
-  --color-accent-800: var(--color-sandy-brown-800);
-  --color-accent-900: var(--color-sandy-brown-900);
-  --color-accent-950: var(--color-sandy-brown-950);
-
-  /*
-   * Nothing in this design is raised. A ruled sheet separates surfaces with a
-   * hairline, not a shadow, so the elevation tokens resolve to `none` rather
-   * than being deleted - ~40 components still name them, and a token that
-   * evaluates to nothing is a cheaper migration than 40 edits.
-   */
-  --shadow-soft: none;
-  --shadow-panel: none;
-  --shadow-glow: none;
-
   --font-sans: Archivo, system-ui, sans-serif;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -161,9 +50,7 @@
 }
 
 /*
- * "3px radius everywhere. 28px rounded panels are gone." (Language.dc.html)
- *
- * Components use `rounded-md` (3px). The larger steps still resolve to 3px as a
+ * One corner, 3px. Components use `rounded-md` (3px). The larger steps still resolve to 3px as a
  * guard, and lib/design-guard.test.ts fails when a component names one, so no
  * class claims a radius it does not draw (#293). `rounded-full` is a
  * separate Tailwind utility and still produces circles - correct for avatars,
@@ -198,6 +85,7 @@
   --color-hair: var(--hair);
   --color-danger-wash: var(--danger-wash);
   --color-surface-inset: var(--surface-inset);
+  --color-scrim: var(--scrim);
   --color-teal: var(--teal);
   --color-teal-soft: var(--teal-soft);
   --color-warning: var(--warning);
@@ -205,75 +93,37 @@
   --color-protein: var(--protein);
   --color-carbs: var(--carbs);
   --color-fat: var(--fat);
-  --color-rule-strong: var(--rule-strong);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
 }
 
 :root {
-  --radius: 3px;
-  --background: var(--color-charcoal-blue-50);
-  --foreground: var(--color-charcoal-blue-900);
+  --background: oklch(98.5% 0.004 91);
+  --foreground: oklch(21.02% 0.007 78);
   --card: #ffffff;
-  --card-foreground: var(--color-charcoal-blue-900);
-  --popover: #ffffff;
-  --popover-foreground: var(--color-charcoal-blue-900);
-  --primary: var(--color-charcoal-blue-900);
-  --primary-foreground: var(--color-charcoal-blue-50);
-  --secondary: var(--color-charcoal-blue-100);
-  --secondary-foreground: var(--color-charcoal-blue-800);
-  --muted: var(--color-charcoal-blue-100);
-  --muted-foreground: var(--color-charcoal-blue-700);
-  --accent: var(--color-charcoal-blue-100);
-  --accent-foreground: var(--color-charcoal-blue-800);
-  --destructive: var(--color-burnt-peach-700);
-  --border: var(--color-charcoal-blue-200);
-  --input: var(--color-charcoal-blue-300);
-  --ring: var(--color-verdigris-700);
-  --chart-1: var(--color-verdigris-700);
-  --chart-2: var(--color-tuscan-sun-700);
-  --chart-3: var(--color-sandy-brown-600);
-  --chart-4: var(--color-burnt-peach-700);
-  --chart-5: var(--color-charcoal-blue-500);
-  --sidebar: var(--color-charcoal-blue-50);
-  --sidebar-foreground: var(--color-charcoal-blue-900);
-  --sidebar-primary: var(--color-charcoal-blue-900);
-  --sidebar-primary-foreground: var(--color-charcoal-blue-50);
-  --sidebar-accent: var(--color-charcoal-blue-100);
-  --sidebar-accent-foreground: var(--color-charcoal-blue-800);
-  --sidebar-border: var(--color-charcoal-blue-200);
-  --sidebar-ring: var(--color-verdigris-700);
+  --primary: oklch(21.02% 0.007 78);
+  --primary-foreground: oklch(98.5% 0.004 91);
+  --secondary: oklch(93.47% 0.013 87);
+  --secondary-foreground: oklch(33.75% 0.013 88);
+  --muted-foreground: oklch(43.65% 0.012 82);
+  --destructive: oklch(49.51% 0.142 31);
+  --border: oklch(90.43% 0.013 87);
+  --input: oklch(86.16% 0.016 86);
+  --chart-5: oklch(69.06% 0.021 88);
 
-  /* Named separately from the ramp because a wash is a role, not a step: it
-     tints a row that needs attention without adding a second coloured object.
-     (Main.dc.html, rule 04.) */
+  /* A wash tints a row that needs attention without adding a second coloured object. */
   --danger-wash: oklch(97.77% 0.009 45);
-  /* Direction A semantic surface & macro tokens */
   --surface-inset: oklch(96% 0.008 89);
-  --teal: var(--color-verdigris-700);
+  /* Over the page behind a dialog or a sheet: dimmed, never hidden. */
+  --scrim: oklch(17.2% 0.005 80 / 45%);
+  --teal: oklch(49.28% 0.076 187);
   --teal-soft: oklch(94.6% 0.017 187);
-  --warning: var(--color-tuscan-sun-700);
-  --warning-wash: var(--color-tuscan-sun-50);
-  --protein: var(--color-verdigris-700);
-  --carbs: var(--color-tuscan-sun-700);
-  --fat: var(--color-sandy-brown-600);
-  --rule-strong: var(--foreground);
+  --warning: oklch(51.69% 0.1 74);
+  --warning-wash: oklch(97.2% 0.014 76);
+  --fat: oklch(54% 0.126 39);
   /* The keyboard-active row in a list: one step off the raised surface. */
-  --hair: var(--color-charcoal-blue-100);
+  --hair: oklch(93.47% 0.013 87);
   /* Scrollbars: a thin thumb on a transparent track, the same everywhere. */
-  --scrollbar-thumb: var(--color-charcoal-blue-300);
-  --scrollbar-thumb-hover: var(--color-charcoal-blue-500);
+  --scrollbar-thumb: oklch(86.16% 0.016 86);
+  --scrollbar-thumb-hover: oklch(69.06% 0.021 88);
 }
 
 html {
@@ -282,51 +132,47 @@ html {
 
 .dark {
   color-scheme: dark;
-  --background: var(--color-charcoal-blue-950);
+  --background: oklch(17.2% 0.005 80);
   --foreground: oklch(95.53% 0.007 89);
-  --card: var(--color-charcoal-blue-900);
-  --card-foreground: oklch(95.53% 0.007 89);
-  --popover: var(--color-charcoal-blue-900);
-  --popover-foreground: oklch(95.53% 0.007 89);
+  --card: oklch(21.02% 0.007 78);
   --primary: oklch(95.53% 0.007 89);
-  --primary-foreground: var(--color-charcoal-blue-950);
-  --secondary: var(--color-charcoal-blue-900);
+  --primary-foreground: oklch(17.2% 0.005 80);
+  --secondary: oklch(21.02% 0.007 78);
   --secondary-foreground: oklch(95.53% 0.007 89);
-  --muted: var(--color-charcoal-blue-900);
   --muted-foreground: oklch(76.46% 0.021 88);
-  --accent: var(--color-charcoal-blue-900);
-  --accent-foreground: oklch(95.53% 0.007 89);
-  --destructive: var(--color-burnt-peach-400);
+  --destructive: oklch(71.27% 0.13 30);
   --border: oklch(29.97% 0.012 84);
-  --input: var(--color-charcoal-blue-700);
-  --ring: var(--color-verdigris-400);
-  --chart-1: var(--color-verdigris-400);
-  --chart-2: var(--color-tuscan-sun-400);
-  --chart-3: var(--color-sandy-brown-400);
-  --chart-4: var(--color-burnt-peach-400);
+  --input: oklch(43.65% 0.012 82);
   --chart-5: oklch(52.54% 0.013 85);
-  --sidebar: var(--color-charcoal-blue-950);
-  --sidebar-foreground: oklch(95.53% 0.007 89);
-  --sidebar-primary: oklch(95.53% 0.007 89);
-  --sidebar-primary-foreground: var(--color-charcoal-blue-950);
-  --sidebar-accent: var(--color-charcoal-blue-900);
-  --sidebar-accent-foreground: oklch(95.53% 0.007 89);
-  --sidebar-border: oklch(29.97% 0.012 84);
-  --sidebar-ring: var(--color-verdigris-400);
 
   --danger-wash: oklch(22.71% 0.013 26);
   --surface-inset: oklch(20.5% 0.007 82);
-  --teal: var(--color-verdigris-400);
+  --scrim: oklch(0% 0 0 / 60%);
+  --teal: oklch(77.18% 0.097 186);
   --teal-soft: oklch(24.5% 0.028 187);
-  --warning: var(--color-tuscan-sun-400);
-  --warning-wash: var(--color-tuscan-sun-950);
-  --protein: var(--color-verdigris-400);
-  --carbs: var(--color-tuscan-sun-400);
-  --fat: var(--color-sandy-brown-400);
-  --rule-strong: var(--foreground);
+  --warning: oklch(74.56% 0.114 76);
+  --warning-wash: oklch(21% 0.038 74);
+  --fat: oklch(71% 0.118 46);
   --hair: oklch(25.5% 0.009 82);
-  --scrollbar-thumb: var(--color-charcoal-blue-800);
-  --scrollbar-thumb-hover: var(--color-charcoal-blue-700);
+  --scrollbar-thumb: oklch(33.75% 0.013 88);
+  --scrollbar-thumb-hover: oklch(43.65% 0.012 82);
+}
+
+/* Roles that share another role's colour, resolved wherever a theme starts. */
+:root,
+.dark {
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --accent: var(--secondary);
+  --accent-foreground: var(--secondary-foreground);
+  --ring: var(--teal);
+  --protein: var(--teal);
+  --carbs: var(--warning);
+  --chart-2: var(--carbs);
+  --chart-3: var(--fat);
+  --chart-4: var(--destructive);
 }
 
 /* `compact:` is the density setting on <html> (Appearance). */
@@ -610,16 +456,6 @@ html {
 @keyframes fade-out {
   to {
     opacity: 0;
-  }
-}
-@keyframes modal-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
   }
 }
 /* The search panel sits at a fixed top, so only its x is centred by translate. */

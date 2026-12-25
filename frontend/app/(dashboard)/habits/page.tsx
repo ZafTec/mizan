@@ -180,7 +180,7 @@ export default async function HabitsPage() {
                     </p>
                   </div>
                   {habit.done ? (
-                    <span className="rounded-full bg-teal px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-background">
+                    <span className="text-xs font-semibold text-teal">
                       Done
                     </span>
                   ) : null}

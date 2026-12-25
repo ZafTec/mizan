@@ -1,5 +1,6 @@
 "use client";
 
+import { Initial } from "@/components/ui/initial";
 import Image from "next/image";
 import { useState } from "react";
 import { clientApi } from "@/lib/api.client";
@@ -145,9 +146,7 @@ export default function SocialFeed({
       {items.map((item) => (
         <article key={item.id} className="card">
           <header className="flex items-center gap-3 p-5">
-            <span className="grid h-11 w-11 place-items-center rounded-md bg-teal font-bold text-background">
-              {item.displayName[0]?.toUpperCase()}
-            </span>
+            <Initial name={item.displayName} />
             <span>
               <strong>{item.displayName}</strong>
               <small className="block text-muted-foreground">

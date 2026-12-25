@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import { DialogBody, DialogFooter } from "@/components/ui/dialog";
 import { Select } from "@/components/ui/select";
 import { ToggleRow } from "@/components/ui/toggle-row";
@@ -321,13 +320,13 @@ export function ReminderForm({
       </Fields>
       <Actions inDialog={inDialog}>
         {onCancel && (
-          <Button type="button" variant="ghost" onClick={onCancel}>
+          <button className="btn-ghost" type="button" onClick={onCancel}>
             Cancel
-          </Button>
+          </button>
         )}
-        <Button type="submit" disabled={busy}>
+        <button className="btn-primary" type="submit" disabled={busy}>
           {busy ? "Saving…" : submitLabel}
-        </Button>
+        </button>
       </Actions>
     </form>
   );

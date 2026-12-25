@@ -1,5 +1,6 @@
 "use client";
 
+import { Initial } from "@/components/ui/initial";
 import {
   useCallback,
   useEffect,
@@ -158,9 +159,7 @@ export default function MessagingThread({
   return (
     <section className="card overflow-visible flex min-h-[600px] flex-col overflow-hidden p-0">
       <header className="flex items-center gap-3 border-b border-border p-4">
-        <span className="flex h-11 w-11 items-center justify-center rounded-md bg-teal text-sm font-semibold text-background">
-          {otherPartyName.charAt(0).toUpperCase()}
-        </span>
+        <Initial name={otherPartyName} />
         <div className="flex-1">
           <p className="text-sm font-semibold text-foreground">
             {otherPartyName}

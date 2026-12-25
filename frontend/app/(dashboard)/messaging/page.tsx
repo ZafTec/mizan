@@ -1,3 +1,4 @@
+import { Initial } from "@/components/ui/initial";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUserServer } from "@/helper/session";
@@ -163,9 +164,7 @@ export default async function MessagingPage({
                         : "text-muted-foreground hover:bg-card"
                     }`}
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-teal text-sm font-semibold text-background">
-                      {c.otherPartyName.charAt(0).toUpperCase()}
-                    </span>
+                    <Initial name={c.otherPartyName} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{c.otherPartyName}</p>
                       <p className="truncate text-[11px] text-muted-foreground">

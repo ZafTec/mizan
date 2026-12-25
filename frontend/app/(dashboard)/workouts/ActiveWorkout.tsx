@@ -75,7 +75,9 @@ export default function ActiveWorkout({
   return (
     <div
       className={
-        gymFocus ? "dark rounded-[3px] bg-background p-3 sm:p-4" : undefined
+        gymFocus
+          ? "dark rounded-md bg-background p-3 text-foreground sm:p-4"
+          : undefined
       }
     >
       <fieldset disabled={finishing} className="space-y-5">

@@ -12,7 +12,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast:
-            "group toast rounded-md border border-border bg-card text-card-foreground shadow-[var(--shadow-panel)]",
+            "group toast rounded-md border border-border bg-card text-card-foreground shadow-[var(--)]",
           title: "text-sm font-semibold text-card-foreground",
           description: "group-[.toast]:text-muted-foreground",
           actionButton:

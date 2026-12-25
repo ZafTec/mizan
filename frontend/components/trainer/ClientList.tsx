@@ -11,6 +11,8 @@ import type {
 } from "@/types/api-contracts";
 import { getPagedItems } from "@/types/api-contracts";
 import { ListSkeleton } from "@/components/ui/skeletons";
+import { Initial } from "@/components/ui/initial";
+import { slugOf } from "@/lib/slug";
 import { EmptyState } from "@/components/ui/states";
 
 export function ClientList() {
@@ -49,72 +51,60 @@ export function ClientList() {
 
   return (
     <div>
-      <div className="flex space-x-2 mb-4">
+      <div role="group" aria-label="Show" className="flex gap-4">
         {(["all", "active", "paused"] as const).map((f) => (
           <button
             key={f}
+            type="button"
             onClick={() => setFilter(f)}
-            className={`px-3 py-1 rounded-full text-sm capitalize ${
-              filter === f
-                ? "bg-teal text-background"
-                : "bg-hair text-muted-foreground hover:bg-border"
-            }`}
+            aria-pressed={filter === f}
+            className={`min-h-11 text-sm capitalize transition-colors ${filter === f ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"}`}
           >
             {f}
           </button>
         ))}
       </div>
 
-      <div className="space-y-4">
-        {filteredClients.map((client) => (
-          <div
-            key={client.relationshipId || client.clientId || "trainer-client"}
-            className="flex items-center justify-between p-3 bg-surface-inset rounded-lg hover:bg-hair transition-colors"
-          >
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-teal-soft rounded-md flex items-center justify-center">
-                <span className="text-teal font-semibold">
-                  {(client.clientName || client.clientEmail || "?").charAt(0)}
-                </span>
-              </div>
-              <div>
-                <p className="font-medium">
-                  {client.clientName || client.clientEmail || "Unknown Client"}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  Started:{" "}
-                  {client.startedAt
-                    ? new Date(client.startedAt).toLocaleDateString()
-                    : "Unknown date"}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center space-x-4">
-              <div className="text-right text-xs text-muted-foreground">
-                {client.canViewNutrition && <div>✓ Nutrition</div>}
-                {client.canViewWorkouts && <div>✓ Workouts</div>}
-              </div>
-
-              {client.clientId ? (
+      {filteredClients.length === 0 ? (
+        <EmptyState>
+          {clients.length === 0
+            ? "Nobody is your client yet."
+            : "No client matches this filter."}
+        </EmptyState>
+      ) : (
+        <ul className="border-t border-border">
+          {filteredClients.map((client) => {
+            const name = client.clientName || client.clientEmail || "Client";
+            const shared = [
+              client.canViewNutrition && "nutrition",
+              client.canViewWorkouts && "workouts",
+            ].filter((part) => part !== false && part !== undefined);
+            return (
+              <li key={client.relationshipId || client.clientId}>
                 <Link
-                  href={`/trainer/clients/${client.clientId}`}
-                  className="p-2 hover:bg-border rounded-full"
+                  href={`/trainer/clients/${slugOf({ id: client.clientId, slug: client.clientSlug })}`}
+                  className="ledger-row hover:bg-muted"
                 >
+                  <Initial name={name} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block break-words">{name}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {client.startedAt &&
+                        `Since ${new Date(client.startedAt).toLocaleDateString()}. `}
+                      {shared.length > 0 && `Shares ${shared.join(" and ")}.`}
+                    </span>
+                  </span>
                   <ChevronRight
-                    className="size-4 text-muted-foreground"
+                    size={16}
+                    className="shrink-0 text-muted-foreground"
                     aria-hidden="true"
                   />
                 </Link>
-              ) : null}
-            </div>
-          </div>
-        ))}
-
-        {filteredClients.length === 0 && (
-          <EmptyState>No client matches this filter.</EmptyState>
-        )}
-      </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

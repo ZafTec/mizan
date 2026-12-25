@@ -37,10 +37,10 @@ export default function Pagination({
 
   const renderPageButton = (page: number) => {
     const isActive = currentPage === page;
-    const className = `w-10 h-10 flex items-center justify-center rounded-md transition-colors font-medium ${
+    const className = `tap flex size-10 items-center justify-center rounded-md transition-colors tabular-nums max-sm:min-w-11 pointer-coarse:min-w-11 ${
       isActive
-        ? "bg-teal text-background "
-        : "bg-card text-muted-foreground hover:bg-surface-inset"
+        ? "bg-muted font-semibold text-foreground"
+        : "text-muted-foreground hover:bg-muted hover:text-foreground"
     }`;
 
     if (onPageChange) {

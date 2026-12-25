@@ -86,7 +86,7 @@ const DrawerContent = React.forwardRef<
     React.useImperativeHandle(forwardedRef, () => content.current!);
     return (
       <Vaul.Portal>
-        <Vaul.Overlay className="fixed inset-0 z-[100] bg-surface-inset" />
+        <Vaul.Overlay className="fixed inset-0 z-[100] bg-scrim" />
         <Vaul.Content
           ref={content}
           onEscapeKeyDown={(event) => {

@@ -3,9 +3,6 @@
 import { useEffect, useState } from "react";
 import { clientApi } from "@/lib/api.client";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { MessageSquare } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorNote } from "@/components/ui/states";
 
@@ -79,52 +76,33 @@ export function ClientHeader({ clientId, clientSlug }: ClientHeaderProps) {
     );
   }
 
+  const shared = [
+    relationship.canViewNutrition && "nutrition",
+    relationship.canViewWorkouts && "workouts",
+    relationship.canViewMeasurements && "measurements",
+  ].filter((part) => part !== false);
+
   return (
     <div>
-      <Link
-        href="/trainer"
-        className="inline-flex items-center text-muted-foreground hover:text-foreground mb-4"
-      >
-        Back to Dashboard
+      <Link href="/trainer" className="text-link mb-1">
+        Back to your clients
       </Link>
-
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-3xl font-bold mb-2">
-            {relationship.clientName ||
-              relationship.clientEmail ||
-              "Unknown Client"}
+      <header className="log-page-header mb-0!">
+        <div className="min-w-0">
+          <h1 className="break-words">
+            {relationship.clientName || relationship.clientEmail || "Client"}
           </h1>
-          {relationship.clientEmail && (
-            <p className="text-muted-foreground mb-4">
-              {relationship.clientEmail}
-            </p>
-          )}
-
-          <div className="flex flex-wrap gap-2">
-            <Badge
-              variant={
-                relationship.status === "active" ? "default" : "secondary"
-              }
-            >
-              {relationship.status}
-            </Badge>
-
-            {relationship.canViewNutrition && (
-              <Badge variant="outline">Can View Nutrition</Badge>
+          <p className="mt-1.5 text-muted-foreground">
+            {relationship.clientName && relationship.clientEmail && (
+              <span className="block break-all">
+                {relationship.clientEmail}
+              </span>
             )}
-            {relationship.canViewWorkouts && (
-              <Badge variant="outline">Can View Workouts</Badge>
-            )}
-            {relationship.canViewMeasurements && (
-              <Badge variant="outline">Can View Measurements</Badge>
-            )}
-            {relationship.canPlanMeals && (
-              <Badge variant="outline">Can Plan Meals</Badge>
-            )}
-          </div>
+            {shared.length > 0
+              ? `Shares ${shared.join(", ")} with you.`
+              : "Shares no records with you yet."}
+          </p>
         </div>
-
         <div className="flex flex-wrap gap-2">
           <Link
             href={`/trainer/clients/${clientSlug}/plan`}
@@ -133,15 +111,15 @@ export function ClientHeader({ clientId, clientSlug }: ClientHeaderProps) {
             Draft a plan
           </Link>
           {relationship.canMessage && (
-            <Link href={`/messaging?with=${clientSlug}`}>
-              <Button>
-                <MessageSquare className="w-4 h-4 mr-2" />
-                Message Client
-              </Button>
+            <Link
+              href={`/messaging?with=${clientSlug}`}
+              className="btn-primary max-sm:inline-flex!"
+            >
+              Message
             </Link>
           )}
         </div>
-      </div>
+      </header>
     </div>
   );
 }
