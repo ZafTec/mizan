@@ -30,6 +30,7 @@ public static class TaskToolCatalogue
         tools.AddRange(TrainingTools.All);
         tools.AddRange(BodyTools.All);
         tools.AddRange(PlanningTools.All);
+        tools.AddRange(GuidanceTools.All);
         tools.AddRange(AccountTools.All);
         tools.AddRange(SocialTools.All);
         tools.AddRange(CoachTools.All);

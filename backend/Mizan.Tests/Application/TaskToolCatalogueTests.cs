@@ -112,26 +112,26 @@ public class TaskToolCatalogueTests
     }
 
     [Fact]
-    public void ThePeopleWhoUseTheConnector_SeeTwentySevenTools_AndTheAssistantSeventeen()
+    public void ThePeopleWhoUseTheConnector_SeeTwentyEightTools_AndTheAssistantEighteen()
     {
         var user = new ToolCallContext(Guid.NewGuid(), ToolSurface.Mcp, "user", null);
-        Visible(user).Should().Be(27);
+        Visible(user).Should().Be(28);
 
         var assistant = user with { Surface = ToolSurface.Assistant };
-        Visible(assistant).Should().Be(17);
+        Visible(assistant).Should().Be(18);
     }
 
     /// <summary>
     /// A person holds one role. A trainer adds the five coaching tools, an administrator the six admin
-    /// tools; no one is both, so no one sees 38. Viewing Mizan as someone else leaves no admin tool.
+    /// tools; no one is both, so no one sees 39. Viewing Mizan as someone else leaves no admin tool.
     /// </summary>
     [Theory]
-    [InlineData("user", false, false, 27)]
-    [InlineData("trainer", false, false, 32)]
-    [InlineData("admin", false, false, 33)]
-    [InlineData("admin", true, false, 27)]
-    [InlineData("admin", false, true, 27)]
-    [InlineData("trainer", false, true, 32)]
+    [InlineData("user", false, false, 28)]
+    [InlineData("trainer", false, false, 33)]
+    [InlineData("admin", false, false, 34)]
+    [InlineData("admin", true, false, 28)]
+    [InlineData("admin", false, true, 28)]
+    [InlineData("trainer", false, true, 33)]
     public void TheRoleSetsTheCeiling(string role, bool impersonating, bool gateway, int tools)
     {
         Visible(new ToolCallContext(Guid.NewGuid(), ToolSurface.Mcp, role, null, impersonating, gateway)).Should().Be(tools);
@@ -143,6 +143,7 @@ public class TaskToolCatalogueTests
     /// </summary>
     public static TheoryData<string, bool, bool, bool, bool> Hints => new()
     {
+        { "get_health_notes", true, false, true, false },
         { "get_my_account", true, false, true, false },
         { "get_nutrition", true, false, true, false },
         { "find_food", true, false, true, false },

@@ -72,8 +72,9 @@ public class AiToolRunner : IAiToolRunner
         var mode = tool.ModeFor(args);
 
         // A mode the arguments do not name, or one not offered to the assistant, is refused by
-        // the task runner in its own words. Every other mode is held to consent first.
-        if (mode is not null && ToolFilter.Refusal(mode, callContext with { Grant = null }) is null)
+        // the task runner in its own words. Every other mode is held to consent first, except one
+        // that reads nothing about the person.
+        if (mode is { Impersonal: false } && ToolFilter.Refusal(mode, callContext with { Grant = null }) is null)
         {
             if (AiToolCatalogue.AxisOf(mode) is not { } axis)
             {
