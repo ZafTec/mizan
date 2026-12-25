@@ -48,6 +48,12 @@ public enum AiQuotaLine
     /// three a day (docs/AI.md#metering).
     /// </summary>
     Estimates = 5,
+
+    /// <summary>
+    /// Naming a conversation (docs/AI.md#conversation-names). Mizan does this by itself, so it never
+    /// spends the messages the person has left today.
+    /// </summary>
+    ChatNames = 6,
 }
 
 public static class AiQuotaLines
@@ -59,6 +65,7 @@ public static class AiQuotaLines
         AiFeatures.TrainerClient => AiQuotaLine.TrainerClient,
         AiFeatures.Planning => AiQuotaLine.Planning,
         AiFeatures.FoodAnalysis => AiQuotaLine.Estimates,
+        AiFeatures.ChatName => AiQuotaLine.ChatNames,
         _ => AiQuotaLine.Personal,
     };
 

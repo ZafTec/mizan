@@ -195,6 +195,12 @@ public class AiController : ControllerBase
         return Ok(await _mediator.Send(new GetAiChatThreadQuery(id, before)));
     }
 
+    /// <summary>The person's own name for the conversation (#369). Mizan never replaces it.</summary>
+    [HttpPut("threads/{id}")]
+    public async Task<ActionResult<AiChatThreadDto>> RenameThread(
+        [RecordKey<Mizan.Domain.Entities.AiChatThread>] Guid id, [FromBody] RenameAiChatThreadRequest body)
+        => Ok(await _mediator.Send(new RenameAiChatThreadCommand(id, body.Title)));
+
     [HttpDelete("threads/{id}")]
     public async Task<IActionResult> DeleteThread([RecordKey<Mizan.Domain.Entities.AiChatThread>] Guid id)
     {

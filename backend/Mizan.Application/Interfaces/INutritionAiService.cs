@@ -35,6 +35,16 @@ public interface INutritionAiService
         IReadOnlyList<AiChatHistoryTurn> turns,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// A short name for a conversation from its first messages, as the model wrote it, or null when
+    /// there is none to be had: the allowance, an outage and a refusal all leave the conversation as it is.
+    /// </summary>
+    Task<string?> NameConversationAsync(
+        Guid userId,
+        IReadOnlyList<AiChatHistoryTurn> opening,
+        IReadOnlyList<string> otherNames,
+        CancellationToken cancellationToken = default);
+
     Task<FoodAnalysisResult> AnalyzeFoodImageAsync(
         Guid userId,
         byte[] imageBytes,

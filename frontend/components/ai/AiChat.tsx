@@ -56,6 +56,9 @@ import { EmptyState } from "./EmptyChat";
 /** The conversation and the list of conversations replace each other with a short fade. */
 const PANEL_VIEW = "panel-view";
 
+/** When a new conversation is read again for its short name; the queue writes it a few seconds after the answer. */
+const NAME_CHECKS_MS = [4_000, 10_000, 20_000];
+
 const viewMotion = {
   enter: { [PANEL_VIEW]: "view-in", default: "none" },
   exit: { [PANEL_VIEW]: "view-out", default: "none" },
@@ -160,6 +163,26 @@ export default function AiChat({
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is read after mount, so the first render matches the server's
     setNotNow(readNotNow());
   }, [transport]);
+
+  // A new conversation gets its short name a few seconds after its first answer (docs/AI.md#conversation-names).
+  const [unnamed, setUnnamed] = useState<{ id: string; title: string } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!unnamed) return;
+    const timers = NAME_CHECKS_MS.map((delay, index) =>
+      setTimeout(async () => {
+        const listed = await transport.list().catch(() => null);
+        const named = listed?.find((t) => t.id === unnamed.id);
+        // The whole list, since a conversation started just before this one may have its name too.
+        if (listed && named && named.title !== unnamed.title) {
+          setThreads(listed);
+          setUnnamed(null);
+        } else if (index === NAME_CHECKS_MS.length - 1) setUnnamed(null);
+      }, delay),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, [unnamed, transport]);
 
   // Each conversation has its own unsent words; switching conversations brings back that one's.
   useEffect(() => {
@@ -274,6 +297,15 @@ export default function AiChat({
     setFocusRequest((count) => count + 1);
   }
 
+  function showHistory() {
+    switchView("history");
+    // Names may have been written, or conversations held elsewhere (Telegram), since the panel opened.
+    transport
+      .list()
+      .then(setThreads)
+      .catch(() => {});
+  }
+
   function openThread(id: string) {
     setError(null);
     startTransition(async () => {
@@ -296,6 +328,15 @@ export default function AiChat({
     show(null);
     setError(null);
     showChat();
+  }
+
+  async function rename(thread: AiChatThread, title: string) {
+    const renamed = await transport.rename(thread.id, title);
+    setThreads((current) =>
+      current.map((t) =>
+        t.id === thread.id ? { ...t, title: renamed.title } : t,
+      ),
+    );
   }
 
   async function confirmDelete() {
@@ -483,6 +524,8 @@ export default function AiChat({
     liveId: string,
   ) {
     const { reply } = event;
+    if (!threads.some((t) => t.id === event.threadId))
+      setUnnamed({ id: event.threadId, title: event.title });
     loaded.current = event.threadId;
     onThreadChange(event.threadId);
     // The stored message takes the optimistic one's place, so the photo now comes from its stored address
@@ -590,7 +633,7 @@ export default function AiChat({
         history={view === "history"}
         title={title}
         onShowChat={showChat}
-        onShowHistory={() => switchView("history")}
+        onShowHistory={showHistory}
         onNew={startNew}
         onClose={onClose}
       />
@@ -605,6 +648,7 @@ export default function AiChat({
             search={search}
             onSearch={setSearch}
             onOpen={openThread}
+            onRename={rename}
             onDelete={setDeleting}
           />
         </ViewTransition>

@@ -4,6 +4,7 @@ import {
   deleteAiChatThread,
   getAiChatThread,
   listAiChatThreads,
+  renameAiChatThread,
   sendAiChatImage,
   sendAiChatMessage,
   type AiCard,
@@ -109,6 +110,8 @@ export interface ChatTransport {
   list(): Promise<AiChatThread[]>;
   /** The newest page, or the page before the message `before`. */
   load(id: string, before?: string): Promise<AiChatThreadDetail>;
+  /** Gives a conversation the person's own name, and answers with it as stored. */
+  rename(id: string, title: string): Promise<AiChatThread>;
   remove(id: string): Promise<void>;
 }
 
@@ -249,5 +252,6 @@ export const mizanChatTransport: ChatTransport = {
   },
   list: () => listAiChatThreads(),
   load: (id, before) => getAiChatThread(id, before),
+  rename: (id, title) => renameAiChatThread(id, title),
   remove: (id) => deleteAiChatThread(id),
 };

@@ -271,6 +271,57 @@ test.describe("the assistant conversation", () => {
     ).toBeVisible();
   });
 
+  // #369: the first words are not a name four conversations can share.
+  test("a new conversation gets a short name after its first answer", async ({
+    context,
+    page,
+  }) => {
+    await signIn(context, consented);
+    await page.goto("/ai");
+    await panel(page).getByRole("button", { name: "New conversation" }).click();
+    const box = page.getByLabel("Message the assistant");
+    await box.fill("Can you help me with my breakfast?");
+    await box.press("Enter");
+    const header = panel(page).locator("header");
+    await expect(header).toContainText("Can you help me with my breakfast?");
+
+    await expect(header).toContainText("About breakfast", { timeout: 10_000 });
+    await page.getByRole("button", { name: "Past conversations" }).click();
+    await expect(
+      page.getByRole("button", { name: "About breakfast", exact: true }),
+    ).toBeVisible();
+  });
+
+  test("a conversation takes the name the person gives it", async ({
+    context,
+    page,
+  }) => {
+    await signIn(context, consented);
+    await page.goto("/ai");
+    await page.getByRole("button", { name: "Past conversations" }).click();
+
+    const rename = page.getByRole("button", { name: "Rename Protein ideas" });
+    await rename.click();
+    const name = page.getByLabel("Conversation name");
+    await expect(name).toBeFocused();
+    await name.press("Escape");
+    // Escape leaves the name and the panel as they were, with focus back on the button.
+    await expect(rename).toBeFocused();
+    await expect(panel(page)).toBeVisible();
+
+    await rename.click();
+    await name.fill("Dinners for the gym");
+    await name.press("Enter");
+    await expect(
+      page.getByRole("button", { name: "Dinners for the gym", exact: true }),
+    ).toBeVisible();
+    expect(
+      writesTo(await state(context), "/api/Ai/threads/thread-1").map(
+        (write) => write.body,
+      ),
+    ).toEqual([{ title: "Dinners for the gym" }]);
+  });
+
   test("deleting a conversation asks first", async ({ context, page }) => {
     await signIn(context, consented);
     await page.goto("/ai");

@@ -93,3 +93,6 @@ public record AiContextNoteRequest(string Note, int? HoldMinutes = null);
 
 /// <summary>One row of GET /api/Ai/threads, newest first.</summary>
 public record AiChatThreadDto(Guid Id, string Title, DateTime UpdatedAt, string Slug = "");
+
+/// <summary>The body of a rename: the person's own name for the conversation.</summary>
+public record RenameAiChatThreadRequest(string Title);

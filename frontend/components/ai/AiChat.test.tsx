@@ -584,6 +584,7 @@ function scriptedTurn() {
     submitToolResult: vi.fn().mockResolvedValue(undefined),
     list: vi.fn().mockResolvedValue([]),
     load: vi.fn(),
+    rename: vi.fn(),
     remove: vi.fn().mockResolvedValue(undefined),
   } satisfies ChatTransport;
   return {

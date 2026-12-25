@@ -85,6 +85,9 @@ public class AiOptions
 
     public AiTierLimits EstimatesPro { get; set; } = new() { DailyRequests = 100, DailyTokens = 400_000 };
 
+    /// <summary>Naming conversations after their first answer. Mizan starts these calls, so they are not the person's to run out of.</summary>
+    public AiTierLimits ChatNames { get; set; } = new() { DailyRequests = 50, DailyTokens = 50_000 };
+
     /// <summary>
     /// The circuit breaker on the whole provider bill. Not optional: a loop or
     /// an abusive account stops here rather than at the invoice.
@@ -112,6 +115,7 @@ public class AiOptions
             AiQuotaLine.TrainerClient => Trainer,
             AiQuotaLine.Planning => isPro ? PlanningPro : PlanningFree,
             AiQuotaLine.Estimates => isPro ? EstimatesPro : EstimatesFree,
+            AiQuotaLine.ChatNames => ChatNames,
             _ => isPro ? Pro : Free,
         };
         return new UsageLimitValues(tier.DailyRequests, tier.DailyTokens, null, null);
