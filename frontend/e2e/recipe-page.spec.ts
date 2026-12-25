@@ -36,9 +36,13 @@ test("a copied recipe shows its amounts, grouped by part", async ({
   await expect(page.getByText("To taste", { exact: true })).toHaveCount(1);
 
   await expect(
-    page.getByRole("heading", { name: "Sauce", exact: true }),
+    page
+      .locator("#ingredients")
+      .getByRole("heading", { name: "Sauce", exact: true }),
   ).toBeVisible();
-  const sauce = page.getByRole("list", { name: "Sauce" });
+  const sauce = page
+    .locator("#ingredients")
+    .getByRole("list", { name: "Sauce" });
   await expect(sauce.getByRole("listitem")).toHaveCount(3);
   await expect(sauce.getByRole("listitem").nth(1)).toContainText("3 cloves");
 });

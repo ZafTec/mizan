@@ -10,7 +10,8 @@ import { getUserOptionalServer } from "@/helper/session";
 import { LogEntryButton } from "@/components/logging/LogEntryButton";
 import RecipeIngredients from "@/components/log/RecipeIngredients";
 import RecipeSources from "@/components/Recipes/RecipeSources";
-import { redirectToSlug } from "@/lib/slug";
+import RecipeSteps from "@/components/Recipes/RecipeSteps";
+import { redirectToSlug, slugOf } from "@/lib/slug";
 import RecipeActions from "./RecipeActions";
 
 export async function generateMetadata({
@@ -97,30 +98,33 @@ export default async function RecipePage({
           {/* The page's actions sit with its title; the rest wait at the end. */}
           <div className="flex shrink-0 flex-wrap gap-3 max-sm:w-full">
             {user ? (
-              <>
-                <LogEntryButton
-                  kind="meal"
-                  recipe={recipe}
-                  className="btn-primary max-sm:flex! max-sm:flex-1"
-                >
-                  Log this recipe
-                </LogEntryButton>
-                {recipe.isOwner && (
-                  <a
-                    href="#ingredients"
-                    className="btn-secondary max-sm:flex-1"
-                  >
-                    Edit
-                  </a>
-                )}
-              </>
+              <LogEntryButton
+                kind="meal"
+                recipe={recipe}
+                className="btn-primary whitespace-nowrap max-sm:flex! max-sm:flex-auto"
+              >
+                Log this recipe
+              </LogEntryButton>
             ) : (
               <Link
                 href="/login"
-                className="btn-primary max-sm:flex! max-sm:flex-1"
+                className="btn-primary whitespace-nowrap max-sm:flex! max-sm:flex-auto"
               >
                 Sign in to log this recipe
               </Link>
+            )}
+            {recipe.steps.length > 0 && (
+              <Link
+                href={`/recipes/${slugOf(recipe)}/cook`}
+                className="btn-secondary max-sm:flex-auto"
+              >
+                Cook
+              </Link>
+            )}
+            {recipe.isOwner && (
+              <a href="#ingredients" className="btn-secondary max-sm:flex-auto">
+                Edit
+              </a>
             )}
           </div>
         </header>
@@ -168,14 +172,7 @@ export default async function RecipePage({
         )}
         <NutritionNotes recipe={recipe} />
         <RecipeIngredients recipe={recipe} />
-        {recipe.instructions && (
-          <section className="mt-8">
-            <h2 className="mb-4">Instructions</h2>
-            <p className="whitespace-pre-line leading-relaxed text-sm text-muted-foreground max-w-prose">
-              {recipe.instructions}
-            </p>
-          </section>
-        )}
+        <RecipeSteps recipe={recipe} />
         {user && (
           <RecipeActions
             recipeId={recipe.id}

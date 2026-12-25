@@ -2,7 +2,7 @@ import type { Recipe } from "@/data/recipe";
 
 /**
  * The body of PUT /api/Recipes/{id}, which replaces the recipe. An editor of one
- * part sends the rest as it stands; sources left out stay as they are.
+ * part sends the rest as it stands; sources and steps left out stay as they are.
  */
 export function recipeUpdateBody(
   recipe: Recipe,
@@ -21,7 +21,6 @@ export function recipeUpdateBody(
     id: recipe.id,
     title: recipe.title,
     description: recipe.description,
-    instructions: recipe.instructions,
     servings: recipe.servings,
     prepTimeMinutes: recipe.prepTimeMinutes,
     cookTimeMinutes: recipe.cookTimeMinutes,
