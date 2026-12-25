@@ -24,7 +24,6 @@ export default function TrainerDashboard() {
 
       <section className="card overflow-visible p-6 sm:p-8">
         <header className="mb-4 flex items-center gap-3">
-          <span className="inline-flex items-center justify-center text-muted-foreground h-10 w-10"></span>
           <div>
             <h2 className="text-base font-semibold text-foreground">
               Pending requests
@@ -36,7 +35,6 @@ export default function TrainerDashboard() {
 
       <section className="card overflow-visible p-6 sm:p-8">
         <header className="mb-4 flex items-center gap-3">
-          <span className="inline-flex items-center justify-center text-muted-foreground h-10 w-10"></span>
           <div>
             <h2 className="text-base font-semibold text-foreground">
               Your clients

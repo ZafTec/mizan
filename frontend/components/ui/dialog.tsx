@@ -112,7 +112,7 @@ const DialogContent = React.forwardRef<
           {showClose && (
             <DialogPrimitive.Close
               aria-label={closeLabel}
-              className="absolute top-3 right-3 flex size-10 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none"
+              className="absolute top-2.5 right-2.5 flex size-11 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none"
             >
               <Icon name="x" size={16} aria-hidden="true" />
             </DialogPrimitive.Close>

@@ -181,7 +181,6 @@ export default function MessagingThread({
           </div>
         ) : messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-            <span className="inline-flex items-center justify-center text-muted-foreground h-12 w-12"></span>
             <p className="text-sm text-muted-foreground">
               No messages yet. Say hello.
             </p>

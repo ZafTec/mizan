@@ -255,33 +255,36 @@ export default function NewPlanForm({
           <h3 id={`${id}-templates`} className="mb-3 text-base font-semibold">
             Template
           </h3>
-          <ul role="radiogroup" aria-label="Templates">
-            {templates.map((item) => (
-              <li key={item.id}>
-                <label className="ledger-row cursor-pointer">
-                  <input
-                    type="radio"
-                    name={`${id}-template`}
-                    value={item.id}
-                    checked={templateId === item.id}
-                    onChange={() => setTemplateId(item.id)}
-                    className="h-4 w-4 accent-teal"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-medium">{item.name}</span>
-                    {item.description && (
-                      <span className="mt-0.5 block text-sm text-muted-foreground">
-                        {item.description}
-                      </span>
-                    )}
-                  </span>
-                  <span className="tabular-nums whitespace-nowrap text-sm text-muted-foreground">
-                    {item.durationDays} days · {item.entryCount} entries
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
+          <div role="radiogroup" aria-label="Templates">
+            {" "}
+            <ul>
+              {templates.map((item) => (
+                <li key={item.id}>
+                  <label className="ledger-row cursor-pointer">
+                    <input
+                      type="radio"
+                      name={`${id}-template`}
+                      value={item.id}
+                      checked={templateId === item.id}
+                      onChange={() => setTemplateId(item.id)}
+                      className="h-4 w-4 accent-teal"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">{item.name}</span>
+                      {item.description && (
+                        <span className="mt-0.5 block text-sm text-muted-foreground">
+                          {item.description}
+                        </span>
+                      )}
+                    </span>
+                    <span className="tabular-nums whitespace-nowrap text-sm text-muted-foreground">
+                      {item.durationDays} days · {item.entryCount} entries
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
       )}
 

@@ -133,7 +133,10 @@ export default function DataTable<T>({
                     )}
                   >
                     {href && index === 0 ? (
-                      <Link href={href(row)} className="hover:underline">
+                      <Link
+                        href={href(row)}
+                        className="tap inline-flex items-center hover:underline"
+                      >
                         {column.cell(row)}
                       </Link>
                     ) : (
@@ -184,7 +187,7 @@ function SortLink<T>({
         sortOrder: next.sortBy ? next.sortOrder : null,
       })}
       className={cn(
-        "inline-flex items-center gap-1 transition-colors hover:text-foreground",
+        "tap inline-flex min-w-11 items-center gap-1 transition-colors hover:text-foreground",
         active && "text-foreground",
       )}
     >

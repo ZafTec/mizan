@@ -56,9 +56,9 @@ export function WorkoutHistory({
               0,
             ) - workout.completedSets;
           return (
-            <li key={workout.id}>
+            <li key={workout.id} className="relative">
               <details className="group border-b border-border">
-                <summary className="flex min-h-14 cursor-pointer list-none items-center gap-4 py-3">
+                <summary className="flex min-h-14 cursor-pointer list-none items-center gap-4 py-3 pr-24">
                   <span className="min-w-0 flex-1">
                     <strong className="block truncate">
                       {workout.name || "Workout"}
@@ -84,15 +84,6 @@ export function WorkoutHistory({
                       <span className="text-muted-foreground">kg</span>
                     </span>
                   )}
-                  <button
-                    className="btn-ghost btn-sm"
-                    onClick={(event) => {
-                      event.preventDefault();
-                      onRepeat(workout);
-                    }}
-                  >
-                    Repeat
-                  </button>
                 </summary>
                 <ul className="border-t border-border pb-1 pl-1">
                   {workout.exercises.map((exercise) => {
@@ -134,6 +125,15 @@ export function WorkoutHistory({
                   )}
                 </div>
               </details>
+              {/* Beside the summary, not in it: a control inside another is out of reach for a screen reader. */}
+              <button
+                type="button"
+                className="btn-ghost btn-sm absolute top-2.5 right-0 min-h-11"
+                onClick={() => onRepeat(workout)}
+              >
+                Repeat
+                <span className="sr-only">{workout.name || "Workout"}</span>
+              </button>
             </li>
           );
         })}

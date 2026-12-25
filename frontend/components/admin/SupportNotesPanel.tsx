@@ -201,7 +201,7 @@ export default function SupportNotesPanel({
                   <div className="mt-1 flex gap-3">
                     <button
                       type="button"
-                      className="text-xs text-muted-foreground hover:underline"
+                      className="tap text-xs text-muted-foreground hover:underline"
                       onClick={() =>
                         setEditing({ id: note.id, body: note.body })
                       }
@@ -210,7 +210,7 @@ export default function SupportNotesPanel({
                     </button>
                     <button
                       type="button"
-                      className="text-xs text-destructive hover:underline"
+                      className="tap text-xs text-destructive hover:underline"
                       disabled={busy}
                       onClick={() => setDeleting(note)}
                     >

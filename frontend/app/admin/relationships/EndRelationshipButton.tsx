@@ -24,7 +24,7 @@ export default function EndRelationshipButton({
 
   return (
     <ConfirmButton
-      className="whitespace-nowrap text-xs text-destructive hover:underline"
+      className="tap inline-flex items-center whitespace-nowrap text-xs text-destructive hover:underline"
       title="End this relationship?"
       description={`${trainer} loses access to ${client}'s log on their next request. The client's sharing choices are kept, so re-accepting restores what they had.`}
       confirmLabel="End relationship"

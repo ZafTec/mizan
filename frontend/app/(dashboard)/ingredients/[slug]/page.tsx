@@ -61,7 +61,7 @@ export default async function Page({
     {
       label: "Protein",
       value: `${ingredient.proteinPer100g}g`,
-      color: "var(--chart-1)",
+      color: "var(--teal)",
     },
     {
       label: "Carbs",

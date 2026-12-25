@@ -96,7 +96,7 @@ test("a secret is entered masked and never shown, and the test buttons report ba
 
   const password = row(page, "Smtp.Password");
   await expect(password.getByTestId("setting-value")).toHaveText("Not set");
-  await password.getByRole("button", { name: "Edit Password" }).click();
+  await password.getByRole("button", { name: "Set Password" }).click();
   const field = password.getByLabel("New password", { exact: true });
   await expect(field).toHaveAttribute("type", "password");
   await field.fill("fixture-smtp-secret");

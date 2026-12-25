@@ -43,7 +43,7 @@ function DataRows({
   columns: Array<{ key: string; label: string }>;
 }) {
   return (
-    <details className="mt-3 text-[12px] [&_:is(th,td)]:border-b [&_:is(th,td)]:border-border [&_:is(th,td)]:p-2 [&_:is(th,td)]:text-right [&_:is(th,td):first-child]:text-left [&_summary]:flex [&_summary]:min-h-8 [&_summary]:items-center [&_summary]:text-teal [&_table]:w-full [&_table]:border-collapse">
+    <details className="mt-3 text-[12px] [&_:is(th,td)]:border-b [&_:is(th,td)]:border-border [&_:is(th,td)]:p-2 [&_:is(th,td)]:text-right [&_:is(th,td):first-child]:text-left [&_summary]:flex [&_summary]:min-h-11 [&_summary]:items-center [&_summary]:text-teal [&_table]:w-full [&_table]:border-collapse">
       <summary>View data</summary>
       <div className="overflow-x-auto">
         <table>
@@ -230,7 +230,7 @@ export default function ProgressCharts({
       </section>
 
       {sparseNutrition && (
-        <p className="border-l-2 border-l-chart-1 bg-surface-inset px-3.5 py-2.5 text-xs text-muted-foreground">
+        <p className="border-l-2 border-l-teal bg-surface-inset px-3.5 py-2.5 text-xs text-muted-foreground">
           Showing {loggedDays.length} logged{" "}
           {loggedDays.length === 1 ? "day" : "days"} in this {days}-day window.
           Keep logging to see clear patterns emerge.
@@ -284,7 +284,7 @@ export default function ProgressCharts({
                     {targets?.calories ? (
                       <ReferenceLine
                         y={targets.calories}
-                        stroke="var(--chart-1)"
+                        stroke="var(--teal)"
                         strokeDasharray="4 4"
                         strokeWidth={1.5}
                       />
@@ -375,7 +375,7 @@ export default function ProgressCharts({
                     {targets?.protein ? (
                       <ReferenceLine
                         y={targets.protein}
-                        stroke="var(--chart-1)"
+                        stroke="var(--teal)"
                         strokeDasharray="4 4"
                         strokeWidth={1.5}
                       />
@@ -469,13 +469,13 @@ export default function ProgressCharts({
                     {targets?.weight ? (
                       <ReferenceLine
                         y={targets.weight}
-                        stroke="var(--chart-1)"
+                        stroke="var(--teal)"
                         strokeDasharray="4 4"
                         strokeOpacity={0.75}
                         label={{
                           value: `Goal ${targets.weight} kg`,
                           position: "insideBottomRight",
-                          fill: "var(--chart-1)",
+                          fill: "var(--teal)",
                           fontSize: 10,
                         }}
                       />
@@ -491,7 +491,7 @@ export default function ProgressCharts({
                       type="monotone"
                       dataKey="rollingAvg"
                       name="7-day trend (kg)"
-                      stroke="var(--chart-1)"
+                      stroke="var(--teal)"
                       strokeWidth={2.5}
                       dot={{ r: 0 }}
                       activeDot={{ r: 4 }}
@@ -544,7 +544,7 @@ export default function ProgressCharts({
                   type="button"
                   aria-pressed={strengthMetric === option.id}
                   onClick={() => setStrengthMetric(option.id)}
-                  className={`rounded-[2px] px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`tap rounded-[2px] px-2.5 py-1 text-xs font-medium transition-colors ${
                     strengthMetric === option.id
                       ? "bg-card text-foreground font-semibold"
                       : "text-muted-foreground hover:text-foreground"
@@ -624,9 +624,7 @@ export default function ProgressCharts({
                             cx={props.cx}
                             cy={props.cy}
                             r={isBest ? 4.5 : 2.5}
-                            fill={
-                              isBest ? "var(--chart-1)" : "var(--foreground)"
-                            }
+                            fill={isBest ? "var(--teal)" : "var(--foreground)"}
                           />
                         );
                       }}

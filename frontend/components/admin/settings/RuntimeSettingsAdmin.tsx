@@ -90,7 +90,7 @@ export default function RuntimeSettingsAdmin({
             href={`#${group.id}`}
             aria-current={active === group.id ? "location" : undefined}
             className={cn(
-              "flex min-h-9 items-center rounded-[3px] px-2.5 text-[14px] transition-colors hover:bg-hair",
+              "tap flex items-center rounded-[3px] px-2.5 text-[14px] transition-colors hover:bg-hair",
               active === group.id
                 ? "bg-hair font-medium text-foreground"
                 : "text-muted-foreground",
@@ -192,6 +192,11 @@ function SettingRow({
   };
 
   const errorId = `${id}-error`;
+  const action = !setting.isSecret
+    ? "Edit"
+    : setting.hasValue
+      ? "Replace"
+      : "Set";
   const control = {
     id: `${id}-value`,
     value: draft,
@@ -228,21 +233,17 @@ function SettingRow({
           {!editing && (
             <button
               type="button"
-              className="btn-secondary btn-sm min-h-9"
-              aria-label={`Edit ${setting.label}`}
+              className="btn-secondary btn-sm"
+              aria-label={`${action} ${setting.label}`}
               disabled={busy}
               onClick={open}
             >
-              {setting.isSecret
-                ? setting.hasValue
-                  ? "Replace"
-                  : "Set"
-                : "Edit"}
+              {action}
             </button>
           )}
           {setting.source === "database" && (
             <ConfirmButton
-              className="btn-ghost-destructive btn-sm min-h-9"
+              className="btn-ghost-destructive btn-sm"
               aria-label={`Clear ${setting.label}`}
               disabled={busy}
               title={`Clear ${setting.label}?`}
@@ -442,7 +443,7 @@ function RotateKey() {
         {outcome}
       </p>
       <ConfirmButton
-        className="btn-secondary btn-sm min-h-9"
+        className="btn-secondary btn-sm"
         title="Rotate the signing key?"
         description="Mizan makes a new key and signs with it from now on. The current key stays published as the previous key, and the one before it is dropped."
         confirmLabel="Rotate key"
@@ -477,7 +478,7 @@ function TestButton({
       </p>
       <button
         type="button"
-        className="btn-secondary btn-sm min-h-9"
+        className="btn-secondary btn-sm"
         disabled={busy}
         onClick={onClick}
       >

@@ -1128,7 +1128,7 @@ export default function AiChat({
                   disabled={pending}
                   aria-label="Attach a photo"
                   title="Attach a photo"
-                  className="flex h-10 w-10 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60"
+                  className="flex size-11 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60"
                 >
                   <Plus aria-hidden="true" size={20} strokeWidth={1.7} />
                 </button>
@@ -1136,7 +1136,7 @@ export default function AiChat({
                   type="submit"
                   disabled={pending || (!input.trim() && !attachment)}
                   aria-label="Send"
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-teal text-background transition-colors hover:bg-teal disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex size-11 items-center justify-center rounded-full bg-teal text-background transition-colors hover:bg-teal/85 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <ArrowUp aria-hidden="true" size={18} strokeWidth={2} />
                 </button>
@@ -1300,7 +1300,7 @@ function PermissionNeeded({
           type="button"
           onClick={onSendAgain}
           disabled={busy}
-          className="btn-secondary min-h-10"
+          className="btn-secondary"
         >
           Send again
         </button>
@@ -1309,7 +1309,7 @@ function PermissionNeeded({
           type="button"
           onClick={onAllow}
           disabled={busy}
-          className="btn-primary min-h-10"
+          className="btn-primary"
         >
           {words.action}
         </button>
@@ -1354,7 +1354,7 @@ function ConfirmationCard({
             type="button"
             onClick={() => onAnswer(true)}
             disabled={state === "sending"}
-            className="btn-primary min-h-10"
+            className="btn-primary"
           >
             Approve
           </button>
@@ -1362,7 +1362,7 @@ function ConfirmationCard({
             type="button"
             onClick={() => onAnswer(false)}
             disabled={state === "sending"}
-            className="btn-secondary min-h-10"
+            className="btn-secondary"
           >
             Decline
           </button>
@@ -1562,7 +1562,7 @@ function MessageView({
         <button
           type="button"
           onClick={copy}
-          className="flex min-h-9 items-center gap-1.5 px-1 text-xs text-muted-foreground hover:text-foreground"
+          className="tap flex items-center gap-1.5 px-1 text-xs text-muted-foreground hover:text-foreground"
         >
           {copied ? (
             <Check aria-hidden="true" size={13} strokeWidth={1.9} />

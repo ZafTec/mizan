@@ -203,7 +203,7 @@ export default function CampaignEditor({
           <fieldset>
             <legend className="label">Purpose</legend>
             <div className="grid gap-1 sm:grid-cols-2">
-              <label className="flex min-h-10 items-start gap-2 text-sm">
+              <label className="flex min-h-11 items-start gap-2 text-sm">
                 <input
                   type="radio"
                   name="purpose"
@@ -218,7 +218,7 @@ export default function CampaignEditor({
                   </span>
                 </span>
               </label>
-              <label className="flex min-h-10 items-start gap-2 text-sm">
+              <label className="flex min-h-11 items-start gap-2 text-sm">
                 <input
                   type="radio"
                   name="purpose"
@@ -353,7 +353,7 @@ export default function CampaignEditor({
               {CHANNELS.map((c) => (
                 <label
                   key={c.value}
-                  className="flex min-h-10 items-center gap-2 text-sm"
+                  className="flex min-h-11 items-center gap-2 text-sm"
                 >
                   <input
                     type="checkbox"
@@ -449,7 +449,7 @@ export default function CampaignEditor({
                 {DAYS.map((d) => (
                   <label
                     key={d}
-                    className="flex min-h-10 items-center gap-2 text-sm capitalize"
+                    className="flex min-h-11 items-center gap-2 text-sm capitalize"
                   >
                     <input
                       type="checkbox"
@@ -541,7 +541,7 @@ export default function CampaignEditor({
               {PLANS.map((p) => (
                 <label
                   key={p.value}
-                  className="flex min-h-10 items-center gap-2 text-sm"
+                  className="flex min-h-11 items-center gap-2 text-sm"
                 >
                   <input
                     type="checkbox"

@@ -91,7 +91,7 @@ export default function IngredientForm({
             <FieldError formState={formState} name="servingUnit" />
           </div>
           <div className="flex flex-col justify-end pb-3">
-            <label className="flex cursor-pointer select-none items-center gap-2">
+            <label className="flex min-h-11 cursor-pointer select-none items-center gap-2">
               <input
                 type="checkbox"
                 name="isVerified"

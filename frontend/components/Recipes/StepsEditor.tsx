@@ -263,7 +263,7 @@ function Row({
         <label className="order-last col-span-2 flex min-h-11 w-fit items-center gap-2.5 text-sm text-muted-foreground">
           <input
             type="checkbox"
-            className="size-4 accent-chart-1"
+            className="size-4 accent-teal"
             checked={row.estimated}
             onChange={(event) => onEstimated(event.target.checked)}
           />

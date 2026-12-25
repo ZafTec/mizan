@@ -157,15 +157,21 @@ export default async function HistoryPage({
             <Link
               key={date}
               href={`/today?date=${date}`}
-              aria-label={`Jump to ${formatLogDate(date)}`}
               className={`rounded-[2px] border bg-card px-1 py-2 text-center transition-colors hover:bg-muted ${
                 date === today ? "border-foreground" : "border-border"
               }`}
             >
-              <span className="block text-[10px] font-semibold text-muted-foreground">
+              <span className="sr-only">Jump to {formatLogDate(date)}</span>
+              <span
+                aria-hidden="true"
+                className="block text-[10px] font-semibold text-muted-foreground"
+              >
                 {weekday}
               </span>
-              <span className="tabular-nums mt-0.5 block text-[13px] font-semibold">
+              <span
+                aria-hidden="true"
+                className="tabular-nums mt-0.5 block text-[13px] font-semibold"
+              >
                 {dayNum}
               </span>
               <span className="mx-1.5 mt-1.5 block h-1 overflow-hidden rounded-[1px] bg-muted">
@@ -179,7 +185,7 @@ export default async function HistoryPage({
                           ? "var(--foreground)"
                           : over
                             ? "var(--carbs)"
-                            : "var(--chart-1)",
+                            : "var(--teal)",
                     }}
                   />
                 )}
@@ -224,10 +230,10 @@ export default async function HistoryPage({
               }`}
               href={`/today?date=${date}`}
               key={date}
-              aria-label={`View log for ${formatLogDate(date)}`}
             >
               <div>
                 <p className={isEmpty ? "text-[13px]" : "font-semibold"}>
+                  <span className="sr-only">View log for </span>
                   {date === today
                     ? "Today"
                     : formatLogDate(date, { weekday: "long" })}
@@ -256,7 +262,7 @@ export default async function HistoryPage({
                             background:
                               date === today
                                 ? "var(--foreground)"
-                                : "var(--chart-1)",
+                                : "var(--teal)",
                           }}
                         />
                       </div>

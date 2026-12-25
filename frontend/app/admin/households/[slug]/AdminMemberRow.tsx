@@ -51,7 +51,7 @@ export default function AdminMemberRow({
         </p>
       </div>
       <ConfirmButton
-        className="btn-ghost-destructive btn-sm min-h-9"
+        className="btn-ghost-destructive btn-sm"
         title={`Remove ${label} from this household?`}
         description="They lose access to the household's shared plans and shopping lists. Their own log is not affected."
         confirmLabel="Remove member"

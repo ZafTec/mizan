@@ -106,7 +106,7 @@ export function NotificationBell() {
       aria-label={
         unread > 0 ? `Notifications, ${unread} unread` : "Notifications"
       }
-      className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-[background-color,color,scale] duration-fast ease-out hover:bg-muted hover:text-foreground active:scale-[0.985] aria-expanded:bg-muted aria-expanded:text-foreground"
+      className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-[background-color,color,scale] duration-fast ease-out hover:bg-muted hover:text-foreground active:scale-[0.985] aria-expanded:bg-muted aria-expanded:text-foreground"
     >
       <Icon name="bell" size={18} aria-hidden="true" />
       {unread > 0 && (
@@ -409,7 +409,7 @@ function NotificationsInbox({
                           key={action.path}
                           type="button"
                           onClick={() => open(item, action.path)}
-                          className="inline-flex min-h-9 items-center rounded-md border border-border px-3 text-sm font-medium transition-[background-color,scale] duration-fast ease-out hover:bg-muted active:scale-[0.985]"
+                          className="tap inline-flex items-center rounded-md border border-border px-3 text-sm font-medium transition-[background-color,scale] duration-fast ease-out hover:bg-muted active:scale-[0.985]"
                         >
                           {action.label}
                         </button>
@@ -421,7 +421,7 @@ function NotificationsInbox({
                       <button
                         type="button"
                         onClick={() => void stopMarketing()}
-                        className="inline-flex min-h-9 items-center text-sm text-muted-foreground underline-offset-2 hover:underline"
+                        className="tap inline-flex items-center text-sm text-muted-foreground underline-offset-2 hover:underline"
                       >
                         Turn off news and offers
                       </button>

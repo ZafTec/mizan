@@ -249,7 +249,7 @@ export default function ComposeAnnouncement() {
                     {AUDIENCES.map((option) => (
                       <label
                         key={option.kind}
-                        className="flex min-h-10 items-center gap-2 text-sm"
+                        className="flex min-h-11 items-center gap-2 text-sm"
                       >
                         <input
                           type="radio"
@@ -387,7 +387,7 @@ function TargetPicker({
             <li key={result.id}>
               <button
                 type="button"
-                className="flex w-full min-h-10 flex-col items-start px-3 py-2 text-left text-sm hover:bg-surface-inset focus-visible:bg-surface-inset focus-visible:-outline-offset-2"
+                className="flex w-full min-h-11 flex-col items-start px-3 py-2 text-left text-sm hover:bg-surface-inset focus-visible:bg-surface-inset focus-visible:-outline-offset-2"
                 onClick={() => onChange(result)}
               >
                 <span className="font-medium">{result.label}</span>

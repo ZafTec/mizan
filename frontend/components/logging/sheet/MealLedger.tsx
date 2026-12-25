@@ -182,7 +182,7 @@ export default function MealLedger({
                         disabled={disabled}
                         maxLength={200}
                         onChange={(event) => row.onName?.(event.target.value)}
-                        className="-ml-1 min-h-9 w-full rounded-sm border border-transparent bg-transparent px-1 text-sm font-medium hover:border-border focus:border-input"
+                        className="tap -ml-1 w-full rounded-sm border border-transparent bg-transparent px-1 text-sm font-medium hover:border-border focus:border-input"
                       />
                     </>
                   ) : (
@@ -214,7 +214,7 @@ export default function MealLedger({
                         disabled={disabled}
                         value={row.amount}
                         onChange={(event) => row.onAmount?.(event.target.value)}
-                        className="min-h-10 w-[72px] rounded-[2px] border border-transparent border-b-[1.5px] border-b-chart-1/60 bg-teal-soft px-1.5 text-right font-semibold tabular-nums text-teal hover:border-border focus:border-input focus:bg-card"
+                        className="tap w-[72px] rounded-[2px] border border-transparent border-b-[1.5px] border-b-teal/60 bg-teal-soft px-1.5 text-right font-semibold tabular-nums text-teal hover:border-border focus:border-input focus:bg-card"
                       />
                       <span className="w-6 text-xs text-teal">{row.unit}</span>
                     </div>

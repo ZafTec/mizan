@@ -303,7 +303,7 @@ export default function AppShell({ user, children }: AppShellProps) {
           <header className="flex min-h-[72px] shrink-0 items-center gap-3 border-b border-border px-8 max-lg:min-h-16 max-lg:px-6 max-sm:px-[18px]">
             <Link
               href="/today"
-              className="hidden items-center gap-2 text-[19px] font-semibold max-lg:flex"
+              className="hidden min-h-11 items-center gap-2 text-[19px] font-semibold max-lg:flex"
             >
               <Image src={logoTransparent} alt="" width={28} height={28} />
               <span>Mizan</span>

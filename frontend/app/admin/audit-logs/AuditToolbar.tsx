@@ -63,7 +63,7 @@ export default function AuditToolbar({
             onChange={(e) => setTerm(e.target.value)}
             placeholder="Actor email or entity id…"
             aria-label="Search the audit log"
-            className="input w-full !py-2 !pl-9 text-sm"
+            className="input w-full tap !py-2 !pl-9 text-sm"
           />
         </form>
 

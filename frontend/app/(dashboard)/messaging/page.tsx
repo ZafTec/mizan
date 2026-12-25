@@ -120,7 +120,6 @@ export default async function MessagingPage({
 
       {conversations.length === 0 ? (
         <section className="card overflow-visible flex flex-col items-center justify-center gap-3 p-12 text-center">
-          <span className="inline-flex items-center justify-center text-muted-foreground h-14 w-14"></span>
           <p className="text-lg font-semibold text-foreground">
             No conversations yet
           </p>
@@ -140,7 +139,6 @@ export default async function MessagingPage({
           <aside className="card overflow-visible flex flex-col overflow-hidden p-0">
             <header className="border-b border-border p-4">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center justify-center text-muted-foreground h-9 w-9"></span>
                 <div>
                   <p className="text-sm font-semibold text-foreground">
                     Conversations

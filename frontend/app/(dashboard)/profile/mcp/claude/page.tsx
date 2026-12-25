@@ -59,7 +59,7 @@ export default function AddMizanToClaudePage() {
       <div className="space-y-2">
         <Link
           href="/profile/mcp"
-          className="text-sm text-muted-foreground hover:underline"
+          className="tap inline-flex items-center text-sm text-muted-foreground hover:underline"
         >
           Connected apps
         </Link>

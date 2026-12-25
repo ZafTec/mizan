@@ -67,15 +67,19 @@ export default function WeekStrip({
                 href={`/meal-plan/${slugOf(plan)}?day=${day.date}`}
                 transitionTypes={NAV_FORWARD}
                 aria-current={isToday ? "date" : undefined}
-                aria-label={`${label.full}${isToday ? ", today" : ""}: ${spoken}`}
                 className="group flex min-h-11 flex-col items-center px-0.5 pt-2 pb-2.5 text-center transition-colors duration-instant hover:bg-muted"
               >
+                <span className="sr-only">
+                  {`${label.full}${isToday ? ", today" : ""}: ${spoken}`}
+                </span>
                 <span
+                  aria-hidden="true"
                   className={`text-xs ${isToday ? "font-semibold text-teal" : "text-muted-foreground"}`}
                 >
                   {label.weekday}
                 </span>
                 <span
+                  aria-hidden="true"
                   className={`text-sm tabular-nums ${isToday ? "font-semibold text-teal" : ""}`}
                 >
                   {label.day}
@@ -96,7 +100,10 @@ export default function WeekStrip({
                     />
                   )}
                 </span>
-                <span className="mt-1.5 text-xs tabular-nums text-muted-foreground">
+                <span
+                  aria-hidden="true"
+                  className="mt-1.5 text-xs tabular-nums text-muted-foreground"
+                >
                   {planned ? kcal(day.totals.calories) : "—"}
                 </span>
               </IntentLink>

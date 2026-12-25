@@ -66,7 +66,10 @@ export default function AdminShell({
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex min-h-14 items-center justify-between gap-3 border-b border-border pr-2 pl-5 lg:hidden">
-          <Link href="/admin" className="text-[16px] font-semibold">
+          <Link
+            href="/admin"
+            className="inline-flex min-h-11 items-center text-[16px] font-semibold"
+          >
             Admin
           </Link>
           <button
@@ -123,7 +126,10 @@ export default function AdminShell({
 function ConsoleHeader() {
   return (
     <div className="flex flex-col gap-1 px-2">
-      <Link href="/admin" className="text-[16px] font-semibold">
+      <Link
+        href="/admin"
+        className="inline-flex min-h-11 items-center text-[16px] font-semibold"
+      >
         Mizan admin
       </Link>
       <Link href="/today" className="text-link text-[13px]">

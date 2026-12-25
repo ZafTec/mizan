@@ -42,7 +42,7 @@ function MealRow({
   today: string;
 }) {
   return (
-    <div className="grid min-h-[78px] grid-cols-[minmax(0,1fr)_auto_36px_36px] items-center gap-3 border-b border-border py-2.5 pr-0 pl-3 text-[14px] max-sm:gap-1 max-sm:pl-1 [&_.icon-button]:w-9 [&_.icon-button-destructive]:w-9">
+    <div className="grid min-h-[78px] grid-cols-[minmax(0,1fr)_auto_44px_44px] items-center gap-3 border-b border-border py-2.5 pr-0 pl-3 text-[14px] max-sm:gap-1 max-sm:pl-1">
       <div className="min-w-0">
         <p className="font-medium break-words">{entry.name}</p>
         <p className="text-muted-foreground text-xs mt-1">

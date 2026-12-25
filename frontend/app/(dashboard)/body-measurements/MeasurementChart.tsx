@@ -32,7 +32,7 @@ const TIME_RANGES: { label: string; value: TimeRange }[] = [
 ];
 
 const CIRCUMFERENCE_SERIES = [
-  { key: "waist", label: "Waist", color: "var(--chart-1)", group: "core" },
+  { key: "waist", label: "Waist", color: "var(--teal)", group: "core" },
   { key: "hips", label: "Hips", color: "var(--chart-4)", group: "core" },
   { key: "chest", label: "Chest", color: "var(--chart-5)", group: "core" },
   {
@@ -142,7 +142,7 @@ function TimeRangePicker({
           type="button"
           onClick={() => onChange(r.value)}
           aria-pressed={range === r.value}
-          className={`tabular-nums min-h-11 text-sm transition-colors ${range === r.value ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+          className={`tabular-nums min-h-11 min-w-11 text-sm transition-colors ${range === r.value ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"}`}
         >
           {r.label}
         </button>
@@ -198,9 +198,9 @@ function CompositionChart({ data }: { data: ReturnType<typeof buildData> }) {
             type="monotone"
             dataKey="muscle"
             name="Muscle"
-            stroke="var(--chart-1)"
+            stroke="var(--teal)"
             strokeWidth={2}
-            dot={{ r: 2.5, fill: "var(--chart-1)" }}
+            dot={{ r: 2.5, fill: "var(--teal)" }}
             connectNulls
           />
         )}
@@ -221,7 +221,7 @@ function CompositionChart({ data }: { data: ReturnType<typeof buildData> }) {
             type="stepAfter"
             dataKey="goalMuscle"
             name="Muscle Goal"
-            stroke="var(--chart-1)"
+            stroke="var(--teal)"
             strokeDasharray="6 3"
             strokeWidth={1.5}
             dot={false}
@@ -399,7 +399,7 @@ function ToggleGroup({
             type="button"
             aria-pressed={on}
             onClick={() => onToggle(s.key)}
-            className={`inline-flex min-h-9 items-center gap-1.5 text-xs transition-colors ${on ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            className={`tap inline-flex items-center gap-1.5 text-xs transition-colors ${on ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground"}`}
           >
             <span
               aria-hidden="true"

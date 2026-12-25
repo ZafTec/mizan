@@ -96,7 +96,7 @@ export default function PriceBook({
               <span className="min-w-0 flex-1">
                 <Link
                   href={`/ingredients/${price.foodSlug}`}
-                  className="font-medium break-words underline-offset-4 hover:underline"
+                  className="tap inline-flex items-center font-medium break-words underline-offset-4 hover:underline"
                 >
                   {price.foodName ?? "Food"}
                 </Link>

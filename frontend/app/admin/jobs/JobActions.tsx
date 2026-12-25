@@ -60,7 +60,7 @@ export default function JobActions({ job }: { job: AdminJob }) {
       {deletable && (
         <ConfirmButton
           disabled={pending}
-          className="inline-flex min-h-9 items-center text-[13px] font-medium text-destructive underline-offset-4 hover:underline disabled:opacity-50 max-sm:min-h-11"
+          className="tap inline-flex items-center text-[13px] font-medium text-destructive underline-offset-4 hover:underline disabled:opacity-50"
           title="Discard this job?"
           description="The job and its record are deleted and it will not run again."
           confirmLabel="Discard job"

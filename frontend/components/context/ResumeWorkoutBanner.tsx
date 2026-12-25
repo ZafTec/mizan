@@ -29,7 +29,6 @@ export default async function ResumeWorkoutBanner() {
       href="/workout/active"
       className="flex items-center gap-3 rounded-md border border-teal/40 bg-teal-soft p-4 transition-colors hover:border-teal/40"
     >
-      <span className="inline-flex items-center justify-center text-muted-foreground h-10 w-10 shrink-0"></span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-foreground">
           {draft.name} in progress

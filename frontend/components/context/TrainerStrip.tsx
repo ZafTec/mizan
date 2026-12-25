@@ -22,7 +22,7 @@ export default async function TrainerStrip() {
 
   return (
     <section className="flex flex-wrap items-center gap-3 rounded-md border border-border bg-card p-4">
-      {trainer.trainerImage ? (
+      {trainer.trainerImage && (
         <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md ring-1 ring-border">
           <Image
             src={trainer.trainerImage}
@@ -32,8 +32,6 @@ export default async function TrainerStrip() {
             className="object-cover"
           />
         </div>
-      ) : (
-        <span className="inline-flex items-center justify-center text-muted-foreground h-10 w-10 shrink-0"></span>
       )}
 
       <div className="min-w-0 flex-1">

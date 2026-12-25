@@ -28,7 +28,7 @@ export function HeroProofCard() {
               role="tab"
               aria-selected={door === item.id}
               onClick={() => setDoor(item.id)}
-              className={`rounded-[2px] px-2.5 py-1 text-xs font-medium transition-colors ${
+              className={`tap rounded-[2px] px-2.5 py-1 text-xs font-medium transition-colors ${
                 door === item.id
                   ? "bg-card text-foreground font-semibold"
                   : "text-muted-foreground hover:text-foreground"

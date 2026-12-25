@@ -452,7 +452,7 @@ function ExerciseBlock({
                     type="button"
                     aria-pressed={weightScope === option.value}
                     onClick={() => onWeightScope(option.value)}
-                    className={`rounded-[2px] px-2.5 py-1 text-xs transition-colors ${
+                    className={`tap rounded-[2px] px-2.5 py-1 text-xs transition-colors ${
                       weightScope === option.value
                         ? "bg-card font-semibold text-foreground"
                         : "text-muted-foreground hover:text-foreground"

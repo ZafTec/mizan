@@ -189,7 +189,7 @@ export default function TelegramSettingsPage() {
       <header className="space-y-2">
         <Link
           href="/profile/settings"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"
+          className="tap inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline"
         >
           ← Settings
         </Link>
@@ -454,7 +454,7 @@ function Connect({
         <button
           type="button"
           onClick={onCancel}
-          className="ml-auto text-xs text-muted-foreground hover:underline"
+          className="tap ml-auto text-xs text-muted-foreground hover:underline"
         >
           Cancel
         </button>

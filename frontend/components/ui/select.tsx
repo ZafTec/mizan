@@ -480,7 +480,7 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
                 role="option"
                 aria-selected={isSelected}
                 className={cn(
-                  "flex min-h-10 cursor-pointer items-center gap-2.5 px-3 py-2 text-sm text-foreground",
+                  "flex min-h-10 pointer-coarse:min-h-11 cursor-pointer items-center gap-2.5 px-3 py-2 text-sm text-foreground",
                   narrow && "min-h-11 px-5 text-[15px]",
                   index === active &&
                     "bg-hair shadow-[inset_2px_0_0_var(--foreground)]",
