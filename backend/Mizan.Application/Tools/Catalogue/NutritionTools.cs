@@ -401,7 +401,18 @@ public static class NutritionTools
                 ["servings"] = ToolSchema.Integer("recipe: servings the recipe makes."),
                 ["prepTimeMinutes"] = ToolSchema.Integer("recipe: preparation time."),
                 ["cookTimeMinutes"] = ToolSchema.Integer("recipe: cooking time."),
-                ["instructions"] = ToolSchema.String("recipe: the method; newlines separate steps."),
+                ["steps"] = ToolSchema.Array("recipe: the method, in order. With recipeId and no title, only the steps and notes change; on any change, leave it out to keep the steps, "
+                    + "and send every step to change one.", ToolSchema.Object(
+                    "One step.",
+                    new JsonObject
+                    {
+                        ["text"] = ToolSchema.String("One action with the amounts, heat and time it needs, e.g. \"Fry 2 cloves of garlic in 1 tbsp olive oil for 1 minute.\""),
+                        ["section"] = ToolSchema.String("The part it belongs to, named as in the ingredients, e.g. \"Garlic sauce\"; left out, the part of the step before."),
+                        ["estimated"] = ToolSchema.Boolean("true when the recipe's source does not give this step and you worked it out."),
+                    },
+                    "text")),
+                ["notes"] = ToolSchema.Array("recipe: what is not a step, such as how long it keeps. Leave it out to keep the notes.", ToolSchema.String("One note.")),
+                ["instructions"] = ToolSchema.String("recipe: the method as plain text, one step per line, when you do not send steps."),
                 ["isPublic"] = ToolSchema.Boolean("recipe: share it publicly."),
                 ["imageUrl"] = ToolSchema.String("recipe: the photo's address (from kind image). image: a public https address of the image to store."),
                 ["ingredients"] = ToolSchema.Array("recipe, when creating it from scratch or changing it: every ingredient (on a change the list is replaced). "
@@ -466,10 +477,10 @@ public static class NutritionTools
                 {
                     Name = "recipe",
                     Summary = "With title, servings and ingredients and no recipeId, create a recipe from scratch; with fromLog, save a logged meal as a recipe; "
-                        + "with recipeId and title, change a recipe (ingredients are replaced); with recipeId and favorite, set it as a favourite or not.",
+                        + "with recipeId and title, change a recipe (ingredients are replaced); with recipeId and steps or notes but no title, change only the method; with recipeId and favorite, set it as a favourite or not.",
                     Area = McpScopes.NutritionWrite,
-                    Requests = [typeof(CreateRecipeCommand), typeof(PromoteMealToRecipeCommand), typeof(UpdateRecipeCommand), typeof(ToggleFavoriteRecipeCommand)],
-                    Replaces = ["promote_to_recipe", "update_recipe", "toggle_favorite_recipe"],
+                    Requests = [typeof(CreateRecipeCommand), typeof(PromoteMealToRecipeCommand), typeof(UpdateRecipeCommand), typeof(SetRecipeStepsCommand), typeof(ToggleFavoriteRecipeCommand)],
+                    Replaces = ["promote_to_recipe", "update_recipe", "set_recipe_steps", "toggle_favorite_recipe"],
                     Build = (args, context) =>
                     {
                         if (args.Has("fromLog"))
@@ -499,6 +510,9 @@ public static class NutritionTools
 
                         if (args.OptionalBool("favorite") is { } favorite && !args.Has("title"))
                             return new ToggleFavoriteRecipeCommand { RecipeId = recipeId, Favorite = favorite };
+
+                        if (!args.Has("title") && (args.Has("steps") || args.Has("notes")))
+                            return args.Body<SetRecipeStepsCommand>() with { RecipeId = recipeId };
 
                         args.RequiredString("title");
                         return args.Body<UpdateRecipeCommand>() with { Id = recipeId };

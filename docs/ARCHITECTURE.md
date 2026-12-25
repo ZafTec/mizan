@@ -86,6 +86,14 @@ Foods carry per-100g nutrition and a nullable owner: no owner means public catal
 
 `IngredientLine` (Domain) reads the words of a line into its part, name, amount, unit and note. Creating and changing a recipe go through it on every surface: a line sent with no amount takes the one its words give ("500 g chickpeas", "2 tbsp olive oil", "1 lb (450 g) mince"), so text alone is never stored as "to taste" (#355). It never guesses: the weight in "2 cans (400 g) beans" may mean each can or both, so the line keeps "2 can". The answer to `POST` and `PUT /api/Recipes` lists `unresolvedIngredients`, the measured lines that still wait for a food with a weight in grams. `GET /api/Recipes/{id}` gives each line a `name`, a `detail` (what the words add to the food's name, such as "1 tbsp"), a `section` ("Garlic sauce: 1/2 cup mayonnaise" belongs to "Garlic sauce", #357) and a `note` ("To taste", "As needed", "Optional").
 
+### Recipe steps
+
+A recipe's method is one text column, `recipes.instructions`, with one step per line, so it reads well wherever it is shown whole. `RecipeMethod` (Domain) is the only code that reads and writes it (#360). A line that is only a name and a colon ("Blueberry topping:") starts a part, and "Sauce: blend it" joins the part when the ingredients name one. Lines under "Notes:", or that start with "Tip:" or "Storage:", are notes. "(est.)" at the end marks a step nobody gave. Old text needs no migration: leading numbers and bullets are dropped when it is read.
+
+`GET /api/Recipes/{id}` returns the method read: `steps` (text, part, `estimated`, `timers`, `ingredients`) and `notes`. `StepTimers` finds the times in a step; a range counts to its lower end, and a limit ("up to 3 hours") starts nothing. `StepIngredients` gives the amount of an ingredient at the first step that names it, unless the step gives one, and leaves out a word two ingredients share. `PUT /api/Recipes/{id}/steps` changes only the steps and notes (#361). `POST` and `PUT /api/Recipes` take `steps` and `notes` too, or `instructions` as text; a `PUT` that leaves them all out keeps the method.
+
+The cooking view, `/recipes/{slug}/cook`, is outside the app's shell and open to whoever may read the recipe (#362). It adds nothing to the API: step, timers and their end times live in the browser (`sessionStorage`), so a reload keeps them.
+
 ### Recipe sources
 
 A recipe has up to ten sources in `recipe_sources`, each an address and an optional name of who made it (#356). `RecipeSourceRules` (Domain) accepts only http and https addresses, drops tracking parameters, and names the site; the web shows a logo for the sites it knows and a globe for the rest. A `PUT` that leaves `sources` out keeps them; an empty list removes them. The `RecipeSources` migration moves the old `source_url` column and the "Source: https://..." at the end of imported descriptions into the table (`RecipeSourceMotion`), and does not touch `updated_at`.

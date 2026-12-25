@@ -44,6 +44,7 @@ public class CreateRecipeCommandValidator : AbstractValidator<CreateRecipeComman
             .WithMessage("Cook time must be positive");
         RuleFor(x => x.Ingredients).NotEmpty().WithMessage("At least one ingredient is required");
         RuleForEach(x => x.Ingredients).SetValidator(new RecipeIngredientValidator());
+        Include(new RecipeMethodValidator());
         RuleFor(x => x.Sources!.Count).LessThanOrEqualTo(RecipeSourceRules.MaxSources).When(x => x.Sources is not null)
             .WithName("Sources").WithMessage($"A recipe holds at most {RecipeSourceRules.MaxSources} sources.");
         RuleForEach(x => x.Sources).SetValidator(new RecipeSourceValidator());
@@ -112,7 +113,7 @@ public class CreateRecipeCommandHandler : IRequestHandler<CreateRecipeCommand, C
             HouseholdId = request.HouseholdId,
             Title = request.Title,
             Description = request.Description,
-            Instructions = request.Instructions,
+            Instructions = RecipeWriting.Method(null, request.Instructions, request.Steps, request.Notes),
             Servings = request.Servings,
             PrepTimeMinutes = request.PrepTimeMinutes,
             CookTimeMinutes = request.CookTimeMinutes,

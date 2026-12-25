@@ -1,3 +1,4 @@
+using System.Globalization;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
@@ -43,7 +44,14 @@ public record RecipeDetailDto
     /// </summary>
     public List<string> UnresolvedIngredients { get; init; } = new();
     public List<RecipeIngredientDto> Ingredients { get; init; } = new();
+    /// <summary>The method as text, one step per line. <see cref="Steps"/> and <see cref="Notes"/> are the same method, read.</summary>
     public string? Instructions { get; init; }
+
+    /// <summary>The method in order; empty when nobody wrote one.</summary>
+    public List<RecipeStepDto> Steps { get; init; } = new();
+
+    /// <summary>What the method says that is not a step, such as how long it keeps.</summary>
+    public List<string> Notes { get; init; } = new();
 
     /// <summary>Where the recipe comes from, in order; empty when nobody said.</summary>
     public List<RecipeSourceDto> Sources { get; init; } = new();
@@ -54,6 +62,31 @@ public record RecipeDetailDto
     /// <summary>When the recipe was last changed; the same as <see cref="CreatedAt"/> until it is.</summary>
     public DateTime UpdatedAt { get; init; }
 }
+
+public record RecipeStepDto
+{
+    public string Text { get; init; } = string.Empty;
+
+    /// <summary>The part of the recipe the step belongs to, such as "Garlic sauce"; null before the first part.</summary>
+    public string? Section { get; init; }
+
+    /// <summary>True when the step is a guess, because the recipe's source gives none.</summary>
+    public bool Estimated { get; init; }
+
+    /// <summary>The ingredients the step names without an amount, at the first step that uses them.</summary>
+    public List<RecipeStepIngredientDto> Ingredients { get; init; } = new();
+
+    /// <summary>The times the step gives.</summary>
+    public List<RecipeStepTimerDto> Timers { get; init; } = new();
+}
+
+/// <param name="Name">The ingredient, such as "Olive oil".</param>
+/// <param name="Amount">Its amount in the recipe's own measure, such as "3 tbsp", or in grams.</param>
+public record RecipeStepIngredientDto(string Name, string Amount);
+
+/// <param name="Seconds">How long to time; the lower end of a range.</param>
+/// <param name="Label">The step's own words, such as "40 to 50 minutes".</param>
+public record RecipeStepTimerDto(int Seconds, string Label);
 
 public record RecipeIngredientDto
 {
@@ -150,6 +183,14 @@ public class GetRecipeByIdQueryHandler : IRequestHandler<GetRecipeByIdQuery, Rec
         var ingredients = recipe.Ingredients.OrderBy(i => i.SortOrder).ToList();
         var sections = IngredientLine.Sections(ingredients.Select(i => i.IngredientText));
 
+        var method = RecipeMethod.Read(recipe.Instructions, sections);
+        var uses = StepIngredients.Match(method.Steps, ingredients.Select((i, index) =>
+        {
+            var name = i.Food?.Name ?? IngredientLine.Read(i.IngredientText).Name;
+            return new StepIngredients.Line(sections[index], StepIngredients.ShortName(name), i.IngredientText, IngredientLine.KitchenMeasure(i.IngredientText)
+                ?? (i.Amount is { } amount ? $"{amount.ToString("0.##", CultureInfo.InvariantCulture)} {(i.Unit is IngredientLine.Piece ? null : i.Unit)}".Trim() : null));
+        }).ToList());
+
         return new RecipeDetailDto
         {
             Id = recipe.Id,
@@ -196,6 +237,15 @@ public class GetRecipeByIdQueryHandler : IRequestHandler<GetRecipeByIdQuery, Rec
                 };
             }).ToList(),
             Instructions = recipe.Instructions,
+            Steps = method.Steps.Select((step, index) => new RecipeStepDto
+            {
+                Text = step.Text,
+                Section = step.Section,
+                Estimated = step.Estimated,
+                Ingredients = uses[index].Select(i => new RecipeStepIngredientDto(i.Name, i.Amount)).ToList(),
+                Timers = StepTimers.Read(step.Text).Select(t => new RecipeStepTimerDto(t.Seconds, t.Label)).ToList(),
+            }).ToList(),
+            Notes = method.Notes.ToList(),
             Sources = recipe.Sources.OrderBy(s => s.SortOrder).Select(RecipeWriting.Shown).ToList(),
             CreatedAt = recipe.CreatedAt,
             UpdatedAt = recipe.UpdatedAt
