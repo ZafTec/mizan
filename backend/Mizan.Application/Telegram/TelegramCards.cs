@@ -12,8 +12,8 @@ namespace Mizan.Application.Telegram;
 /// renders. Each action becomes a button; a notice without actions gets one <b>Open</b> button for
 /// its link. A button's Mini App page comes from <see cref="MiniAppPaths"/>; a link the Mini App has
 /// no page for keeps its web path, which the bot opens in the browser. A reminder also gets
-/// <b>Done</b>, <b>Snooze 30 min</b> and <b>Skip today</b>, and news and offers get <b>Turn off news and offers</b>,
-/// which the bot answers itself.
+/// <b>Done</b>, <b>Snooze 30 min</b> and <b>Skip today</b>, news and offers get <b>Turn off news and offers</b>,
+/// and a new badge gets <b>Send me the fold guide</b>, all of which the bot answers itself.
 /// </summary>
 public static class TelegramCards
 {
@@ -23,7 +23,8 @@ public static class TelegramCards
         var openPath = MiniAppPaths.ForLink(linkUrl);
 
         IReadOnlyList<TelegramNotifyButton> buttons = message.Actions is { Count: > 0 } actions
-            ? actions.Take(NotificationMessage.MaxActions)
+            // The bot sends the fold guide in the chat, so the link to it is left out.
+            ? actions.Take(NotificationMessage.MaxActions).Skip(message.FoldGuideOf is null ? 0 : 1)
                 .Select(a => new TelegramNotifyButton(a.Label, MiniAppPaths.ForLink(a.Path), a.Path))
                 .ToList()
             : linkUrl is { Length: > 0 } link
@@ -41,7 +42,9 @@ public static class TelegramCards
                 message.Facts ?? [],
                 reminderId is { } id ? TelegramReminderCallbacks.For(id)
                 : message.Kind == NotificationKinds.Marketing ? TelegramMarketingCallbacks.For()
+                : message.FoldGuideOf is { } badge ? TelegramFoldCallbacks.For(badge)
                 : null,
-                NotificationMessages.BadgeSticker(message.ImageUrl)));
+                NotificationMessages.BadgeSticker(message.ImageUrl),
+                NotificationMessages.BadgeVideoSticker(message.ImageUrl)));
     }
 }

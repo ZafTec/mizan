@@ -18,4 +18,6 @@ public record UnlockedAchievement(
     string? Description,
     string? IconUrl,
     int Points,
-    string? Category);
+    string? Category,
+    string Slug = "",
+    bool HasFoldGuide = false);

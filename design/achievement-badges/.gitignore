@@ -1,4 +1,2 @@
-proof/
-proof-paper/
-*.blend1
+.build/
 __pycache__/

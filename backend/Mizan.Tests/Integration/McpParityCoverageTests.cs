@@ -26,6 +26,8 @@ public class McpParityCoverageTests
         // Signing in, the account itself and its credentials belong to the person's browser.
         ["GET api/nutrition/week-report"] = "The task tool get_nutrition, view week, returns the same report.",
         ["GET api/nutrition/week-report/image"] = "The picture for Mizan's own chats; a connected app gets the numbers from get_nutrition, view week.",
+        ["GET api/achievements/*/fold-guide"] = "The task tool get_my_account, section fold_guide, returns the same guide.",
+        ["GET api/achievements/*/fold-guide/video"] = "A video for the web and Telegram; a connected app reads the steps from get_my_account, section fold_guide.",
         ["GET api/goals/split"] = "The goal form's split bar while the person types; set_goal returns the same check as hints.",
         ["POST api/auth/register"] = SignIn,
         ["POST api/auth/login"] = SignIn,

@@ -108,7 +108,7 @@ test("a person opens an earned achievement to see its badge", async ({
   await expect(dialog).toBeVisible();
   await expect(dialog.getByTestId("achievement-badge")).toHaveAttribute(
     "src",
-    "/badges/512/achievement-first-meal.png",
+    /\/badges\/512\/achievement-first-meal\.png$/,
   );
   await expect(dialog).toContainText("Log your first meal");
   await expect(dialog).toContainText("10");
@@ -131,4 +131,54 @@ test("a person opens an earned achievement to see its badge", async ({
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(dialog).toBeHidden();
   expect((await state(context)).unhandled).toEqual([]);
+});
+
+test("a person learns to fold a badge they earned", async ({
+  context,
+  page,
+}) => {
+  await signIn(context);
+  await page.setViewportSize({ width: 375, height: 812 });
+  // The link in the notification opens the badge itself, which folds once.
+  await page.goto("/achievements?badge=first-meal");
+  const dialog = page.getByRole("dialog", { name: "First Meal" });
+  const badge = dialog.getByTestId("achievement-badge");
+  await expect
+    .poll(() => badge.evaluate((image: HTMLImageElement) => image.currentSrc))
+    .toMatch(/\/badges\/fold\/achievement-first-meal\.webp$/);
+
+  await dialog.getByRole("button", { name: "Fold it in paper" }).click();
+  const video = dialog.getByLabel("How to fold: Paper cup");
+  await expect(video).toHaveAttribute(
+    "src",
+    /\/api\/Achievements\/first-meal\/fold-guide\/video$/,
+  );
+  await expect(dialog).toContainText("You need one square sheet, 15 cm.");
+  const step = dialog.getByRole("button", { name: /Fold the left corner/ });
+  await step.click();
+  await expect(step).toHaveAttribute("aria-current", "step");
+  expect(
+    await video.evaluate((player: HTMLVideoElement) => player.currentTime),
+  ).toBeGreaterThanOrEqual(4.9);
+
+  await dialog.getByRole("button", { name: "Back to the badge" }).click();
+  await expect(badge).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+
+  const s = await state(context);
+  expect(s.unhandled).toEqual([]);
+});
+
+test("a person who asked for less motion sees the finished badge", async ({
+  context,
+  page,
+}) => {
+  await signIn(context);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/achievements?badge=first-meal");
+  const badge = page.getByTestId("achievement-badge");
+  await expect
+    .poll(() => badge.evaluate((image: HTMLImageElement) => image.currentSrc))
+    .toMatch(/\/badges\/512\/achievement-first-meal\.png$/);
 });

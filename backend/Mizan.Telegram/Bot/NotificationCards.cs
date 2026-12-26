@@ -2,8 +2,8 @@ using Mizan.Contracts.Telegram;
 
 namespace Mizan.Telegram.Bot;
 
-/// <summary>A notification ready to send: the HTML, the picture to send it as a caption of (or null), the buttons, and the sticker to send above it in place of the picture (or null).</summary>
-public sealed record RenderedNotification(string Html, string? PhotoUrl, InlineKeyboardMarkup? Keyboard, string? StickerUrl = null);
+/// <summary>A notification ready to send: the HTML, the picture to send it as a caption of (or null), the buttons, the sticker to send above it in place of the picture (or null), and the same sticker as a video (or null).</summary>
+public sealed record RenderedNotification(string Html, string? PhotoUrl, InlineKeyboardMarkup? Keyboard, string? StickerUrl = null, string? VideoStickerUrl = null);
 
 /// <summary>
 /// How a notification looks in Telegram (docs/TELEGRAM.md#notifications-in-telegram): the title in
@@ -12,7 +12,8 @@ public sealed record RenderedNotification(string Html, string? PhotoUrl, InlineK
 /// a body too long for the cap is shortened, never the title or facts. Each button opens its Mini App
 /// page when it has one and the Mini App is served over https, else its web page when that is https;
 /// a button that can do neither is left out, because Telegram refuses the whole message over it.
-/// A reminder's card adds a last row of buttons the bot answers itself (Done, Snooze, Skip today).
+/// A reminder's card adds a last row of buttons the bot answers itself (Done, Snooze, Skip today), and a new
+/// badge's card adds the one that sends its fold guide.
 /// A request without a card (queued before cards existed) is its text with one <b>Open</b> button.
 /// </summary>
 public static class NotificationCards
@@ -53,7 +54,10 @@ public static class NotificationCards
         if (card.Callbacks is { Count: > 0 } callbacks)
             rows.Add(callbacks.Select(c => InlineKeyboardButton.Callback(c.Label, c.Data)).ToList());
         return new RenderedNotification(Fit(html, limit), photo, rows.Count == 0 ? null : new InlineKeyboardMarkup { InlineKeyboard = rows },
-            asPhoto && IsHttps(card.StickerUrl) ? card.StickerUrl : null);
+            asPhoto && IsHttps(card.StickerUrl) ? card.StickerUrl : null,
+            // The bot reads this file itself, so only from the app's own address.
+            asPhoto && IsHttps(card.VideoStickerUrl) && card.VideoStickerUrl!.StartsWith(options.PublicUrl.TrimEnd('/') + "/badges/", StringComparison.Ordinal)
+                ? card.VideoStickerUrl : null);
     }
 
     private static InlineKeyboardButton? Button(TelegramNotifyButton button, TelegramBotOptions options)

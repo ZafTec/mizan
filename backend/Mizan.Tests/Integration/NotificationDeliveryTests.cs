@@ -59,13 +59,15 @@ public class NotificationDeliveryTests
         sent.Card!.ImageUrl.Should().Be("http://localhost:3000/badges/512/achievement-first-meal.png");
         sent.Card.Facts.Should().ContainEquivalentOf(new NotificationFact("Points", "+15"));
         sent.Card.Buttons.Should().ContainSingle().Which.Should().Be(new Mizan.Contracts.Telegram.TelegramNotifyButton("See achievements", null, "/achievements"));
+        sent.Card.Callbacks.Should().ContainSingle("a shipped badge unlocks its fold guide").Which.Data.Should().StartWith("fg:");
+        sent.Card.VideoStickerUrl.Should().Be("http://localhost:3000/badges/sticker/achievement-first-meal.webm");
 
-        // The app's own list carries the same picture, facts and action.
+        // The app's own list carries the same picture and facts, and opens the badge.
         var list = await client.GetFromJsonAsync<NotificationListResult>("/api/Notifications");
         var row = list!.Items.Should().ContainSingle(n => n.Title == "Achievement unlocked: Card badge").Subject;
         row.Kind.Should().Be(NotificationKinds.Achievements);
         row.ImageUrl.Should().Be(sent.Card.ImageUrl);
-        row.Actions.Should().ContainSingle().Which.Path.Should().Be("/achievements");
+        row.Actions!.Select(action => (action.Label, action.Path)).Should().Equal(("See how to fold it", "/achievements?badge=card-badge"), ("See achievements", "/achievements"));
         _ = userId;
     }
 

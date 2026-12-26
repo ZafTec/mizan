@@ -1070,9 +1070,11 @@ function totals(entries: MealEntry[]) {
 const achievements = [
   {
     id: "ac000000-0000-0000-0000-000000000001",
+    slug: "first-meal",
     name: "First Meal",
     description: "Log your first meal",
     iconUrl: "/badges/128/achievement-first-meal.png",
+    hasFoldGuide: true,
     points: 10,
     category: "nutrition",
     criteriaType: "meals_logged",
@@ -1083,9 +1085,11 @@ const achievements = [
   },
   {
     id: "ac000000-0000-0000-0000-000000000002",
+    slug: "getting-started",
     name: "Getting Started",
     description: "Log 10 meals",
     iconUrl: "/badges/128/achievement-getting-started.png",
+    hasFoldGuide: true,
     points: 25,
     category: "nutrition",
     criteriaType: "meals_logged",
@@ -1097,9 +1101,11 @@ const achievements = [
   {
     // Added by an administrator, without a badge.
     id: "ac000000-0000-0000-0000-0000000000f1",
+    slug: "two-month-habit",
     name: "Two-Month Habit",
     description: "Log meals 60 days in a row",
     iconUrl: null,
+    hasFoldGuide: false,
     points: 350,
     category: "consistency",
     criteriaType: "streak_nutrition",
@@ -2222,6 +2228,32 @@ const server = Bun.serve({
     if (path === "/api/Nutrition/week-report/image")
       return new Response(Bun.file(`${import.meta.dir}/week-report.png`), {
         headers: { "Content-Type": "image/png" },
+      });
+    // How to fold a badge, for an earned one only.
+    if (path === "/api/Achievements/first-meal/fold-guide")
+      return json({
+        achievement: "First Meal",
+        slug: "first-meal",
+        model: "Paper cup",
+        paper: "one square sheet, 15 cm",
+        traditional: true,
+        seconds: 12,
+        steps: [
+          {
+            text: "Lay the sheet with a corner towards you, coloured side down. Fold the bottom corner up to the top.",
+            startsAt: 2,
+          },
+          {
+            text: "Fold the left corner across to the right edge.",
+            startsAt: 5,
+          },
+          { text: "Squeeze the sides to open the cup.", startsAt: 9 },
+        ],
+      } satisfies components["schemas"]["FoldGuideDto"]);
+    if (path === "/api/Achievements/first-meal/fold-guide/video")
+      // WebM, because the test browser has no H.264; the API sends MP4.
+      return new Response(Bun.file(`${import.meta.dir}/fold-guide.webm`), {
+        headers: { "Content-Type": "video/webm" },
       });
     if (path === "/api/Achievements/streak")
       return json({

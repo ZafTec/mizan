@@ -136,7 +136,7 @@ public class AchievementEvaluator : IAchievementEvaluator
         await _context.SaveChangesAsync(cancellationToken);
 
         return unlocks
-            .Select(a => new UnlockedAchievement(a.Id, a.Name, a.Description, _urls.Asset(a.IconUrl), a.Points, a.Category))
+            .Select(a => new UnlockedAchievement(a.Id, a.Name, a.Description, _urls.Asset(a.IconUrl), a.Points, a.Category, a.Slug, ShippedBadge.Key(a.IconUrl) is not null))
             .ToList();
     }
 

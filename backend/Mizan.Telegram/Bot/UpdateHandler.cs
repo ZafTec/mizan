@@ -35,6 +35,7 @@ public sealed class UpdateHandler
     private readonly WorkoutHandler _workout;
     private readonly WeekHandler _week;
     private readonly WaterHandler _water;
+    private readonly FoldHandler _fold;
     private readonly ChatContext _context;
 
     public UpdateHandler(
@@ -54,6 +55,7 @@ public sealed class UpdateHandler
         _workout = new WorkoutHandler(telegram, api, _context, options.Value, ExplainFailure);
         _week = new WeekHandler(telegram, api, _context);
         _water = new WaterHandler(telegram, api, _context);
+        _fold = new FoldHandler(telegram, api, _context, ExplainFailure);
     }
 
     /// <summary>Handles an update that is not tried again: a failure is told to the person.</summary>
@@ -245,6 +247,10 @@ public sealed class UpdateHandler
 
             case WeekHandler.Command:
                 await _week.SendAsync(chatId, user, to: null, ct);
+                return;
+
+            case FoldHandler.Command:
+                await _fold.ListAsync(chatId, user, ct);
                 return;
 
             case WorkoutHandler.Command:
@@ -652,6 +658,12 @@ public sealed class UpdateHandler
         if (WaterHandler.IsCallback(data))
         {
             await _water.HandleCallbackAsync(chatId, user, data, ct);
+            return;
+        }
+
+        if (TelegramFoldCallbacks.TryParse(data, out var badge))
+        {
+            await _fold.SendAsync(chatId, user, badge, ct);
             return;
         }
 
@@ -1596,6 +1608,7 @@ public sealed class UpdateHandler
         + "<b>/planme high protein, cheap</b> - draft a week of meals to confirm\n"
         + "<b>/recipe</b> - write out a recipe: the title and servings, then one ingredient per line\n"
         + "<b>/workout</b> - your last workout and what comes next, with its sets and a button to log it as planned\n"
+        + "<b>/fold</b> - how to fold a badge you earned in paper, as a short video\n"
         + "<b>/notifications</b> - get the app's notifications here too (<b>on</b> or <b>off</b>), and choose which kinds\n"
         + "<b>/remind</b> - set a reminder (<b>/remind drink water</b> for your own words); <b>/reminders</b> lists them\n"
         + "<b>/unlink</b> - disconnect this chat";

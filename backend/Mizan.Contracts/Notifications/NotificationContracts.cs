@@ -14,13 +14,15 @@ public record NotificationFact(string Label, string Value);
 /// <param name="Kind">The group the person sets channels for: achievements, reminders, planning, coaching, household, social, account or marketing.</param>
 /// <param name="ImageUrl">An absolute image URL that is the content, such as an achievement's badge.</param>
 /// <param name="Actions">Up to <see cref="MaxActions"/> buttons.</param>
+/// <param name="FoldGuideOf">The achievement whose fold guide this unlocked. Telegram adds a button that sends the video in the chat.</param>
 public record NotificationMessage(
     string Kind,
     string Title,
     string? Body = null,
     string? ImageUrl = null,
     IReadOnlyList<NotificationAction>? Actions = null,
-    IReadOnlyList<NotificationFact>? Facts = null)
+    IReadOnlyList<NotificationFact>? Facts = null,
+    Guid? FoldGuideOf = null)
 {
     public const int MaxActions = 2;
 }

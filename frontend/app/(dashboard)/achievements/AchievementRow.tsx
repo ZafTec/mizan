@@ -1,11 +1,13 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useState } from "react";
 import { Award, ChevronRight } from "lucide-react";
 import { Modal } from "@/components/ui/dialog";
 import type { AchievementDto } from "@/types/api-contracts";
 import { cn } from "@/lib/utils";
+import { foldingBadge, largeBadge } from "./badge";
 
 function earnedOn(value: string | null | undefined) {
   return value
@@ -17,13 +19,11 @@ function earnedOn(value: string | null | undefined) {
     : null;
 }
 
-/**
- * The default badges ship at 128 and 512 pixels under /badges; the record
- * names the small one. An uploaded badge has one size, so it is shown as is.
- */
-function largeBadge(iconUrl: string) {
-  return iconUrl.replace("/badges/128/", "/badges/512/");
-}
+/** Fetched when somebody opens a guide: most visits do not. */
+const FoldGuide = dynamic(
+  () => import("./FoldGuide").then((part) => part.FoldGuide),
+  { ssr: false },
+);
 
 /**
  * The badge on a row. An earned one is shown in its colours. One not yet
@@ -171,15 +171,56 @@ export function LockedAchievementRow({
 }
 
 /**
- * An earned row opens the badge at full size with what it was for. The badge
- * fades in once the dialog is there; nothing else on the page moves.
+ * The badge at full size. A shipped one folds itself out of a flat sheet,
+ * once, and rests on the finished badge; with reduced motion it is the
+ * finished badge from the start. An uploaded one fades in.
+ */
+function OpenBadge({
+  iconUrl,
+  name,
+  folds,
+}: {
+  iconUrl: string;
+  name: string;
+  folds: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <picture className="contents">
+      {folds && !failed && (
+        <source
+          srcSet={foldingBadge(iconUrl)}
+          type="image/webp"
+          media="(prefers-reduced-motion: no-preference)"
+        />
+      )}
+      <Image
+        src={largeBadge(iconUrl)}
+        alt={`${name} badge`}
+        width={512}
+        height={512}
+        unoptimized
+        data-testid="achievement-badge"
+        onError={() => setFailed(true)}
+        className="aspect-square w-full max-w-[min(18rem,44dvh)] object-contain transition-opacity duration-medium ease-out starting:opacity-0"
+      />
+    </picture>
+  );
+}
+
+/**
+ * An earned row opens the badge at full size with what it was for, and from
+ * there how to fold it in paper. `defaultOpen` is for a link to one badge.
  */
 export function EarnedAchievementRow({
   achievement,
+  defaultOpen = false,
 }: {
   achievement: AchievementDto;
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
+  const [folding, setFolding] = useState(false);
   const date = earnedOn(achievement.earnedAt);
   const name = achievement.name || "Achievement";
 
@@ -189,7 +230,10 @@ export function EarnedAchievementRow({
         type="button"
         className="ledger-row w-full text-left transition-colors hover:bg-hair focus-visible:bg-hair"
         aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setFolding(false);
+          setOpen(true);
+        }}
       >
         <BadgeMark iconUrl={achievement.iconUrl} earned />
         <span className="min-w-0 flex-1">
@@ -206,39 +250,55 @@ export function EarnedAchievementRow({
           className="shrink-0 text-muted-foreground"
         />
       </button>
-      <Modal open={open} onClose={() => setOpen(false)} title={name} size="md">
-        <div className="flex flex-col items-center gap-5 pb-2 text-center">
-          {achievement.iconUrl && (
-            <Image
-              src={largeBadge(achievement.iconUrl)}
-              alt={`${name} badge`}
-              width={512}
-              height={512}
-              unoptimized
-              data-testid="achievement-badge"
-              className="aspect-square w-full max-w-[min(18rem,60dvh)] object-contain transition-opacity duration-medium ease-out starting:opacity-0"
-            />
-          )}
-          {achievement.description && <p>{achievement.description}</p>}
-          <dl className="grid w-full grid-cols-3 gap-3 border-t border-border pt-4 text-sm">
-            <div>
-              <dt className="text-muted-foreground">Earned</dt>
-              <dd className="tabular-nums mt-1 font-medium">{date ?? "—"}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Points</dt>
-              <dd className="tabular-nums mt-1 font-medium">
-                {achievement.points}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Category</dt>
-              <dd className="mt-1 font-medium break-words">
-                {achievement.category || "—"}
-              </dd>
-            </div>
-          </dl>
-        </div>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title={name}
+        size="md"
+        footer={
+          achievement.hasFoldGuide && (
+            <button
+              type="button"
+              className={cn(folding ? "btn-secondary" : "btn-primary")}
+              onClick={() => setFolding(!folding)}
+            >
+              {folding ? "Back to the badge" : "Fold it in paper"}
+            </button>
+          )
+        }
+      >
+        {folding ? (
+          <FoldGuide slug={achievement.slug} />
+        ) : (
+          <div className="flex flex-col items-center gap-5 pb-2 text-center">
+            {achievement.iconUrl && (
+              <OpenBadge
+                iconUrl={achievement.iconUrl}
+                name={name}
+                folds={achievement.hasFoldGuide}
+              />
+            )}
+            {achievement.description && <p>{achievement.description}</p>}
+            <dl className="grid w-full grid-cols-3 gap-3 border-t border-border pt-4 text-sm">
+              <div>
+                <dt className="text-muted-foreground">Earned</dt>
+                <dd className="tabular-nums mt-1 font-medium">{date ?? "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Points</dt>
+                <dd className="tabular-nums mt-1 font-medium">
+                  {achievement.points}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Category</dt>
+                <dd className="mt-1 font-medium break-words">
+                  {achievement.category || "—"}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        )}
       </Modal>
     </li>
   );

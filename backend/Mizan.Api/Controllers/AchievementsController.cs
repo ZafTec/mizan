@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Mizan.Application.Commands;
 using Mizan.Application.Queries;
+using Mizan.Contracts.Achievements;
 
 namespace Mizan.Api.Controllers;
 
@@ -34,6 +35,22 @@ public class AchievementsController : ControllerBase
         var result = await _mediator.Send(new GetStreakQuery { StreakType = streakType ?? "nutrition" });
         return Ok(result);
     }
+
+    /// <summary>How to fold an earned badge in paper. 403 until it is earned; takes the slug or the id.</summary>
+    [HttpGet("{key}/fold-guide")]
+    [ProducesResponseType(typeof(FoldGuideDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<FoldGuideDto>> GetFoldGuide(string key) =>
+        Ok(await _mediator.Send(new GetFoldGuideQuery(key)));
+
+    /// <summary>The video of that guide, with range requests so that a player can jump to a step.</summary>
+    [HttpGet("{key}/fold-guide/video")]
+    [Produces("video/mp4")]
+    [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
+    [ResponseCache(Duration = 86400, Location = ResponseCacheLocation.Client)]
+    public async Task<IActionResult> GetFoldGuideVideo(string key) =>
+        PhysicalFile(await _mediator.Send(new GetFoldGuideVideoQuery(key)), "video/mp4", enableRangeProcessing: true);
 
     [HttpPost]
     [Authorize(Policy = AuthPolicies.RequireAdmin)]
