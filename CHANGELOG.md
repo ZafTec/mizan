@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.7.0](https://github.com/ZafTec/mizan/compare/v4.6.0...v4.7.0) (2026-12-26)
+
+
+### Features
+
+* send a photo to Mizan straight from a connected app ([#382](https://github.com/ZafTec/mizan/issues/382)) ([56c002d](https://github.com/ZafTec/mizan/commit/56c002d3cd9b04f7da7c12ec1816d38a71905940))
+
 ## [4.6.0](https://github.com/ZafTec/mizan/compare/v4.5.1...v4.6.0) (2026-12-25)
 
 
