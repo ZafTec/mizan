@@ -77,6 +77,8 @@ public partial class AppUrls : IAppUrls
 
     public string MarketingOptOut(string token) => Build("notifications/opt-out", token);
 
+    public string PhotoUpload(string token) => new Uri(_base, $"api/Uploads/photo/{Uri.EscapeDataString(token)}").AbsoluteUri;
+
     private string Build(string path, string token) =>
         new UriBuilder(new Uri(_base, path)) { Query = $"token={Uri.EscapeDataString(token)}" }.Uri.ToString();
 }

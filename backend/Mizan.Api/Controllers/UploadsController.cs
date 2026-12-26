@@ -1,10 +1,13 @@
 using Mizan.Api.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Mizan.Application.Commands;
 using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
+using Mizan.Application.Media;
 using Mizan.Contracts.Media;
 using Mizan.Domain.Media;
 
@@ -19,6 +22,9 @@ namespace Mizan.Api.Controllers;
 [Authorize(Policy = AuthPolicies.UserOrMcp)]
 public class UploadsController : ControllerBase
 {
+    public const string PhotoCorsPolicy = "PhotoUpload";
+    public const string PhotoRateLimit = "PhotoUpload";
+
     private const long MaxModelRequestBytes = 32 * 1024 * 1024;
 
     private readonly IStorageService _storage;
@@ -62,6 +68,19 @@ public class UploadsController : ControllerBase
         var stored = await _mediator.Send(new UploadImageCommand(folder, ImageUrl: request.ImageUrl), cancellationToken);
         return Ok(new UploadedImageDto(stored.Key, stored.Url));
     }
+
+    /// <summary>
+    /// Takes one photo at a one-time address a connected app got from <c>estimate_food</c> or <c>save_food</c>
+    /// (docs/MCP.md#images). The body is the file itself. The token in the address is the whole permission: it opens one
+    /// photo slot of one person for ten minutes and reads nothing, so any origin may send to it without a cookie.
+    /// </summary>
+    [HttpPut("photo/{token}")]
+    [AllowAnonymous]
+    [EnableCors(PhotoCorsPolicy)]
+    [EnableRateLimiting(PhotoRateLimit)]
+    [RequestSizeLimit(PhotoLimits.MaxRequestBytes)]
+    public async Task<ActionResult<PhotoReceivedDto>> ReceivePhoto(string token, CancellationToken cancellationToken) =>
+        Ok(await _mediator.Send(new ReceivePhotoUploadCommand(token, Request.Body, Request.ContentLength), cancellationToken));
 
     /// <summary>A rigged 3D figure for the app, authored in Blender and exported as .glb. Administrator only.</summary>
     [HttpPost("model")]

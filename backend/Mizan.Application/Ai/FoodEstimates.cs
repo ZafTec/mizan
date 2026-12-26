@@ -2,6 +2,7 @@ using MediatR;
 using Mizan.Application.Exceptions;
 using Mizan.Application.Features;
 using Mizan.Application.Interfaces;
+using Mizan.Application.Media;
 using Mizan.Application.Services;
 using Mizan.Contracts.Nutrition;
 using Mizan.Domain.Features;
@@ -20,14 +21,15 @@ public sealed class FoodEstimateInputException(string errorCode, string message)
 
 /// <summary>
 /// What is in a photo of a meal, and its macros, for the person to confirm: nothing is logged.
-/// It spends the estimates allowance, three a day on Free (docs/AI.md#metering). The photo comes as its bytes or as a public https
-/// address the API downloads. It is kept for 30 days after the analysis
+/// It spends the estimates allowance, three a day on Free (docs/AI.md#metering). The photo comes as its bytes, as a public https
+/// address the API downloads, or as the photoId of one the person uploaded (<see cref="StartPhotoUploadCommand"/>). It is kept for 30 days after the analysis
 /// (docs/AI.md#logging-a-meal-from-words-or-a-photo).
 /// </summary>
 [RequiresFeature(FeatureFlags.AiAssistant)]
-public sealed record EstimateFoodFromPhotoCommand(byte[]? Image = null, string? ImageUrl = null) : IRequest<FoodAnalysisResult>, IRedactedAudit
+public sealed record EstimateFoodFromPhotoCommand(byte[]? Image = null, string? ImageUrl = null, Guid? PhotoId = null)
+    : IRequest<FoodAnalysisResult>, IRedactedAudit
 {
-    public object AuditDetails => new { Source = Image is null ? "url" : "upload", Bytes = Image?.Length };
+    public object AuditDetails => new { Source = PhotoId is not null ? "photo" : Image is null ? "url" : "upload", Bytes = Image?.Length };
 }
 
 /// <summary>The same estimate from a sentence: "two eggs, toast and a coffee". It spends the estimates allowance; nothing is logged.</summary>
@@ -47,6 +49,7 @@ public sealed class EstimateFoodHandlers :
     private readonly INutritionAiService _ai;
     private readonly IRemoteImageFetcher _images;
     private readonly AnalysisPhotos _photos;
+    private readonly UploadedPhotos _uploads;
     private readonly FoodAnalysisCatalogue _catalogue;
 
     public EstimateFoodHandlers(
@@ -54,12 +57,14 @@ public sealed class EstimateFoodHandlers :
         INutritionAiService ai,
         IRemoteImageFetcher images,
         AnalysisPhotos photos,
+        UploadedPhotos uploads,
         FoodAnalysisCatalogue catalogue)
     {
         _currentUser = currentUser;
         _ai = ai;
         _images = images;
         _photos = photos;
+        _uploads = uploads;
         _catalogue = catalogue;
     }
 
@@ -68,12 +73,21 @@ public sealed class EstimateFoodHandlers :
         var userId = CurrentUser();
 
         var hasUrl = !string.IsNullOrWhiteSpace(request.ImageUrl);
-        if (hasUrl && request.Image is not null)
-            throw new FoodEstimateInputException("no_image", "Give the photo as an address or as its bytes, not both.");
+        if ((hasUrl ? 1 : 0) + (request.Image is null ? 0 : 1) + (request.PhotoId is null ? 0 : 1) > 1)
+            throw new FoodEstimateInputException("no_image", "Give the photo one way only: as a photoId, as an address or as its bytes.");
 
         byte[] bytes;
         string? contentType;
-        if (hasUrl)
+        string? storedUrl = null;
+        if (request.PhotoId is { } photoId)
+        {
+            // It was stored when it arrived, with its removal scheduled, so it is not stored again below.
+            var photo = await _uploads.ReadAsync(userId, photoId, cancellationToken);
+            bytes = photo.Bytes;
+            contentType = photo.ContentType;
+            storedUrl = photo.Url;
+        }
+        else if (hasUrl)
         {
             var image = await _images.FetchAsync(request.ImageUrl!.Trim(), cancellationToken);
             bytes = image.Bytes;
@@ -98,7 +112,7 @@ public sealed class EstimateFoodHandlers :
         // keeping, and this way a storage outage costs the picture rather than the whole request.
         return result with
         {
-            ImageUrl = await _photos.StoreAsync(userId, bytes, contentType, ImageFormat.Extension(contentType), cancellationToken),
+            ImageUrl = storedUrl ?? await _photos.StoreAsync(userId, bytes, contentType, ImageFormat.Extension(contentType), cancellationToken),
         };
     }
 

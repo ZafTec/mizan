@@ -109,6 +109,26 @@ public class McpTaskToolsetTests : IClassFixture<WebApplicationFactory<McpServer
         recipe.GetProperty("webUrl").GetString().Should().Be("http://localhost:3000/recipes/chipotle-steak-alfredo");
     }
 
+    /// <summary>#113: the photo view sends the chosen file to the app's own origin, and no other page or address is opened.</summary>
+    [Fact]
+    public async Task Only_the_photo_view_may_reach_the_apps_origin_and_the_upload_answer_opens_it()
+    {
+        var userId = Guid.NewGuid();
+        await _apiFixture.SeedUserAsync(userId, "mcp-photo@example.com", emailVerified: true);
+        var access = await _apiFixture.CreateMcpAccessAsync(userId, ["nutrition:read", "nutrition:write"]);
+        _mcpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", access.Token);
+
+        async Task<JsonElement> UiAsync(string page) =>
+            (await SendAsync("resources/read", new { uri = $"ui://mizan/{page}.html" })).GetProperty("contents")[0].GetProperty("_meta").GetProperty("ui");
+        (await UiAsync("food-photo")).GetProperty("csp").GetProperty("connectDomains").EnumerateArray().Select(d => d.GetString())
+            .Should().Equal("http://localhost:3000");
+        (await UiAsync("nutrition-day")).TryGetProperty("csp", out _).Should().BeFalse();
+
+        var called = await SendAsync("tools/call", new { name = "estimate_food", arguments = new { kind = "upload" } });
+        (called.TryGetProperty("isError", out var isError) && isError.GetBoolean()).Should().BeFalse(called.ToString());
+        called.GetProperty("structuredContent").GetProperty("uploadUrl").GetString().Should().StartWith("http://localhost:3000/api/Uploads/photo/");
+    }
+
     private async Task<JsonElement> SendAsync(string method, object parameters)
     {
         var response = await _mcpClient.PostMcpAsync(new { jsonrpc = "2.0", id = Guid.NewGuid().ToString("N"), method, @params = parameters });

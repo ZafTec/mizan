@@ -269,6 +269,199 @@ test.describe("MCP apps, inside a stand-in host", () => {
     ).toBeDisabled();
   });
 
+  const slot = (id: string) => ({
+    photoId: id,
+    uploadUrl: `https://mizan.test/api/Uploads/photo/${id}`,
+    expiresAt: new Date(Date.now() + 600_000).toISOString(),
+    maxBytes: 8 * 1024 * 1024,
+    next: "Send the file there.",
+  });
+  const plate = {
+    confidence: 0.8,
+    foods: [
+      {
+        name: "Rice",
+        portionGrams: 100,
+        per100g: {
+          calories: 130,
+          proteinGrams: 2.7,
+          carbsGrams: 28,
+          fatGrams: 0.3,
+        },
+      },
+    ],
+  };
+  const photo = {
+    name: "plate.jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]),
+  };
+  const cors = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "PUT",
+    "Access-Control-Allow-Headers": "Content-Type",
+  };
+
+  test("the photo view sends the chosen file to its address, untouched, and estimates by its id", async ({
+    page,
+  }) => {
+    const sent: { url: string; body: Buffer | null }[] = [];
+    await page.route("https://mizan.test/**", async (route) => {
+      if (route.request().method() === "OPTIONS")
+        return route.fulfill({ status: 204, headers: cors });
+      expect(route.request().method()).toBe("PUT");
+      sent.push({
+        url: route.request().url(),
+        body: route.request().postDataBuffer(),
+      });
+      return route.fulfill({ json: { photoId: "one" }, headers: cors });
+    });
+    const app = await openApp(
+      page,
+      "food-photo",
+      text(slot("one")),
+      () => text(plate),
+      "tasks",
+    );
+
+    await expect(
+      app.getByRole("heading", { name: "Add a photo of your meal" }),
+    ).toBeVisible();
+    await app.getByLabel("Choose a photo").setInputFiles(photo);
+
+    await expect(app.getByText("Estimate (80% confident).")).toBeVisible();
+    await expect(
+      app.getByRole("heading", { name: "Confirm your meal" }),
+    ).toBeVisible();
+    await expect(app.getByLabel("Choose a photo")).toBeHidden();
+    expect(sent).toHaveLength(1);
+    expect(sent[0].url).toContain("/photo/one");
+    expect(sent[0].body?.equals(photo.buffer)).toBe(true);
+    // The total stays inside a phone's frame.
+    await page.evaluate(() => {
+      document.getElementById("app")!.style.width = "390px";
+    });
+    expect(
+      await app
+        .locator("html")
+        .evaluate((node) => node.scrollWidth <= node.clientWidth),
+    ).toBe(true);
+    expect(await calls(page)).toEqual([
+      { name: "estimate_food", arguments: { kind: "photo", photoId: "one" } },
+    ]);
+  });
+
+  test("the photo view asks for a new address when the first one ran out, and says why a file is refused", async ({
+    page,
+  }) => {
+    await page.route("https://mizan.test/**", async (route) => {
+      if (route.request().method() === "OPTIONS")
+        return route.fulfill({ status: 204, headers: cors });
+      if (route.request().url().endsWith("/old"))
+        return route.fulfill({
+          status: 404,
+          json: { error: "expired" },
+          headers: cors,
+        });
+      if (route.request().postDataBuffer()?.[0] !== 0xff)
+        return route.fulfill({
+          status: 400,
+          json: { error: "That is not a JPEG, PNG, WebP or GIF image." },
+          headers: cors,
+        });
+      return route.fulfill({ json: { photoId: "new" }, headers: cors });
+    });
+    const app = await openApp(
+      page,
+      "food-photo",
+      text(slot("old")),
+      (call) => text(call.arguments.kind === "upload" ? slot("new") : plate),
+      "tasks",
+    );
+
+    await app
+      .getByLabel("Choose a photo")
+      .setInputFiles({ ...photo, buffer: Buffer.from("not a photo") });
+    await expect(app.getByRole("status")).toHaveText(
+      "That is not a JPEG, PNG, WebP or GIF image.",
+    );
+    await app
+      .getByLabel("Choose another photo")
+      .setInputFiles({ ...photo, buffer: Buffer.alloc(9 * 1024 * 1024) });
+    await expect(app.getByRole("status")).toHaveText(
+      "That photo is 9.0 MB. A photo can be 8 MB at most.",
+    );
+    await app.getByLabel("Choose another photo").setInputFiles(photo);
+    await expect(app.getByText("Estimate (80% confident).")).toBeVisible();
+    expect((await calls(page)).map((c) => c.arguments)).toEqual([
+      { kind: "upload" },
+      { kind: "photo", photoId: "new" },
+    ]);
+  });
+
+  test("the photo view passes the file through the host when the host lets it reach nothing", async ({
+    page,
+  }) => {
+    await page.route("https://mizan.test/**", (route) => route.abort());
+    const app = await openApp(
+      page,
+      "food-photo",
+      text(slot("one")),
+      () => text(plate),
+      "tasks",
+    );
+
+    await app.getByLabel("Choose a photo").setInputFiles(photo);
+
+    await expect(app.getByText("Estimate (80% confident).")).toBeVisible();
+    expect(await calls(page)).toEqual([
+      {
+        name: "estimate_food",
+        arguments: {
+          kind: "photo",
+          imageBase64: photo.buffer.toString("base64"),
+        },
+      },
+    ]);
+  });
+
+  test("when the estimate fails, trying again does not send the photo twice", async ({
+    page,
+  }) => {
+    let sent = 0;
+    await page.route("https://mizan.test/**", async (route) => {
+      if (route.request().method() === "PUT") sent++;
+      return route.fulfill({ json: { photoId: "one" }, headers: cors });
+    });
+    let tries = 0;
+    const app = await openApp(
+      page,
+      "food-photo",
+      text(slot("one")),
+      () =>
+        ++tries === 1
+          ? {
+              ...text("The assistant is not available right now."),
+              isError: true,
+            }
+          : text(plate),
+      "tasks",
+    );
+
+    await app.getByLabel("Choose a photo").setInputFiles(photo);
+    await expect(app.getByRole("status")).toHaveText(
+      "The assistant is not available right now.",
+    );
+    await app.getByRole("button", { name: "Try again" }).click();
+
+    await expect(app.getByText("Estimate (80% confident).")).toBeVisible();
+    expect(sent).toBe(1);
+    expect((await calls(page)).map((c) => c.arguments)).toEqual([
+      { kind: "photo", photoId: "one" },
+      { kind: "photo", photoId: "one" },
+    ]);
+  });
+
   test("the photo review asks for a drink nobody can measure, and logs water by its volume", async ({
     page,
   }) => {

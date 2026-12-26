@@ -24,12 +24,22 @@ input, select { font: inherit; color: var(--ink); background: var(--card); borde
 .num { font-variant-numeric: tabular-nums; }
 .err { color: var(--warn); }
 .muted { color: var(--muted); }
+.pick { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px; border-radius: 3px; background: var(--ink); color: var(--paper); font-weight: 600; cursor: pointer; }
+.pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.pick:focus-within { outline: 2px solid var(--teal); outline-offset: 2px; }
+.pick[aria-disabled="true"] { opacity: .5; pointer-events: none; }
+[hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
-<h1>Confirm your meal</h1>
+<h1 id="title">Confirm your meal</h1>
 <p class="sub" id="note">Waiting for the photo analysis…</p>
+<div id="picker" class="row" style="flex-wrap:wrap" hidden>
+  <label class="pick" id="pick"><span id="pick-label">Choose a photo</span><input id="file" type="file" accept="image/jpeg,image/png,image/webp"></label>
+  <button id="again" type="button" style="min-height:44px" hidden>Try again</button>
+  <span class="muted" id="file-name" style="flex:1 0 120px;overflow-wrap:anywhere"></span>
+</div>
 <div id="view" hidden>
   <div class="card" style="padding:0">
     <table style="width:100%;border-collapse:collapse">
@@ -40,7 +50,7 @@ input, select { font: inherit; color: var(--ink); background: var(--card); borde
   <div class="row" style="margin-top:12px;flex-wrap:wrap">
     <label class="row" style="gap:6px">Meal <select id="meal"><option>BREAKFAST</option><option>LUNCH</option><option>DINNER</option><option>SNACK</option></select></label>
     <label class="row" style="gap:6px">Date <input id="date" type="date"></label>
-    <span class="grow num" id="total" style="text-align:right"></span>
+    <span class="num" id="total" style="flex:1 0 auto;text-align:right"></span>
     <button class="primary" id="log" type="button">Log selected</button>
   </div>
 </div>
@@ -71,10 +81,92 @@ function renderRows() {
   totals();
 }
 
+// The person chooses the photo here, so the model never has to write its bytes out. The page sends the file to the
+// one-time address in the result and asks for the estimate by photoId. A host that blocks the page's own requests
+// gets the file as base64 in the tool call instead: page code writes it, exactly and at once.
+let slot = null;
+let maxBytes = Infinity;
+let sent = null;
+const picker = (busy) => {
+  document.getElementById("pick").setAttribute("aria-disabled", String(busy));
+  document.getElementById("file").disabled = busy;
+  document.getElementById("again").disabled = busy;
+};
+const say = (text, problem) => {
+  const status = document.getElementById("status");
+  status.className = problem ? "err" : "muted";
+  status.textContent = text;
+};
+const megabytes = (bytes) => (bytes / 1048576).toFixed(1);
+const base64 = (file) => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+  reader.onerror = () => reject(new Error("That file could not be read."));
+  reader.readAsDataURL(file);
+});
+
+function openPicker(data) {
+  slot = data;
+  maxBytes = Number(data.maxBytes) || Infinity;
+  document.getElementById("title").textContent = "Add a photo of your meal";
+  document.getElementById("note").textContent = "Choose the original photo. It goes straight to Mizan, which keeps it for 30 days.";
+  document.getElementById("picker").hidden = false;
+}
+
+async function newSlot() {
+  const result = await callTool("estimate_food", { kind: "upload" });
+  const data = dataOf(result);
+  if (!data || !data.uploadUrl) throw new Error(textOf(result) || "Could not get an address for the photo.");
+  slot = data;
+}
+
+/** The arguments that name the photo: its photoId, or its bytes when the host lets the page reach nothing. */
+async function deliver(file, retried) {
+  if (!slot || Date.parse(slot.expiresAt) <= Date.now()) await newSlot();
+  let answer;
+  try {
+    answer = await fetch(slot.uploadUrl, { method: "PUT", body: file, credentials: "omit", headers: { "Content-Type": file.type || "application/octet-stream" } });
+  } catch { return { imageBase64: await base64(file) }; }
+  if (answer.ok) { const photoId = slot.photoId; slot = null; return { photoId }; }
+  // Used or expired in the meantime: one new address, then the reason is shown.
+  if (answer.status === 404 && !retried) { slot = null; return deliver(file, true); }
+  const problem = await answer.json().catch(() => null);
+  throw new Error((problem && problem.error) || "The photo could not be sent. Try again.");
+}
+
+async function estimate(file) {
+  const again = document.getElementById("again");
+  picker(true); again.hidden = true;
+  try {
+    if (file) {
+      sent = null;
+      document.getElementById("file-name").textContent = file.name;
+      if (file.size > maxBytes) throw new Error(`That photo is ${megabytes(file.size)} MB. A photo can be ${Math.round(maxBytes / 1048576)} MB at most.`);
+      say(`Sending the photo (${megabytes(file.size)} MB)…`);
+      sent = await deliver(file);
+    }
+    say("Reading the photo…");
+    const result = await callTool("estimate_food", { kind: "photo", ...sent });
+    if (result.isError) throw new Error(textOf(result) || "Could not analyze that photo.");
+    say("");
+    window.onToolResult(result);
+    if (foods.length > 0) { document.getElementById("picker").hidden = true; document.getElementById("title").textContent = "Confirm your meal"; }
+  } catch (error) {
+    say(error.message, true);
+    document.getElementById("pick-label").textContent = "Choose another photo";
+    // The photo is already with Mizan, so a second try sends nothing again.
+    again.hidden = !sent;
+  }
+  picker(false);
+}
+document.getElementById("file").addEventListener("change", (event) => { const file = event.target.files[0]; event.target.value = ""; if (file) estimate(file); });
+document.getElementById("again").addEventListener("click", () => estimate(null));
+
 window.onToolResult = (result) => {
   const status = document.getElementById("status");
   if (result.isError) { status.className = "err"; status.textContent = textOf(result) || "Could not analyze that photo."; return; }
   const data = dataOf(result);
+  if (data && data.uploadUrl) { openPicker(data); return; }
   if (!data || !Array.isArray(data.foods)) { status.className = "muted"; status.textContent = "Nothing was recognized in that photo."; return; }
   // A food without a weight or per-100 g figures cannot be scaled by the server, so it is not offered. A drink is
   // counted in ml, blank until the person says how much when nobody knows; water needs no figures. Only log_food

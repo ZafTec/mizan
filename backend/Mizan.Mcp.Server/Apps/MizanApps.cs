@@ -1,4 +1,5 @@
 using ModelContextProtocol.Extensions.Apps;
+using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 namespace Mizan.Mcp.Server.Apps;
@@ -21,18 +22,26 @@ public static class MizanApps
     /// <summary>Where a page takes the shared host bridge (<c>_bridge.js</c>) when it is served.</summary>
     public const string BridgeMarker = "<!-- mizan:bridge -->";
 
-    public static IEnumerable<McpServerResource> Resources(McpToolset toolset = McpToolset.Legacy) => Pages.Select(page =>
+    public static IEnumerable<McpServerResource> Resources(McpToolset toolset = McpToolset.Legacy, McpLinks? links = null) => Pages.Select(page =>
     {
         var html = Page(page, toolset);
-        var resource = McpServerResource.Create(
-            () => html,
+        var uri = $"ui://mizan/{page}.html";
+        // A host reads the page's limits from the page it was served, so they are on it as well as on the listing.
+        McpServerResource? resource = null;
+        resource = McpServerResource.Create(
+            () => new TextResourceContents { Uri = uri, MimeType = McpApps.HtmlMimeType, Text = html, Meta = resource!.ProtocolResourceTemplate.Meta },
             new McpServerResourceCreateOptions
             {
-                UriTemplate = $"ui://mizan/{page}.html",
+                UriTemplate = uri,
                 Name = page,
                 MimeType = McpApps.HtmlMimeType,
             });
-        return McpApps.SetResourceUi(resource, new McpUiResourceMeta { PrefersBorder = false });
+        var ui = new McpUiResourceMeta { PrefersBorder = false };
+        // The photo view sends the chosen file to its one-time address on the app's origin (docs/MCP.md#images).
+        // Every other page, and this one with the legacy tools, reaches nothing.
+        if (page == "food-photo" && toolset == McpToolset.Tasks && links is not null)
+            ui.Csp = new McpUiResourceCsp { ConnectDomains = [links.AppUrl] };
+        return McpApps.SetResourceUi(resource, ui);
     });
 
     private static readonly Lazy<string> Bridge = new(() => Read("apps/_bridge.js"));

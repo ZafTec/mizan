@@ -33,4 +33,4 @@ When someone cooks a large batch and eats it over several days, call `save_food`
 
 ## Photos
 
-`save_food` (kind `image`) stores a recipe photo from `imageUrl` (preferred) or `imageBase64` and returns its address for the recipe's `imageUrl`. Images are limited to 8 MB.
+`save_food` (kind `image`) stores a recipe photo and returns its address for the recipe's `imageUrl`. Give it an `imageUrl` when the photo has a public address. When it has none, kind `image_upload` returns a one-time `uploadUrl` and a `photoId`: send the file there with one PUT request, then call kind `image` with the `photoId`. Use `imageBase64` only when neither works. Images are limited to 8 MB.

@@ -6,15 +6,18 @@ using Mizan.Application.Common;
 using Mizan.Application.Exceptions;
 using Mizan.Application.Drinks;
 using Mizan.Application.Interfaces;
+using Mizan.Application.Media;
 using Mizan.Application.Prices;
 using Mizan.Application.Queries;
 using Mizan.Contracts.Ai;
 using Mizan.Contracts.Mcp;
 using Mizan.Contracts.Meals;
+using Mizan.Contracts.Media;
 using Mizan.Contracts.Nutrition;
 using Mizan.Contracts.Prices;
 using Mizan.Domain.Ai;
 using Mizan.Domain.Constants;
+using Mizan.Domain.Entities;
 using Mizan.Domain.Goals;
 using Mizan.Domain.Media;
 using Mizan.Domain.Nutrition;
@@ -390,8 +393,9 @@ public static class NutritionTools
             Properties = new JsonObject
             {
                 ["text"] = ToolSchema.String($"text: what was eaten, in words, up to {EstimateFoodFromTextCommand.MaxDescriptionLength} characters."),
-                ["imageUrl"] = ToolSchema.String($"photo: a public https address of the original photo (JPEG, PNG or WebP, up to {PhotoLimits.Megabytes} MB). Preferred: Mizan downloads it."),
-                ["imageBase64"] = ToolSchema.String("photo: the original file's bytes in base64, only when there is no address. Never shrink, crop or re-encode the photo."),
+                ["imageUrl"] = ToolSchema.String($"photo: a public https address of the original photo (JPEG, PNG or WebP, up to {PhotoLimits.Megabytes} MB). Use it when the photo has one: Mizan downloads it."),
+                ["photoId"] = ToolSchema.Id("photo: a photo sent to the address kind upload gave. Use it when the photo has no address of its own."),
+                ["imageBase64"] = ToolSchema.String("photo: the original file's bytes in base64, only when it has no address and you cannot send it with kind upload. Never shrink, crop or re-encode the photo."),
             },
             Modes =
             [
@@ -407,11 +411,24 @@ public static class NutritionTools
                 new ToolMode
                 {
                     Name = "photo",
-                    Summary = "From a photo: imageUrl (preferred) or imageBase64. The photo is kept 30 days; delete kind food_photo removes it sooner.",
+                    Summary = "From a photo: exactly one of imageUrl, photoId or imageBase64, in that order of preference. The photo is kept 30 days; delete kind food_photo removes it sooner.",
                     Area = McpScopes.NutritionWrite,
                     Requests = [typeof(EstimateFoodFromPhotoCommand)],
                     Replaces = ["analyze_food_image"],
-                    Build = (args, _) => new EstimateFoodFromPhotoCommand(args.OptionalBase64("imageBase64"), args.OptionalString("imageUrl")),
+                    Build = (args, _) => new EstimateFoodFromPhotoCommand(
+                        args.OptionalBase64("imageBase64"), args.OptionalString("imageUrl"), args.OptionalGuid("photoId")),
+                },
+                new ToolMode
+                {
+                    Name = "upload",
+                    Summary = "Get a one-time address for a photo that has no public address, and its photoId. Send the original file there (PUT, no sign-in), "
+                        + "or let the person choose the photo in the view that opens; then call kind photo with the photoId. Nothing is estimated yet.",
+                    Area = McpScopes.NutritionWrite,
+                    Requests = [typeof(StartPhotoUploadCommand)],
+                    Replaces = ["analyze_food_image"],
+                    Build = (_, _) => new StartPhotoUploadCommand(),
+                    Shape = result => PhotoUploadReply(result, "call estimate_food with kind \"photo\" and this photoId",
+                        " In an app that shows the food-photo view, the person can choose the photo there instead, and the view does the rest."),
                 },
             ],
         },
@@ -511,7 +528,8 @@ public static class NutritionTools
                 ["quantity"] = ToolSchema.Number("price_report: how much they bought for that price."),
                 ["unit"] = ToolSchema.Enum("price_report: the unit of quantity.", ["g", "kg", "ml", "l", "piece"]),
                 ["note"] = ToolSchema.String("price_report: where and when, optional."),
-                ["imageBase64"] = ToolSchema.String("image: the original file's bytes in base64, only when there is no imageUrl."),
+                ["imageBase64"] = ToolSchema.String("image: the original file's bytes in base64, only when it has no address and you cannot send it with kind image_upload."),
+                ["photoId"] = ToolSchema.Id("image: an image sent to the address kind image_upload gave."),
                 ["fileName"] = ToolSchema.String("image: the file's name, with imageBase64."),
                 ["folder"] = ToolSchema.Enum("image: recipes (default) or avatars.", ["recipes", "avatars"]),
             },
@@ -608,7 +626,7 @@ public static class NutritionTools
                 new ToolMode
                 {
                     Name = "image",
-                    Summary = "Store an image (imageUrl preferred, or imageBase64) and return its address, for a recipe's imageUrl.",
+                    Summary = "Store an image and return its address, for a recipe's imageUrl. Send exactly one of imageUrl, photoId (from image_upload) or imageBase64, in that order of preference.",
                     Area = McpScopes.NutritionWrite,
                     Requests = [typeof(UploadImageCommand)],
                     Replaces = ["upload_image"],
@@ -621,7 +639,18 @@ public static class NutritionTools
                         },
                         args.OptionalString("fileName"),
                         args.OptionalBase64("imageBase64"),
-                        args.OptionalString("imageUrl")),
+                        args.OptionalString("imageUrl"),
+                        args.OptionalGuid("photoId")),
+                },
+                new ToolMode
+                {
+                    Name = "image_upload",
+                    Summary = "Get a one-time address for an image that has no public address, and its photoId. Send the original file there (PUT, no sign-in), then call kind image with the photoId.",
+                    Area = McpScopes.NutritionWrite,
+                    Requests = [typeof(StartPhotoUploadCommand)],
+                    Replaces = ["upload_image"],
+                    Build = (_, _) => new StartPhotoUploadCommand(),
+                    Shape = result => PhotoUploadReply(result, "call save_food with kind \"image\" and this photoId"),
                 },
             ],
         },
@@ -839,6 +868,17 @@ public static class NutritionTools
             + (receipt.Remaining.Count > 0 ? $"Still to log: items {string.Join(", ", receipt.Remaining)}. " : string.Empty)
             + receipt.Guidance;
     }
+
+    /// <summary>The one-time address with what to do next, in words a model can follow without the docs.</summary>
+    private static object? PhotoUploadReply(object? result, string then, string also = "") => result is not PhotoUploadDto upload ? result : new
+    {
+        upload.PhotoId,
+        upload.UploadUrl,
+        upload.ExpiresAt,
+        upload.MaxBytes,
+        next = $"Send the original file as the body of one PUT request to uploadUrl, e.g. curl -T photo.jpg \"<uploadUrl>\". No sign-in or header is needed. Then {then}. "
+            + $"The address takes one photo, works for {PhotoUpload.Lifetime.TotalMinutes:0} minutes, and is private to this person: do not show it or put it anywhere else.{also}",
+    };
 
     /// <summary>What deleting the recipe touches. Counts and names only, so the same state gives the same facts.</summary>
     private static JsonNode RecipePreviewFacts(RecipeDeletePreview? preview)

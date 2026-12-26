@@ -160,7 +160,7 @@ JSON arguments (`rulesJson`, `entriesJson`, `prepSessionsJson`) carry the record
 | `list_body_measurements` | `body-trend` | `body:read` |
 | `get_meal_plan`, `get_plan_day` | `meal-plan` | `planning:read` |
 
-In tasks mode the same pages open from `get_nutrition` (day view), `estimate_food`, `get_body_trend` and `get_meal_plan`. The served page carries `const toolset = "tasks"`, and its own calls use the task tools: the day view calls `get_nutrition`, the photo review logs ticked items with one `log_food` batch and marks what the receipt completed, and the meal plan logs with `log_food` `items: [{planEntryId, planId}]` and builds the list with `update_shopping_list` `action: "from_plan"`.
+In tasks mode the same pages open from `get_nutrition` (day view), `estimate_food`, `get_body_trend` and `get_meal_plan`. The served page carries `const toolset = "tasks"`, and its own calls use the task tools: the day view calls `get_nutrition`, the photo review lets the person choose the photo ([Images](#images)), logs ticked items with one `log_food` batch and marks what the receipt completed, and the meal plan logs with `log_food` `items: [{planEntryId, planId}]` and builds the list with `update_shopping_list` `action: "from_plan"`.
 
 The photo review logs ticked items one at a time and stops at the first failure, so a retry never logs anything twice. The meal plan page shows a plan's days (or one day) with entries, nutrition, totals, prep sessions and violations; its Log button calls `log_plan_entry` through the host and disables itself once the entry is logged, and its Shopping list button calls `generate_shopping_list`. Those writes need `planning:write` on the connection; the page itself needs only `planning:read`.
 
@@ -206,9 +206,26 @@ AI tools consume the caller's applicable AI quota and enforce consent. Trainer A
 
 ### Images
 
-`upload_image` and `analyze_food_image` take exactly one of `imageUrl` or `imageBase64`, capped at 8 MB either way (`PhotoLimits`, the one limit for a photo on every surface). A client model that has a photo cannot hand over the attachment's bytes; it has to write base64 out as output tokens, which is slow, breaks on one wrong character, and tempts it to shrink the photo until the estimate is useless. So the tools prefer `imageUrl`, and their descriptions tell the model never to shrink or re-encode the photo.
+`upload_image` and `analyze_food_image` take exactly one of `imageUrl` or `imageBase64`, capped at 8 MB either way (`PhotoLimits`, the one limit for a photo on every surface). A client model that has a photo cannot hand over the attachment's bytes; it has to write base64 out as output tokens, which is slow, breaks on one wrong character, and tempts it to shrink the photo until the estimate is useless. So the tools prefer `imageUrl`, then a photo upload (below), and their descriptions tell the model never to shrink or re-encode the photo.
 
-With `imageUrl`, the MCP service passes the address to the API (`POST /api/Nutrition/ai/analyze-image-url`, `POST /api/Uploads/image-url`, body `ImageUrlRequest`), and the API downloads it through `IRemoteImageFetcher`. The address is caller-controlled, so the fetcher refuses anything but `https` on the default port without credentials, refuses hosts given as private, loopback or link-local addresses before connecting, connects only to addresses it checked after DNS resolution (the guard OAuth client metadata uses), never follows a redirect, stops at 8 MB or 10 seconds, and lets the bytes, not the `Content-Type`, decide that it is a JPEG, PNG, WebP or GIF. Nothing reaches the AI provider until the image passed. A presigned two-step upload (`imageId`) and a file input in the food-photo widget are not built yet.
+With `imageUrl`, the MCP service passes the address to the API (`POST /api/Nutrition/ai/analyze-image-url`, `POST /api/Uploads/image-url`, body `ImageUrlRequest`), and the API downloads it through `IRemoteImageFetcher`. The address is caller-controlled, so the fetcher refuses anything but `https` on the default port without credentials, refuses hosts given as private, loopback or link-local addresses before connecting, connects only to addresses it checked after DNS resolution (the guard OAuth client metadata uses), never follows a redirect, stops at 8 MB or 10 seconds, and lets the bytes, not the `Content-Type`, decide that it is a JPEG, PNG, WebP or GIF. Nothing reaches the AI provider until the image passed.
+
+A photo with no public address goes by a one-time upload address. This is in the task tools; the legacy tools stay as they are.
+
+1. `estimate_food` kind `upload` (for a recipe photo, `save_food` kind `image_upload`) runs `StartPhotoUploadCommand` for the signed-in person and answers `photoId`, `uploadUrl`, `expiresAt`, `maxBytes` and `next`, which says what to do.
+2. The app sends the original file as the body of one `PUT` to `uploadUrl`, for example `curl -T photo.jpg "<uploadUrl>"`. The address is `PUT /api/Uploads/photo/{token}` on the app's own origin and needs no sign-in.
+3. `estimate_food` kind `photo` (or `save_food` kind `image`) takes the `photoId`.
+
+The address is limited like this:
+
+- **One person**: `photo_uploads` records whose it is. Only that person's tools can use the `photoId`; for anyone else it reads as an id that does not exist.
+- **One photo, ten minutes**: the first image that arrives spends the address. A wrong, used or expired address gets the same 404. A file that is refused leaves the address open, so the right one can follow. A person can have ten addresses waiting.
+- **Only a photo**: the API reads the body itself, stops at 8 MB, and lets the bytes decide that it is an image. This is why the address is ours and not a presigned one at the object store, which can check neither and would have to be public.
+- **Nothing to read**: the address takes a photo and never returns one. Its token is 32 random bytes, and only a hash is kept. It accepts any origin, without cookies, because a view inside a chat app has an origin of its own.
+
+The photo is stored once, on the same 30-day clock as any analysed photo ([AI](AI.md#logging-a-meal-from-words-or-a-photo)); as a recipe photo it is copied to the recipes folder, which has no clock.
+
+In a host that shows apps, the food-photo view of kind `upload` is a file picker. The page sends the chosen file to `uploadUrl` itself and calls `estimate_food` with the `photoId`, so the model writes nothing out. Its `csp.connectDomains` holds the app's origin for this, in tasks mode only. When the host blocks the request anyway, the page puts the file's base64 in the tool call. If the estimate fails, "Try again" asks again without sending the photo twice.
 
 ## Claude plugin
 

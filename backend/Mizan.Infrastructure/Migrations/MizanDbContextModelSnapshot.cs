@@ -17,7 +17,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225191348_HydrationLog";
+    public override string LastMigrationId => "20261226194021_PhotoUploads";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3591,6 +3591,52 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("pending_tool_actions");
             });
 
+        modelBuilder.Entity("Mizan.Domain.Entities.PhotoUpload", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTime>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at")
+                    .HasDefaultValueSql("NOW()");
+
+                b.Property<DateTime>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<string>("StorageKey")
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)")
+                    .HasColumnName("storage_key");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("token_hash");
+
+                b.Property<DateTime?>("UploadedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("uploaded_at");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique();
+
+                b.HasIndex("UserId", "CreatedAt");
+
+                b.ToTable("photo_uploads");
+            });
+
         modelBuilder.Entity("Mizan.Domain.Entities.PlanEntry", b =>
             {
                 b.Property<Guid>("Id")
@@ -6805,6 +6851,17 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("Mizan.Domain.Entities.PendingToolAction", b =>
+            {
+                b.HasOne("Mizan.Domain.Entities.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Mizan.Domain.Entities.PhotoUpload", b =>
             {
                 b.HasOne("Mizan.Domain.Entities.User", "User")
                     .WithMany()

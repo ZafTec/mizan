@@ -26,6 +26,9 @@ public interface IAppUrls
 
     /// <summary>The page that turns off news and offers in one tap for whoever the token names.</summary>
     string MarketingOptOut(string token);
+
+    /// <summary>The API's one-time address a photo is PUT to (<c>UploadsController.ReceivePhoto</c>).</summary>
+    string PhotoUpload(string token);
 }
 
 /// <summary>

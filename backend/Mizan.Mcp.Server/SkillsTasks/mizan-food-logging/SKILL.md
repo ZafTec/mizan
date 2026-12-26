@@ -34,7 +34,13 @@ Log it by `name` only when the person gives you the nutrition, or when no catalo
 
 ## A photo or a description
 
-`estimate_food` (kind `photo` with `imageUrl`, or kind `text`) returns an estimate to confirm. It logs nothing and uses the person's AI allowance, so call it once per meal. Show the person what it found, let them correct amounts or items, then log the confirmed items with `log_food`: each food says its source, a recipe (`recipeId`), a catalogue food (`foodId`) or an estimate (log it by `name` with its figures).
+`estimate_food` (kind `photo`, or kind `text`) returns an estimate to confirm. It logs nothing and uses the person's AI allowance, so call it once per meal. Show the person what it found, let them correct amounts or items, then log the confirmed items with `log_food`: each food says its source, a recipe (`recipeId`), a catalogue food (`foodId`) or an estimate (log it by `name` with its figures).
+
+How to give the photo, first that fits:
+
+1. It has a public https address: kind `photo` with `imageUrl`.
+2. It does not: kind `upload` returns a one-time `uploadUrl` and a `photoId`. Send the original file there with one PUT request, then call kind `photo` with the `photoId`. If you cannot send files and the chat shows Mizan's view, ask the person to choose the photo in that view; it does the rest.
+3. Neither works: kind `photo` with `imageBase64`. Never shrink or re-encode the photo.
 
 ## Fixing a mistake
 
