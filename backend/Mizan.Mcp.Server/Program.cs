@@ -279,7 +279,7 @@ mcpServer
 .WithMcpApps()
 .WithResources<MizanResources>()
 .WithResources<ReferenceResources>()
-.WithResources(MizanApps.Resources(toolset))
+.WithResources(MizanApps.Resources(toolset, links))
 .WithResources(McpSkillCatalog.FilesFor(toolset).Select(file => McpServerResource.Create(
     () => file.Text,
     new McpServerResourceCreateOptions { UriTemplate = file.Uri, Name = file.Uri["skill://".Length..], MimeType = file.MimeType })))

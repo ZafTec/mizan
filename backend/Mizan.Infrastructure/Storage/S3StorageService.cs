@@ -88,6 +88,28 @@ public class S3StorageService : IStorageService
         }
     }
 
+    public async Task<byte[]?> ReadAsync(string key, CancellationToken cancellationToken = default)
+    {
+        var bucket = await RequireAsync(cancellationToken);
+        try
+        {
+            using var response = await bucket.Client.GetObjectAsync(
+                new GetObjectRequest { BucketName = bucket.Options.Bucket, Key = key }, cancellationToken);
+            using var buffer = new MemoryStream();
+            await response.ResponseStream.CopyToAsync(buffer, cancellationToken);
+            return buffer.ToArray();
+        }
+        catch (AmazonS3Exception ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+        catch (AmazonS3Exception ex)
+        {
+            _logger.LogError(ex, "Read of {Bucket}/{Key} failed", bucket.Options.Bucket, key);
+            throw new DomainException("The file could not be read. Try again.", ex);
+        }
+    }
+
     public async Task<string> GetUrlAsync(string key, CancellationToken cancellationToken = default) =>
         await (await RequireAsync(cancellationToken)).GetUrlAsync(key);
 

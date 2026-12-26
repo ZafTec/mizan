@@ -305,16 +305,21 @@ public class FoodPhotoTests
     private sealed class MemoryStorage : IStorageService
     {
         private const string Base = "https://files.test/";
-        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> _keys = new();
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte[]> _keys = new();
 
         public ICollection<string> Keys => _keys.Keys;
 
         public Task<StoredObject> UploadAsync(StorageUpload upload, CancellationToken cancellationToken = default)
         {
             var key = $"meals/{Guid.NewGuid():N}.jpg";
-            _keys[key] = 0;
+            using var buffer = new MemoryStream();
+            upload.Content.CopyTo(buffer);
+            _keys[key] = buffer.ToArray();
             return Task.FromResult(new StoredObject(key, Base + key));
         }
+
+        public Task<byte[]?> ReadAsync(string key, CancellationToken cancellationToken = default) =>
+            Task.FromResult(_keys.TryGetValue(key, out var bytes) ? bytes : null);
 
         public Task DeleteAsync(string key, CancellationToken cancellationToken = default)
         {

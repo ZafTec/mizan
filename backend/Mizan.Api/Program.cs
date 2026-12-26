@@ -227,6 +227,15 @@ builder.Services.AddRateLimiter(options =>
             Window = TimeSpan.FromHours(1),
             QueueLimit = 0
         }));
+    options.AddPolicy(Mizan.Api.Controllers.UploadsController.PhotoRateLimit, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = context.RequestServices.GetRequiredService<IConfiguration>()
+                .GetValue("RateLimits:PhotoUpload:PermitLimit", 60),
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
     options.AddPolicy("AnonymousSocial", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions
@@ -307,6 +316,12 @@ builder.Services.AddCors(options =>
         .AllowAnyOrigin()
         .WithHeaders("Content-Type", "Authorization", "MCP-Protocol-Version")
         .WithMethods("GET", "POST", "OPTIONS"));
+    // A one-time photo address is sent to from a view inside a chat app, whose origin is the host's own or none.
+    // It carries no cookie either: the token in the address is the permission.
+    options.AddPolicy(Mizan.Api.Controllers.UploadsController.PhotoCorsPolicy, policy => policy
+        .AllowAnyOrigin()
+        .WithHeaders("Content-Type")
+        .WithMethods("PUT", "OPTIONS"));
 });
 
 builder.Services.AddHealthChecks()

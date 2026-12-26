@@ -13676,6 +13676,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Uploads/photo/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PhotoReceivedDto"];
+                        "application/json": components["schemas"]["PhotoReceivedDto"];
+                        "text/json": components["schemas"]["PhotoReceivedDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Uploads/model": {
         parameters: {
             query?: never;
@@ -17278,6 +17317,13 @@ export interface components {
             value: number;
             /** Format: double */
             previousBest?: number | null;
+        };
+        PhotoReceivedDto: {
+            /** Format: uuid */
+            photoId: string;
+            contentType: string;
+            /** Format: int32 */
+            bytes: number;
         };
         PlanBudgetDto: {
             /** Format: double */

@@ -49,6 +49,9 @@ public interface IStorageService
     /// <summary>Idempotent: deleting an absent key is not an error.</summary>
     Task DeleteAsync(string key, CancellationToken cancellationToken = default);
 
+    /// <summary>The object's bytes, or null when there is nothing under that key. For small files (photos), read whole.</summary>
+    Task<byte[]?> ReadAsync(string key, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// A fetchable URL for a key. Permanent when a public base URL is
     /// configured, otherwise a time-limited presigned link.

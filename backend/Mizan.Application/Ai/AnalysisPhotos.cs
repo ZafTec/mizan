@@ -46,11 +46,7 @@ public sealed class AnalysisPhotos
     {
         try
         {
-            await using var stream = new MemoryStream(bytes);
-            var stored = await _storage.UploadAsync(
-                new StorageUpload(StorageFolder.Meals, $"{name}{extension}", contentType, stream, bytes.Length), cancellationToken);
-            await _outbox.ScheduleAsync(OutboxJobTypes.AnalysisPhotoExpiry, new AnalysisPhotoExpiry(stored.Key, userId),
-                DateTime.UtcNow.AddDays(RetentionDays), DedupeKey(stored.Key), cancellationToken);
+            var stored = await KeepAsync(userId, bytes, contentType, extension, name, cancellationToken);
             await _context.SaveChangesAsync(cancellationToken);
             return stored.Url;
         }
@@ -59,6 +55,18 @@ public sealed class AnalysisPhotos
             _logger.LogWarning(ex, "Could not store an analysed meal photo");
             return null;
         }
+    }
+
+    /// <summary>Stores the photo and stages its removal, which the caller saves. A storage failure is the caller's to answer.</summary>
+    internal async Task<StoredObject> KeepAsync(
+        Guid userId, byte[] bytes, string contentType, string extension, string name, CancellationToken cancellationToken)
+    {
+        await using var stream = new MemoryStream(bytes);
+        var stored = await _storage.UploadAsync(
+            new StorageUpload(StorageFolder.Meals, $"{name}{extension}", contentType, stream, bytes.Length), cancellationToken);
+        await _outbox.ScheduleAsync(OutboxJobTypes.AnalysisPhotoExpiry, new AnalysisPhotoExpiry(stored.Key, userId),
+            DateTime.UtcNow.AddDays(RetentionDays), DedupeKey(stored.Key), cancellationToken);
+        return stored;
     }
 
     /// <summary>The scheduled removal of the photo at <paramref name="imageUrl"/> when it is the person's, else null.</summary>

@@ -167,6 +167,47 @@ public class StorageUrlTests
     }
 }
 
+/// <summary>Reading an object back, over the wire: the S3 client against a small server that answers like a bucket.</summary>
+public class StorageReadTests
+{
+    [Fact]
+    public async Task Read_ReturnsTheBytes_AndNullForAKeyThatIsGone()
+    {
+        byte[] photo = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3];
+        using var probe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        probe.Start();
+        var address = $"http://localhost:{((System.Net.IPEndPoint)probe.LocalEndpoint).Port}/";
+        probe.Stop();
+        using var bucket = new System.Net.HttpListener { Prefixes = { address } };
+        bucket.Start();
+        var serving = Task.Run(async () =>
+        {
+            for (var i = 0; i < 2; i++)
+            {
+                var call = await bucket.GetContextAsync();
+                var found = call.Request.HttpMethod == "GET" && call.Request.Url!.AbsolutePath == "/mizan/meals/2026/12/plate.jpg";
+                call.Response.StatusCode = found ? 200 : 404;
+                call.Response.ContentType = found ? "image/jpeg" : "application/xml";
+                await call.Response.OutputStream.WriteAsync(found ? photo : Encoding.UTF8.GetBytes("<Error><Code>NoSuchKey</Code></Error>"));
+                call.Response.Close();
+            }
+        });
+        var storage = new S3StorageService(new FixedRuntimeOptions<StorageOptions>(new StorageOptions
+        {
+            ServiceUrl = address,
+            Bucket = "mizan",
+            AccessKeyId = "test-access-key",
+            SecretAccessKey = "test-secret-key",
+            Region = "us-east-1",
+            ForcePathStyle = true,
+        }), NullLogger<S3StorageService>.Instance);
+
+        (await storage.ReadAsync("meals/2026/12/plate.jpg")).Should().Equal(photo);
+        (await storage.ReadAsync("meals/2026/12/gone.jpg")).Should().BeNull();
+        await serving;
+    }
+}
+
 public class ModelFormatTests
 {
     [Fact]

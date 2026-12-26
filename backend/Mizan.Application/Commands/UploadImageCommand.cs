@@ -1,30 +1,33 @@
 using MediatR;
 using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
+using Mizan.Application.Media;
 using Mizan.Contracts.Media;
 using Mizan.Domain.Media;
 
 namespace Mizan.Application.Commands;
 
 /// <summary>
-/// Stores an image, given as its bytes or as a public https address the API downloads, and returns
-/// its key and address (docs/ARCHITECTURE.md#storage-caching-and-jobs). The bytes decide the type.
+/// Stores an image, given as its bytes, as a public https address the API downloads, or as the photoId of a photo
+/// the person sent to its one-time address (<see cref="StartPhotoUploadCommand"/>), and returns its key and address (docs/ARCHITECTURE.md#storage-caching-and-jobs). The bytes decide the type.
 /// Exercise media and achievement badges are for administrators; models have their own door.
 /// </summary>
-public sealed record UploadImageCommand(StorageFolder Folder, string? FileName = null, byte[]? Bytes = null, string? ImageUrl = null)
+public sealed record UploadImageCommand(StorageFolder Folder, string? FileName = null, byte[]? Bytes = null, string? ImageUrl = null, Guid? PhotoId = null)
     : IRequest<UploadedImageResult>, IRedactedAudit
 {
-    public object AuditDetails => new { Folder, Source = Bytes is null ? "url" : "upload", Size = Bytes?.Length };
+    public object AuditDetails => new { Folder, Source = PhotoId is not null ? "photo" : Bytes is null ? "url" : "upload", Size = Bytes?.Length };
 }
 
 public sealed class UploadImageCommandHandler : IRequestHandler<UploadImageCommand, UploadedImageResult>
 {
     private readonly IStorageService _storage;
     private readonly IRemoteImageFetcher _images;
+    private readonly UploadedPhotos _uploads;
     private readonly ICurrentUserService _currentUser;
 
-    public UploadImageCommandHandler(IStorageService storage, IRemoteImageFetcher images, ICurrentUserService currentUser)
+    public UploadImageCommandHandler(IStorageService storage, IRemoteImageFetcher images, UploadedPhotos uploads, ICurrentUserService currentUser)
     {
+        _uploads = uploads;
         _storage = storage;
         _images = images;
         _currentUser = currentUser;
@@ -33,14 +36,14 @@ public sealed class UploadImageCommandHandler : IRequestHandler<UploadImageComma
     public async Task<UploadedImageResult> Handle(UploadImageCommand request, CancellationToken cancellationToken)
     {
         var hasUrl = !string.IsNullOrWhiteSpace(request.ImageUrl);
-        if (!hasUrl && (request.Bytes is null || request.Bytes.Length == 0))
+        if (!hasUrl && request.PhotoId is null && (request.Bytes is null || request.Bytes.Length == 0))
         {
             throw new DomainValidationException("No file was uploaded.");
         }
 
-        if (hasUrl && request.Bytes is not null)
+        if ((hasUrl ? 1 : 0) + (request.Bytes is null ? 0 : 1) + (request.PhotoId is null ? 0 : 1) > 1)
         {
-            throw new DomainValidationException("Give the image as an address or as its bytes, not both.");
+            throw new DomainValidationException("Give the image one way only: as a photoId, as an address or as its bytes.");
         }
 
         var curated = request.Folder is StorageFolder.Exercises or StorageFolder.Achievements;
@@ -52,7 +55,14 @@ public sealed class UploadImageCommandHandler : IRequestHandler<UploadImageComma
         byte[] bytes;
         string contentType;
         string fileName;
-        if (hasUrl)
+        if (request.PhotoId is { } photoId)
+        {
+            var photo = await _uploads.ReadAsync(_currentUser.UserId ?? throw new UnauthorizedAccessException(), photoId, cancellationToken);
+            bytes = photo.Bytes;
+            contentType = photo.ContentType;
+            fileName = $"upload{ImageFormat.Extension(photo.ContentType)}";
+        }
+        else if (hasUrl)
         {
             var image = await _images.FetchAsync(request.ImageUrl!.Trim(), cancellationToken);
             bytes = image.Bytes;
