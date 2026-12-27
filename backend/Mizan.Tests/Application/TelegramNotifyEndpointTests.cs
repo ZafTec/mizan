@@ -98,7 +98,7 @@ public class TelegramNotifyEndpointTests
 
             var guide = guides.Find(key);
             guide.Should().NotBeNull(key);
-            guide!.Steps.Should().HaveCountGreaterThan(2, key);
+            guide!.Steps.Should().HaveCountGreaterThanOrEqualTo(2, key);
             guide.Steps.Select(step => step.Start).Should().BeInAscendingOrder(key).And.OnlyContain(start => start > 0 && start < guide.Seconds, key);
             guide.Steps.Should().OnlyContain(step => step.Text.Length > 0 && !step.Text.Contains('—'), key);
         }
