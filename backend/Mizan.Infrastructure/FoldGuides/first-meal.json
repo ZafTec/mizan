@@ -1,0 +1,33 @@
+{
+ "key": "first-meal",
+ "title": "Paper cup",
+ "paper": "one square sheet, 15 cm",
+ "origin": "Traditional",
+ "seconds": 33.9,
+ "steps": [
+  {
+   "text": "Lay the sheet with a corner towards you, coloured side down. Fold the bottom corner up to the top.",
+   "start": 3.4
+  },
+  {
+   "text": "Fold the left corner across to the right edge. Its upper edge ends up level.",
+   "start": 9.8
+  },
+  {
+   "text": "Fold the right corner across to the left edge in the same way.",
+   "start": 15.15
+  },
+  {
+   "text": "Fold the front corner at the top down over the flaps.",
+   "start": 19.95
+  },
+  {
+   "text": "Fold the other corner down behind.",
+   "start": 24.2
+  },
+  {
+   "text": "Squeeze the sides to open the cup.",
+   "start": 27.1
+  }
+ ]
+}

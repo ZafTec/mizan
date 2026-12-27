@@ -1,0 +1,25 @@
+{
+ "key": "kitchen-opener",
+ "title": "Salt cellar",
+ "paper": "one square sheet, 15 cm",
+ "origin": "Traditional",
+ "seconds": 31.1,
+ "steps": [
+  {
+   "text": "Coloured side down, fold all four corners to the middle.",
+   "start": 3.4
+  },
+  {
+   "text": "Turn over and fold all four corners to the middle again.",
+   "start": 9.9
+  },
+  {
+   "text": "Fold in half both ways and unfold.",
+   "start": 17.3
+  },
+  {
+   "text": "Turn over. Open the four pockets with your fingertips while the corners come together underneath.",
+   "start": 22.2
+  }
+ ]
+}

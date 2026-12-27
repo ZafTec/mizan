@@ -1,0 +1,21 @@
+{
+ "key": "baseline-set",
+ "title": "House",
+ "paper": "one square sheet, 15 cm",
+ "origin": "Traditional",
+ "seconds": 21.9,
+ "steps": [
+  {
+   "text": "Coloured side down, fold the top edge down to the bottom edge.",
+   "start": 3.4
+  },
+  {
+   "text": "Fold the left and right edges to the middle.",
+   "start": 7.9
+  },
+  {
+   "text": "Open the left flap at the top and press it flat into a roof. Do the same on the right.",
+   "start": 11.6
+  }
+ ]
+}

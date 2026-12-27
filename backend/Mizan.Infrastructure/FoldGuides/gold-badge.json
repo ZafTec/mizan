@@ -1,0 +1,29 @@
+{
+ "key": "gold-badge",
+ "title": "Gold star with a rosette",
+ "paper": "two square sheets, 15 cm and 9 cm",
+ "origin": "Traditional",
+ "seconds": 42.6,
+ "steps": [
+  {
+   "text": "The big sheet lies coloured side up, the small one coloured side down. Fold all four corners of both to the middle.",
+   "start": 3.4
+  },
+  {
+   "text": "On the big sheet, fold each tip back out past the edge, as far out as the corners.",
+   "start": 15.5
+  },
+  {
+   "text": "On the small sheet, fold each tip back out to the edge.",
+   "start": 22.0
+  },
+  {
+   "text": "Fold the four corners of the small square behind.",
+   "start": 28.5
+  },
+  {
+   "text": "Glue the small rosette to the middle of the star.",
+   "start": 35.0
+  }
+ ]
+}

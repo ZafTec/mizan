@@ -1,0 +1,29 @@
+{
+ "key": "reactions",
+ "title": "Heart",
+ "paper": "one square sheet, 15 cm",
+ "origin": "Traditional",
+ "seconds": 30.9,
+ "steps": [
+  {
+   "text": "Coloured side down, fold the top corner to the middle.",
+   "start": 3.4
+  },
+  {
+   "text": "Fold the bottom corner up to the top edge.",
+   "start": 7.4
+  },
+  {
+   "text": "Fold the right half of the bottom edge up along the middle line, then the left half.",
+   "start": 11.1
+  },
+  {
+   "text": "Turn over. Fold the two tips down and the two outer corners in, to round the heart.",
+   "start": 16.95
+  },
+  {
+   "text": "Turn back to the smooth side.",
+   "start": 24.35
+  }
+ ]
+}

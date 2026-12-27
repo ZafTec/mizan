@@ -1,0 +1,29 @@
+{
+ "key": "workout-week",
+ "title": "Pinwheel",
+ "paper": "one square sheet, 15 cm",
+ "origin": "Traditional",
+ "seconds": 38.5,
+ "steps": [
+  {
+   "text": "Coloured side down, fold the left and right edges to the middle.",
+   "start": 3.4
+  },
+  {
+   "text": "Fold the top and bottom edges to the middle and unfold. Then fold along both slanted lines and unfold.",
+   "start": 7.9
+  },
+  {
+   "text": "Fold the top and bottom edges to the middle again. This time pull the loose corners out to the sides as you flatten it.",
+   "start": 16.8
+  },
+  {
+   "text": "Fold one point up on the left and one down on the right. You have a windmill.",
+   "start": 24.55
+  },
+  {
+   "text": "Lift the four points a little so that they catch the wind.",
+   "start": 30.4
+  }
+ ]
+}

@@ -1,0 +1,33 @@
+{
+ "key": "iron-habit",
+ "title": "Loaded barbell",
+ "paper": "two squares of 6.5 cm, two of 4.7 cm and a strip of 21 by 5.7 cm",
+ "origin": "Original, made for Mizan",
+ "seconds": 68.3,
+ "steps": [
+  {
+   "text": "Two big and two small squares make the weights, and a long strip makes the bar. Coloured side down, fold the left and right corners of each square to its middle.",
+   "start": 3.4
+  },
+  {
+   "text": "Fold both long edges of the strip to the middle, then fold it in half.",
+   "start": 15.5
+  },
+  {
+   "text": "Set the squares close together, the small ones outside, and lay the bar across them.",
+   "start": 20.85
+  },
+  {
+   "text": "Fold the top and bottom corners over the bar. A dab of glue holds them.",
+   "start": 26.65
+  },
+  {
+   "text": "Fold the four corners of each weight in to round it.",
+   "start": 38.75
+  },
+  {
+   "text": "Turn over.",
+   "start": 62.05
+  }
+ ]
+}

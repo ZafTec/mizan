@@ -16,7 +16,7 @@ Every model is a traditional one that has no known designer, or was made for Miz
 | getting-started | Masu box | template-ten | Envelope |
 | century-club | Four-point dish | baseline-set | House |
 | half-grand | Organ | body-tracker | Butterfly |
-| kitchen-opener | Salt cellar | bronze-badge | Rosette |
+| kitchen-opener | Salt cellar | bronze-badge | Bronze rosette |
 | chefs-shelf | Cook's paper hat | silver-badge | Silver star |
 | three-day-runner | Paper dart | gold-badge | Gold star with a rosette |
 | one-week-warrior | Samurai helmet | first-share | Tulip |
@@ -61,7 +61,7 @@ python cut.py quarter-year-habit       # its films, into .build/cut
 python package.py quarter-year-habit   # into the app and the API, and the contact sheet
 ```
 
-Without a key, `check.py` and `package.py` take every badge. A badge takes four to ten minutes on one processor core, and badges can run side by side. `make_stickers.py` makes the still stickers alone.
+Without a key, `check.py` and `package.py` take every badge. A badge takes six to twenty minutes on one processor core, and badges can run side by side. `make_stickers.py` makes the still stickers alone.
 
 ## Add or change a badge
 

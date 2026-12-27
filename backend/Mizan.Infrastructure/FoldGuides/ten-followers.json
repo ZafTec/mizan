@@ -1,0 +1,33 @@
+{
+ "key": "ten-followers",
+ "title": "Yakko, the paper footman",
+ "paper": "one square sheet, 15 cm",
+ "origin": "Traditional",
+ "seconds": 43.5,
+ "steps": [
+  {
+   "text": "Coloured side down, fold all four corners to the middle.",
+   "start": 3.4
+  },
+  {
+   "text": "Turn over and fold all four corners to the middle.",
+   "start": 9.9
+  },
+  {
+   "text": "Turn over and fold all four corners to the middle once more.",
+   "start": 17.3
+  },
+  {
+   "text": "Turn over, with a corner at the top.",
+   "start": 24.7
+  },
+  {
+   "text": "Open the left and right squares at their slits and press them flat. These are the sleeves.",
+   "start": 28.15
+  },
+  {
+   "text": "Open the lower square in the same way. The square left at the top is the head.",
+   "start": 34.0
+  }
+ ]
+}
