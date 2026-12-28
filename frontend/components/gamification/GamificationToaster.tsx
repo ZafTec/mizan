@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { StreakUpdate, UnlockedAchievement } from "@/types/gamification";
 
@@ -18,6 +19,7 @@ export function GamificationToaster({
   streak,
   unlockedAchievements,
 }: GamificationToasterProps) {
+  const router = useRouter();
   const firedStreakKey = useRef<string | null>(null);
   const firedAchievementIds = useRef<Set<string>>(new Set());
 
@@ -60,9 +62,15 @@ export function GamificationToaster({
         description:
           `${a.description ?? ""} ${a.points > 0 ? `(+${a.points} pts)` : ""}`.trim(),
         duration: 7000,
+        action: a.slug
+          ? {
+              label: "See the badge",
+              onClick: () => router.push(`/achievements?badge=${a.slug}`),
+            }
+          : undefined,
       });
     }
-  }, [unlockedAchievements]);
+  }, [unlockedAchievements, router]);
 
   return null;
 }

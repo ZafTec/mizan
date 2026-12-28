@@ -1,0 +1,37 @@
+{
+ "key": "volume",
+ "title": "Paper balloon",
+ "paper": "one square sheet, 15 cm",
+ "origin": "Traditional",
+ "seconds": 59.1,
+ "steps": [
+  {
+   "text": "Coloured side down, fold in half corner to corner and unfold. Do it both ways.",
+   "start": 3.4
+  },
+  {
+   "text": "Fold in half behind, top edge to bottom edge, and unfold.",
+   "start": 8.75
+  },
+  {
+   "text": "Push the two sides in along these creases and bring the top edge down. The sheet lies flat as a triangle.",
+   "start": 13.0
+  },
+  {
+   "text": "Front only: fold the loose corners up to the top, the side corners to the middle, then tuck the top tips into the pockets.",
+   "start": 19.95
+  },
+  {
+   "text": "Turn over and do the same.",
+   "start": 32.05
+  },
+  {
+   "text": "Fold the top and bottom points to the middle and unfold.",
+   "start": 45.05
+  },
+  {
+   "text": "Blow into the small hole and pull the sides apart. It fills out into a cube.",
+   "start": 49.95
+  }
+ ]
+}

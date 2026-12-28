@@ -76,7 +76,8 @@ export function contentSecurityPolicy(
       ...PADDLE,
       ...analytics,
     ]),
-    "media-src": present(["'self'", "blob:", media]),
+    // The API answers with a badge's fold guide video, on its own origin in development.
+    "media-src": present(["'self'", "blob:", media, api]),
     "connect-src": present([
       "'self'",
       api,

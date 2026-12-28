@@ -204,7 +204,7 @@ export default function AchievementForm({
           />
           <FieldHint>
             Shown at 28px beside the name. Rendered badges follow
-            design/achievement-assets.md.
+            design/achievement-badges/README.md.
           </FieldHint>
         </fieldset>
 

@@ -51,6 +51,7 @@ public record TelegramNotifyRequest(long TelegramUserId, string Text, string? Op
 /// <param name="ImageUrl">A public HTTPS image Telegram fetches itself; when it cannot, the bot sends the text alone.</param>
 /// <param name="Callbacks">Buttons the bot answers itself, such as a reminder's <b>Done</b>, <b>Snooze 30 min</b> and <b>Skip today</b>; in one row under the others.</param>
 /// <param name="StickerUrl">The same image as a WebP sticker, for a badge. The bot sends it above the text in place of the photo, whose background Telegram fills in.</param>
+/// <param name="VideoStickerUrl">The badge folding itself, as a WebM video sticker on the app's own address. Telegram takes those only as an upload, so the bot fetches it first; when it cannot, the still sticker goes.</param>
 public record TelegramNotifyCard(
     string Title,
     string? Body,
@@ -58,7 +59,8 @@ public record TelegramNotifyCard(
     IReadOnlyList<TelegramNotifyButton> Buttons,
     IReadOnlyList<Notifications.NotificationFact> Facts,
     IReadOnlyList<TelegramCallbackButton>? Callbacks = null,
-    string? StickerUrl = null);
+    string? StickerUrl = null,
+    string? VideoStickerUrl = null);
 
 /// <summary>A button whose press comes back to the bot as <see cref="Data"/> (at most 64 bytes).</summary>
 public record TelegramCallbackButton(string Label, string Data);
@@ -94,6 +96,26 @@ public static class TelegramReminderCallbacks
         if (parts is not [_, var verb, var id] || verb is not (Done or Snooze or Skip or Stop) || !Guid.TryParseExact(id, "N", out reminderId)) return false;
         action = verb;
         return true;
+    }
+}
+
+/// <summary>
+/// The button on a new badge's message, and one for each badge that <c>/fold</c> lists: <c>fg:{id}</c> sends the
+/// video that shows how to fold it. The API still checks that the person earned the badge.
+/// </summary>
+public static class TelegramFoldCallbacks
+{
+    public const string Prefix = "fg:";
+    public const string Label = "Send me the fold guide";
+
+    public static string Data(Guid achievementId) => $"{Prefix}{achievementId:N}";
+
+    public static IReadOnlyList<TelegramCallbackButton> For(Guid achievementId) => [new(Label, Data(achievementId))];
+
+    public static bool TryParse(string? data, out Guid achievementId)
+    {
+        achievementId = Guid.Empty;
+        return data is not null && data.StartsWith(Prefix, StringComparison.Ordinal) && Guid.TryParseExact(data[Prefix.Length..], "N", out achievementId);
     }
 }
 

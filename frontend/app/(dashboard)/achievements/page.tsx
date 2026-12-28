@@ -46,7 +46,7 @@ const NEXT_LEVEL: Record<string, string> = {
 
 /**
  * Badges are small PNGs shown as they are: the defaults ship under /badges
- * (design/achievement-assets.md) and admin uploads come from the media host.
+ * (design/achievement-badges/README.md) and admin uploads come from the media host.
  * The API returns the defaults as absolute URLs on the app origin, so the
  * images stay out of the optimizer, which would otherwise need that host
  * allowlisted and would fetch the app through its own public address.
@@ -77,8 +77,14 @@ function requirement(achievement: AchievementDto) {
   );
 }
 
-export default async function AchievementsPage() {
+export default async function AchievementsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ badge?: string | string[] }>;
+}) {
   await getUserServer();
+  // A notification links to one badge by its slug, which opens it.
+  const { badge } = await searchParams;
   const [
     {
       achievements,
@@ -103,7 +109,8 @@ export default async function AchievementsPage() {
         <div>
           <h1>Achievements</h1>
           <p className="mt-1.5 text-muted-foreground">
-            Your streak and what it has earned.
+            Your streak and what it has earned. Every badge is folded paper, and
+            earning one unlocks a short video that shows you how to fold it.
           </p>
         </div>
       </header>
@@ -174,6 +181,7 @@ export default async function AchievementsPage() {
               <EarnedAchievementRow
                 key={achievement.id}
                 achievement={achievement}
+                defaultOpen={achievement.slug === badge}
               />
             ))}
           </ul>

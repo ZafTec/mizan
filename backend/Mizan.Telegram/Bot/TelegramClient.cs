@@ -129,6 +129,71 @@ public sealed class TelegramClient
         }
     }
 
+    /// <summary>
+    /// Sends a badge that folds itself, silently like the still one. Telegram takes a video sticker only as an upload,
+    /// so the bot reads the file from the app first (public, at most 256 KB).
+    /// </summary>
+    public async Task<bool> TrySendVideoStickerAsync(long chatId, string webmUrl, CancellationToken ct = default)
+    {
+        try
+        {
+            using var file = await _http.GetAsync(webmUrl, HttpCompletionOption.ResponseHeadersRead, ct);
+            if (!file.IsSuccessStatusCode || file.Content.Headers.ContentLength > MaxVideoStickerBytes) return false;
+            var sticker = new ByteArrayContent(await file.Content.ReadAsByteArrayAsync(ct));
+            sticker.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("video/webm");
+            using var form = new MultipartFormDataContent
+            {
+                { new StringContent(chatId.ToString(CultureInfo.InvariantCulture)), "chat_id" },
+                { new StringContent("true"), "disable_notification" },
+                { sticker, "sticker", "badge.webm" },
+            };
+
+            using var response = await _http.PostAsync($"{_base}/sendSticker", form, ct);
+            if (response.IsSuccessStatusCode) return true;
+            _logger.LogWarning("Telegram sendSticker returned {Status} for a video sticker", (int)response.StatusCode);
+            return false;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Telegram sendSticker failed for a video sticker");
+            return false;
+        }
+    }
+
+    private const int MaxVideoStickerBytes = 256 * 1024;
+
+    /// <summary>Sends an MP4 the bot holds, which plays in the chat. It may be for one person only, so it has no public link.</summary>
+    public async Task<bool> TrySendVideoAsync(
+        long chatId, byte[] mp4, int width, int height, int seconds, string caption, CancellationToken ct = default)
+    {
+        try
+        {
+            var video = new ByteArrayContent(mp4);
+            video.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("video/mp4");
+            using var form = new MultipartFormDataContent
+            {
+                { new StringContent(chatId.ToString(CultureInfo.InvariantCulture)), "chat_id" },
+                { new StringContent(caption), "caption" },
+                { new StringContent("HTML"), "parse_mode" },
+                { new StringContent(width.ToString(CultureInfo.InvariantCulture)), "width" },
+                { new StringContent(height.ToString(CultureInfo.InvariantCulture)), "height" },
+                { new StringContent(seconds.ToString(CultureInfo.InvariantCulture)), "duration" },
+                { new StringContent("true"), "supports_streaming" },
+                { video, "video", "fold-guide.mp4" },
+            };
+
+            using var response = await _http.PostAsync($"{_base}/sendVideo", form, ct);
+            if (response.IsSuccessStatusCode) return true;
+            _logger.LogWarning("Telegram sendVideo returned {Status}", (int)response.StatusCode);
+            return false;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Telegram sendVideo failed");
+            return false;
+        }
+    }
+
     /// <summary>Sends a picture the bot holds, not one at an address: it is about one person, so it has no public link.</summary>
     public async Task<bool> TrySendPictureAsync(
         long chatId, byte[] png, string caption, object? replyMarkup = null, CancellationToken ct = default)
@@ -292,6 +357,7 @@ public sealed class TelegramClient
                 new { command = "recipe", description = "Write out a recipe: title | servings, then one ingredient per line" },
                 new { command = "week", description = "Your last 7 days in a picture" },
                 new { command = "workout", description = "Your last workout and what comes next, to log as planned" },
+                new { command = "fold", description = "Learn to fold a badge you earned in paper" },
                 new { command = "notifications", description = "Get the app's notifications here, and choose which kinds" },
                 new { command = "remind", description = "Set a reminder" },
                 new { command = "reminders", description = "Your reminders, and stop one" },

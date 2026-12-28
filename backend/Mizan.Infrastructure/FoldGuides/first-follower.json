@@ -1,0 +1,25 @@
+{
+ "key": "first-follower",
+ "title": "Puppy",
+ "paper": "one square sheet, 15 cm",
+ "origin": "Traditional",
+ "seconds": 22.9,
+ "steps": [
+  {
+   "text": "Coloured side down, fold the top corner down to the bottom corner.",
+   "start": 3.4
+  },
+  {
+   "text": "Fold the left and right corners down. These are the ears.",
+   "start": 7.9
+  },
+  {
+   "text": "Fold the tip of the front layer up. This is the nose.",
+   "start": 12.15
+  },
+  {
+   "text": "Fold the chin back behind.",
+   "start": 16.65
+  }
+ ]
+}

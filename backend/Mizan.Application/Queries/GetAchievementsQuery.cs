@@ -44,6 +44,9 @@ public record AchievementDto
     public int Threshold { get; init; }
     public int Progress { get; init; }
     public bool IsEarned { get; init; }
+
+    /// <summary>The badge folds itself when it opens, and a video shows how to fold it in paper. The video is unlocked by earning it.</summary>
+    public bool HasFoldGuide { get; init; }
     public DateTime? EarnedAt { get; init; }
 }
 
@@ -141,6 +144,7 @@ public class GetAchievementsQueryHandler : IRequestHandler<GetAchievementsQuery,
             Threshold = a.Threshold,
             Progress = (int)stats.Value(a.CriteriaType),
             IsEarned = userAchievementDict.ContainsKey(a.Id),
+            HasFoldGuide = ShippedBadge.Key(a.IconUrl) is not null,
             EarnedAt = userAchievementDict.TryGetValue(a.Id, out var earnedAt) ? earnedAt : null
         }).ToList();
 

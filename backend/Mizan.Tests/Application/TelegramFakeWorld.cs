@@ -168,6 +168,9 @@ internal sealed class TelegramFakeWorld : HttpMessageHandler
     /// <summary>Every Telegram Bot API call, by method name, with its JSON body.</summary>
     public List<(string Method, JsonElement Body)> TelegramCalls { get; } = [];
 
+    /// <summary>The one badge with a fold guide that the person earned.</summary>
+    public static readonly Guid EarnedBadge = Guid.Parse("99999999-0000-4000-8000-000000000001");
+
     /// <summary>Every <c>web_app</c> button sent in any message, as text and URL.</summary>
     public List<(string Text, string Url)> AllWebAppButtons() =>
         _telegramSends.Select(s => JsonDocument.Parse(s.Body).RootElement)
@@ -393,6 +396,10 @@ internal sealed class TelegramFakeWorld : HttpMessageHandler
             return Json("""{"ok":true,"result":{}}""");
         }
 
+        // The app's own public files, which the bot uploads because Telegram does not fetch a video sticker.
+        if (url.StartsWith("https://mizan.test/badges/"))
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([0x1A, 0x45]) };
+
         if (request.Headers.Contains("X-Impersonate-User"))
         {
             SurfacesSent.Add(request.Headers.TryGetValues("X-Mizan-Surface", out var surface) ? surface.Single() : null);
@@ -476,6 +483,20 @@ internal sealed class TelegramFakeWorld : HttpMessageHandler
             return Json(HydrationJson());
         }
         if (url.Contains("api/Nutrition/daily")) return Json(DailyJson);
+        if (url.Contains($"api/Achievements/{EarnedBadge}/fold-guide/video"))
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([0, 0]) };
+        if (url.Contains($"api/Achievements/{EarnedBadge}/fold-guide"))
+            return Json("""{"achievement":"Quarter-Year Habit","slug":"quarter-year-habit","model":"Crane","paper":"one square sheet, 15 cm","traditional":true,"seconds":45.9,"steps":[{"text":"Fold in half.","startsAt":3},{"text":"Lift the wings.","startsAt":9}]}""");
+        if (url.Contains("/fold-guide"))
+            return Json("""{"errorCode":"forbidden","error":"Earn this badge first. Its fold guide unlocks with it."}""", HttpStatusCode.Forbidden);
+        if (url.Contains("api/Achievements"))
+            return Json($$"""
+                {"items":[
+                  {"id":"{{EarnedBadge}}","slug":"quarter-year-habit","name":"Quarter-Year Habit","isEarned":true,"hasFoldGuide":true,"earnedAt":"2026-12-20T08:00:00Z"},
+                  {"id":"99999999-0000-4000-8000-000000000002","slug":"iron-habit","name":"Iron Habit","isEarned":false,"hasFoldGuide":true,"earnedAt":null},
+                  {"id":"99999999-0000-4000-8000-000000000003","slug":"club","name":"Club","isEarned":true,"hasFoldGuide":false,"earnedAt":"2026-12-21T08:00:00Z"}],
+                 "totalCount":3}
+                """);
         if (url.Contains("api/Nutrition/week-report/image"))
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([0x89, 0x50]) };
         if (url.Contains("api/Nutrition/week-report"))

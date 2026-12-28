@@ -24,7 +24,7 @@ public static class AccountTools
             Name = "get_my_account",
             Title = "My account",
             Description = "Read one part of the person's account: profile (name, targets, streak, price region), plan, AI usage and consent, "
-                + "achievements and streaks, notifications, notification settings, or reminders.",
+                + "achievements and streaks, how to fold an earned badge in paper, notifications, notification settings, or reminders.",
             Kind = ToolKind.Read,
             ModeArgument = "section",
             DefaultMode = "profile",
@@ -34,6 +34,7 @@ public static class AccountTools
                 ["streakType"] = ToolSchema.Enum("achievements: the streak instead of the list.", ["nutrition", "workout"]),
                 ["query"] = ToolSchema.String("achievements: part of a name, description or category."),
                 ["category"] = ToolSchema.String("achievements: one category, such as nutrition or workout."),
+                ["badge"] = ToolSchema.String("fold_guide: the slug of an earned achievement, from the achievements section."),
                 ["page"] = ToolSchema.Integer("achievements, notifications: page, from 1."),
                 ["pageSize"] = ToolSchema.Integer("achievements, notifications: results per page, 20 by default."),
             },
@@ -91,6 +92,15 @@ public static class AccountTools
                             Page = Math.Max(1, args.OptionalInt("page") ?? 1),
                             PageSize = Math.Clamp(args.OptionalInt("pageSize") ?? 20, 1, 200),
                         },
+                },
+                new ToolMode
+                {
+                    Name = "fold_guide",
+                    Summary = "How to fold an earned badge in paper: the paper it takes and each step. Needs badge. Only for a badge the person has earned; the video is on their achievements page.",
+                    Area = ToolMode.AnyConnection,
+                    Requests = [typeof(GetFoldGuideQuery)],
+                    Replaces = [],
+                    Build = (args, _) => new GetFoldGuideQuery(args.RequiredString("badge")),
                 },
                 new ToolMode
                 {

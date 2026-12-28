@@ -1,0 +1,37 @@
+{
+ "key": "one-week-warrior",
+ "title": "Samurai helmet",
+ "paper": "one square sheet, 15 cm",
+ "origin": "Traditional",
+ "seconds": 35.4,
+ "steps": [
+  {
+   "text": "Coloured side down, fold the top corner down to the bottom corner.",
+   "start": 3.4
+  },
+  {
+   "text": "Fold the left and right corners down to the bottom corner.",
+   "start": 7.9
+  },
+  {
+   "text": "Fold both loose tips up to the top.",
+   "start": 12.15
+  },
+  {
+   "text": "Fold the tips out to the sides. These are the horns.",
+   "start": 15.85
+  },
+  {
+   "text": "Fold the front corner up, a little below the horns.",
+   "start": 20.1
+  },
+  {
+   "text": "Fold the same layer up once more along the bottom of the horns.",
+   "start": 24.1
+  },
+  {
+   "text": "Fold the last corner up behind.",
+   "start": 28.9
+  }
+ ]
+}

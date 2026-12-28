@@ -13,6 +13,11 @@
     <EmbeddedResource Include="Data\Legacy\ImportLegacyRecipeNutrition.sql" LogicalName="Mizan.Legacy.ImportLegacyRecipeNutrition.sql" />
   </ItemGroup>
 
+  <!-- How to fold each badge. The API serves them only to a person who earned it. -->
+  <ItemGroup>
+    <Content Include="FoldGuides\*.json;FoldGuides\*.mp4" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>

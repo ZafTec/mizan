@@ -1,0 +1,29 @@
+{
+ "key": "three-day-runner",
+ "title": "Paper dart",
+ "paper": "one A4 or letter sheet",
+ "origin": "Traditional",
+ "seconds": 26.9,
+ "steps": [
+  {
+   "text": "Coloured side down, fold in half lengthways and unfold.",
+   "start": 3.4
+  },
+  {
+   "text": "Fold both top corners to the middle line.",
+   "start": 7.1
+  },
+  {
+   "text": "Fold both slanted edges to the middle line.",
+   "start": 10.8
+  },
+  {
+   "text": "Fold in half, away from you.",
+   "start": 14.5
+  },
+  {
+   "text": "Fold the wings down, one to each side, a finger's width from the fold. Lift them level.",
+   "start": 17.4
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+{
+ "key": "century-club",
+ "title": "Four-point dish",
+ "paper": "one square sheet, 15 cm",
+ "origin": "Traditional",
+ "seconds": 52.0,
+ "steps": [
+  {
+   "text": "Coloured side down, fold in half edge to edge and unfold. Do it both ways.",
+   "start": 3.4
+  },
+  {
+   "text": "Fold in half behind, corner to corner, along the level line. Unfold.",
+   "start": 8.75
+  },
+  {
+   "text": "Bring the four corners together at the bottom along these creases. The sheet lies flat as a small square.",
+   "start": 13.25
+  },
+  {
+   "text": "Turn it round so that the open end is at the top.",
+   "start": 19.65
+  },
+  {
+   "text": "Fold the left and right corners to the middle line, front layers only.",
+   "start": 24.15
+  },
+  {
+   "text": "Turn over and do the same.",
+   "start": 28.95
+  },
+  {
+   "text": "Fold the top corner of the front layer down. Turn over and do the same.",
+   "start": 33.55
+  },
+  {
+   "text": "Fold the bottom corner up and unfold.",
+   "start": 38.9
+  },
+  {
+   "text": "Open it from the top and flatten the bottom into a square. Fold the last two corners down outside.",
+   "start": 42.05
+  }
+ ]
+}

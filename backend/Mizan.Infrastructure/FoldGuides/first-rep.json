@@ -1,0 +1,33 @@
+{
+ "key": "first-rep",
+ "title": "Dumbbell",
+ "paper": "one sheet cut into two squares and a strip, or see the sizes in step 1",
+ "origin": "Original, made for Mizan",
+ "seconds": 48.6,
+ "steps": [
+  {
+   "text": "Two squares of 9 cm make the weights and a strip of 12 by 6 cm makes the bar. Coloured side down, fold the left and right corners of each square to its middle.",
+   "start": 3.4
+  },
+  {
+   "text": "Fold both long edges of the strip to the middle, then fold it in half.",
+   "start": 13.85
+  },
+  {
+   "text": "Lay the bar on the middles of the two squares, close together.",
+   "start": 19.2
+  },
+  {
+   "text": "Fold the top and bottom corners of each square over the bar. A dab of glue holds them.",
+   "start": 23.7
+  },
+  {
+   "text": "Fold the four corners of each weight in to round it.",
+   "start": 30.2
+  },
+  {
+   "text": "Turn over.",
+   "start": 42.3
+  }
+ ]
+}

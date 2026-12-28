@@ -58,9 +58,11 @@ public sealed class NotifyEndpoint
         }
 
         var rendered = NotificationCards.Render(body, _options);
-        // A badge goes above its text as a sticker, which keeps its clear background. When Telegram does not take the
-        // sticker, the badge goes as the text's photo.
-        var stickerSent = rendered.StickerUrl is { } sticker && await _telegram.TrySendStickerAsync(body.TelegramUserId, sticker, ct);
+        // A badge goes above its text as a sticker, which keeps its clear background: folding itself when that can be
+        // sent, else still. When Telegram takes neither, the badge goes as the text's photo.
+        var stickerSent =
+            (rendered.VideoStickerUrl is { } folding && await _telegram.TrySendVideoStickerAsync(body.TelegramUserId, folding, ct))
+            || (rendered.StickerUrl is { } sticker && await _telegram.TrySendStickerAsync(body.TelegramUserId, sticker, ct));
         if (stickerSent) rendered = NotificationCards.Render(body, _options, asPhoto: false);
 
         if (rendered.PhotoUrl is { } photo)

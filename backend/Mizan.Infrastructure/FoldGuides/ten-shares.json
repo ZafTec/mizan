@@ -1,0 +1,33 @@
+{
+ "key": "ten-shares",
+ "title": "Paper banger",
+ "paper": "one A4 or letter sheet, thin paper is loudest",
+ "origin": "Traditional",
+ "seconds": 33.1,
+ "steps": [
+  {
+   "text": "Coloured side down, fold in half lengthways and unfold.",
+   "start": 3.4
+  },
+  {
+   "text": "Fold all four corners to the middle line.",
+   "start": 7.1
+  },
+  {
+   "text": "Fold in half along the middle line.",
+   "start": 13.6
+  },
+  {
+   "text": "Fold in half from side to side and unfold.",
+   "start": 16.75
+  },
+  {
+   "text": "Fold both points down along the middle line.",
+   "start": 20.45
+  },
+  {
+   "text": "Fold in half away from you. Hold the two points and swing it down hard.",
+   "start": 24.15
+  }
+ ]
+}

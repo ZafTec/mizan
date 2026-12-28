@@ -97,6 +97,7 @@ public static class DependencyInjection
         services.AddScoped<IStreakService, StreakService>();
         services.AddScoped<IAchievementEvaluator, AchievementEvaluator>();
         services.AddScoped<IAchievementCards, AchievementCards>();
+        services.AddSingleton<IFoldGuides, FoldGuideLibrary>();
         services.AddSingleton<IWeekReportImage, Reports.WeekReportImage>();
         services.AddScoped<INotificationWriter, NotificationWriter>();
 

@@ -1,63 +1,70 @@
 # Mizan achievement badges
 
-The revised set uses realistic folded paper: visible stock thickness, warm pulp edges, overlapping seams, origami gussets, creased faces and procedural fiber grain. Dyed paper uses the product palette; bronze, silver and gold describe pigment rather than a metallic shader. A directional upper-left light and weak fill reveal the folds without adding a ground or backdrop.
+Each badge is a sheet of paper folded into an origami model. The app shows the finished model, the sheet folds itself into it when a person opens the badge, and earning it unlocks a video that shows how to fold the same model in real paper. One description of the folds makes all three, so the picture, the animation and the guide cannot disagree.
 
-The set contains 29 achievement glyphs and three level marks. The packaged PNGs live once, in `frontend/public/badges/512` and `frontend/public/badges/128`, which the app serves as the default badges; `deliverables/` holds the review sheets, the manifest, the render report and the GLBs. `deliverables/contact-sheet.png` shows every glyph at **28 px**, beside a **14 px Archivo** label, on cream and dark paper. Each pair shows earned and the CSS-equivalent grayscale/50%-opacity state. `detail-sheet.png` shows the 128 px copies for inspecting geometry and edges. `silhouette-sheet.png` renders every alpha silhouette in the same ink at 28 px to check whether shape alone distinguishes the marks.
+There are 29 models, one for each achievement, and the three level marks use the bronze, silver and gold ones. `contact-sheet.png` shows every badge at 28 px, the size of the list, earned and still to earn, on light and dark paper.
 
-Euaell approved the set on 25 December 2026. The app ships the `128/` files as defaults (see `BranchDataMotion` beside the branch migration); the 512 px files are for the administrator's **Upload badge** control at `/admin/achievements/[id]/edit` when a record needs a different mark. The manifest maps filenames to the seeded achievement IDs; confirm each record against the current catalog since administrators may rename or remove records.
+Matte paper with a little grain, one soft light from the upper left, nothing under or around the model. The colours are the product's: clay, verdigris, leaf, ink, bronze, silver and gold, with cream for the back of the sheet, and none is pure black or white, because a badge lies on both papers. The shape comes first: two badges must differ at 28 px without their colour. A badge that is not earned is its shape in muted ink; the page does that, not a second file.
 
-## Telegram stickers
+## The models
 
-`frontend/public/badges/sticker` holds the same marks as Telegram stickers: WebP, 512 px, with a white edge so that they read on a light or a dark chat. The bot sends one above an achievement's message. After a badge changes, make them again:
+Every model is a traditional one that has no known designer, or was made for Mizan. Do not add a living designer's model, and do not copy a published diagram or video.
 
-```sh
-uv run --with pillow --with numpy --with scipy python make_stickers.py
-```
+| Badge | Model | Badge | Model |
+| --- | --- | --- | --- |
+| first-meal | Paper cup | volume | Paper balloon |
+| getting-started | Masu box | template-ten | Envelope |
+| century-club | Four-point dish | baseline-set | House |
+| half-grand | Organ | body-tracker | Butterfly |
+| kitchen-opener | Salt cellar | bronze-badge | Bronze rosette |
+| chefs-shelf | Cook's paper hat | silver-badge | Silver star |
+| three-day-runner | Paper dart | gold-badge | Gold star with a rosette |
+| one-week-warrior | Samurai helmet | first-share | Tulip |
+| two-week-titan | Whale | ten-shares | Paper banger |
+| monthly-master | Ninja star | first-follower | Puppy |
+| quarter-year-habit | Crane | ten-followers | Yakko, the paper footman |
+| first-rep | Dumbbell (made for Mizan) | reactions | Heart |
+| gym-regular | T-shirt | comments | Speech bubble (made for Mizan) |
+| iron-habit | Loaded barbell (made for Mizan) | workout-week | Pinwheel |
+| first-pr | Jumping frog | | |
 
-The files also work as a sticker pack: send them to Telegram's @Stickers bot.
+## How a model is checked
 
-## Rebuild
-
-Requirements: Blender 4.2 LTS or later, an NVIDIA OptiX GPU, Python with Pillow, oxipng, and an Archivo TTF for the sheet labels. No geometry textures or external models are needed.
-
-From this folder:
-
-```sh
-blender -b badges.blend --python render_badges.py -- --out ./deliverables
-python render_badges.py --postprocess --out ./deliverables --oxipng /path/to/oxipng --font /path/to/Archivo.ttf
-```
-
-Blender writes the raw 512 px renders into `deliverables/`; they are ignored by git. `--postprocess` packages them into `--assets`, which defaults to `../../frontend/public/badges`, and writes the sheets and `manifest.json` into `--out`. Nothing else copies badge files.
-
-`badges.blend` contains one scene, a representative badge, the shared camera/lights, and embedded copies of the script and catalog. The script rebuilds the scene on each run. The adjacent script and catalog are the editable sources. To save changes back into the blend:
-
-```sh
-blender -b --python render_badges.py -- --prepare-only --save-blend ./badges.blend --out ./deliverables
-```
-
-Add one row to `catalog.json` with `key`, `name`, `category`, `motif`, `tier` and `pigment`. Nutrition motifs include a shallow bowl (`empty-bowl`), bowl on a wide plate (`plate`), two stacked bowls (`filled-bowl`), three stacked bowls (`harvest-bowl`), a recipe bowl and a pot. The consistency `steps` motif produces one through five accordion folds; the fourth tier is bound, and the fifth is bound and upright. Other motifs cover dumbbells, barbells, deep loaded bars, large-plate bars, racks, trap bars, plate stacks, tapes, scales, paired people and level tallies. `seed` is only for the original 20 position-seeded records; later records use `md5('mizan-achievement:<key>')`. Level marks have no achievement ID.
-
-Generate a geometry-only silhouette review before rendering. These commands never run Cycles or overwrite the existing delivery PNGs:
+`fold.py` holds the paper as flat facets and moves them only by exact reflections, so a sheet cannot stretch. After every flat fold it checks that no crease has pulled apart and that no layer passes through another, and it stops with the step's name when a fold is impossible. `model.py` checks a finished three-dimensional shape in the same way where its facets stay flat: the crease angles must close around every corner. `check.py` runs all of it:
 
 ```sh
-blender -b --python render_badges.py -- --silhouette-geometry --out ./proof-paper/scope
-python render_badges.py --silhouette-preview --out ./proof-paper/scope --font /path/to/Archivo.ttf --keys first-meal,getting-started,century-club,half-grand,three-day-runner,one-week-warrior,two-week-titan,monthly-master,quarter-year-habit,gym-regular,first-pr
+uv run --python 3.13 --with bpy --with numpy --with scipy --with shapely --with pillow --with python-sat python check.py
 ```
 
-`proof-paper/scope/silhouette-sheet.png` checks all 32 glyphs at 28 px on both papers. `silhouette-detail.png` enlarges the changed outlines for inspecting folds. After review, pass the same `--keys` list to both the Blender render command and the Python `--postprocess` command. Subset packaging preserves all other PNGs and manifest entries byte-for-byte while rebuilding the three delivery sheets.
+What the check does not know is how paper feels: whether a thick stack is hard to crease, or a pocket hard to open. Paper that bends in a curve (the mouth of the cup, the lifted wings) is drawn, not proved.
 
-Export all 32 compact GLBs, without a render:
+## The files that ship
+
+| File | Where | What |
+| --- | --- | --- |
+| `achievement-<key>.png` | `frontend/public/badges/512` and `128` | The finished badge, clear background, at most 60 KB |
+| `achievement-<key>.webp` | `frontend/public/badges/fold` | The fold, 360 px, about two seconds, plays once |
+| `achievement-<key>.webp`, `.webm` | `frontend/public/badges/sticker` | Telegram stickers: still, and folding (at most 256 KB) |
+| `<key>.mp4`, `<key>.json` | `backend/Mizan.Infrastructure/FoldGuides` | The guide: 720 by 900 px, and its steps with the second each starts |
+| `level-<tier>.png` | `512`, `128`, `sticker` | The level marks |
+
+The first four folders are public. A guide is not: only the API gives it out, to a person who earned the badge ([fold guides](../../docs/ARCHITECTURE.md#notifications)).
+
+## Make them again
+
+Blender runs as the Python package `bpy`; no installed Blender and no graphics card are needed. `ffmpeg` with x264 and VP9 must be on the path. Use the same `uv run --with ...` as above for each command:
 
 ```sh
-blender -b --python render_badges.py -- --glb ./deliverables/glb
+python preview.py quarter-year-habit   # every fold on one sheet, in .build/, while you design
+python film.py quarter-year-habit      # the pictures of one badge, into .build/frames
+python cut.py quarter-year-habit       # its films, into .build/cut
+python package.py quarter-year-habit   # into the app and the API, and the contact sheet
 ```
 
-Each GLB contains the same joined mesh and orthographic camera, uses Draco mesh compression, and must remain below 80,000 bytes. A viewer needs a Draco decoder. No images or textures are baked or included. glTF cannot encode Blender's procedural fiber/bump nodes, ambient occlusion shader or area lights; the GLBs use the matching base pigment, roughness and paper sheen, and store the Blender procedural settings and area-light setup as scene metadata. The source Blender materials and lighting remain intact.
+Without a key, `check.py` and `package.py` take every badge. A badge takes six to twenty minutes on one processor core, and badges can run side by side. `make_stickers.py` makes the still stickers alone.
 
-Rendering uses Cycles, OptiX, 256 samples with adaptive sampling and OptiX denoising, transparent film, Standard color management, 512 px RGBA 8-bit and a 30° elevated/35° yaw orthographic camera. Every glyph fits its projected mesh silhouette to 80% of the frame on the longer axis. Paper roughness varies procedurally from 0.72 to 0.92; metallic is zero. Fine fibers and broader wrinkles use bump shading; every shell has physical thickness and a contrasting uncoated reverse. Geometry is joined into one mesh per badge. No floor, enclosing decoration or baked shadow is present.
+## Add or change a badge
 
-Packaging downsizes with Lanczos using premultiplied channels, then exports straight alpha. PNG pixels are encoded in sRGB; metadata is stripped as requested. oxipng runs at `-o4 --strip all` while retaining 8-bit RGBA. If lossless optimization exceeds 60,000 bytes, the packager rounds RGB channels in steps of two to ten code values while preserving alpha and surface texture; palette reduction is a last fallback. It validates all files and records their dimensions, byte sizes, compression choices, alpha bounds and hashes in `manifest.json`.
+Write a function in `models.py` with the achievement's key as its name. Each `m.step("...")` is one step of the guide: write it for a person who has never folded paper, and put the creases that a later fold needs in a step of their own (`back=True` folds and unfolds). Then run the four commands. The backend test `EveryShippedBadgeFoldsItself_AndHasItsGuide` fails when a shipped badge lacks one of its files.
 
-Rookie has no mark. Bronze, Silver and Gold use one, two and three open folded paper tallies. Platinum reuses the three-tally gold geometry with the `platinum` pigment (`#B9C4CC`); it is not a fourth required file. Changing the pigment requires a rerender because these are raster assets.
-
-To give a record another mark, upload it through the administrator editor, then check `/achievements` on a phone in both themes. A record without a badge shows a plain award mark. API upload requires an administrator session: `POST /api/Uploads/image?folder=Achievements` with the file as `file`, then `PUT /api/Achievements/{id}` using the returned URL as `iconUrl` **and preserving the other current record fields**. The PUT replaces those fields; do not send only `iconUrl`.
+To give one record another picture without this, an administrator uploads it at `/admin/achievements/[slug]/edit`. An uploaded badge fades in, and has no fold guide.

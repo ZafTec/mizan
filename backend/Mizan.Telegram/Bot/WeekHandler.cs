@@ -48,7 +48,7 @@ public sealed class WeekHandler
         var caption = Caption(report);
         var before = InlineKeyboardMarkup.Column(
             InlineKeyboardButton.Callback("The week before", $"{Prefix}{report.From.AddDays(-1):yyyy-MM-dd}"));
-        var picture = await _api.GetImageAsync(user.UserId, "api/Nutrition/week-report/image" + Query(report.To), ct);
+        var picture = await _api.GetFileAsync(user.UserId, "api/Nutrition/week-report/image" + Query(report.To), ct);
         // The words hold the whole report, so a picture that fails takes nothing away.
         if (picture is null || !await _telegram.TrySendPictureAsync(chatId, picture, caption, before, ct))
             await _telegram.SendMessageAsync(chatId, caption, before, ct);
@@ -60,7 +60,7 @@ public sealed class WeekHandler
     {
         foreach (var to in Weeks(cards))
         {
-            if (await _api.GetImageAsync(user.UserId, "api/Nutrition/week-report/image" + Query(to), ct) is { } picture)
+            if (await _api.GetFileAsync(user.UserId, "api/Nutrition/week-report/image" + Query(to), ct) is { } picture)
                 await _telegram.TrySendPictureAsync(chatId, picture, string.Empty, ct: ct);
         }
     }

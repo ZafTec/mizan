@@ -1,4 +1,5 @@
 using System.Globalization;
+using Mizan.Application.Interfaces;
 using Mizan.Contracts.Notifications;
 using Mizan.Domain.Entities;
 using Mizan.Domain.Goals;
@@ -18,6 +19,7 @@ public static class NotificationMessages
     public static NotificationMessage Achievement(Achievement achievement, string? imageUrl)
     {
         var facts = new List<NotificationFact> { new("Points", $"+{achievement.Points.ToString(CultureInfo.InvariantCulture)}") };
+        var foldable = ShippedBadge.Key(achievement.IconUrl) is not null && achievement.Slug.Length > 0;
         if (!string.IsNullOrWhiteSpace(achievement.Category)) facts.Add(new("Category", Capitalise(achievement.Category)));
 
         return new NotificationMessage(
@@ -25,9 +27,15 @@ public static class NotificationMessages
             $"Achievement unlocked: {achievement.Name}",
             achievement.Description,
             imageUrl,
-            [new NotificationAction("See achievements", AchievementsPath)],
-            facts);
+            foldable
+                ? [new NotificationAction("See how to fold it", BadgePath(achievement)), new NotificationAction("See achievements", AchievementsPath)]
+                : [new NotificationAction("See achievements", AchievementsPath)],
+            facts,
+            foldable ? achievement.Id : null);
     }
+
+    /// <summary>The achievements page with this badge open.</summary>
+    public static string BadgePath(Achievement achievement) => $"{AchievementsPath}?badge={achievement.Slug}";
 
     public const string GoalPath = "/goal";
 
@@ -82,6 +90,10 @@ public static class NotificationMessages
         imageUrl is not null && imageUrl.EndsWith(".png", StringComparison.Ordinal) && imageUrl.Contains("/badges/512/", StringComparison.Ordinal)
             ? imageUrl.Replace("/badges/512/", "/badges/sticker/", StringComparison.Ordinal)[..^".png".Length] + ".webp"
             : null;
+
+    /// <summary>The badge folding itself, as a Telegram video sticker: the same name as its sticker, as WebM. The level marks have none.</summary>
+    public static string? BadgeVideoSticker(string? imageUrl) =>
+        ShippedBadge.Key(imageUrl) is not null ? BadgeSticker(imageUrl)?.Replace(".webp", ".webm", StringComparison.Ordinal) : null;
 
     public static NotificationMessage PlanDrafted(string coachName, MealPlan plan) =>
         new(
