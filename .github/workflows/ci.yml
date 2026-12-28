@@ -223,6 +223,35 @@ jobs:
           frontend/test-results
         retention-days: 7
 
+  android:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - name: Check the Gradle wrapper
+      uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+    - name: Setup Java
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: 21
+        cache: gradle
+
+    # The release build is part of the check: only it runs R8. The runner has the Android licences,
+    # so Gradle may fetch the platform that the app compiles against.
+    - name: Lint, test and build
+      working-directory: android
+      run: ./gradlew lintDebug testDebugUnitTest assembleRelease --continue -Pandroid.builder.sdkDownload=true
+
+    - name: Upload reports
+      if: ${{ failure() }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: android-reports
+        path: android/app/build/reports
+        retention-days: 7
+
   image-users:
     runs-on: ubuntu-latest
     steps:

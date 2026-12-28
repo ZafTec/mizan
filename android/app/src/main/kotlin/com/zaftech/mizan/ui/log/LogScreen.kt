@@ -1,0 +1,196 @@
+package com.zaftech.mizan.ui.log
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.zaftech.mizan.R
+import com.zaftech.mizan.api.Food
+import com.zaftech.mizan.api.Suggestion
+import com.zaftech.mizan.ui.ArrowButton
+import com.zaftech.mizan.ui.ErrorNote
+import com.zaftech.mizan.ui.HairRule
+import com.zaftech.mizan.ui.MutedText
+import com.zaftech.mizan.ui.PrimaryButton
+import com.zaftech.mizan.ui.ScreenPadding
+import com.zaftech.mizan.ui.SectionHeader
+import com.zaftech.mizan.ui.figure
+import com.zaftech.mizan.ui.mealName
+
+class LogActions(
+    val onBack: () -> Unit,
+    val onMealType: (String) -> Unit,
+    val onSearch: (String) -> Unit,
+    val onRetry: () -> Unit,
+    val onFood: (Food) -> Unit,
+    val onSuggestion: (Suggestion) -> Unit,
+    val onAmount: (String) -> Unit,
+    val onClearChoice: () -> Unit,
+    val onSave: () -> Unit,
+)
+
+@Composable
+fun LogScreen(state: LogState, actions: LogActions) {
+    val choice = state.choice
+    BackHandler(enabled = choice != null, onBack = actions.onClearChoice)
+
+    Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { insets ->
+        Column(Modifier.fillMaxSize().padding(insets)) {
+            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                ArrowButton("‹", stringResource(R.string.back), if (choice != null) actions.onClearChoice else actions.onBack)
+                SectionHeader(choice?.name ?: stringResource(R.string.log_entry), Modifier.weight(1f))
+            }
+            MealTypePicker(state.mealType, actions.onMealType)
+            if (choice == null) Find(state, actions) else Amount(state, choice, actions)
+        }
+    }
+}
+
+@Composable
+private fun MealTypePicker(selected: String, onSelect: (String) -> Unit) {
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = ScreenPadding),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        MealTypes.forEach { type ->
+            FilterChip(
+                selected = type == selected,
+                onClick = { onSelect(type) },
+                label = { Text(mealName(type)) },
+                shape = MaterialTheme.shapes.small,
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Find(state: LogState, actions: LogActions) {
+    OutlinedTextField(
+        state.query,
+        actions.onSearch,
+        Modifier.fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 8.dp),
+        label = { Text(stringResource(R.string.search_foods)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+    )
+    val results = state.results
+    LazyColumn(contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 8.dp)) {
+        state.error?.let { error ->
+            item("error") { ErrorNote(error, onRetry = actions.onRetry) }
+        }
+        when {
+            results != null && results.isEmpty() ->
+                item("none") { MutedText(stringResource(R.string.no_foods, state.query.trim())) }
+
+            results != null -> {
+                item("results") { SectionHeader(stringResource(R.string.results)) }
+                items(results, key = { it.id }) { food ->
+                    Option(food.name, listOfNotNull(food.brand, stringResource(R.string.per_100g, figure(food.caloriesPer100g))).joinToString(" · ")) {
+                        actions.onFood(food)
+                    }
+                }
+            }
+
+            state.query.trim().length >= 2 && state.error == null ->
+                item("loading") { MutedText(stringResource(R.string.loading)) }
+
+            state.query.trim().length < 2 -> {
+                if (state.suggestions.isNotEmpty()) {
+                    item("often") { SectionHeader(stringResource(R.string.often_logged)) }
+                    items(state.suggestions, key = { "${it.foodId}-${it.recipeId}" }) { suggestion ->
+                        Option(
+                            suggestion.name,
+                            listOfNotNull(
+                                suggestion.grams?.let { stringResource(R.string.grams, figure(it)) },
+                                suggestion.calories?.let { stringResource(R.string.kcal, figure(it)) },
+                            ).joinToString(" · "),
+                        ) { actions.onSuggestion(suggestion) }
+                    }
+                } else {
+                    item("hint") { MutedText(stringResource(R.string.search_hint)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Option(name: String, detail: String, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 48.dp)) {
+        HairRule()
+        Text(name, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelLarge)
+        MutedText(detail, Modifier.padding(bottom = 8.dp))
+    }
+}
+
+@Composable
+private fun Amount(state: LogState, choice: Choice, actions: LogActions) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding, vertical = 8.dp)) {
+        OutlinedTextField(
+            choice.amount,
+            actions.onAmount,
+            Modifier.fillMaxWidth().focusRequester(focus),
+            label = { Text(stringResource(if (choice.inServings) R.string.amount_servings else R.string.amount_grams)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { actions.onSave() }),
+        )
+        // Holds its height while a new answer is on its way, so the button does not jump.
+        Column(Modifier.heightIn(min = 72.dp).padding(vertical = 12.dp)) {
+            state.preview?.let { preview ->
+                Text(stringResource(R.string.kcal, figure(preview.calories)), style = MaterialTheme.typography.titleLarge)
+                MutedText(
+                    stringResource(
+                        R.string.macros, figure(preview.proteinGrams), figure(preview.carbsGrams), figure(preview.fatGrams),
+                    ),
+                )
+            }
+        }
+        state.error?.let { ErrorNote(it) }
+        PrimaryButton(
+            stringResource(if (state.saving) R.string.logging else R.string.log_food),
+            actions.onSave,
+            Modifier.fillMaxWidth(),
+            enabled = choice.value != null && !state.saving,
+        )
+    }
+}

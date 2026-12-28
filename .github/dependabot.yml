@@ -26,6 +26,14 @@ updates:
       frontend:
         patterns: ["*"]
 
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: weekly
+    groups:
+      android:
+        patterns: ["*"]
+
   - package-ecosystem: docker
     directories:
       - /backend

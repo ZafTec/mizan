@@ -1,0 +1,85 @@
+package com.zaftech.mizan
+
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import com.zaftech.mizan.auth.AuthRecord
+import com.zaftech.mizan.auth.Tokens
+import com.zaftech.mizan.ui.MizanRoot
+import com.zaftech.mizan.ui.signin.SignInViewModel
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@OptIn(ExperimentalTestApi::class)
+@RunWith(RobolectricTestRunner::class)
+class DiaryStoryTest {
+    @get:Rule val compose = createComposeRule()
+    private val mizan = FakeMizan()
+
+    @Before fun openSignedIn() {
+        val services = Services(
+            mizan.origin, mizan.origin,
+            MemoryAuthStore(AuthRecord(Tokens("access-0", "refresh-0", Long.MAX_VALUE))),
+        )
+        val signIn = SignInViewModel(services.auth)
+        compose.setContent { MizanRoot(services, signIn, openBrowser = { true }) }
+        compose.waitUntilAtLeastOneExists(hasText("1,240"), WAIT)
+    }
+
+    @After fun close() = mizan.close()
+
+    @Test fun `a person sees the day, with a recipe as one line`() {
+        compose.onNodeWithText("of 2,100 kcal").assertExists()
+        compose.onNodeWithText("80 of 150 g").assertExists()
+        compose.onNodeWithText("Shiro").assertExists()
+        compose.onNodeWithText("Chickpea flour").assertDoesNotExist()
+    }
+
+    @Test fun `a person logs a food by weight, and trying again after a lost answer logs it once`() {
+        compose.onNodeWithText("Log entry").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Search foods"), WAIT)
+        compose.onNodeWithText("Lunch").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("rice")
+        compose.waitUntilAtLeastOneExists(hasText("White rice, cooked"), WAIT)
+        compose.onNodeWithText("White rice, cooked").performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement("150")
+        compose.waitUntilAtLeastOneExists(hasText("195 kcal"), WAIT)
+
+        mizan.losesLogAnswers = true
+        compose.onNodeWithText("Log").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Mizan could not be reached. Check your connection."), WAIT)
+        mizan.losesLogAnswers = false
+        compose.onNodeWithText("Log").performClick()
+
+        // Back on Today, with the server's new total.
+        compose.waitUntilAtLeastOneExists(hasText("1,370"), WAIT)
+        val food = mizan.logged.single()
+        assertTrue(food, """"foodId":"rice"""" in food && """"amountGrams":150""" in food && """"mealType":"LUNCH"""" in food)
+        assertEquals(1, mizan.requests("POST /api/Nutrition/log").map { it.idempotencyKey }.distinct().size)
+    }
+
+    @Test fun `a person adds water`() {
+        val add = hasContentDescription("Add 250 ml of water")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(add)
+        compose.onNode(add).performClick()
+        compose.waitUntilAtLeastOneExists(hasText("250 of 2,000 ml"), WAIT)
+    }
+
+    private companion object {
+        const val WAIT = 10_000L
+    }
+}

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mizan</string>
+
+    <string name="sign_in_lead">Meals, water and targets, kept like a ledger.</string>
+    <string name="sign_in">Sign in</string>
+    <string name="sign_in_note">Your browser opens to sign in or create an account.</string>
+    <string name="signing_in">Signing in</string>
+    <string name="no_browser">No browser is available to sign in with.</string>
+    <string name="sign_out">Sign out</string>
+
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="previous_day">Previous day</string>
+    <string name="next_day">Next day</string>
+    <string name="back">Back</string>
+    <string name="retry">Try again</string>
+    <string name="cancel">Cancel</string>
+    <string name="remove">Remove</string>
+    <string name="loading">Loading</string>
+
+    <string name="calories">Calories</string>
+    <string name="protein">Protein</string>
+    <string name="carbs">Carbs</string>
+    <string name="fat">Fat</string>
+    <string name="kcal">%1$s kcal</string>
+    <string name="kcal_of_target">of %1$s kcal</string>
+    <string name="grams">%1$s g</string>
+    <string name="grams_of_target">%1$s of %2$s g</string>
+    <string name="macros">P %1$s · C %2$s · F %3$s</string>
+
+    <string name="nothing_logged">Nothing logged yet.</string>
+    <string name="log_entry">Log entry</string>
+    <string name="add">Add</string>
+    <string name="add_to_meal">Add to %1$s</string>
+    <string name="remove_entry_title">Remove %1$s?</string>
+    <string name="remove_entry_body">It leaves this day\'s totals.</string>
+
+    <string name="water">Water</string>
+    <string name="ml_of_target">%1$s of %2$s ml</string>
+    <string name="add_ml">+ %1$s ml</string>
+    <string name="add_ml_description">Add %1$s ml of water</string>
+
+    <string name="breakfast">Breakfast</string>
+    <string name="lunch">Lunch</string>
+    <string name="dinner">Dinner</string>
+    <string name="snack">Snack</string>
+    <string name="drink">Drink</string>
+    <string name="meal">Meal</string>
+
+    <string name="search_foods">Search foods</string>
+    <string name="often_logged">Often logged</string>
+    <string name="results">Results</string>
+    <string name="no_foods">No food matches “%1$s”.</string>
+    <string name="search_hint">Type at least two letters to search the catalogue.</string>
+    <string name="per_100g">%1$s kcal per 100 g</string>
+    <string name="amount_grams">Amount in grams</string>
+    <string name="amount_servings">Servings</string>
+    <string name="log_food">Log</string>
+    <string name="logging">Logging</string>
+
+    <string name="notification_channel" translatable="false">mizan</string>
+    <string name="notifications">Notifications</string>
+    <string name="notifications_off">Reminders and messages do not reach this phone.</string>
+    <string name="notifications_turn_on">Turn on notifications</string>
+
+    <string name="update_available">A new version of Mizan is out.</string>
+    <string name="update_downloading">The new version is downloading.</string>
+    <string name="update_ready">The new version is ready.</string>
+    <string name="update_now">Update</string>
+    <string name="update_restart">Restart Mizan</string>
+
+    <string name="error_offline">Mizan could not be reached. Check your connection.</string>
+    <string name="error_server">Mizan could not do that (%1$d).</string>
+    <string name="error_sign_in">Sign-in did not finish. Try again.</string>
+</resources>
