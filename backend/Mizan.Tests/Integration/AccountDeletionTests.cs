@@ -217,7 +217,8 @@ public class AccountDeletionTests
                 new Recipe { Id = Guid.NewGuid(), UserId = friend, Title = "Misir, copied", ImageUrl = PhotoStore.Base + shared },
                 new AiChatThread
                 {
-                    Id = Guid.NewGuid(), UserId = cook,
+                    Id = Guid.NewGuid(),
+                    UserId = cook,
                     Messages = [new AiChatMessage { Id = Guid.NewGuid(), Role = AiChatRole.User, Content = "What is this?", ImageUrl = PhotoStore.Base + chat }],
                 });
             await seed.ServiceProvider.GetRequiredService<IOutbox>().ScheduleAsync(
@@ -260,7 +261,11 @@ public class AccountDeletionTests
 
         var updated = await client.PutAsJsonAsync($"/api/Recipes/{recipe.Id}", new
         {
-            recipe.Id, recipe.Title, recipe.Servings, ImageUrl = PhotoStore.Base + second, Ingredients = new[] { new { IngredientText = "Shiro powder" } },
+            recipe.Id,
+            recipe.Title,
+            recipe.Servings,
+            ImageUrl = PhotoStore.Base + second,
+            Ingredients = new[] { new { IngredientText = "Shiro powder" } },
         });
         updated.IsSuccessStatusCode.Should().BeTrue(await updated.Content.ReadAsStringAsync());
         await DrainAsync(factory.Services);
