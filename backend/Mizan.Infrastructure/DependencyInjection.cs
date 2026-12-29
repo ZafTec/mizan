@@ -151,7 +151,9 @@ public static class DependencyInjection
         services.AddSingleton<AiEndUserTokens>();
         services.AddSingleton<IAiCallIdentity>(provider => provider.GetRequiredService<AiEndUserTokens>());
         services.AddSingleton<IEndUserSigningKeys>(provider => provider.GetRequiredService<AiEndUserTokens>());
-        services.AddSingleton<IAiProvider, OpenAiCompatibleProvider>();
+        services.AddSingleton<OpenAiCompatibleProvider>();
+        services.AddSingleton<AnchorAgentProvider>();
+        services.AddSingleton<IAiProvider, ConfiguredAiProvider>();
         services.AddSingleton<IAiProviderIncidents, AiProviderIncidents>();
         services.AddSingleton<IAiCeilings, AiCeilings>();
         services.AddSingleton<IAiTierDefaults, AiTierDefaults>();

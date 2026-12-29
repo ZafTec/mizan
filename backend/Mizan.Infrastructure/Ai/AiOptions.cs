@@ -16,6 +16,12 @@ public class AiOptions
 
     public string ApiKey { get; set; } = string.Empty;
     public string Model { get; set; } = "gpt-5.6-luna";
+    /// <summary>
+    /// The Anchor agent that answers instead of <see cref="Model"/>. The endpoint is then Anchor's
+    /// address and the key an Anchor application key (docs/AI.md#an-anchor-agent). Empty calls the model.
+    /// </summary>
+    public string AgentId { get; set; } = string.Empty;
+
     public int MaxOutputTokens { get; set; } = 1024;
     public int TimeoutSeconds { get; set; } = 60;
 

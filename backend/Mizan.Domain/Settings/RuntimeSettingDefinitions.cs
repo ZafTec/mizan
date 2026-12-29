@@ -369,6 +369,7 @@ public static class RuntimeSettingDefinitions
             new("Ai.BaseUrl", provider, "Endpoint", "An OpenAI-compatible endpoint, such as https://api.example/v1. Empty turns the assistant off.", RuntimeSettingType.String) { Format = RuntimeSettingFormat.Url, AllowEmpty = true },
             new("Ai.ApiKey", provider, "API key", "The provider key. Stored encrypted and never shown again.", RuntimeSettingType.String, IsSecret: true),
             new("Ai.Model", provider, "Model", "The model or deployment name sent with every call.", RuntimeSettingType.String) { MaxLength = 200, Default = "gpt-5.6-luna" },
+            new("Ai.AgentId", provider, "Anchor agent", "The id of a published Anchor agent that answers instead of the model. The endpoint is then Anchor and the key an Anchor application key. Empty calls the model.", RuntimeSettingType.String) { MaxLength = 36, AllowEmpty = true },
             new("Ai.MaxOutputTokens", provider, "Output tokens", "The default limit on tokens in one answer.", RuntimeSettingType.Int) { Min = 1, Max = 200_000, Default = "1024" },
             new("Ai.TimeoutSeconds", provider, "Timeout (seconds)", "How long one call may take.", RuntimeSettingType.Int) { Min = 5, Max = 600, Default = "60" },
             new("Ai.SupportsTemperature", provider, "Send temperature", "False for models that reject a temperature.", RuntimeSettingType.Bool) { Default = "true" },

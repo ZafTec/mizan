@@ -89,7 +89,7 @@ Scheduled notifications live in `notification_schedules` ([architecture](ARCHITE
 | Section | Keys |
 | --- | --- |
 | Email | `Smtp.Host`, `Port`, `Security`, `Username`, `Password`, `FromAddress`, `FromName`, `LocalDomain` |
-| AI provider | `Ai.BaseUrl`, `ApiKey`, `Model`, `MaxOutputTokens`, `TimeoutSeconds`, `SupportsTemperature`, `ReasoningEffort`, the photo endpoint `Vision.BaseUrl`, `Vision.ApiKey` and `Vision.Model` ([photos](AI.md#photos)), prompt and completion prices, `ConversationGapHours` |
+| AI provider | `Ai.BaseUrl`, `ApiKey`, `Model`, `AgentId` ([an Anchor agent](AI.md#an-anchor-agent)), `MaxOutputTokens`, `TimeoutSeconds`, `SupportsTemperature`, `ReasoningEffort`, the photo endpoint `Vision.BaseUrl`, `Vision.ApiKey` and `Vision.Model` ([photos](AI.md#photos)), prompt and completion prices, `ConversationGapHours` |
 | AI limits | `Ai.GlobalDailyTokens`, `Ai.GlobalDailyCostMicros`, and `DailyRequests` and `DailyTokens` for `Free`, `Pro`, `PlanningFree`, `PlanningPro`, `Onboarding`, `Trainer`, `Eval` |
 | Storage | `Storage.ServiceUrl`, `Region`, `AccessKeyId`, `SecretAccessKey`, `Bucket`, `ForcePathStyle`, `PublicBaseUrl`, `PresignedUrlMinutes`, `MaxUploadBytes`, `MaxModelBytes` |
 | Telegram | `Telegram.BotToken`, `BotUsername`, `UseWebhook`, `WebhookSecret`, `MiniAppUrl`, `MiniAppMaxAgeSeconds`, `MiniAppSessionHours`, `BotServiceUrl` |

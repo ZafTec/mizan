@@ -1,0 +1,2516 @@
+[
+  {
+    "name": "find_food",
+    "kind": "client",
+    "description": "Find foods in the catalogue or the person's saved recipes, with nutrition (foods per 100 g, recipes per serving) and, for a food, its price. Search before logging, and use the returned id: servings are a count of the food's own serving, not grams (log_food also takes amountGrams).",
+    "changes_data": false,
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "food",
+            "recipe",
+            "fit",
+            null
+          ],
+          "description": "food: Search the food catalogue by query, or read one food by foodId (with includePrice for its price). The default.\nrecipe: The person's saved recipes (their own, their household's and the public ones they favourited), by query or all; or one by recipeId.\nfit: The saved recipes ranked, best first, by how well one serving fits what is left of the day's targets, with what each would leave. Report the ranking as given.",
+          "default": "food"
+        },
+        "query": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "food, recipe: part of the name (or brand). For recipes, leave it out to list every saved recipe, favourites and the most recently logged first."
+        },
+        "foodId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "food: one food by id, with full nutrition, instead of a search."
+        },
+        "includePrice": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "food with foodId: also the price in the person's region (per kg and as quoted, with currency and confidence)."
+        },
+        "recipeId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "recipe: one recipe by id, with ingredients, method and nutrition, instead of a search."
+        },
+        "favoritesOnly": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "recipe: only favourites."
+        },
+        "sortBy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "calories",
+            "protein",
+            "carbs",
+            "fat",
+            "proteinCalorieRatio",
+            "totalTime",
+            "title",
+            "frequent",
+            "createdAt",
+            "updatedAt",
+            null
+          ],
+          "description": "recipe: the order. protein and proteinCalorieRatio put the highest first; calories, carbs, fat and totalTime the lowest; createdAt and updatedAt the newest."
+        },
+        "maxCalories": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "recipe: at most this many kcal a serving."
+        },
+        "minProtein": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "recipe: at least this many g protein a serving."
+        },
+        "minProteinCalorieRatio": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "recipe: at least this share of calories from protein, in percent."
+        },
+        "maxTotalMinutes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "recipe: prep plus cook time at most this many minutes."
+        },
+        "page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Page, from 1."
+        },
+        "pageSize": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Results per page, 20 by default (at most 30)."
+        },
+        "date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "fit: the day, YYYY-MM-DD; today by default."
+        },
+        "count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "fit: how many recipes, 1 to 20 (5 by default)."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_nutrition",
+    "kind": "client",
+    "description": "What the person ate and drank against their targets: one day's totals with its water and other drinks (and its diary entries and the goal on request), daily totals over a range, a week's report, or the goal with its history and check-ins. The day view renders the nutrition-day view in hosts that show apps.",
+    "changes_data": false,
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "view": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "day",
+            "week",
+            null
+          ],
+          "description": "day: One day's totals against the targets, by meal; include entries and/or goal for more. The default.\nweek: A report on the seven days that end on to: each day, the averages against the targets, training and weight. In Mizan's own chats it also shows the person a picture, so use it when they ask for a report, a chart or a summary of their week.",
+          "default": "day"
+        },
+        "date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "day: YYYY-MM-DD, today by default."
+        },
+        "include": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string",
+            "enum": [
+              "entries",
+              "goal"
+            ],
+            "description": "A part to add."
+          },
+          "description": "day: also return \"entries\" (the diary rows, by meal and logged recipe) and/or \"goal\" (the active goal)."
+        },
+        "from": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "range, goals: the first day, YYYY-MM-DD. range: 7 days back by default; goals: 30."
+        },
+        "to": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "range, week: the last day, YYYY-MM-DD, today by default."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "log_food",
+    "kind": "client",
+    "description": "Log one or many things eaten or drunk to the diary, and get a receipt. Each item is one of a food (foodId), a recipe (recipeId), a meal plan entry (planEntryId with planId) or a name with the nutrition eaten. Water is volumeMl alone; a drink with calories is a food or a name with volumeMl too, which counts its volume in hydration without counting its nutrition twice. Never guess a volume: ask. Search first; servings count the food's own serving, not grams, so give amountGrams for a weight; never guess nutrition. The items are saved one by one: when one fails, retry only the remaining ones, and check an unconfirmed one in the diary first. Workouts and weight have their own tools.",
+    "changes_data": true,
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "The diary day, YYYY-MM-DD; today by default. A plan entry keeps its own day unless this or the item says otherwise."
+        },
+        "mealType": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "BREAKFAST",
+            "LUNCH",
+            "DINNER",
+            "SNACK",
+            "DRINK",
+            "MEAL",
+            null
+          ],
+          "description": "The meal for items that do not say; SNACK by default (a plan entry keeps its slot)."
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "One thing eaten: exactly one of foodId, recipeId, planEntryId (with planId) or name.",
+            "properties": {
+              "foodId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "A food from find_food."
+              },
+              "recipeId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "A recipe from find_food; its own nutrition is used."
+              },
+              "planEntryId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "A meal plan entry, logged with the nutrition the plan computed. Logging it again logs it twice."
+              },
+              "planId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "The plan of planEntryId."
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Something with no catalogue item: give calories (and macros), or amountGrams with caloriesPer100g."
+              },
+              "servings": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Count of the food's serving or the recipe's servings, 1 by default."
+              },
+              "mealType": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "BREAKFAST",
+                  "LUNCH",
+                  "DINNER",
+                  "SNACK",
+                  "DRINK",
+                  "MEAL",
+                  null
+                ],
+                "description": "This item's meal."
+              },
+              "date": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "This item's day, YYYY-MM-DD."
+              },
+              "loggedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "When it was eaten, ISO 8601; now by default."
+              },
+              "amountGrams": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The weight eaten, in grams. name: the server scales the per-100 g figures to it. foodId: in place of servings."
+              },
+              "calories": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "name: total calories eaten."
+              },
+              "proteinGrams": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "name: protein eaten, g."
+              },
+              "carbsGrams": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "name: carbs eaten, g."
+              },
+              "fatGrams": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "name: fat eaten, g."
+              },
+              "fiberGrams": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "name: fibre eaten, g."
+              },
+              "volumeMl": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "A drink's volume in ml, 1 to 5000. Alone it is water; with foodId and no amountGrams, 1 ml counts as 1 g."
+              },
+              "caloriesPer100g": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "name: calories per 100 g, as an estimate returns them."
+              },
+              "proteinPer100g": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "name: protein per 100 g."
+              },
+              "carbsPer100g": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "name: carbs per 100 g."
+              },
+              "fatPer100g": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "name: fat per 100 g."
+              },
+              "fiberPer100g": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "name: fibre per 100 g."
+              }
+            }
+          },
+          "description": "What was eaten, 1 to 100 items."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "items"
+      ]
+    }
+  },
+  {
+    "name": "edit_food_log",
+    "kind": "client",
+    "description": "Change one logged drink (kind drink), or one diary row from get_nutrition: its amount (amountGrams for a row logged by weight, servings for one logged in servings), its meal or its day. The row's nutrition scales with the amount. A new meal or day moves every row of a logged recipe together. To remove a row, use delete.",
+    "changes_data": true,
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "food",
+            "drink",
+            null
+          ],
+          "description": "food: Change a diary row; returns its new amount, meal, day and calories. The default.\ndrink: Change a drink's volume, name or day. One with calories takes its diary row with it.",
+          "default": "food"
+        },
+        "entryId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "food: the diary row's id. drink: the drink's id, from hydration.drinks."
+        },
+        "volumeMl": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "drink: the new volume in ml."
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "drink: what it was."
+        },
+        "amountGrams": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "food: the new weight eaten, in grams, for a row logged by weight."
+        },
+        "servings": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "food: the new servings, for a row logged in servings."
+        },
+        "mealType": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "BREAKFAST",
+            "LUNCH",
+            "DINNER",
+            "SNACK",
+            "DRINK",
+            "MEAL",
+            null
+          ],
+          "description": "food: the meal to move the row to."
+        },
+        "date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "The day to move it to, YYYY-MM-DD."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "entryId"
+      ]
+    }
+  },
+  {
+    "name": "set_goal",
+    "kind": "client",
+    "description": "Set the person's nutrition goal and daily targets (this replaces the active goal; the old one stays in the history), record a day's check-in against it, or set how much water to drink a day. A check-in takes that day's diary for what is left out.",
+    "changes_data": true,
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "set",
+            "check_in",
+            "water",
+            null
+          ],
+          "description": "set: Set the goal and targets; every target is optional. The default.\ncheck_in: Record a day's check-in against the active goal; returns what was stored.\nwater: Set the daily water target; the nutrition goal stays as it is.",
+          "default": "set"
+        },
+        "goalType": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "weight_loss",
+            "muscle_gain",
+            "maintenance",
+            "general",
+            null
+          ],
+          "description": "set: the kind of goal."
+        },
+        "targetCalories": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "set: calories a day."
+        },
+        "targetProteinGrams": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "set: protein a day, g."
+        },
+        "targetCarbsGrams": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "set: carbs a day, g."
+        },
+        "targetFatGrams": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "set: fat a day, g."
+        },
+        "targetFiberGrams": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "set: fibre a day, g."
+        },
+        "targetWeight": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "set: the target weight, in weightUnit."
+        },
+        "weightUnit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "kg",
+            "lb",
+            null
+          ],
+          "description": "set: kg (default) or lb."
+        },
+        "targetDate": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "set: the date to reach it by."
+        },
+        "date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "check_in: the day, today by default. A goal keeps one check-in a day; the same day again replaces it."
+        },
+        "actualCalories": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "check_in: calories eaten; from the diary when left out."
+        },
+        "actualProteinGrams": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "check_in: protein eaten, g."
+        },
+        "actualCarbsGrams": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "check_in: carbs eaten, g."
+        },
+        "actualFatGrams": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "check_in: fat eaten, g."
+        },
+        "currentWeightKg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "check_in: weight in kg; that day's body measurement when left out. Needs body write permission too."
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "check_in: a note."
+        },
+        "waterTargetMl": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "water: ml a day, 250 to 10000. Leave it out to go back to the default, 2000."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_training",
+    "kind": "client",
+    "description": "Read the person's training: logged workouts with their sets, one workout, stats over a range, the workout in progress, their workout templates and a template's next session, or the exercise catalogue (for the ids log_workout and templates use).",
+    "changes_data": false,
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "view": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "history",
+            "exercises",
+            null
+          ],
+          "description": "history: Workouts logged, newest first, each exercise with its set count and top set; or one by workoutId with every set. The default.\nexercises: The exercise catalogue and the person's own exercises, by query, muscleGroup or category; ids for log_workout. Never guess an id.",
+          "default": "history"
+        },
+        "workoutId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "history: one workout by id, with every set, instead of the list."
+        },
+        "from": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "history, stats: first day, YYYY-MM-DD."
+        },
+        "to": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "history, stats: last day, YYYY-MM-DD."
+        },
+        "templateId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "next_session: the template."
+        },
+        "query": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "exercises: part of the name."
+        },
+        "muscleGroup": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "exercises: only this muscle group."
+        },
+        "category": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "exercises: only this category."
+        },
+        "page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "history, exercises: page, from 1."
+        },
+        "pageSize": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "history: workouts per page, 10 at most and by default. exercises: results per page, 20 by default (at most 100)."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "log_workout",
+    "kind": "client",
+    "description": "Log a training session, change a logged one, or save the workout in progress that the web log resumes. Each exercise is given by exerciseId or by exerciseName; a name must match one exercise the person can see, or nothing is saved and the error lists the candidates.",
+    "changes_data": true,
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "log",
+            null
+          ],
+          "description": "log: Log a new workout. The default.",
+          "default": "log"
+        },
+        "workoutId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "update: the workout to change."
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The workout's name."
+        },
+        "date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "YYYY-MM-DD; today by default (update keeps the workout's day)."
+        },
+        "durationMinutes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "How long it took."
+        },
+        "bodyweightKg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Bodyweight that day, kg."
+        },
+        "caloriesBurned": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Calories burned, when a device measured them."
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A note."
+        },
+        "templateId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "The template it followed, so its next session progresses from it."
+        },
+        "publish": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "log: true puts it on the person's feed, false keeps it off. Leave it out and their own setting decides; send a value only when they said so."
+        },
+        "exercises": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "One exercise: exerciseId, or exerciseName, with its sets.",
+            "properties": {
+              "exerciseId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "From get_training view exercises."
+              },
+              "exerciseName": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The exercise's name, when the id is not known."
+              },
+              "notes": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "A note on this exercise."
+              },
+              "supersetWithNext": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "Done as a superset with the next exercise."
+              },
+              "sets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "One set; give what was done.",
+                  "properties": {
+                    "reps": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Repetitions."
+                    },
+                    "weightKg": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Load in kg."
+                    },
+                    "durationSeconds": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Time, seconds."
+                    },
+                    "distanceMeters": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Distance, metres."
+                    },
+                    "completed": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "description": "False for a set planned but not done; true by default."
+                    },
+                    "completedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "When it was done, ISO 8601."
+                    }
+                  }
+                },
+                "description": "The sets."
+              }
+            },
+            "required": [
+              "sets"
+            ]
+          },
+          "description": "The exercises in order. update replaces every exercise with these."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "exercises"
+      ]
+    }
+  },
+  {
+    "name": "log_body",
+    "kind": "client",
+    "description": "Record weight and any other measurements for a day. One measurement a day: a later write for the same day updates it. Log what was measured; leave the rest out.",
+    "changes_data": true,
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "YYYY-MM-DD, today by default."
+        },
+        "weightKg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Weight in kg."
+        },
+        "bodyFatPercentage": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Body fat, percent."
+        },
+        "muscleMassKg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Muscle mass in kg."
+        },
+        "waistCm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Waist in cm."
+        },
+        "hipsCm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Hips in cm."
+        },
+        "chestCm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Chest in cm."
+        },
+        "leftArmCm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Left arm in cm."
+        },
+        "rightArmCm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Right arm in cm."
+        },
+        "leftThighCm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Left thigh in cm."
+        },
+        "rightThighCm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Right thigh in cm."
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A note. Optional."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_meal_plan",
+    "kind": "client",
+    "description": "The person's meal plans: the list, one plan with its days, entries (each with its entry id), prep sessions and violations, one day of a plan, whether a budget can cover the targets, cheaper swaps for a plan, the targets a macro mode gives, or the templates a plan can start from. The plan and day views render the meal-plan view in hosts that show apps.",
+    "changes_data": false,
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "view": {
+          "type": "string",
+          "enum": [
+            "plan",
+            "day",
+            "budget_check",
+            "swaps"
+          ],
+          "description": "plan: One plan by planId: days, slots and entries with their ids, totals, prep sessions, rules, targets and violations, four days at a time from fromDay.\nday: One day of a plan with its entries and their ids, totals and violations: the active plan on date, or planId's.\nbudget_check: Whether a budget can cover the daily targets with the foods priced in the person's region, and the least a week costs: short, tight, enough or unknown. Ask it before planning to a budget.\nswaps: What planId's entries could be swapped for to cost less and keep each day's targets, with the saving on each. Make one with edit_meal_plan update_entry."
+        },
+        "planId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "plan, swaps: the plan. day: a plan (a draft too); without it, the active plan on that date. budget_check: a plan or template to check; optional."
+        },
+        "fromDay": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "plan: the first day to return, from 0; 4 days come back at a time."
+        },
+        "date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "day: YYYY-MM-DD, today by default (with planId, the plan's first day)."
+        },
+        "status": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "Draft",
+            "Active",
+            "Archived",
+            "Declined",
+            null
+          ],
+          "description": "list: only plans in this status."
+        },
+        "householdId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "list: only the plans shared in this household (get_household view mine)."
+        },
+        "page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "list: page, from 1."
+        },
+        "pageSize": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "list: plans per page, 20 by default."
+        },
+        "dayIndex": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "swaps: only this day, from 0."
+        },
+        "people": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "budget_check: how many people eat, 1 by default."
+        },
+        "weeklyBudget": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "budget_check: what everyone's food may cost in a week. Without a budget it says the least the targets cost."
+        },
+        "dailyBudget": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "budget_check: what a day may cost."
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "budget_check: the budget's currency, the person's price region's by default."
+        },
+        "macroMode": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "None",
+            "Keto",
+            "HighProtein",
+            "Custom",
+            null
+          ],
+          "description": "targets, budget_check: the macro mode."
+        },
+        "targetCalories": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "targets, budget_check: daily calories, if chosen; the person's goal by default."
+        },
+        "targetProtein": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "targets, budget_check: daily protein in g, if chosen."
+        },
+        "maxCarbs": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "targets, budget_check: daily carb ceiling in g, if chosen."
+        },
+        "targetFat": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "targets, budget_check: daily fat in g, if chosen."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "view"
+      ]
+    }
+  },
+  {
+    "name": "plan_meals",
+    "kind": "client",
+    "description": "Make a meal plan (drafted by Mizan's AI against rules and budgets, empty, or from a template), change its details, make it active or archive it, accept or decline a coach's draft, or suggest meals for the rest of today. A plan can be for several people and have a budget; it never needs one. Nutrition and cost are computed by Mizan, and a plan made with entries gets its shopping list. A drafted plan is not followed until the person accepts it. Entries are changed with edit_meal_plan.",
+    "changes_data": true,
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "generate",
+            "create",
+            "update"
+          ],
+          "description": "generate: Draft a plan from the rules, the person's recipes, catalogue foods and prices: one draft per budget. Spends the AI allowance.\ncreate: A plan from startDate for durationDays, empty or with entries, or from templateId. It becomes the person's active plan.\nupdate: Change planId's name, description, start, duration, people, budget or rules; what is left out keeps its value. The assistant changes the name, the people and the budget."
+        },
+        "planId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "update, activate, archive, accept, decline: the plan."
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "generate, create, update: the plan's name."
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "create, update: a description."
+        },
+        "startDate": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "generate, create, update: the first day, YYYY-MM-DD. Ask the person which day the plan starts when they have not said; never assume one."
+        },
+        "durationDays": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "generate: 1 to 14 days; create, update: 1 to 31. 7 by default."
+        },
+        "people": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "generate, create, update: how many people eat it, 1 to 20; 1 by default, or the template's. Entries and targets are one person's; costs and shopping are for all."
+        },
+        "preference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "generate: what the person asked for, in their words."
+        },
+        "budgetCeilings": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          },
+          "description": "generate: weekly budgets, at most three; one draft each."
+        },
+        "dailyBudget": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "generate, create, update: what a day may cost. update: 0 takes it off."
+        },
+        "macroMode": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "None",
+            "Keto",
+            "HighProtein",
+            "Custom",
+            null
+          ],
+          "description": "generate: the macro mode."
+        },
+        "targetCalories": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "generate: daily calories."
+        },
+        "targetProtein": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "generate: daily protein in g."
+        },
+        "maxCarbs": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "generate: daily carb ceiling in g."
+        },
+        "targetFat": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "generate: daily fat in g."
+        },
+        "weeklyBudget": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "generate, create, update: what a week's food may cost for everyone who eats. Optional: leave it out for no budget. update, or create from templateId: 0 takes it off."
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "generate, create, update: the budget's currency, three letters, such as ETB; the person's price region's by default."
+        },
+        "prepStyle": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "Daily",
+            "Batch",
+            null
+          ],
+          "description": "generate: cook daily or in batch. Batch needs batchDays."
+        },
+        "batchDays": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "integer"
+          },
+          "description": "generate: the days to cook on, from 0, for prepStyle Batch."
+        },
+        "rules": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "generate, create, update: the plan's whole rules (macroMode, targetCalories, targetProtein, maxCarbs, targetFat, eatingWindowStart, eatingWindowEnd, allowedFoodIds, forbiddenFoodIds, weeklyBudget, dailyBudget, currency, prepStyle, batchDays). On update it replaces the current rules."
+        },
+        "entries": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object"
+          },
+          "description": "create: entries to start with (dayIndex from 0, slot, kind Recipe/Food/Text, recipeId and servings, foodId and grams, or text; prepSessionIndex points into prepSessions)."
+        },
+        "prepSessions": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object"
+          },
+          "description": "create: cooking sessions (dayIndex, title, notes)."
+        },
+        "templateId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "create: start from this template (get_meal_plan view templates), copying its entries, prep sessions and rules."
+        },
+        "householdId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "create: share the plan with this household. Optional."
+        },
+        "makeShoppingList": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "create: false to make no shopping list with the plan."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action"
+      ]
+    }
+  },
+  {
+    "name": "edit_meal_plan",
+    "kind": "client",
+    "description": "Add or rewrite a plan's entries and prep sessions in one call. Changes are made in order and are not one transaction: the receipt says what completed, what failed and what remains, so send only what remains. update_entry changes only the fields given. An entry is a recipe (recipeId, servings), a catalogue food (foodId, grams), a meal in words (text) or a note (text, isNote). Remove one with delete.",
+    "changes_data": true,
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "planId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The plan, or a template of your own."
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "One change.",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "add_entry",
+                  "update_entry",
+                  "add_prep",
+                  "update_prep"
+                ],
+                "description": "What to do."
+              },
+              "entryId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "update_entry: the entry's own id from get_meal_plan, not the recipe or food id."
+              },
+              "sessionId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "update_prep: the prep session."
+              },
+              "dayIndex": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "0 is the plan's first day."
+              },
+              "slot": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "BREAKFAST",
+                  "LUNCH",
+                  "DINNER",
+                  "SNACK",
+                  null
+                ],
+                "description": "Entries: the slot."
+              },
+              "recipeId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "Entries: one of the person's recipes; makes a recipe entry."
+              },
+              "servings": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Entries: recipe servings, 1 by default."
+              },
+              "foodId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "Entries: a catalogue food from find_food; makes a food entry."
+              },
+              "grams": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Entries: grams of the food."
+              },
+              "text": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Entries: a meal in words when there is no recipe or food for it; it is listed for review."
+              },
+              "isNote": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "Entries, with text: true for a reminder that is not food, such as 'Drink 3 L of water'. It has no nutrition and stays off the shopping list."
+              },
+              "prepSessionId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "Entries: the prep session that cooks it. Optional."
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Prep: the session's title, such as 'Sunday batch'."
+              },
+              "notes": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "A note. Optional."
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "description": "The changes, in order."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "planId",
+        "changes"
+      ]
+    }
+  },
+  {
+    "name": "get_shopping_list",
+    "kind": "client",
+    "description": "The person's shopping lists with their counts and the plan each came from, or one list with its items: amount or grams, category, ticked, at home, what it costs and what was paid, needsReview, and the prep session each belongs to, with the list's budget, what is spent and what is left.",
+    "changes_data": false,
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "view": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "lists",
+            "list",
+            null
+          ],
+          "description": "lists: Every list the person can see, with item, ticked and needs-review counts.\nlist: One list, listId, with its items in prep-session and sort order, its budget and what is spent.",
+          "default": "lists"
+        },
+        "listId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "list: the shopping list."
+        },
+        "householdId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "lists: only the lists shared in this household (get_household view mine)."
+        },
+        "page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "lists: page, from 1."
+        },
+        "pageSize": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "lists: lists per page, 20 by default."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "update_shopping_list",
+    "kind": "client",
+    "description": "Start a shopping list, make one from a meal plan (Mizan adds up the amounts and marks lines it cannot weigh for review), rename it, give it a budget, add items, change an item, tick one off, mark one as at home, or enter what was paid. Remove items or a list with delete.",
+    "changes_data": true,
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "create",
+            "from_plan",
+            "set_budget",
+            "add_items",
+            "update_item",
+            "check",
+            "paid"
+          ],
+          "description": "create: An empty list called name. Items are added with add_items.\nfrom_plan: A list made from planId's recipes and foods, grouped by prep session: a food can have one line for a session and one for the rest of the plan, which are not duplicates. Or replaceListId's items replaced.\nset_budget: Give listId its own budget, take it off with 0, or leave budget out to follow the plan's.\nadd_items: Add the items to listId; returns what was added and what remains.\nupdate_item: Change itemId; only the fields given change. haveAtHome marks one that is not to be bought.\ncheck: Tick itemId as bought, or untick it with isChecked false.\npaid: Enter what the person paid for itemId. It ticks the item, counts against the list's budget, and prices their next plans. price 0 takes it back."
+        },
+        "listId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "rename, set_budget, add_items: the list."
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "create, rename: the list's name. from_plan: optional, the plan's name by default."
+        },
+        "planId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "from_plan: the meal plan."
+        },
+        "replaceListId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "from_plan: a list whose items are replaced instead of making a new list. Optional."
+        },
+        "householdId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "create: share the list with this household. Optional."
+        },
+        "items": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object",
+            "description": "One item.",
+            "properties": {
+              "itemName": {
+                "type": "string",
+                "description": "What to buy."
+              },
+              "amount": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "An amount, when it is not weighed."
+              },
+              "unit": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The amount's unit, such as pcs or bunch."
+              },
+              "grams": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The weight in grams, when known."
+              },
+              "category": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "A category, such as produce or dairy."
+              },
+              "foodId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "The catalogue food the line is for. Optional."
+              },
+              "prepSessionId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "The plan's prep session the line belongs to. Optional."
+              }
+            },
+            "required": [
+              "itemName"
+            ]
+          },
+          "description": "add_items: the items."
+        },
+        "budget": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "set_budget: what the list may cost; 0 for no budget. Leave it out to keep the plan's budget."
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "set_budget: the budget's currency, the person's price region's by default."
+        },
+        "price": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "paid: what the person paid for the whole line, in their region's currency; 0 takes it back."
+        },
+        "quantity": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "paid: how much they got for it, with unit. The line's amount or whole packs by default."
+        },
+        "haveAtHome": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "update_item: true when the person has it already, so it is not bought and costs nothing."
+        },
+        "itemId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "update_item, check, paid: the item."
+        },
+        "itemName": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "update_item: a new name."
+        },
+        "amount": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "update_item: a new amount."
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "update_item: a new unit. paid: the unit of quantity: g, kg, ml, l, lb, oz, piece or dozen."
+        },
+        "grams": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "update_item: a new weight in grams."
+        },
+        "category": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "update_item: a new category."
+        },
+        "needsReview": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "update_item: false once the amount has been checked."
+        },
+        "sortOrder": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "update_item: its position in the list."
+        },
+        "isChecked": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "check: true when bought (the default), false to untick. update_item: the same."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action"
+      ]
+    }
+  },
+  {
+    "name": "set_reminder",
+    "kind": "client",
+    "description": "Set a reminder on the person's own clock. Kinds: workout, measurement, pre_cook, meal_log, custom; custom needs a title. pre_cook takes its day from a meal plan's prep session (mealPlanId, prepSessionId) and needs no repeat. Repeats: once, daily, days (chosen weekdays), every (N hours or days), monthly (a date, or the first to fourth or last of a weekday). Use only what the person said in this request and app context about this reminder: no detail from an unrelated message, no default. If the subject, days, repeat or time is missing or contradictory (\"three times a week\" with four days named), ask one short question instead of calling this. If they ask for a repeat this cannot do, say so and ask; never set another. Never put a schedule in the title that the reminder does not follow. Reminders repeat at most once an hour, quiet hours still apply, and the plan caps how many are on. Change, finish, snooze or skip an existing one; get_my_account lists them.",
+    "changes_data": true,
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "create",
+            null
+          ],
+          "description": "create: A new reminder of kind, on the schedule given.",
+          "default": "create"
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "update, done, snooze, skip: the reminder."
+        },
+        "kind": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "workout",
+            "measurement",
+            "pre_cook",
+            "meal_log",
+            "custom",
+            null
+          ],
+          "description": "create: what it is about."
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "create, update: what it says. Each kind but custom has a default."
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "create, update: a line under the title."
+        },
+        "repeat": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "once",
+            "daily",
+            "days",
+            "every",
+            "monthly",
+            null
+          ],
+          "description": "create, update: the schedule. days needs days; every needs exactly one of everyHours or everyDays (every other day is every with everyDays 2); monthly needs dayOfMonth, or week with exactly one day. Every repeat except everyHours needs a time."
+        },
+        "time": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "HH:mm, such as 07:00."
+        },
+        "days": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string",
+            "enum": [
+              "mon",
+              "tue",
+              "wed",
+              "thu",
+              "fri",
+              "sat",
+              "sun"
+            ],
+            "description": "A weekday."
+          },
+          "description": "The weekdays of a days repeat, or the one weekday of a monthly repeat with week."
+        },
+        "dayOfMonth": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "monthly on a date, 1 to 31; 31 is the last day of every month."
+        },
+        "week": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "first",
+            "second",
+            "third",
+            "fourth",
+            "last",
+            null
+          ],
+          "description": "monthly on a weekday: which one of the month."
+        },
+        "date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "The day of a once, or the first day of an every."
+        },
+        "everyHours": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "every: hours between."
+        },
+        "everyDays": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "every: days between."
+        },
+        "mealType": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "BREAKFAST",
+            "LUNCH",
+            "DINNER",
+            "SNACK",
+            null
+          ],
+          "description": "create, meal_log: the meal."
+        },
+        "workoutTemplateId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "create, workout: the template to train."
+        },
+        "mealPlanId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "create, pre_cook: the meal plan."
+        },
+        "prepSessionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "create, pre_cook: the plan's prep session."
+        },
+        "prepTime": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "create, update, pre_cook: when the prep starts, HH:mm; 18:00 by default."
+        },
+        "leadMinutes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "create, update, pre_cook: minutes before the prep; 60 by default."
+        },
+        "channels": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string",
+            "enum": [
+              "inApp",
+              "telegram",
+              "push",
+              "email"
+            ],
+            "description": "A channel."
+          },
+          "description": "create, update: inApp, telegram, push, email. All by default; the person's preferences still apply."
+        },
+        "enabled": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "update: false turns it off and keeps it; true turns it back on."
+        },
+        "minutes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "snooze: minutes to wait, 30 by default."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_health_notes",
+    "kind": "client",
+    "description": "Short reviewed notes on exercise, strength, food, protein, energy, sleep and habits, each with who it applies to, what kind of evidence carries it, its limits and its source. Read them before you answer a general question on one of these (how much protein, salt, exercise or sleep is enough, or whether a missed day matters). Answer in your own words, say who it holds for, keep the limits that matter to the person, and link the source. When no note covers the question, say that your answer is general knowledge. They hold nothing about the person and replace no clinician.",
+    "changes_data": false,
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "topic": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "activity",
+            "strength",
+            "food",
+            "protein",
+            "energy",
+            "sleep",
+            "habits",
+            null
+          ],
+          "description": "One topic; leave it out for every note."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_my_account",
+    "kind": "client",
+    "description": "Read one part of the person's account: profile (name, targets, streak, price region), plan, AI usage and consent, achievements and streaks, how to fold an earned badge in paper, notifications, notification settings, or reminders.",
+    "changes_data": false,
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "section": {
+          "type": "string",
+          "enum": [
+            "reminders"
+          ],
+          "description": "reminders: The person's reminders, each with its schedule and when it next fires, and how many more the plan allows on."
+        },
+        "days": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "ai_usage: days of history, 1 to 90 (14 by default)."
+        },
+        "streakType": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "nutrition",
+            "workout",
+            null
+          ],
+          "description": "achievements: the streak instead of the list."
+        },
+        "query": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "achievements: part of a name, description or category."
+        },
+        "category": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "achievements: one category, such as nutrition or workout."
+        },
+        "badge": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "fold_guide: the slug of an earned achievement, from the achievements section."
+        },
+        "page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "achievements, notifications: page, from 1."
+        },
+        "pageSize": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "achievements, notifications: results per page, 20 by default."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "section"
+      ]
+    }
+  },
+  {
+    "name": "delete",
+    "kind": "client",
+    "description": "Delete or remove one thing by its kind and id. A meal plan, a recipe, leaving or removing a household member, the social profile and a list's ticked items are high-impact: the first call only previews what goes and returns a token; show the person the preview, and only when they agree call delete again with kind \"confirm\" and the token.",
+    "changes_data": true,
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "plan_entry"
+          ],
+          "description": "plan_entry: One entry of planId, by its entry id. Diary rows already logged from it stay. The assistant removes entries of a draft only."
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "The id of the thing to remove, as a tool returned it."
+        },
+        "listId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "shopping_item, checked_items: the shopping list."
+        },
+        "planId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "plan_entry, prep_session: the meal plan."
+        },
+        "householdId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "household_membership: the household."
+        },
+        "memberId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "household_membership: the member to remove; leave it out to leave the household yourself."
+        },
+        "imageUrl": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "food_photo: the photo's address, as an estimate returned it."
+        },
+        "emoji": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "reaction: the emoji to take back from the post id."
+        },
+        "token": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "confirm: the token a preview returned. It works once, for ten minutes."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ]
+    }
+  },
+  {
+    "name": "manage_household",
+    "kind": "client",
+    "description": "Create a household, choose the active one, invite a registered person by email, answer an invitation, or revoke one you sent. Leaving a household or removing a member is delete, kind household_membership.",
+    "changes_data": true,
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "create"
+          ],
+          "description": "create: A household called name, to share plans and shopping with the people the person cooks for."
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "create: the household's name."
+        },
+        "householdId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "set_active: the household, or leave it out to clear. invite: the household."
+        },
+        "email": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "invite: the email of a registered person."
+        },
+        "role": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "member",
+            "admin",
+            null
+          ],
+          "description": "invite: the role they get on accepting, member by default."
+        },
+        "invitationId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "accept, decline, revoke: the invitation, from get_household."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action"
+      ]
+    }
+  },
+  {
+    "name": "set_targets",
+    "kind": "client",
+    "description": "Record the user's nutrition goal and daily targets. Use once the user has told you what they are aiming for.",
+    "changes_data": true,
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "goalType": {
+          "type": "string",
+          "enum": [
+            "weight_loss",
+            "muscle_gain",
+            "maintenance",
+            "general"
+          ]
+        },
+        "targetCalories": {
+          "type": "number"
+        },
+        "targetProteinGrams": {
+          "type": "number"
+        },
+        "targetCarbsGrams": {
+          "type": "number"
+        },
+        "targetFatGrams": {
+          "type": "number"
+        },
+        "targetWeight": {
+          "type": "number"
+        },
+        "weightUnit": {
+          "type": "string",
+          "enum": [
+            "kg",
+            "lb"
+          ]
+        },
+        "targetDate": {
+          "type": "string",
+          "description": "YYYY-MM-DD"
+        }
+      },
+      "required": [
+        "goalType"
+      ]
+    }
+  },
+  {
+    "name": "log_measurement",
+    "kind": "client",
+    "description": "Record a body measurement. Weight is the usual one; the rest are optional.",
+    "changes_data": true,
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "weightKg": {
+          "type": "number"
+        },
+        "bodyFatPercentage": {
+          "type": "number"
+        },
+        "muscleMassKg": {
+          "type": "number"
+        },
+        "waistCm": {
+          "type": "number"
+        },
+        "date": {
+          "type": "string",
+          "description": "YYYY-MM-DD, defaults to today"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "log_meal",
+    "kind": "client",
+    "description": "Record something the user says they ate. For one of their recipes (search_recipes), pass recipeId and servings and leave the macros out: the recipe's own nutrition is used. Otherwise pass a name with the macros they gave you or your best estimate.",
+    "changes_data": true,
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "recipeId": {
+          "type": "string",
+          "description": "A recipe id from search_recipes"
+        },
+        "servings": {
+          "type": "number",
+          "description": "Recipe servings eaten, defaults to 1"
+        },
+        "name": {
+          "type": "string"
+        },
+        "mealType": {
+          "type": "string",
+          "enum": [
+            "BREAKFAST",
+            "LUNCH",
+            "DINNER",
+            "SNACK",
+            "DRINK"
+          ]
+        },
+        "calories": {
+          "type": "number"
+        },
+        "proteinGrams": {
+          "type": "number"
+        },
+        "carbsGrams": {
+          "type": "number"
+        },
+        "fatGrams": {
+          "type": "number"
+        },
+        "date": {
+          "type": "string",
+          "description": "YYYY-MM-DD, defaults to today"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "create_household",
+    "kind": "client",
+    "description": "Create a household so the user can share plans and shopping with the people they cook for.",
+    "changes_data": true,
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "create_meal_plan",
+    "kind": "client",
+    "description": "Create an empty meal plan starting on a date and running for a number of days (default 7). Entries are added later, by the user.",
+    "changes_data": true,
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "startDate": {
+          "type": "string",
+          "description": "YYYY-MM-DD"
+        },
+        "durationDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 31
+        }
+      },
+      "required": [
+        "startDate"
+      ]
+    }
+  },
+  {
+    "name": "ping",
+    "kind": "client",
+    "description": "Answers pong. Used to check that tool calls work.",
+    "changes_data": false,
+    "input_schema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    }
+  }
+]
