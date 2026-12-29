@@ -10,14 +10,13 @@ const ERASED = [
   "Meals, drinks, workouts and body measurements",
   "Meal plans, shopping lists, and the recipes and foods you added",
   "Assistant conversations and connections to other apps",
+  "Your photos, within minutes",
 ];
 
 const KEPT = [
   "Payment records: up to 7 years, for tax and accounting",
   "Messages you sent through the contact form: up to 24 months",
   "The list of emails we sent you, with your address and the subject: up to 12 months",
-  "Meal photos sent for analysis: up to 30 days after you sent them",
-  "Profile and recipe photos: the files stay until you ask us to remove them",
   "Database backups: until newer ones replace them",
 ];
 
@@ -42,19 +41,20 @@ export default function DeleteAccountPage() {
       <section className="space-y-3">
         <h2 className="text-lg font-semibold text-foreground">How to do it</h2>
         <ol className="list-decimal space-y-2 pl-5 text-[15px] text-foreground">
-          <li>
-            If you pay for a plan, cancel it under{" "}
-            <Link
-              href="/billing"
-              className="font-medium underline underline-offset-4"
-            >
-              Billing
-            </Link>
-            . Deleting the account does not cancel it.
-          </li>
           <li>Open your settings and go to Your data.</li>
           <li>Choose Delete account, type DELETE and confirm.</li>
         </ol>
+        <p className="text-sm text-muted-foreground">
+          A paid plan ends at once and is not charged again. To use the time you
+          have paid for, cancel under{" "}
+          <Link
+            href="/billing"
+            className="font-medium text-foreground underline underline-offset-4"
+          >
+            Billing
+          </Link>{" "}
+          and delete the account when the plan ends.
+        </p>
         <Link href="/profile/settings#data" className="btn-primary min-h-11">
           Open settings
         </Link>
@@ -66,7 +66,8 @@ export default function DeleteAccountPage() {
           >
             Write to us
           </Link>{" "}
-          with the email address of the account and we delete it for you.
+          with the email address of the account. We reply to that address to
+          confirm it is yours, then delete the account for you.
         </p>
       </section>
 

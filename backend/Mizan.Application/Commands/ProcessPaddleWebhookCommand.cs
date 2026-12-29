@@ -88,6 +88,20 @@ public class ProcessPaddleWebhookCommandHandler
             return new ProcessPaddleWebhookResult { Handled = true };
         }
 
+        // The plan of an account that was deleted: AccountRemoval cancels it, and Paddle reports that here. There is no
+        // row to keep it in, and matching by customer id could hand it to a new account with the same email.
+        if (PaddleSubscriptionState.UserIdFrom(data) is { } buyer
+            && !await _context.Users.AnyAsync(u => u.Id == buyer, cancellationToken))
+        {
+            // A checkout paid after its account went would bill nobody's account. Only logged: another environment on
+            // the same Paddle account does not know the buyer either, and must not cancel their plan.
+            var live = eventType.StartsWith("subscription.", StringComparison.Ordinal) && GetString(data, "status") != "canceled";
+            _logger.Log(live ? LogLevel.Warning : LogLevel.Information,
+                "Paddle {EventType} for {Id} is for an account that does not exist; ignoring", eventType, GetString(data, "id"));
+            await _context.SaveChangesAsync(cancellationToken);
+            return new ProcessPaddleWebhookResult { Handled = true };
+        }
+
         // Paddle can deliver multiple events for one checkout (e.g. subscription.created
         // and subscription.trialing) in close succession. Two concurrent requests can
         // both see "no row for this user" and both try to insert, tripping the unique

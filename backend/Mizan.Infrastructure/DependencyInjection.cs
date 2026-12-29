@@ -174,6 +174,8 @@ public static class DependencyInjection
         services.AddScoped<IOutboxHandler, TelegramMessageJobHandler>();
         services.AddScoped<IOutboxHandler, NotificationDeliveryJobHandler>();
         services.AddScoped<IOutboxHandler, AiChatNameJobHandler>();
+        services.AddScoped<IOutboxHandler, PhotoRemovalJobHandler>();
+        services.AddScoped<IOutboxHandler, SubscriptionCancelJobHandler>();
 
         // Messages to a linked Telegram chat go through the bot service, which alone holds the
         // token (docs/TELEGRAM.md#evening-reminder). Off until Telegram.BotServiceUrl is set.
@@ -190,6 +192,7 @@ public static class DependencyInjection
         services.AddScoped<ISystemProbes, SystemProbes>();
         services.AddHostedService<OutboxDispatcher>();
         services.AddHostedService<NotificationSchedulerService>();
+        services.AddHostedService<RecordRetentionService>();
 
         // Billing
         services.AddScoped<IEntitlementService, EntitlementService>();

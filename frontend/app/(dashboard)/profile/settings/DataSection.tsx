@@ -76,8 +76,7 @@ export function DataSection() {
             Delete your account and all your data
           </span>
           <span className="mt-0.5 block text-[13px] text-muted-foreground">
-            A paid plan is not canceled with it: cancel that first under
-            Billing.{" "}
+            A paid plan ends at once.{" "}
             <Link
               href="/delete-account"
               className="underline underline-offset-4"
