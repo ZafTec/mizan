@@ -141,7 +141,7 @@ Motion explains a change; it never decorates. A surface moves only when it would
 
 ## Public pages
 
-The root layout draws no chrome. Public routes (the landing page, signed-out recipes, sign-in, contact, OAuth consent, public profiles) wrap their pages in [PublicChrome](frontend/components/Navbar/PublicChrome.tsx): a header over a hairline rule (Recipes, Pricing, **Connected apps**, sign in or **Open app**), and a footer under an ink rule. The app and the admin console have their own shells, and the Telegram Mini App none.
+The root layout draws no chrome. Public routes (the landing page, signed-out recipes, sign-in, contact, deleting an account, OAuth consent, public profiles) wrap their pages in [PublicChrome](frontend/components/Navbar/PublicChrome.tsx): a header over a hairline rule (Recipes, Pricing, **Connected apps**, sign in or **Open app**), and a footer under an ink rule. The app and the admin console have their own shells, and the Telegram Mini App none.
 
 ## Shapes
 

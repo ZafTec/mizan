@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { downloadProfileExport } from "@/lib/api/profile";
 import { appToast } from "@/lib/toast";
 import { deleteAccount } from "@/lib/auth-client";
@@ -70,8 +71,20 @@ export function DataSection() {
         </button>
       </div>
       <div className="ledger-row flex-wrap">
-        <span className="min-w-0 flex-1 text-[15px]">
-          Delete your account and all your data
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px]">
+            Delete your account and all your data
+          </span>
+          <span className="mt-0.5 block text-[13px] text-muted-foreground">
+            A paid plan is not canceled with it: cancel that first under
+            Billing.{" "}
+            <Link
+              href="/delete-account"
+              className="underline underline-offset-4"
+            >
+              What is erased and what is kept
+            </Link>
+          </span>
         </span>
         {!confirming && (
           <button

@@ -22,6 +22,25 @@ test.describe("public chrome", () => {
     ).toBeVisible();
   });
 
+  test("a signed-out person finds out how to delete their account", async ({
+    page,
+  }) => {
+    await page.goto("/contact");
+    await page
+      .getByRole("navigation", { name: "Footer" })
+      .getByRole("link", { name: "Delete account" })
+      .click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Delete your Mizan account",
+    );
+    await expect(
+      page.getByRole("link", { name: "Write to us" }),
+    ).toHaveAttribute("href", "/contact");
+
+    await page.getByRole("link", { name: "Open settings" }).click();
+    await expect(page).toHaveURL(/\/login\?callbackUrl=%2Fprofile%2Fsettings/);
+  });
+
   test("the phone menu opens, and closes on Escape and on navigation", async ({
     page,
   }) => {

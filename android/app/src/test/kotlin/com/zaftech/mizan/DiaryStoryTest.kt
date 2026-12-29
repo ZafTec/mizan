@@ -29,6 +29,7 @@ import org.robolectric.RobolectricTestRunner
 class DiaryStoryTest {
     @get:Rule val compose = createComposeRule()
     private val mizan = FakeMizan()
+    private val opened = mutableListOf<String>()
 
     @Before fun openSignedIn() {
         val services = Services(
@@ -36,7 +37,7 @@ class DiaryStoryTest {
             MemoryAuthStore(AuthRecord(Tokens("access-0", "refresh-0", Long.MAX_VALUE))),
         )
         val signIn = SignInViewModel(services.auth)
-        compose.setContent { MizanRoot(services, signIn, openBrowser = { true }) }
+        compose.setContent { MizanRoot(services, signIn, openBrowser = opened::add) }
         compose.waitUntilAtLeastOneExists(hasText("1,240"), WAIT)
     }
 
@@ -77,6 +78,19 @@ class DiaryStoryTest {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(add)
         compose.onNode(add).performClick()
         compose.waitUntilAtLeastOneExists(hasText("250 of 2,000 ml"), WAIT)
+    }
+
+    @Test fun `a person finds the privacy policy and account deletion, signed in and signed out`() {
+        val delete = hasText("Delete account")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(delete)
+        compose.onNode(delete).performClick()
+        compose.onNodeWithText("Privacy policy").performClick()
+        compose.onNodeWithText("Sign out").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Sign in"), WAIT)
+        compose.onNodeWithText("Privacy policy").performClick()
+
+        val policy = "https://zaftech.co/privacy"
+        assertEquals(listOf("${mizan.origin}/delete-account", policy, policy), opened)
     }
 
     private companion object {

@@ -4,7 +4,14 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 const apiURL = process.env.PLAYWRIGHT_API_URL ?? "http://localhost:5100";
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3100";
 
-const PUBLIC = ["/", "/login", "/register", "/forgot-password", "/contact"];
+const PUBLIC = [
+  "/",
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/contact",
+  "/delete-account",
+];
 const MEMBER = [
   "/today",
   "/history",

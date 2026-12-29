@@ -33,6 +33,8 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
 
+private const val PRIVACY_POLICY = "https://zaftech.co/privacy"
+
 /** [visit] differs for every sign-in, so one person never meets the screen state of another. */
 @Serializable
 private data class TodayKey(val visit: String) : NavKey
@@ -42,6 +44,7 @@ private data class LogKey(val visit: String, val date: String, val mealType: Str
 
 @Composable
 fun MizanRoot(services: Services, signIn: SignInViewModel, openBrowser: (String) -> Boolean, notices: Notices = Notices()) {
+    val openPage: (String) -> Unit = { val _ = openBrowser(it) }
     val session by services.auth.session.collectAsStateWithLifecycle()
     MizanTheme {
         Surface(Modifier) {
@@ -49,16 +52,16 @@ fun MizanRoot(services: Services, signIn: SignInViewModel, openBrowser: (String)
                 Session.Loading -> Unit
                 Session.SignedOut -> {
                     val state by signIn.state.collectAsStateWithLifecycle()
-                    SignInScreen(state) { signIn.signIn(openBrowser) }
+                    SignInScreen(state, onSignIn = { signIn.signIn(openBrowser) }, onPrivacy = { openPage(PRIVACY_POLICY) })
                 }
-                Session.SignedIn -> SignedIn(services, notices)
+                Session.SignedIn -> SignedIn(services, openPage, notices)
             }
         }
     }
 }
 
 @Composable
-private fun SignedIn(services: Services, notices: Notices) {
+private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: Notices) {
     val visit = rememberSaveable { UUID.randomUUID().toString() }
     val backStack = rememberNavBackStack(TodayKey(visit))
 
@@ -91,6 +94,8 @@ private fun SignedIn(services: Services, notices: Notices) {
                     },
                     onAddWater = model::addWater,
                     onRemove = model::remove,
+                    onPrivacy = { openPage(PRIVACY_POLICY) },
+                    onDeleteAccount = { openPage(services.deleteAccountPage) },
                     onSignOut = { services.signOut() },
                 )
             }

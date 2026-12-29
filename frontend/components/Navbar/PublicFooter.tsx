@@ -64,6 +64,9 @@ export function PublicFooter() {
           <Link href="/contact" className={LINK}>
             Contact
           </Link>
+          <Link href="/delete-account" className={LINK}>
+            Delete account
+          </Link>
           <a
             href="https://github.com/ZafTec/mizan"
             target="_blank"

@@ -2,6 +2,7 @@ using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Mizan.Application.Auth;
+using Mizan.Application.Common;
 using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
 using Mizan.Domain.Entities;
@@ -182,16 +183,16 @@ public class DeleteAdminUserCommandHandler : IRequestHandler<DeleteAdminUserComm
 {
     private readonly IMizanDbContext _context;
     private readonly ICurrentUserService _currentUser;
-    private readonly IUserCacheInvalidator _cache;
+    private readonly AccountRemoval _removal;
 
     public DeleteAdminUserCommandHandler(
         IMizanDbContext context,
         ICurrentUserService currentUser,
-        IUserCacheInvalidator cache)
+        AccountRemoval removal)
     {
         _context = context;
         _currentUser = currentUser;
-        _cache = cache;
+        _removal = removal;
     }
 
     public async Task<Unit> Handle(DeleteAdminUserCommand request, CancellationToken cancellationToken)
@@ -204,9 +205,7 @@ public class DeleteAdminUserCommandHandler : IRequestHandler<DeleteAdminUserComm
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == request.UserId, cancellationToken)
             ?? throw new EntityNotFoundException("User", request.UserId);
 
-        _context.Users.Remove(user);
-        await _context.SaveChangesAsync(cancellationToken);
-        await _cache.InvalidateAsync(request.UserId, cancellationToken);
+        await _removal.RemoveAsync(user, cancellationToken);
         return Unit.Value;
     }
 }
