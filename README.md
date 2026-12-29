@@ -7,6 +7,7 @@ Recipes, meal plans, shopping lists, trainers, households, messaging, billing, a
 ## Stack
 
 - Next.js 16, React 19, TypeScript, Tailwind CSS, and Bun.
+- Android: Kotlin and Jetpack Compose, in `android/`.
 - ASP.NET Core 11, MediatR, FluentValidation, and EF Core.
 - PostgreSQL 19 owns all application and identity data. Next.js has no database connection.
 - Redis provides distributed caching and the SignalR backplane.
@@ -96,6 +97,23 @@ bun run dev
 
 Server components forward the session cookie to `API_URL`. Browser requests include credentials at `NEXT_PUBLIC_API_URL`. Production serves the app, `/api`, `/hubs`, and `/mcp` on one public origin through the reverse proxy.
 
+## Run the Android app
+
+Open `android/` in Android Studio, or use JDK 21 and an SDK with `platforms;android-37.0` and point `android/local.properties` at it (`sdk.dir=...`). A debug build expects the pages on `http://localhost:3000` and the API on `http://localhost:5000`, as the setups above serve them. Forward both ports to the phone or emulator:
+
+```sh
+adb reverse tcp:3000 tcp:3000
+adb reverse tcp:5000 tcp:5000
+cd android
+./gradlew installDebug
+```
+
+`-Pmizan.debugUrl` (the backend's `App__PublicUrl`) and `-Pmizan.debugApiUrl` select other addresses. Debug builds allow plain HTTP for `localhost` and `127.0.0.1` only. A release build talks to `https://mizan.zaftech.co` (`-Pmizan.releaseUrl`, `-Pmizan.releaseApiUrl`).
+
+- **Signing**: set `MIZAN_KEYSTORE` (a file path), `MIZAN_KEYSTORE_PASSWORD`, `MIZAN_KEY_ALIAS` and `MIZAN_KEY_PASSWORD` in the environment, then run `./gradlew bundleRelease` for the file Google Play takes. Without a keystore the build is unsigned.
+- **Notifications**: create an Android app `com.zaftech.mizan` in Firebase and copy four values from its `google-services.json` into the `mizan.firebase*` lines of `android/gradle.properties`; they are not secrets. The service account key is a secret and belongs in Admin → Settings only ([settings](docs/ADMIN.md)). With the lines empty, the app builds without notifications.
+- **Updates**: new versions reach phones through Google Play. The app shows a note when one is out, and asks on the whole screen when the release has priority 4 or 5, which only the Play Developer API can set. Google Play forbids an app to replace its own code by another route, so there is no over-the-air code update.
+
 ## Verify changes
 
 ```sh
@@ -112,6 +130,8 @@ bun run test:e2e
 Unit tests run with `bun test` (using `frontend/bunfig.toml` with jsdom and Vitest compatibility). Playwright starts the real Next.js UI on port 3100 and a synthetic API on port 5100; with `CI` set it builds the app and serves the standalone output instead of `next dev`. It checks browser navigation, forms, persisted fixture writes, keyboard interaction, and layout. **It does not verify the .NET API, PostgreSQL, or external services.**
 
 Set `PLAYWRIGHT_BASE_URL` and `PLAYWRIGHT_API_URL` to change ports. `PLAYWRIGHT_EXTERNAL=1` disables service startup; the suite still needs its fixture session endpoints. With the fixture services running, capture a synthetic screenshot using `bun e2e/capture.ts /today`; add `--mobile --empty` or `--dark` as needed. Reports and screenshots are Git-ignored.
+
+Check the Android app with `./gradlew lintDebug testDebugUnitTest assembleRelease` in `android/`. Its story tests run the real screens and HTTP client on the JVM against a synthetic API.
 
 Run backend tests separately:
 

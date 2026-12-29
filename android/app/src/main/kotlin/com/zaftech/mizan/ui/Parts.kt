@@ -1,0 +1,118 @@
+package com.zaftech.mizan.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.zaftech.mizan.R
+import com.zaftech.mizan.api.ApiException
+import com.zaftech.mizan.auth.SignInException
+import com.zaftech.mizan.auth.SignedOutException
+import com.zaftech.mizan.ui.theme.ledger
+import java.io.IOException
+import java.text.NumberFormat
+
+val ScreenPadding = 20.dp
+
+private val MinTarget = Modifier.heightIn(min = 48.dp)
+
+@Composable
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Button(onClick, modifier.then(MinTarget), enabled = enabled, shape = MaterialTheme.shapes.small) { Text(text) }
+}
+
+@Composable
+fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    OutlinedButton(onClick, modifier.then(MinTarget), enabled = enabled, shape = MaterialTheme.shapes.small) { Text(text) }
+}
+
+@Composable
+fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    TextButton(onClick, modifier.then(MinTarget), shape = MaterialTheme.shapes.small) { Text(text) }
+}
+
+/** [arrow] is only a drawing; a screen reader hears [description]. */
+@Composable
+fun ArrowButton(arrow: String, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    TextButton(
+        onClick,
+        modifier.then(MinTarget).semantics { contentDescription = description },
+        shape = MaterialTheme.shapes.small,
+    ) { Text(arrow, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.headlineLarge) }
+}
+
+@Composable
+fun SectionHeader(title: String, modifier: Modifier = Modifier, trailing: @Composable RowScope.() -> Unit = {}) {
+    Row(
+        modifier.heightIn(min = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        trailing()
+    }
+}
+
+@Composable
+fun Rule(modifier: Modifier = Modifier) = HorizontalDivider(modifier, color = MaterialTheme.colorScheme.outlineVariant)
+
+@Composable
+fun HairRule(modifier: Modifier = Modifier) = HorizontalDivider(modifier, color = MaterialTheme.ledger.hair)
+
+@Composable
+fun MutedText(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+}
+
+/** A failure, read out when it appears, with a way to try again where there is one. */
+@Composable
+fun ErrorNote(error: IOException, modifier: Modifier = Modifier, onRetry: (() -> Unit)? = null) {
+    Column(modifier.padding(vertical = 8.dp)) {
+        Text(
+            errorText(error),
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        if (onRetry != null) SecondaryButton(stringResource(R.string.retry), onRetry, Modifier.padding(top = 8.dp))
+    }
+}
+
+@Composable
+private fun errorText(error: IOException): String = when (error) {
+    is ApiException -> error.detail ?: stringResource(R.string.error_server, error.status)
+    is SignInException, is SignedOutException -> stringResource(R.string.error_sign_in)
+    else -> stringResource(R.string.error_offline)
+}
+
+/** A figure for reading: whole, with the locale's separators. */
+fun figure(value: Number): String = NumberFormat.getIntegerInstance().format(value)
+
+@Composable
+fun mealName(mealType: String): String = when (mealType.uppercase()) {
+    "BREAKFAST" -> stringResource(R.string.breakfast)
+    "LUNCH" -> stringResource(R.string.lunch)
+    "DINNER" -> stringResource(R.string.dinner)
+    "SNACK" -> stringResource(R.string.snack)
+    "DRINK" -> stringResource(R.string.drink)
+    else -> stringResource(R.string.meal)
+}

@@ -1,0 +1,119 @@
+package com.zaftech.mizan.ui
+
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import com.zaftech.mizan.Services
+import com.zaftech.mizan.auth.Session
+import com.zaftech.mizan.ui.log.LogActions
+import com.zaftech.mizan.ui.log.LogScreen
+import com.zaftech.mizan.ui.log.LogViewModel
+import com.zaftech.mizan.ui.log.mealTypeAt
+import com.zaftech.mizan.ui.signin.SignInScreen
+import com.zaftech.mizan.ui.signin.SignInViewModel
+import com.zaftech.mizan.ui.theme.MizanTheme
+import com.zaftech.mizan.ui.today.Notices
+import com.zaftech.mizan.ui.today.TodayScreen
+import com.zaftech.mizan.ui.today.TodayViewModel
+import kotlinx.serialization.Serializable
+import java.time.LocalDate
+import java.time.LocalTime
+import java.util.UUID
+
+/** [visit] differs for every sign-in, so one person never meets the screen state of another. */
+@Serializable
+private data class TodayKey(val visit: String) : NavKey
+
+@Serializable
+private data class LogKey(val visit: String, val date: String, val mealType: String) : NavKey
+
+@Composable
+fun MizanRoot(services: Services, signIn: SignInViewModel, openBrowser: (String) -> Boolean, notices: Notices = Notices()) {
+    val session by services.auth.session.collectAsStateWithLifecycle()
+    MizanTheme {
+        Surface(Modifier) {
+            when (session) {
+                Session.Loading -> Unit
+                Session.SignedOut -> {
+                    val state by signIn.state.collectAsStateWithLifecycle()
+                    SignInScreen(state) { signIn.signIn(openBrowser) }
+                }
+                Session.SignedIn -> SignedIn(services, notices)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SignedIn(services: Services, notices: Notices) {
+    val visit = rememberSaveable { UUID.randomUUID().toString() }
+    val backStack = rememberNavBackStack(TodayKey(visit))
+
+    NavDisplay(
+        backStack = backStack,
+        onBack = { backStack.removeLastOrNull() },
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator(),
+        ),
+        entryProvider = entryProvider {
+            entry<TodayKey> {
+                val model = viewModel { TodayViewModel(services.api) }
+                val state by model.state.collectAsStateWithLifecycle()
+                // Covers opening the app, coming back to it, and returning from the log screen.
+                LifecycleResumeEffect(model) {
+                    model.refresh()
+                    onPauseOrDispose { }
+                }
+                TodayScreen(
+                    state,
+                    notices,
+                    onMove = model::move,
+                    onRefresh = model::refresh,
+                    onLog = { meal ->
+                        // A second tap during the transition must not open the screen twice.
+                        if (backStack.lastOrNull() is TodayKey) {
+                            backStack.add(LogKey(visit, state.date.toString(), meal ?: mealTypeAt(LocalTime.now().hour)))
+                        }
+                    },
+                    onAddWater = model::addWater,
+                    onRemove = model::remove,
+                    onSignOut = { services.signOut() },
+                )
+            }
+            entry<LogKey> { key ->
+                val model = viewModel { LogViewModel(services.api, LocalDate.parse(key.date), key.mealType) }
+                val state by model.state.collectAsStateWithLifecycle()
+                val close = { if (backStack.lastOrNull() == key) backStack.removeLastOrNull() }
+                val actions = remember(model) {
+                    LogActions(
+                        onBack = { close() },
+                        onMealType = model::setMealType,
+                        onSearch = model::search,
+                        onRetry = model::retry,
+                        onFood = model::choose,
+                        onSuggestion = model::choose,
+                        onAmount = model::setAmount,
+                        onClearChoice = model::clearChoice,
+                        onSave = model::save,
+                    )
+                }
+                LaunchedEffect(state.saved) { if (state.saved) close() }
+                LogScreen(state, actions)
+            }
+        },
+    )
+}

@@ -3,3 +3,8 @@ backend/Mizan.Infrastructure/Migrations/*.Designer.cs linguist-generated=true
 backend/Mizan.Infrastructure/Migrations/MizanDbContextModelSnapshot.cs linguist-generated=true
 frontend/types/api.generated.ts linguist-generated=true
 frontend/bun.lock linguist-generated=true
+
+# The wrapper scripts run on their own system, whatever the checkout setting.
+android/gradlew text eol=lf
+android/gradlew.bat text eol=crlf
+android/gradle/wrapper/gradle-wrapper.jar binary

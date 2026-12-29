@@ -1,0 +1,95 @@
+package com.zaftech.mizan.api
+
+import com.zaftech.mizan.auth.Auth
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.time.LocalDate
+
+class MizanApi(
+    apiOrigin: String,
+    private val http: OkHttpClient,
+    private val auth: Auth,
+    private val io: CoroutineDispatcher,
+) {
+    private val base = "$apiOrigin/api/".toHttpUrl()
+
+    suspend fun diary(date: LocalDate): Diary = read(url("Meals", "date" to date))
+
+    suspend fun nutrition(date: LocalDate): DailyNutrition = read(url("Nutrition/daily", "date" to date))
+
+    suspend fun hydration(date: LocalDate): Hydration = read(url("Hydration", "date" to date))
+
+    suspend fun searchFoods(term: String): List<Food> =
+        read<FoodPage>(url("Foods/search", "SearchTerm" to term, "Page" to 1, "PageSize" to 25)).items
+
+    suspend fun suggestions(mealType: String, date: LocalDate): List<Suggestion> =
+        read<Suggestions>(url("Meals/suggestions", "mealType" to mealType, "date" to date, "count" to 8)).quick
+
+    suspend fun preview(request: PreviewRequest): Preview =
+        decodeAnswer(send(post("Meals/preview", MizanJson.encodeToString(request))))
+
+    /** [key] comes from an [IdempotencyKey]. */
+    suspend fun logFood(food: LogFood, key: String) {
+        send(post("Nutrition/log", MizanJson.encodeToString(food)).header(IDEMPOTENCY_KEY, key))
+    }
+
+    suspend fun logDrink(drink: LogDrink, key: String): Hydration =
+        decodeAnswer<LoggedDrink>(
+            send(post("Hydration/drinks", MizanJson.encodeToString(drink)).header(IDEMPOTENCY_KEY, key)),
+        ).day
+
+    suspend fun deleteEntry(id: String) {
+        send(Request.Builder().url(url("Meals/$id")).delete())
+    }
+
+    /** A recipe is stored as one row per ingredient; the group removes them together. */
+    suspend fun deleteGroup(id: String) {
+        send(Request.Builder().url(url("Meals/groups/$id")).delete())
+    }
+
+    /** Registering the same token again only refreshes it. */
+    suspend fun registerDevice(token: String, name: String): Device =
+        decodeAnswer(send(post("Devices", MizanJson.encodeToString(RegisterDevice(token, "android", name.take(100))))))
+
+    suspend fun unregisterDevice(id: String) {
+        send(Request.Builder().url(url("Devices/$id")).delete())
+    }
+
+    private suspend inline fun <reified T> read(url: HttpUrl): T =
+        decodeAnswer(send(Request.Builder().url(url)))
+
+    private fun post(path: String, json: String) =
+        Request.Builder().url(url(path)).post(json.toRequestBody(JSON_TYPE))
+
+    private fun url(path: String, vararg query: Pair<String, Any>): HttpUrl =
+        base.newBuilder().addPathSegments(path).apply {
+            query.forEach { (name, value) -> addQueryParameter(name, value.toString()) }
+        }.build()
+
+    private suspend fun send(request: Request.Builder): String {
+        val token = auth.accessToken()
+        val first = attempt(request, token)
+        // The token can end early, for example when its key is rotated on the server.
+        val answer = if (first.status == 401) attempt(request, auth.replace(token)) else first
+        if (answer.status !in 200..299) throw ApiException.from(answer.status, answer.body)
+        return answer.body
+    }
+
+    private suspend fun attempt(request: Request.Builder, token: String): Answer =
+        http.newCall(request.header("Authorization", "Bearer $token").build()).await().use { response ->
+            Answer(response.code, withContext(io) { response.body.string() })
+        }
+
+    private class Answer(val status: Int, val body: String)
+
+    private companion object {
+        const val IDEMPOTENCY_KEY = "Idempotency-Key"
+        val JSON_TYPE = "application/json".toMediaType()
+    }
+}

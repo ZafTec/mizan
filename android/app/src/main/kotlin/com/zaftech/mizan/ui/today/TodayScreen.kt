@@ -1,0 +1,299 @@
+package com.zaftech.mizan.ui.today
+
+import android.text.format.DateFormat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.zaftech.mizan.R
+import com.zaftech.mizan.api.DailyNutrition
+import com.zaftech.mizan.api.Hydration
+import com.zaftech.mizan.api.Totals
+import com.zaftech.mizan.ui.ArrowButton
+import com.zaftech.mizan.ui.ErrorNote
+import com.zaftech.mizan.ui.HairRule
+import com.zaftech.mizan.ui.MutedText
+import com.zaftech.mizan.ui.PrimaryButton
+import com.zaftech.mizan.ui.QuietButton
+import com.zaftech.mizan.ui.Rule
+import com.zaftech.mizan.ui.ScreenPadding
+import com.zaftech.mizan.ui.SecondaryButton
+import com.zaftech.mizan.ui.SectionHeader
+import com.zaftech.mizan.ui.figure
+import com.zaftech.mizan.ui.mealName
+import com.zaftech.mizan.ui.theme.ledger
+import com.zaftech.mizan.update.AppUpdate
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+private val WaterSteps = listOf(250, 500)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TodayScreen(
+    state: TodayState,
+    notices: Notices,
+    onMove: (Long) -> Unit,
+    onRefresh: () -> Unit,
+    onLog: (mealType: String?) -> Unit,
+    onAddWater: (Int) -> Unit,
+    onRemove: (MealLine) -> Unit,
+    onSignOut: () -> Unit,
+) {
+    var removing by remember { mutableStateOf<MealLine?>(null) }
+
+    Scaffold(
+        contentWindowInsets = WindowInsets.safeDrawing,
+        bottomBar = {
+            Column(Modifier.background(MaterialTheme.colorScheme.background)) {
+                Rule()
+                PrimaryButton(
+                    stringResource(R.string.log_entry),
+                    { onLog(null) },
+                    Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = ScreenPadding, vertical = 12.dp),
+                )
+            }
+        },
+    ) { insets ->
+        PullToRefreshBox(
+            isRefreshing = state.loading && state.day != null,
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize().padding(insets),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            LazyColumn(
+                Modifier.widthIn(max = 640.dp).fillMaxHeight(),
+                contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 12.dp),
+            ) {
+                item("date") { DateHeader(state.date, state.today, onMove) }
+                if (notices.update != AppUpdate.None) {
+                    item("update") { UpdateNotice(notices.update, notices.onUpdate) }
+                }
+                state.error?.let { error ->
+                    item("error") { ErrorNote(error, onRetry = onRefresh) }
+                }
+                val day = state.day
+                if (day != null) {
+                    item("nutrition") { NutritionSummary(day.nutrition) }
+                    day.meals.forEach { meal -> meal(meal, onAdd = { onLog(meal.type) }, onSelect = { removing = it }) }
+                    item("water") { Water(day.hydration, enabled = !state.busy, onAddWater) }
+                } else if (state.loading) {
+                    item("loading") { MutedText(stringResource(R.string.loading), Modifier.padding(vertical = 24.dp)) }
+                }
+                if (notices.notificationsOff) {
+                    item("notifications") { NotificationsNotice(notices.onNotifications) }
+                }
+                item("sign-out") {
+                    Rule(Modifier.padding(top = 24.dp))
+                    // Lines its text up with the rest; the button keeps its padding.
+                    QuietButton(stringResource(R.string.sign_out), onSignOut, Modifier.offset(x = (-12).dp))
+                }
+            }
+        }
+    }
+
+    removing?.let { line ->
+        RemoveDialog(
+            line,
+            onConfirm = {
+                removing = null
+                onRemove(line)
+            },
+            onDismiss = { removing = null },
+        )
+    }
+}
+
+@Composable
+private fun DateHeader(date: LocalDate, today: LocalDate, onMove: (Long) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(dayName(date, today), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+        ArrowButton("‹", stringResource(R.string.previous_day), { onMove(-1) })
+        ArrowButton("›", stringResource(R.string.next_day), { onMove(1) })
+    }
+}
+
+@Composable
+private fun dayName(date: LocalDate, today: LocalDate): String = when (date) {
+    today -> stringResource(R.string.today)
+    today.minusDays(1) -> stringResource(R.string.yesterday)
+    today.plusDays(1) -> stringResource(R.string.tomorrow)
+    else -> {
+        val locale = LocalConfiguration.current.locales[0]
+        remember(date, locale) {
+            date.format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEdMMM"), locale))
+        }
+    }
+}
+
+@Composable
+private fun NutritionSummary(day: DailyNutrition) {
+    val target = day.targetCalories
+    Column(Modifier.padding(top = 16.dp, bottom = 12.dp)) {
+        MutedText(stringResource(R.string.calories))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(figure(day.totalCalories), Modifier.alignByBaseline(), style = MaterialTheme.typography.headlineLarge)
+            MutedText(
+                if (target != null) {
+                    stringResource(R.string.kcal_of_target, figure(target))
+                } else {
+                    stringResource(R.string.kcal, "").trim()
+                },
+                Modifier.alignByBaseline(),
+            )
+        }
+        if (target != null) Bar(day.totalCalories, target, MaterialTheme.ledger.teal, Modifier.padding(top = 8.dp))
+        Row(Modifier.padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Macro(stringResource(R.string.protein), day.totalProtein, day.targetProtein, MaterialTheme.ledger.teal, Modifier.weight(1f))
+            Macro(stringResource(R.string.carbs), day.totalCarbs, day.targetCarbs, MaterialTheme.ledger.carbs, Modifier.weight(1f))
+            Macro(stringResource(R.string.fat), day.totalFat, day.targetFat, MaterialTheme.ledger.fat, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun Macro(name: String, grams: Double, target: Double?, color: Color, modifier: Modifier) {
+    Column(modifier.semantics(mergeDescendants = true) {}) {
+        MutedText(name)
+        Text(
+            if (target != null) {
+                stringResource(R.string.grams_of_target, figure(grams), figure(target))
+            } else {
+                stringResource(R.string.grams, figure(grams))
+            },
+            style = MaterialTheme.typography.labelLarge,
+        )
+        if (target != null) Bar(grams, target, color, Modifier.padding(top = 6.dp))
+    }
+}
+
+/** How far a figure is towards its target. The text beside it says the same, so it has no label. */
+@Composable
+private fun Bar(value: Double, target: Double, color: Color, modifier: Modifier = Modifier) {
+    val share = if (target > 0) (value / target).coerceIn(0.0, 1.0).toFloat() else 0f
+    Box(modifier.fillMaxWidth().height(4.dp).background(MaterialTheme.ledger.hair)) {
+        Box(Modifier.fillMaxWidth(share).fillMaxHeight().background(color))
+    }
+}
+
+private fun LazyListScope.meal(meal: Meal, onAdd: () -> Unit, onSelect: (MealLine) -> Unit) {
+    item("meal-${meal.type}") {
+        val name = mealName(meal.type)
+        val add = stringResource(R.string.add_to_meal, name)
+        Rule(Modifier.padding(top = 12.dp))
+        SectionHeader(name) {
+            meal.totals?.let { Text(stringResource(R.string.kcal, figure(it.calories)), style = MaterialTheme.typography.labelLarge) }
+            QuietButton(stringResource(R.string.add), onAdd, Modifier.semantics { contentDescription = add })
+        }
+        when {
+            meal.totals != null -> MutedText(macros(meal.totals), Modifier.padding(bottom = 8.dp))
+            meal.lines.isEmpty() -> MutedText(stringResource(R.string.nothing_logged), Modifier.padding(bottom = 8.dp))
+        }
+    }
+    items(meal.lines, key = { it.id }) { line -> Line(line) { onSelect(line) } }
+}
+
+@Composable
+private fun Line(line: MealLine, onSelect: () -> Unit) {
+    HairRule()
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = stringResource(R.string.remove), onClick = onSelect)
+            .heightIn(min = 48.dp)
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(line.name, style = MaterialTheme.typography.labelLarge)
+            val macros = macros(line.totals)
+            MutedText(line.grams?.let { "${stringResource(R.string.grams, figure(it))} · $macros" } ?: macros)
+        }
+        Text(figure(line.totals.calories), textAlign = TextAlign.End, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+private fun macros(totals: Totals) =
+    stringResource(R.string.macros, figure(totals.protein), figure(totals.carbs), figure(totals.fat))
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Water(hydration: Hydration, enabled: Boolean, onAdd: (Int) -> Unit) {
+    Column {
+        Rule(Modifier.padding(top = 12.dp))
+        SectionHeader(stringResource(R.string.water)) {
+            Text(
+                stringResource(R.string.ml_of_target, figure(hydration.totalMl), figure(hydration.targetMl)),
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+        Bar(hydration.percent, 100.0, MaterialTheme.ledger.teal)
+        FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WaterSteps.forEach { step ->
+                val label = stringResource(R.string.add_ml_description, figure(step))
+                SecondaryButton(
+                    stringResource(R.string.add_ml, figure(step)),
+                    { onAdd(step) },
+                    Modifier.semantics { contentDescription = label },
+                    enabled = enabled,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RemoveDialog(line: MealLine, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.remove_entry_title, line.name), style = MaterialTheme.typography.titleLarge) },
+        text = { Text(stringResource(R.string.remove_entry_body)) },
+        confirmButton = {
+            TextButton(onConfirm) { Text(stringResource(R.string.remove), color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}

@@ -1,0 +1,125 @@
+package com.zaftech.mizan
+
+import com.zaftech.mizan.auth.AuthRecord
+import com.zaftech.mizan.auth.AuthStore
+import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
+import mockwebserver3.SocketEffect
+import java.util.concurrent.CopyOnWriteArrayList
+
+class MemoryAuthStore(@Volatile var record: AuthRecord = AuthRecord()) : AuthStore {
+    override fun read() = record
+    override fun write(record: AuthRecord) {
+        this.record = record
+    }
+}
+
+/** What the app sent, read once: a recorded body can only be consumed one time. */
+data class Sent(val line: String, val body: String, val bearer: String?, val idempotencyKey: String?)
+
+/**
+ * Mizan's API over real HTTP, holding one diary. Refresh tokens work once, and using one again ends
+ * the connection, as on the server.
+ */
+class FakeMizan : AutoCloseable {
+    private val server = MockWebServer()
+    val origin: String
+    val sent = CopyOnWriteArrayList<Sent>()
+
+    @Volatile var access = "access-0"
+    @Volatile private var refresh = "refresh-0"
+    @Volatile private var ended = false
+    private var issued = 0
+
+    /** While true, a food log is stored but its answer is lost, as when a phone leaves coverage. */
+    @Volatile var losesLogAnswers = false
+    private val loggedByKey = mutableMapOf<String, String>()
+    private var waterMl = 0
+
+    val logged: Collection<String> get() = synchronized(this) { loggedByKey.values.toList() }
+
+    init {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = answer(request)
+        }
+        server.start()
+        origin = "http://${server.hostName}:${server.port}"
+    }
+
+    override fun close() = server.close()
+
+    fun requests(start: String) = sent.filter { it.line.startsWith(start) }
+
+    @Synchronized
+    private fun answer(request: RecordedRequest): MockResponse {
+        val body = request.body?.utf8().orEmpty()
+        val key = request.headers["Idempotency-Key"]
+        val line = "${request.method} ${request.url.encodedPath}"
+        sent += Sent(line, body, request.headers["Authorization"], key)
+
+        if (line == "POST /api/oauth/token") return token(body)
+        if (line == "POST /api/oauth/revoke") return json("{}")
+        if (request.headers["Authorization"] != "Bearer $access") return json("""{"errorCode":"unauthorized","error":"Sign in."}""", 401)
+
+        if (line == "POST /api/Devices") return json("""{"id":"phone-1","platform":"android"}""")
+        if (line == "DELETE /api/Devices/phone-1") return MockResponse.Builder().code(204).build()
+
+        return when (line) {
+            "GET /api/Meals" -> json(diary())
+            "GET /api/Nutrition/daily" -> json(
+                """{"totalCalories":${1240 + 130 * loggedByKey.size},"totalProtein":80.4,"totalCarbs":120,"totalFat":40,
+                   "targetCalories":2100,"targetProtein":150,"targetCarbs":210,"targetFat":70,"date":"2026-12-28","mealBreakdown":[]}""",
+            )
+            "GET /api/Hydration" -> json(hydration())
+            "POST /api/Hydration/drinks" -> {
+                waterMl += Regex(""""volumeMl":(\d+)""").find(body)!!.groupValues[1].toInt()
+                json("""{"drink":{},"day":${hydration()}}""")
+            }
+            "GET /api/Meals/suggestions" -> json("""{"mealType":"LUNCH","quick":[],"paired":[]}""")
+            "GET /api/Foods/search" -> json(
+                """{"items":[{"id":"rice","slug":"rice","name":"White rice, cooked","servingSize":100,"servingUnit":"g","caloriesPer100g":130}],"totalCount":1}""",
+            )
+            "POST /api/Meals/preview" -> json("""{"lines":[],"calories":195,"proteinGrams":4,"carbsGrams":42,"fatGrams":0,"complete":true}""")
+            "POST /api/Nutrition/log" -> {
+                loggedByKey.putIfAbsent(checkNotNull(key), body)
+                if (losesLogAnswers) {
+                    MockResponse.Builder().onResponseStart(SocketEffect.ShutdownConnection).build()
+                } else {
+                    json("""{"id":"new"}""")
+                }
+            }
+            else -> json("""{"errorCode":"not_found","error":"Unexpected $line"}""", 404)
+        }
+    }
+
+    private fun token(body: String): MockResponse {
+        if (ended) return json("""{"error":"invalid_grant"}""", 400)
+        if ("grant_type=refresh_token" in body && "refresh_token=$refresh" !in body) {
+            ended = true
+            return json("""{"error":"invalid_grant","error_description":"The refresh token was already used."}""", 400)
+        }
+        issued++
+        access = "access-$issued"
+        refresh = "refresh-$issued"
+        return json("""{"access_token":"$access","token_type":"Bearer","expires_in":3600,"refresh_token":"$refresh","scope":"full"}""")
+    }
+
+    private fun diary(): String {
+        val rice = loggedByKey.keys.joinToString("") {
+            """,{"id":"entry-$it","mealType":"LUNCH","name":"White rice, cooked","servings":1,"amountGrams":150,"calories":195,"loggedAt":"2026-12-28T12:00:00Z"}"""
+        }
+        return """{"date":"2026-12-28","totals":{},
+            "entries":[
+              {"id":"a","groupId":"g","groupName":"Shiro","mealType":"BREAKFAST","name":"Chickpea flour","servings":1,"calories":200,"loggedAt":"2026-12-28T07:00:00Z"},
+              {"id":"b","groupId":"g","groupName":"Shiro","mealType":"BREAKFAST","name":"Oil","servings":1,"calories":90,"loggedAt":"2026-12-28T07:00:00Z"}$rice],
+            "meals":[{"mealType":"BREAKFAST","totals":{"calories":290,"protein":12,"carbs":30,"fat":11}}],
+            "groups":[{"groupId":"g","totals":{"calories":290,"protein":12,"carbs":30,"fat":11}}]}"""
+    }
+
+    private fun hydration() = """{"date":"2026-12-28","totalMl":$waterMl,"targetMl":2000,"remainingMl":0,"percent":${waterMl / 20},"drinks":[]}"""
+
+    private fun json(body: String, status: Int = 200) =
+        MockResponse.Builder().code(status).setHeader("Content-Type", "application/json").body(body).build()
+}

@@ -1,0 +1,178 @@
+package com.zaftech.mizan.ui.log
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.zaftech.mizan.api.Food
+import com.zaftech.mizan.api.IdempotencyKey
+import com.zaftech.mizan.api.LogFood
+import com.zaftech.mizan.api.MizanApi
+import com.zaftech.mizan.api.Preview
+import com.zaftech.mizan.api.PreviewLine
+import com.zaftech.mizan.api.PreviewRequest
+import com.zaftech.mizan.api.Suggestion
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.io.IOException
+import java.time.LocalDate
+
+val MealTypes = listOf("BREAKFAST", "LUNCH", "DINNER", "SNACK", "DRINK")
+
+/** The meal a person most likely means at this hour; the web app picks the same way. */
+fun mealTypeAt(hour: Int): String = when {
+    hour < 11 -> "BREAKFAST"
+    hour < 15 -> "LUNCH"
+    hour < 17 -> "SNACK"
+    hour < 21 -> "DINNER"
+    else -> "SNACK"
+}
+
+/** What is about to be logged. The amount is grams, or servings when [inServings]. */
+data class Choice(
+    val name: String,
+    val foodId: String?,
+    val recipeId: String?,
+    val inServings: Boolean,
+    val amount: String,
+) {
+    /** The typed amount, or null while it is not one. A comma is a decimal mark on many keyboards. */
+    val value: Double? get() = amount.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() }
+}
+
+data class LogState(
+    val mealType: String,
+    val query: String = "",
+    val suggestions: List<Suggestion> = emptyList(),
+    /** Null until a search has answered. */
+    val results: List<Food>? = null,
+    val choice: Choice? = null,
+    val preview: Preview? = null,
+    val saving: Boolean = false,
+    val saved: Boolean = false,
+    val error: IOException? = null,
+)
+
+class LogViewModel(private val api: MizanApi, private val date: LocalDate, mealType: String) : ViewModel() {
+    private val _state = MutableStateFlow(LogState(mealType))
+    val state: StateFlow<LogState> = _state.asStateFlow()
+
+    private var searching: Job? = null
+    private var previewing: Job? = null
+    private var suggesting: Job? = null
+    private val key = IdempotencyKey<LogFood>()
+
+    init {
+        suggest()
+    }
+
+    fun setMealType(mealType: String) {
+        if (mealType == _state.value.mealType) return
+        _state.update { it.copy(mealType = mealType) }
+        suggest()
+    }
+
+    private fun suggest() {
+        suggesting?.cancel()
+        suggesting = attempt {
+            val suggestions = api.suggestions(_state.value.mealType, date)
+            _state.update { it.copy(suggestions = suggestions) }
+        }
+    }
+
+    /** Sends again what failed while looking for a food. */
+    fun retry() {
+        _state.update { it.copy(error = null) }
+        if (_state.value.suggestions.isEmpty()) suggest()
+        search(_state.value.query)
+    }
+
+    fun search(query: String) {
+        searching?.cancel()
+        _state.update { it.copy(query = query, results = null, error = null) }
+        val term = query.trim()
+        if (term.length < 2) return
+        searching = attempt {
+            delay(TYPING_PAUSE_MILLIS)
+            val results = api.searchFoods(term)
+            _state.update { it.copy(results = results) }
+        }
+    }
+
+    fun choose(food: Food) {
+        val weighed = food.servingUnit.lowercase() in setOf("g", "ml")
+        choose(Choice(food.name, food.id, null, false, if (weighed) plain(food.servingSize) else ""))
+    }
+
+    fun choose(suggestion: Suggestion) {
+        val grams = suggestion.grams.takeIf { suggestion.recipeId == null }
+        choose(
+            Choice(
+                suggestion.name, suggestion.foodId, suggestion.recipeId,
+                inServings = grams == null,
+                amount = plain(grams ?: suggestion.servings ?: 1.0),
+            ),
+        )
+    }
+
+    fun setAmount(amount: String) {
+        _state.value.choice?.let { choose(it.copy(amount = amount)) }
+    }
+
+    fun clearChoice() {
+        previewing?.cancel()
+        _state.update { it.copy(choice = null, preview = null, error = null) }
+    }
+
+    private fun choose(choice: Choice) {
+        previewing?.cancel()
+        _state.update { it.copy(choice = choice, preview = null, error = null) }
+        val value = choice.value ?: return
+        previewing = attempt {
+            delay(TYPING_PAUSE_MILLIS)
+            val line = PreviewLine(
+                "1", choice.foodId, choice.recipeId,
+                grams = value.takeUnless { choice.inServings },
+                servings = value.takeIf { choice.inServings },
+            )
+            val preview = api.preview(PreviewRequest(listOf(line), date.toString()))
+            _state.update { it.copy(preview = preview) }
+        }
+    }
+
+    fun save() {
+        val current = _state.value
+        val choice = current.choice ?: return
+        val value = choice.value ?: return
+        if (current.saving || current.saved) return
+        val food = LogFood(
+            date.toString(), current.mealType, choice.foodId, choice.recipeId,
+            amountGrams = value.takeUnless { choice.inServings },
+            servings = value.takeIf { choice.inServings },
+        )
+        _state.update { it.copy(saving = true, error = null) }
+        attempt {
+            api.logFood(food, key.of(food))
+            key.done()
+            _state.update { it.copy(saved = true) }
+        }.invokeOnCompletion { _state.update { it.copy(saving = false) } }
+    }
+
+    private fun attempt(work: suspend () -> Unit): Job = viewModelScope.launch {
+        try {
+            work()
+        } catch (e: IOException) {
+            _state.update { it.copy(error = e) }
+        }
+    }
+
+    private companion object {
+        const val TYPING_PAUSE_MILLIS = 250L
+
+        /** 150.0 as "150", 0.5 as "0.5": text for the field, which the person can edit. */
+        fun plain(value: Double): String = value.toBigDecimal().stripTrailingZeros().toPlainString()
+    }
+}
