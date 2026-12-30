@@ -2,6 +2,11 @@ package com.zaftech.mizan
 
 import com.zaftech.mizan.auth.AuthRecord
 import com.zaftech.mizan.auth.AuthStore
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -38,6 +43,13 @@ class FakeMizan : AutoCloseable {
     private val loggedByKey = mutableMapOf<String, String>()
     private var waterMl = 0
 
+    /** One a day, as on the server: a later write that day changes what it carries. */
+    private val measurements = sortedMapOf<String, JsonObject>()
+
+    fun measured(date: String, weightKg: Double) = synchronized(this) {
+        measurements[date] = JsonObject(mapOf("weightKg" to JsonPrimitive(weightKg)))
+    }
+
     val logged: Collection<String> get() = synchronized(this) { loggedByKey.values.toList() }
 
     init {
@@ -66,7 +78,19 @@ class FakeMizan : AutoCloseable {
         if (line == "POST /api/Devices") return json("""{"id":"phone-1","platform":"android"}""")
         if (line == "DELETE /api/Devices/phone-1") return MockResponse.Builder().code(204).build()
 
+        if (request.method == "DELETE" && request.url.encodedPath.startsWith("/api/BodyMeasurements/")) {
+            measurements.remove(request.url.pathSegments.last())
+            return json("""{"success":true}""")
+        }
+
         return when (line) {
+            "GET /api/BodyMeasurements" -> json(measurements(request.url.queryParameter("from"), request.url.queryParameter("page")?.toInt() ?: 1))
+            "POST /api/BodyMeasurements" -> {
+                val values = Json.parseToJsonElement(body).jsonObject
+                val date = values.getValue("date").jsonPrimitive.content
+                measurements[date] = JsonObject(measurements[date].orEmpty() + (values - "date"))
+                json("""{"id":"$date","unlockedAchievements":[]}""")
+            }
             "GET /api/Meals" -> json(diary())
             "GET /api/Nutrition/daily" -> json(
                 """{"totalCalories":${1240 + 130 * loggedByKey.size},"totalProtein":80.4,"totalCarbs":120,"totalFat":40,
@@ -118,8 +142,21 @@ class FakeMizan : AutoCloseable {
             "groups":[{"groupId":"g","totals":{"calories":290,"protein":12,"carbs":30,"fat":11}}]}"""
     }
 
+    private fun measurements(day: String?, page: Int): String {
+        val rows = measurements.filterKeys { day == null || it == day }.entries.reversed()
+        val items = rows.drop((page - 1) * MAX_PAGE_SIZE).take(MAX_PAGE_SIZE).joinToString(",") { (date, values) ->
+            JsonObject(values + mapOf("id" to JsonPrimitive(date), "date" to JsonPrimitive("${date}T00:00:00"))).toString()
+        }
+        return """{"items":[$items],"totalCount":${rows.size}}"""
+    }
+
     private fun hydration() = """{"date":"2026-12-28","totalMl":$waterMl,"targetMl":2000,"remainingMl":0,"percent":${waterMl / 20},"drinks":[]}"""
 
     private fun json(body: String, status: Int = 200) =
         MockResponse.Builder().code(status).setHeader("Content-Type", "application/json").body(body).build()
+
+    private companion object {
+        /** The API gives no more than this at once, whatever is asked. */
+        const val MAX_PAGE_SIZE = 100
+    }
 }

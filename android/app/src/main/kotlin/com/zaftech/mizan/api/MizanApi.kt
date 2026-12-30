@@ -53,6 +53,21 @@ class MizanApi(
         send(Request.Builder().url(url("Meals/groups/$id")).delete())
     }
 
+    /** Newest first. */
+    suspend fun measurements(page: Int, pageSize: Int): MeasurementPage =
+        read(url("BodyMeasurements", "page" to page, "pageSize" to pageSize))
+
+    suspend fun measurement(date: LocalDate): Measurement? =
+        read<MeasurementPage>(url("BodyMeasurements", "from" to date, "to" to date)).items.firstOrNull()
+
+    suspend fun logMeasurement(measurement: Measurement, key: String) {
+        send(post("BodyMeasurements", MizanJson.encodeToString(measurement)).header(IDEMPOTENCY_KEY, key))
+    }
+
+    suspend fun deleteMeasurement(id: String) {
+        send(Request.Builder().url(url("BodyMeasurements/$id")).delete())
+    }
+
     /** Registering the same token again only refreshes it. */
     suspend fun registerDevice(token: String, name: String): Device =
         decodeAnswer(send(post("Devices", MizanJson.encodeToString(RegisterDevice(token, "android", name.take(100))))))
