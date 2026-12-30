@@ -9,6 +9,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.HttpUrl
+import java.time.Instant
 import java.time.LocalDate
 
 /** The part of [FakeMizan] that holds training. It keeps what it is sent, and adds what the server adds. */
@@ -20,6 +21,7 @@ class FakeGym {
     val workouts = linkedMapOf<String, JsonObject>()
     val templates = linkedMapOf<String, JsonObject>()
     @Volatile var draft: String? = null
+    @Volatile var draftSavedAt = "2026-12-28T10:05:00Z"
     private val answered = mutableMapOf<String, String>()
 
     /** While true, a workout is stored but its answer is an error, as when the server is restarted. */
@@ -75,8 +77,18 @@ class FakeGym {
     }
 
     private fun draft(method: String, body: String): Pair<Int, String> = when (method) {
-        "GET" -> draft?.let { 200 to JsonObject(mapOf("payload" to JsonPrimitive(it))).toString() } ?: missing
-        "PUT" -> 200 to "{}".also { draft = parse(body).text("payload") }
+        "GET" -> draft?.let { 200 to JsonObject(mapOf("payload" to JsonPrimitive(it), "updatedAt" to JsonPrimitive(draftSavedAt))).toString() } ?: missing
+        "PUT" -> {
+            // As the API does, it refuses what neither the phone nor the website could go on with.
+            val payload = parse(body).text("payload")
+            if (parse(payload)["exercises"] is JsonArray) {
+                draft = payload
+                draftSavedAt = Instant.now().toString()
+                200 to "{}"
+            } else {
+                400 to """{"error":"Payload.exercises must be a list."}"""
+            }
+        }
         else -> 200 to "{}".also { draft = null }
     }
 

@@ -55,14 +55,16 @@ fun TemplatesScreen(
         bottom = { PrimaryButton(stringResource(R.string.new_template), onNew, Modifier.fillMaxWidth()) },
     ) { templates ->
         if (templates.none { !it.isBuiltIn }) item("none") { MutedText(stringResource(R.string.no_templates)) }
-        templates.grouped().forEach { (group, members) ->
+        val groups = templates.grouped()
+        val firstBuiltIn = groups.keys.firstOrNull { (builtIn, _) -> builtIn }
+        groups.forEach { (group, members) ->
             val (builtIn, program) = group
             item("group-$builtIn-$program") {
                 SectionHeader(
                     program ?: stringResource(if (builtIn) R.string.mizan_templates else R.string.your_templates),
                     Modifier.padding(top = 12.dp),
                 )
-                if (builtIn) MutedText(stringResource(R.string.built_in_hint), Modifier.padding(bottom = 8.dp))
+                if (group == firstBuiltIn) MutedText(stringResource(R.string.built_in_hint), Modifier.padding(bottom = 8.dp))
             }
             items(members, key = { it.id }) { template ->
                 LinkRow(

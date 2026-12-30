@@ -76,7 +76,7 @@ fun WorkoutsScreen(state: Loaded<Training>, session: SessionState, actions: Work
                 Text(next.name, style = MaterialTheme.typography.labelLarge)
                 MutedText(namesText(next))
                 SecondaryButton(
-                    stringResource(R.string.start_named, next.name),
+                    stringResource(R.string.start_workout),
                     { start { actions.onStart(next) } },
                     Modifier.padding(top = 12.dp, bottom = 12.dp),
                     enabled = !state.loading && session.ready,

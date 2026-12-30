@@ -103,7 +103,7 @@ class MizanApi(
     }
 
     suspend fun saveWorkoutDraft(payload: String) {
-        send(put("Workouts/draft", MizanJson.encodeToString(SavedDraft(payload))))
+        send(put("Workouts/draft", MizanJson.encodeToString(SaveDraft(payload))))
     }
 
     suspend fun deleteWorkoutDraft() {

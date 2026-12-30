@@ -38,6 +38,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.time.Instant
 import java.time.LocalDate
 
 @OptIn(ExperimentalTestApi::class)
@@ -87,8 +88,8 @@ class WorkoutStoryTest {
         tap("Bench press")
 
         shows("0 of 3 sets done")
+        compose.onNode(cell("Weight (kg), set 1 of Bench press")).performTextReplacement("62,5")
         for (set in 1..3) {
-            compose.onNode(cell("Weight (kg), set $set of Bench press")).performTextReplacement("62,5")
             compose.onNode(cell("Reps, set $set of Bench press")).performTextInput("8")
             compose.onNode(done(set)).performClick()
         }
@@ -116,7 +117,7 @@ class WorkoutStoryTest {
     @Test fun `a workout survives a closed app and a gym without signal`() {
         gym.planned("Push day")
         openWorkouts()
-        tap("Start Push day")
+        tap("Start workout")
         shows("0 of 3 sets done")
         mizan.unreachable = true
         compose.onNode(done(1)).performClick()
@@ -133,10 +134,30 @@ class WorkoutStoryTest {
         eventually { gym.draft?.contains("completedAt") == true }
     }
 
+    @Test fun `a set done just after the last save is kept when the server's clock is ahead`() {
+        gym.planned("Push day")
+        openWorkouts()
+        tap("Start workout")
+        shows("0 of 3 sets done")
+        compose.onNode(done(1)).performClick()
+        eventually { gym.draft?.contains("completedAt") == true }
+        gym.draftSavedAt = Instant.now().plusSeconds(60).toString()
+        mizan.unreachable = true
+        compose.onNode(done(2)).performClick()
+        shows("2 of 3 sets done")
+        eventually { file.readText().split("completedAt").size > 3 }
+        mizan.unreachable = false
+
+        open()
+        tap("Resume workout")
+        shows("2 of 3 sets done")
+        eventually { gym.draft.orEmpty().split("completedAt").size == 3 }
+    }
+
     @Test fun `a session from the website goes on here, and only what was done is kept`() {
-        gym.draft = """{"updatedAt":"2026-12-28T10:05:00.000Z","draft":{"name":"Legs","workoutDate":"2026-12-28","startedAt":"2026-12-28T10:00:00.000Z",
+        gym.draft = """{"name":"Legs","workoutDate":"2026-12-28","startedAt":"2026-12-28T10:00:00.000Z",
             "exercises":[{"uid":"e","exerciseId":"bench","name":"Bench press","category":"Strength","tracking":"WeightReps","supersetWithNext":false,
-            "sets":[{"uid":"s1","targetReps":10,"weightKg":50,"completedAt":"2026-12-28T10:04:00.000Z","repsCompleted":10},{"uid":"s2","targetReps":10,"weightKg":50}]}]}}"""
+            "sets":[{"uid":"s1","targetReps":10,"weightKg":50,"completedAt":"2026-12-28T10:04:00.000Z","repsCompleted":10},{"uid":"s2","targetReps":10,"weightKg":50}]}]}"""
         open()
         shows("1,240")
         tap("Resume workout")
@@ -152,7 +173,7 @@ class WorkoutStoryTest {
     @Test fun `a workout whose answer was lost is not logged twice`() {
         gym.planned("Push day")
         openWorkouts()
-        tap("Start Push day")
+        tap("Start workout")
         shows("0 of 3 sets done")
         gym.losesAnswers = true
         tap("Finish workout")
@@ -210,7 +231,7 @@ class WorkoutStoryTest {
         scrollTo(cell("Distance (km), Running"))
         compose.onNode(cell("Distance (km), Running")).performTextReplacement("3.5")
         tap("Save template")
-        shows("Cardio")
+        eventually { gym.templates.size == 3 }
 
         val row = gym.templates.values.last().exercise(0)
         assertEquals("Distance", row.text("targetType"))

@@ -48,12 +48,21 @@ class WorkoutDraftTest {
         assertEquals(listOf(40.0, 3.5, 3.5), exercise.changeWeight(2.5).spreadWeight().sets.map { it.weightKg })
     }
 
+    @Test fun `a typed weight goes to the later sets that had the same one, and not to a warm-up or a done set`() {
+        val done = DraftSet("a", weightKg = 0.0, completedAt = now.toString())
+        val sets = arrayOf(done, DraftSet("b", weightKg = 0.0), DraftSet("c", weightKg = 0.0), DraftSet("d", weightKg = 20.0))
+        val changed = listOf(6.0, null, 60.0).fold(draft(Tracking.WeightReps, *sets)) { draft, kg ->
+            draft.changeSet("e", "b") { it.copy(weightKg = kg) }
+        }
+        assertEquals(listOf(0.0, 60.0, 60.0, 20.0), changed.exercises.single().sets.map { it.weightKg })
+    }
+
     @Test fun `what the website saved is read, and anything else is no session`() {
-        val saved = """{"updatedAt":"2026-12-28T10:00:00.000Z","draft":{"name":"A","workoutDate":"2026-12-28","startedAt":"2026-12-28T09:00:00.000Z",
-            "somethingNew":1,"exercises":[{"uid":"e","exerciseId":"x","name":"X","category":"Cardio","sets":[{"uid":"s","targetSeconds":1800.0}]}]}}"""
-        val exercise = StoredDraft.parse(saved)?.draft?.exercises?.single()
+        val saved = """{"name":"A","workoutDate":"2026-12-28","startedAt":"2026-12-28T09:00:00.000Z",
+            "somethingNew":1,"exercises":[{"uid":"e","exerciseId":"x","name":"X","category":"Cardio","sets":[{"uid":"s","targetSeconds":1800.0}]}]}"""
+        val exercise = parseDraft(saved)?.exercises?.single()
         assertEquals(Tracking.Distance, exercise?.tracking)
         assertEquals(1800, exercise?.sets?.single()?.targetSeconds)
-        listOf("", "{}", "nonsense", saved.replace("2026-12-28T10:00:00.000Z", "yesterday")).forEach { assertNull(it, StoredDraft.parse(it)) }
+        listOf("", "{}", "nonsense", saved.replace("2026-12-28T09:00:00.000Z", "yesterday")).forEach { assertNull(it, parseDraft(it)) }
     }
 }

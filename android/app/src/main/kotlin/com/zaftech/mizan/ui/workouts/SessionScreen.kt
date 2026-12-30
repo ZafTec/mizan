@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -278,10 +279,11 @@ private fun SetHeadings(tracking: Tracking) {
         }
         Text(
             stringResource(R.string.done),
-            Modifier.width(48.dp),
+            // One line at every text size: it may reach a little past the check boxes below it.
+            Modifier.width(48.dp).wrapContentWidth(unbounded = true),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
+            softWrap = false,
         )
     }
 }

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -25,7 +26,13 @@ import java.time.Instant
 
 /** The newest known word on the session. No [draft] means it ended, which the server may not know yet. */
 @Serializable
-data class SessionRecord(val draft: WorkoutDraft? = null, val updatedAt: String, val synced: Boolean = false)
+data class SessionRecord(
+    val draft: WorkoutDraft? = null,
+    val updatedAt: String,
+    val synced: Boolean = false,
+    /** What this phone last sent or read. While the server still holds it, nobody else changed the session. */
+    val onServer: WorkoutDraft? = null,
+)
 
 data class SessionState(
     /** False until the phone and the server were asked. */
@@ -81,7 +88,9 @@ class WorkoutSession(
         }
         val before = _state.value.record
         try {
-            val stored = api.workoutDraft()?.let { StoredDraft.parse(it.payload) }
+            val stored = api.workoutDraft()?.let { saved ->
+                parseDraft(saved.payload)?.let { SessionRecord(it, saved.updatedAt, synced = true, onServer = it) }
+            }
             // A change made meanwhile is newer than the answer.
             _state.update { if (it.record === before) it.copy(record = newest(before, stored)) else it }
             val _ = toDisk.trySend(Unit)
@@ -94,11 +103,13 @@ class WorkoutSession(
         }
     }
 
-    private fun newest(here: SessionRecord?, there: StoredDraft?): SessionRecord? = when {
+    private fun newest(here: SessionRecord?, there: SessionRecord?): SessionRecord? = when {
         // The server had it and has it no more, so it was finished or discarded elsewhere.
         there == null -> here?.takeIf { !it.synced }
-        here == null || Instant.parse(there.updatedAt) > Instant.parse(here.updatedAt) ->
-            SessionRecord(there.draft, there.updatedAt, synced = true)
+        here == null || here.synced -> there
+        // The server's time is when it was saved, so it is later than a change made here just after sending.
+        there.draft == here.onServer -> here
+        Instant.parse(there.updatedAt) > Instant.parse(here.updatedAt) -> there
         else -> here
     }
 
@@ -107,7 +118,7 @@ class WorkoutSession(
     fun update(change: (WorkoutDraft) -> WorkoutDraft) {
         _state.update { state ->
             val draft = state.draft ?: return@update state
-            state.copy(record = SessionRecord(change(draft), Instant.now().toString()))
+            state.copy(record = SessionRecord(change(draft), Instant.now().toString(), onServer = state.record?.onServer))
         }
         announce()
     }
@@ -116,7 +127,7 @@ class WorkoutSession(
     fun end() = put(null)
 
     private fun put(draft: WorkoutDraft?, note: String? = null) {
-        _state.update { it.copy(record = SessionRecord(draft, Instant.now().toString()), note = note) }
+        _state.update { it.copy(record = SessionRecord(draft, Instant.now().toString(), onServer = it.record?.onServer), note = note) }
         announce()
     }
 
@@ -127,13 +138,16 @@ class WorkoutSession(
 
     /** Sends what is not on the server yet. Without a connection it waits for the next change or [refresh]. */
     suspend fun push() {
-        val record = _state.value.record ?: return
-        if (record.synced) return
+        // Noted before it is sent: the answer may be lost after the server saved it.
+        val record = _state.updateAndGet { state ->
+            state.copy(record = state.record?.let { if (it.synced) it else it.copy(onServer = it.draft) })
+        }.record
+        if (record == null || record.synced) return
         try {
             if (record.draft == null) {
                 api.deleteWorkoutDraft()
             } else {
-                api.saveWorkoutDraft(MizanJson.encodeToString(StoredDraft(record.draft, record.updatedAt)))
+                api.saveWorkoutDraft(MizanJson.encodeToString(record.draft))
             }
             _state.update { if (it.record === record) it.copy(record = record.copy(synced = true)) else it }
             val _ = toDisk.trySend(Unit)

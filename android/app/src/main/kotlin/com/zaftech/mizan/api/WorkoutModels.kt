@@ -98,7 +98,11 @@ data class PersonalRecord(
 data class UnlockedAchievement(val name: String)
 
 @Serializable
-data class SavedDraft(val payload: String)
+data class SaveDraft(val payload: String)
+
+/** A session as the server holds it, with the time it was saved there. */
+@Serializable
+data class SavedDraft(val payload: String, val updatedAt: String)
 
 @Serializable
 data class ShareWorkout(val workoutId: String, val caption: String?, val type: String)

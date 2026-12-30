@@ -107,23 +107,17 @@ data class WorkoutDraft(
     val doneCount get() = exercises.sumOf { exercise -> exercise.sets.count { it.isDone } }
 }
 
-@Serializable
-data class StoredDraft(val draft: WorkoutDraft, val updatedAt: String) {
-    companion object {
-        /** Null for anything that is not a draft. */
-        fun parse(payload: String): StoredDraft? = try {
-            MizanJson.decodeFromString<StoredDraft>(payload).also {
-                val _ = Instant.parse(it.updatedAt)
-                val _ = Instant.parse(it.draft.startedAt)
-                val _ = it.draft.date
-                val _ = it.draft.restTimer?.endsAt
-            }
-        } catch (_: IllegalArgumentException) {
-            null
-        } catch (_: java.time.DateTimeException) {
-            null
-        }
+/** The draft in a saved session. Null for anything that is not one. */
+fun parseDraft(payload: String): WorkoutDraft? = try {
+    MizanJson.decodeFromString<WorkoutDraft>(payload).also {
+        val _ = Instant.parse(it.startedAt)
+        val _ = it.date
+        val _ = it.restTimer?.endsAt
     }
+} catch (_: IllegalArgumentException) {
+    null
+} catch (_: java.time.DateTimeException) {
+    null
 }
 
 private fun newId() = UUID.randomUUID().toString()
@@ -249,9 +243,24 @@ fun WorkoutDraft.changeExercise(uid: String, change: (DraftExercise) -> DraftExe
     copy(exercises = exercises.map { if (it.uid == uid) change(it) else it })
 
 fun WorkoutDraft.changeSet(exerciseUid: String, setUid: String, change: (DraftSet) -> DraftSet) =
-    changeExercise(exerciseUid) { exercise ->
-        exercise.copy(sets = exercise.sets.map { if (it.uid == setUid) change(it) else it })
-    }
+    changeExercise(exerciseUid) { it.changeSet(setUid, change) }
+
+/** A new weight also goes to the later sets that are not done and had the same one, so that it is typed once. */
+private fun DraftExercise.changeSet(uid: String, change: (DraftSet) -> DraftSet): DraftExercise {
+    val index = sets.indexOfFirst { it.uid == uid }
+    if (index < 0) return this
+    val before = sets[index]
+    val after = change(before)
+    return copy(
+        sets = sets.mapIndexed { at, set ->
+            when {
+                at == index -> after
+                at > index && !set.isDone && set.weightKg == before.weightKg -> set.copy(weightKg = after.weightKg)
+                else -> set
+            }
+        },
+    )
+}
 
 /** One more set like the last. */
 fun DraftExercise.addSet(): DraftExercise {
@@ -279,11 +288,7 @@ fun DraftExercise.spreadWeight(): DraftExercise {
 /** Moves the current set's weight by [kg], within what the API takes. */
 fun DraftExercise.changeWeight(kg: Double): DraftExercise {
     val current = currentSet ?: return this
-    return copy(
-        sets = sets.map {
-            if (it.uid == current.uid) it.copy(weightKg = ((it.weightKg ?: 0.0) + kg).coerceIn(0.0, 1000.0)) else it
-        },
-    )
+    return changeSet(current.uid) { it.copy(weightKg = ((it.weightKg ?: 0.0) + kg).coerceIn(0.0, 1000.0)) }
 }
 
 private fun DraftSet.done(tracking: Tracking, now: Instant) = when (tracking) {

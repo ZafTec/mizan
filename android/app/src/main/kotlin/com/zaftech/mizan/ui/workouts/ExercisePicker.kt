@@ -212,7 +212,7 @@ private fun Find(state: PickerState, model: ExercisePickerViewModel, onPick: (Ex
             results == null -> if (state.error == null) item("loading") { MutedText(stringResource(R.string.loading)) }
             results.isEmpty() -> item("none") { MutedText(stringResource(R.string.no_exercises)) }
             else -> items(results, key = { it.id }) { exercise ->
-                val detail = listOfNotNull(exercise.muscleGroup?.let { muscleName(it) }, exercise.equipment)
+                val detail = listOfNotNull(exercise.muscleGroup?.let { muscleName(it) }, exercise.equipment?.takeIf { it != "None" })
                 LinkRow(exercise.name, detail.joinToString(" · "), { onPick(exercise) })
             }
         }
