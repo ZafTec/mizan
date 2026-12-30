@@ -79,7 +79,9 @@ class FoodsStoryTest {
         field("Sugar (g), optional").performTextReplacement("")
         compose.onNodeWithText("Save food").performClick()
 
-        await("Kolo")
+        // The log goes on with the new food chosen.
+        await("195 kcal")
+        assertTrue("new-food" in mizan.requests("POST /api/Meals/preview").last().body)
         val sent = mizan.requests("POST /api/Foods").single()
         assertEquals(
             """{"name":"Kolo","caloriesPer100g":400.0,"proteinPer100g":12.5,"carbsPer100g":70.0,"fatPer100g":0.0,""" +
@@ -87,9 +89,6 @@ class FoodsStoryTest {
             sent.body,
         )
         assertNotNull(sent.idempotencyKey)
-        // The log goes on with the new food chosen.
-        await("195 kcal")
-        assertTrue("new-food" in mizan.requests("POST /api/Meals/preview").last().body)
     }
 
     @Test fun `a person changes their own food without losing what they did not touch, and deletes it`() {
