@@ -16,7 +16,9 @@ val keystore = providers.environmentVariable("MIZAN_KEYSTORE").orNull
 
 android {
     namespace = "com.zaftech.mizan"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
