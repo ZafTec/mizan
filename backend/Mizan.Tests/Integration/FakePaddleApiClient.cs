@@ -204,6 +204,11 @@ public sealed class FakePaddleApiClient : IPaddleApiClient
         return Update(subscriptionId, s => s with { ScheduledChangeAction = "cancel", ScheduledChangeAt = s.CurrentPeriodEnd });
     }
 
+    public Task<PaddleSubscriptionState> CancelNowAsync(string subscriptionId, CancellationToken cancellationToken)
+    {
+        return Update(subscriptionId, s => s with { Status = "canceled", ScheduledChangeAction = null, ScheduledChangeAt = null });
+    }
+
     public Task<PaddleSubscriptionState> RemoveScheduledChangeAsync(string subscriptionId, CancellationToken cancellationToken)
     {
         return Update(subscriptionId, s => s with { ScheduledChangeAction = null, ScheduledChangeAt = null });

@@ -45,7 +45,7 @@ Below the list are the account counts, people who joined this week and who were 
 
 Every email the system sends goes through `IEmailQueue`, which writes an `email_messages` row (recipient, subject, kind, status, attempts, last error, outbox job) and the outbox job in the caller's unit of work. The body stays in the job only, because it can hold a sign-in link. The email handler marks the row `Sent`, or records the attempt and the redacted error and leaves it `Queued` while it retries; when the job gives up the row turns `Failed`. Kinds include `auth.verify`, `auth.reset`, `auth.signin`, `admin.announcement`, `contact.received` and `contact.reply`.
 
-`/admin/mail` lists the log with recipient search and status, kind and date filters (`GET /api/admin/mail`, `GET /api/admin/mail/stats`, `GET /api/admin/mail/{id}`). A row opens its detail with the error. **Retry** (`POST /api/admin/mail/{id}/retry`) resets the message's outbox job; it is refused with 409 for a sent message, one already queued, and one whose job was deleted with its body. The outbox retention pass deletes a dead-lettered job `Outbox.KeepDeadLetteredDays` (90 by default) after it gave up, so a failed email can be retried for that long.
+`/admin/mail` lists the log with recipient search and status, kind and date filters (`GET /api/admin/mail`, `GET /api/admin/mail/stats`, `GET /api/admin/mail/{id}`). A row opens its detail with the error. **Retry** (`POST /api/admin/mail/{id}/retry`) resets the message's outbox job; it is refused with 409 for a sent message, one already queued, and one whose job was deleted with its body. The outbox retention pass deletes a dead-lettered job `Outbox.KeepDeadLetteredDays` (90 by default) after it gave up, so a failed email can be retried for that long. A row is deleted 12 months after it was written.
 
 **Compose announcement** takes a subject, a plain-text body and an audience: `all`, `pro`, `free`, `household:{id}` or `user:{id}`. Unconfirmed addresses and suspended accounts are always left out. The confirmation step shows the recipient count from `GET /api/admin/mail/announcements/audience` before anything is queued. `POST /api/admin/mail/announcements` queues one email per recipient with the dedupe key `announcement:{announcementId}:{userId}`; sending the same announcement id again answers with the first count and queues nothing. An announcement to `all` is limited to one an hour (429 with `Retry-After`). MCP: `admin_list_mail`, `admin_retry_mail`, `admin_send_announcement`.
 
@@ -53,7 +53,16 @@ Every email the system sends goes through `IEmailQueue`, which writes an `email_
 
 The public page `/contact`, linked from the footer, posts to `POST /api/Contact`. Signed out is fine; a signed-in sender is linked to their account from the session, never from the form. Fields are capped (name 120, email 320, subject 160, message 5,000 characters), one address may send five messages an hour (counted by a hash of the IP address, which is never stored), and a filled hidden `website` field is answered as usual and dropped. The submission and one `contact.received` email to every administrator are saved in one transaction.
 
-`/admin/contact` lists messages with a status filter (`New`, `Handled`) and search (`GET /api/admin/contact`, `GET /api/admin/contact/{id}`). **Send reply** (`POST /api/admin/contact/{id}/reply`) queues a `contact.reply` email to the sender from the configured sender address and marks the message handled; a message takes one reply. **Mark handled** (`POST /api/admin/contact/{id}/handled`) closes it without one. MCP: `admin_list_contact`, `admin_reply_contact`, `admin_mark_contact_handled`.
+`/admin/contact` lists messages with a status filter (`New`, `Handled`) and search (`GET /api/admin/contact`, `GET /api/admin/contact/{id}`). **Send reply** (`POST /api/admin/contact/{id}/reply`) queues a `contact.reply` email to the sender from the configured sender address and marks the message handled; a message takes one reply. **Mark handled** (`POST /api/admin/contact/{id}/handled`) closes it without one. A message is deleted 24 months after it was sent. MCP: `admin_list_contact`, `admin_reply_contact`, `admin_mark_contact_handled`.
+
+### Someone asks to have their account deleted
+
+The form does not prove who wrote: anyone can type an address into it.
+
+1. Find the account in **Admin → Users** by the address in the message. If there is none, say so in the reply and stop.
+2. Send a reply. It goes to the address in the message, so use it only when that is the account's address. Offer a password reset, with which the person can sign in and delete the account themselves. Otherwise ask them to answer that email with "delete my account".
+3. Delete the account only after an answer from the account's address. Read the sender's full address, not the name shown, and check that the mail provider did not mark it as failing authentication.
+4. If they no longer have that mailbox, do not accept another address or personal details as proof. Ask for something only the owner has, such as the Paddle receipt number of a payment, and refuse when in doubt: a deletion cannot be undone.
 
 ## Households, users and support notes
 

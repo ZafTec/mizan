@@ -53,6 +53,8 @@ public static class DependencyInjection
         services.AddScoped<Planning.PricedOptionsReader>();
         services.AddScoped<Planning.MealPlanContextBuilder>();
         services.AddScoped<Services.FoodAnalysisCatalogue>();
+        services.AddScoped<Common.AccountRemoval>();
+        services.AddScoped<Common.StoredPhotos>();
         services.AddScoped<Ai.AnalysisPhotos>();
         services.AddScoped<Media.UploadedPhotos>();
         services.AddScoped<Planning.ShoppingListAccess>();

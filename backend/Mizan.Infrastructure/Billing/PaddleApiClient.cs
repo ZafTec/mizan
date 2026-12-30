@@ -236,9 +236,15 @@ public class PaddleApiClient : IPaddleApiClient
         return PaddleSubscriptionState.Parse(updated.RootElement.GetProperty("data"));
     }
 
-    public async Task<PaddleSubscriptionState> CancelAtPeriodEndAsync(string subscriptionId, CancellationToken cancellationToken)
+    public Task<PaddleSubscriptionState> CancelAtPeriodEndAsync(string subscriptionId, CancellationToken cancellationToken) =>
+        CancelAsync(subscriptionId, "next_billing_period", cancellationToken);
+
+    public Task<PaddleSubscriptionState> CancelNowAsync(string subscriptionId, CancellationToken cancellationToken) =>
+        CancelAsync(subscriptionId, "immediately", cancellationToken);
+
+    private async Task<PaddleSubscriptionState> CancelAsync(string subscriptionId, string effectiveFrom, CancellationToken cancellationToken)
     {
-        var body = new JsonObject { ["effective_from"] = "next_billing_period" };
+        var body = new JsonObject { ["effective_from"] = effectiveFrom };
         using var canceled = await SendAsync(
             HttpMethod.Post, $"subscriptions/{Uri.EscapeDataString(subscriptionId)}/cancel", body, cancellationToken);
         return PaddleSubscriptionState.Parse(canceled.RootElement.GetProperty("data"));

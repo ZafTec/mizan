@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Mizan.Application.Common;
 using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
 using Mizan.Domain.Identity;
@@ -99,18 +100,18 @@ public class DeleteAccountCommandHandler : IRequestHandler<DeleteAccountCommand,
     private readonly IMizanDbContext _context;
     private readonly ICurrentUserService _currentUser;
     private readonly ISessionService _sessions;
-    private readonly IUserCacheInvalidator _cache;
+    private readonly AccountRemoval _removal;
 
     public DeleteAccountCommandHandler(
         IMizanDbContext context,
         ICurrentUserService currentUser,
         ISessionService sessions,
-        IUserCacheInvalidator cache)
+        AccountRemoval removal)
     {
         _context = context;
         _currentUser = currentUser;
         _sessions = sessions;
-        _cache = cache;
+        _removal = removal;
     }
 
     public async Task<Unit> Handle(DeleteAccountCommand request, CancellationToken cancellationToken)
@@ -120,9 +121,7 @@ public class DeleteAccountCommandHandler : IRequestHandler<DeleteAccountCommand,
             ?? throw new EntityNotFoundException("User", userId);
 
         await _sessions.RevokeAllAsync(userId, cancellationToken);
-        _context.Users.Remove(user);
-        await _context.SaveChangesAsync(cancellationToken);
-        await _cache.InvalidateAsync(userId, cancellationToken);
+        await _removal.RemoveAsync(user, cancellationToken);
         return Unit.Value;
     }
 }

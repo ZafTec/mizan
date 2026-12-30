@@ -72,6 +72,12 @@ public static class OutboxJobTypes
 
     /// <summary>Names a conversation with the assistant after its first answer.</summary>
     public const string AiChatName = "ai-chat-name";
+
+    /// <summary>Deletes uploaded photos nothing shows any more.</summary>
+    public const string PhotoRemoval = "photo-removal";
+
+    /// <summary>Ends the paid plan of an account that was deleted.</summary>
+    public const string SubscriptionCancel = "subscription-cancel";
 }
 
 /// <summary>

@@ -49,12 +49,15 @@ public class UpdateRecipeCommandHandler : IRequestHandler<UpdateRecipeCommand, U
     private readonly IMizanDbContext _context;
     private readonly ICurrentUserService _currentUser;
     private readonly HybridCache _cache;
+    private readonly StoredPhotos _photos;
 
-    public UpdateRecipeCommandHandler(IMizanDbContext context, ICurrentUserService currentUser, HybridCache cache)
+    public UpdateRecipeCommandHandler(
+        IMizanDbContext context, ICurrentUserService currentUser, HybridCache cache, StoredPhotos photos)
     {
         _context = context;
         _currentUser = currentUser;
         _cache = cache;
+        _photos = photos;
     }
 
     public async Task<UpdateRecipeResult> Handle(UpdateRecipeCommand request, CancellationToken cancellationToken)
@@ -92,6 +95,7 @@ public class UpdateRecipeCommandHandler : IRequestHandler<UpdateRecipeCommand, U
         recipe.Servings = request.Servings;
         recipe.PrepTimeMinutes = request.PrepTimeMinutes;
         recipe.CookTimeMinutes = request.CookTimeMinutes;
+        if (recipe.ImageUrl != request.ImageUrl) await _photos.StageRemovalAsync([recipe.ImageUrl], cancellationToken);
         recipe.ImageUrl = request.ImageUrl;
         recipe.IsPublic = request.IsPublic;
         recipe.UpdatedAt = DateTime.UtcNow;

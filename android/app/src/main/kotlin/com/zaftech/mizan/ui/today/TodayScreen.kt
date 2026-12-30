@@ -69,7 +69,7 @@ import java.time.format.DateTimeFormatter
 
 private val WaterSteps = listOf(250, 500)
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TodayScreen(
     state: TodayState,
@@ -79,6 +79,8 @@ fun TodayScreen(
     onLog: (mealType: String?) -> Unit,
     onAddWater: (Int) -> Unit,
     onRemove: (MealLine) -> Unit,
+    onPrivacy: () -> Unit,
+    onDeleteAccount: () -> Unit,
     onSignOut: () -> Unit,
 ) {
     var removing by remember { mutableStateOf<MealLine?>(null) }
@@ -124,10 +126,14 @@ fun TodayScreen(
                 if (notices.notificationsOff) {
                     item("notifications") { NotificationsNotice(notices.onNotifications) }
                 }
-                item("sign-out") {
+                item("account") {
                     Rule(Modifier.padding(top = 24.dp))
-                    // Lines its text up with the rest; the button keeps its padding.
-                    QuietButton(stringResource(R.string.sign_out), onSignOut, Modifier.offset(x = (-12).dp))
+                    // Lines its text up with the rest; the buttons keep their padding.
+                    FlowRow(Modifier.offset(x = (-12).dp)) {
+                        QuietButton(stringResource(R.string.sign_out), onSignOut)
+                        QuietButton(stringResource(R.string.privacy_policy), onPrivacy)
+                        QuietButton(stringResource(R.string.delete_account), onDeleteAccount)
+                    }
                 }
             }
         }

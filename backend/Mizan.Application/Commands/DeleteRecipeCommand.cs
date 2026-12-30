@@ -22,12 +22,15 @@ public class DeleteRecipeCommandHandler : IRequestHandler<DeleteRecipeCommand, D
     private readonly IMizanDbContext _context;
     private readonly ICurrentUserService _currentUser;
     private readonly HybridCache _cache;
+    private readonly StoredPhotos _photos;
 
-    public DeleteRecipeCommandHandler(IMizanDbContext context, ICurrentUserService currentUser, HybridCache cache)
+    public DeleteRecipeCommandHandler(
+        IMizanDbContext context, ICurrentUserService currentUser, HybridCache cache, StoredPhotos photos)
     {
         _context = context;
         _currentUser = currentUser;
         _cache = cache;
+        _photos = photos;
     }
 
     public async Task<DeleteRecipeResult> Handle(DeleteRecipeCommand request, CancellationToken cancellationToken)
@@ -69,6 +72,7 @@ public class DeleteRecipeCommandHandler : IRequestHandler<DeleteRecipeCommand, D
             };
         }
 
+        await _photos.StageRemovalAsync([recipe.ImageUrl], cancellationToken);
         _context.Recipes.Remove(recipe);
         await _context.SaveChangesAsync(cancellationToken);
 

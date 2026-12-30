@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
@@ -22,10 +23,11 @@ import com.zaftech.mizan.R
 import com.zaftech.mizan.ui.ErrorNote
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.PrimaryButton
+import com.zaftech.mizan.ui.QuietButton
 import com.zaftech.mizan.ui.ScreenPadding
 
 @Composable
-fun SignInScreen(state: SignInState, onSignIn: () -> Unit) {
+fun SignInScreen(state: SignInState, onSignIn: () -> Unit, onPrivacy: () -> Unit) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(ScreenPadding),
         verticalArrangement = Arrangement.Center,
@@ -51,6 +53,8 @@ fun SignInScreen(state: SignInState, onSignIn: () -> Unit) {
             MutedText(stringResource(R.string.sign_in_note), Modifier.padding(top = 12.dp))
             if (state.noBrowser) MutedText(stringResource(R.string.no_browser), Modifier.padding(top = 12.dp))
             state.error?.let { ErrorNote(it, Modifier.padding(top = 8.dp)) }
+            // Lines its text up with the rest; the button keeps its padding.
+            QuietButton(stringResource(R.string.privacy_policy), onPrivacy, Modifier.padding(top = 12.dp).offset(x = (-12).dp))
         }
     }
 }

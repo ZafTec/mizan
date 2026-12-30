@@ -53,6 +53,7 @@ class Services(
     private val http = OkHttpClient()
     val auth = Auth(publicOrigin, apiOrigin, http, store, scope, io)
     val api = MizanApi(apiOrigin, http, auth, io)
+    val deleteAccountPage = "$publicOrigin/delete-account"
     val push = pushSetup?.let { Push(it, api, auth, scope, io) }
 
     /** Runs to its end even when the screen that asked for it is gone. */

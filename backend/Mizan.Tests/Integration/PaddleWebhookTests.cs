@@ -32,14 +32,14 @@ public class PaddleWebhookTests(ApiTestFixture fixture)
         }
     });
 
-    private static string Sign(string body, string secret, long? timestamp = null)
+    internal static string Sign(string body, string secret, long? timestamp = null)
     {
         var ts = (timestamp ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds()).ToString();
         using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret));
         return $"ts={ts};h1={Convert.ToHexStringLower(hmac.ComputeHash(Encoding.UTF8.GetBytes($"{ts}:{body}")))}";
     }
 
-    private static Task<HttpResponseMessage> PostAsync(HttpClient client, string body, string? signature)
+    internal static Task<HttpResponseMessage> PostAsync(HttpClient client, string body, string? signature)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, "/api/webhooks/paddle")
         {

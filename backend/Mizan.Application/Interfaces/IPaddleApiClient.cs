@@ -40,6 +40,9 @@ public interface IPaddleApiClient
     /// <summary>Schedules cancellation for the end of the billing period. Access continues until then.</summary>
     Task<PaddleSubscriptionState> CancelAtPeriodEndAsync(string subscriptionId, CancellationToken cancellationToken);
 
+    /// <summary>Ends the subscription now, whatever change is scheduled. Nothing is charged afterwards.</summary>
+    Task<PaddleSubscriptionState> CancelNowAsync(string subscriptionId, CancellationToken cancellationToken);
+
     /// <summary>Withdraws a scheduled cancellation.</summary>
     Task<PaddleSubscriptionState> RemoveScheduledChangeAsync(string subscriptionId, CancellationToken cancellationToken);
 
