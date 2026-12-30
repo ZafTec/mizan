@@ -54,11 +54,3 @@ A signed-in page loads 300 to 330 KB of compressed script. Keep it there.
 ## What checks it
 
 `lib/design-guard.test.ts` fails on a raw colour, a `dark:` pair, a corner or duration that is not a token, and a token that DESIGN.md or the design board states differently. `e2e/accessibility.spec.ts` runs axe on the main routes in both themes and measures touch targets; add a new route there. `e2e/phone-keyboard.spec.ts` and `e2e/select-keyboard.spec.ts` cover the keyboard. After a visible change, look at the page yourself in both themes and at 375px.
-
-<!-- BEGIN:nextjs-agent-upgrade -->
-
-## Next.js upgrade reminders
-
-Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
-
-<!-- END:nextjs-agent-upgrade -->
