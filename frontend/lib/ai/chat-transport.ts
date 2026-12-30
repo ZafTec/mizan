@@ -13,6 +13,7 @@ import {
   type AiChatThreadDetail,
   type AiChatTurn,
   type AiConsentRequirement,
+  type AiSource,
 } from "@/lib/api/ai";
 import { getErrorMessage } from "@/lib/toast";
 
@@ -70,6 +71,7 @@ export type ChatEvent =
       arguments: Record<string, unknown>;
     }
   | { type: "cards"; cards: AiCard[] }
+  | { type: "sources"; sources: AiSource[] }
   | { type: "consent_required"; requirements: AiConsentRequirement[] }
   | {
       type: "turn_finished";
@@ -211,6 +213,7 @@ function* turnEvents(turn: AiChatTurn): Generator<ChatEvent> {
       label: action.succeeded ? action.summary : (action.error ?? ""),
     };
   if (turn.cards?.length) yield { type: "cards", cards: turn.cards };
+  if (turn.sources?.length) yield { type: "sources", sources: turn.sources };
   if (turn.consentRequired?.length)
     yield { type: "consent_required", requirements: turn.consentRequired };
   if (turn.reply.content) yield { type: "text", delta: turn.reply.content };

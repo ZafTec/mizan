@@ -1871,6 +1871,7 @@ const server = Bun.serve({
               },
             ]
           : [],
+        sources: [],
       } satisfies components["schemas"]["AiChatTurnDto"]);
     }
     if (path === "/api/Uploads/image" && method === "POST") {

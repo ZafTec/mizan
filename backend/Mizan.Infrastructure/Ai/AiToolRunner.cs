@@ -101,6 +101,8 @@ public class AiToolRunner : IAiToolRunner
         return new AiToolRun(new AiToolInvocation(call.Name, AiActionLabel.For(call.Name, result.Text), true), Cards(call.Name, result.Cards))
         {
             ModelText = result.Text,
+            ReadOnly = mode is { Writes: false },
+            Sources = result.Sources ?? [],
         };
     }
 

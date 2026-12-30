@@ -17,6 +17,8 @@ export type AiChatThread = Schemas["AiChatThreadDto"];
 export type AiChatThreadDetail = Schemas["AiChatThreadDetailDto"];
 /** One turn: the stored messages, what it wrote (`performed`) and its typed `cards`. */
 export type AiChatTurn = Schemas["AiChatTurnDto"];
+/** A page a reply rests on. */
+export type AiSource = Schemas["AiSourceDto"];
 export type AiToolInvocation = Schemas["AiToolInvocation"];
 /** A tool call the person's consent refused, naming the one switch that would allow it. */
 export type AiConsentRequirement = Schemas["AiConsentRequirement"];

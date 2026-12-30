@@ -137,7 +137,8 @@ public class SendAiChatMessageCommandHandler : IRequestHandler<SendAiChatMessage
             new AiChatMessageDto(reply.Id, false, reply.Content, reply.CreatedAt),
             turn.Performed,
             turn.Cards,
-            turn.ConsentRequired);
+            turn.ConsentRequired,
+            turn.Sources);
     }
 
     /// <summary>
