@@ -51,11 +51,15 @@
     <string name="drink">Drink</string>
     <string name="meal">Meal</string>
 
-    <string name="search_foods">Search foods</string>
+    <string name="search_foods">Search foods and recipes</string>
     <string name="often_logged">Often logged</string>
     <string name="results">Results</string>
-    <string name="no_foods">No food matches “%1$s”.</string>
+    <string name="no_foods">No food or recipe matches “%1$s”.</string>
     <string name="search_hint">Type at least two letters to search the catalogue.</string>
+    <string name="food">Food</string>
+    <string name="recipe">Recipe</string>
+    <string name="nutrition_unknown">nutrition unknown</string>
+    <string name="per_serving">%1$s kcal per serving</string>
     <string name="per_100g">%1$s kcal per 100 g</string>
     <string name="amount_grams">Amount in grams</string>
     <string name="amount_servings">Servings</string>

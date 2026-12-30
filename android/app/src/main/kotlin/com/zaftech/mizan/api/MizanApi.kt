@@ -26,7 +26,11 @@ class MizanApi(
     suspend fun hydration(date: LocalDate): Hydration = read(url("Hydration", "date" to date))
 
     suspend fun searchFoods(term: String): List<Food> =
-        read<FoodPage>(url("Foods/search", "SearchTerm" to term, "Page" to 1, "PageSize" to 25)).items
+        read<FoodPage>(url("Foods/search", "SearchTerm" to term, "Page" to 1, "PageSize" to RESULTS)).items
+
+    /** The person's own recipes and the public ones. */
+    suspend fun searchRecipes(term: String): List<Recipe> =
+        read<RecipePage>(url("Recipes", "SearchTerm" to term, "Page" to 1, "PageSize" to RESULTS)).items
 
     suspend fun suggestions(mealType: String, date: LocalDate): List<Suggestion> =
         read<Suggestions>(url("Meals/suggestions", "mealType" to mealType, "date" to date, "count" to 8)).quick
@@ -89,6 +93,8 @@ class MizanApi(
     private class Answer(val status: Int, val body: String)
 
     private companion object {
+        /** Of each kind, so that foods stay within reach below the recipes. */
+        const val RESULTS = 12
         const val IDEMPOTENCY_KEY = "Idempotency-Key"
         val JSON_TYPE = "application/json".toMediaType()
     }

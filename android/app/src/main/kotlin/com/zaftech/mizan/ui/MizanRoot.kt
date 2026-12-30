@@ -110,6 +110,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onSearch = model::search,
                         onRetry = model::retry,
                         onFood = model::choose,
+                        onRecipe = model::choose,
                         onSuggestion = model::choose,
                         onAmount = model::setAmount,
                         onClearChoice = model::clearChoice,

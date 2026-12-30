@@ -52,7 +52,7 @@ class DiaryStoryTest {
 
     @Test fun `a person logs a food by weight, and trying again after a lost answer logs it once`() {
         compose.onNodeWithText("Log entry").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("Search foods"), WAIT)
+        compose.waitUntilAtLeastOneExists(hasText("Search foods and recipes"), WAIT)
         compose.onNodeWithText("Lunch").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("rice")
         compose.waitUntilAtLeastOneExists(hasText("White rice, cooked"), WAIT)
@@ -71,6 +71,38 @@ class DiaryStoryTest {
         val food = mizan.logged.single()
         assertTrue(food, """"foodId":"rice"""" in food && """"amountGrams":150""" in food && """"mealType":"LUNCH"""" in food)
         assertEquals(1, mizan.requests("POST /api/Nutrition/log").map { it.idempotencyKey }.distinct().size)
+    }
+
+    @Test fun `a person finds a recipe next to the foods and logs it by servings`() {
+        search("rice")
+        compose.onNodeWithText("Food · 130 kcal per 100 g").assertExists()
+        compose.onNodeWithText("Recipe · 420 kcal per serving").assertExists()
+        compose.onNodeWithText("Mujaddara").performClick()
+        compose.onNodeWithText("Servings").assertExists()
+        compose.onNode(hasSetTextAction()).performTextReplacement("2")
+        compose.waitUntilAtLeastOneExists(hasText("195 kcal"), WAIT)
+        compose.onNodeWithText("Log").performClick()
+
+        compose.waitUntilAtLeastOneExists(hasText("1,370"), WAIT)
+        val food = mizan.logged.single()
+        assertTrue(food, """"recipeId":"mujaddara"""" in food && """"servings":2""" in food && "amountGrams" !in food)
+    }
+
+    @Test fun `foods still show when recipes cannot be searched, and trying again brings them`() {
+        mizan.recipesFail = true
+        search("rice")
+        compose.onNodeWithText("Mujaddara").assertDoesNotExist()
+
+        mizan.recipesFail = false
+        compose.onNodeWithText("Try again").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Mujaddara"), WAIT)
+    }
+
+    private fun search(term: String) {
+        compose.onNodeWithText("Log entry").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Search foods and recipes"), WAIT)
+        compose.onNode(hasSetTextAction()).performTextInput(term)
+        compose.waitUntilAtLeastOneExists(hasText("White rice, cooked"), WAIT)
     }
 
     @Test fun `a person adds water`() {
