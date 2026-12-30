@@ -169,9 +169,10 @@ export function TdeeEstimator({ onUse }: { onUse: (kcal: number) => void }) {
             id="activity"
             value={activity}
             onChange={(next) => setActivity(next as ActivityKey)}
-            options={Object.entries(ACTIVITY_LABELS).map(
-              ([value, label]) => ({ value, label }),
-            )}
+            options={Object.entries(ACTIVITY_LABELS).map(([value, label]) => ({
+              value,
+              label,
+            }))}
           />
         </Field>
 
