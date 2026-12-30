@@ -1,5 +1,10 @@
 import type { ChatConfirmationField, ChatError } from "@/lib/ai/chat-transport";
-import type { AiCard, AiConsentRequirement, AiConsent } from "@/lib/api/ai";
+import type {
+  AiCard,
+  AiConsentRequirement,
+  AiConsent,
+  AiSource,
+} from "@/lib/api/ai";
 
 /** Said once the person chose Not now, so the assistant's silence about their log has a reason. */
 export const NO_ACCESS_LINE =
@@ -52,6 +57,7 @@ export interface Confirmation {
 export interface ReplyExtras {
   actions: ToolActivity[];
   cards: AiCard[];
+  sources: AiSource[];
   refusals: AiConsentRequirement[];
   confirmations: Confirmation[];
 }
@@ -59,6 +65,7 @@ export interface ReplyExtras {
 export const NO_EXTRAS: ReplyExtras = {
   actions: [],
   cards: [],
+  sources: [],
   refusals: [],
   confirmations: [],
 };

@@ -14915,6 +14915,7 @@ export interface components {
             performed: components["schemas"]["AiToolInvocation"][];
             cards: components["schemas"]["AiCardDto"][];
             consentRequired: components["schemas"]["AiConsentRequirement"][];
+            sources: components["schemas"]["AiSourceDto"][];
         };
         AiConsentDto: {
             enabled: boolean;
@@ -15073,6 +15074,13 @@ export interface components {
             /** Format: date-time */
             resetsAt: string;
             plan: string;
+        };
+        AiSourceDto: {
+            title: string;
+            publisher: string;
+            /** Format: int32 */
+            year: number;
+            url: string;
         };
         AiToolInvocation: {
             tool: string;

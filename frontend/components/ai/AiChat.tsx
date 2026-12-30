@@ -565,6 +565,7 @@ export default function AiChat({
         streaming={streaming}
         actions={extra?.actions}
         cards={extra?.cards}
+        sources={extra?.sources}
         onOpenImage={(src) =>
           setLightbox({
             src,

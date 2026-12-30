@@ -113,6 +113,11 @@ public class TelegramRemindTests
             .Should().Be("\n\n✗ Say how often it repeats.");
     }
 
+    [Fact]
+    public void ASourceUnderAReply_IsALinkToItsPage() =>
+        telegram::Mizan.Telegram.Bot.UpdateHandler.SourceLines([new("Diet & health", "WHO", 2026, "https://example.org/a?b=1&c=2")])
+            .Should().Be("\n\nSource: <a href=\"https://example.org/a?b=1&amp;c=2\">Diet &amp; health</a>, WHO, 2026");
+
     [Theory]
     [InlineData(TelegramReminderCallbacks.Done, "/done")]
     [InlineData(TelegramReminderCallbacks.Snooze, "/snooze")]

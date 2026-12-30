@@ -51,6 +51,7 @@ const turn = (
   performed,
   cards: [],
   consentRequired: [],
+  sources: [],
 });
 
 const consent = (overrides: Partial<api.AiConsent> = {}): api.AiConsent => ({
@@ -221,6 +222,29 @@ describe("the assistant conversation", () => {
 
     await screen.findByText("Logged Greek yogurt (150 kcal)");
     expect(refresh).toHaveBeenCalled();
+  });
+
+  it("links the page an answer rests on", async () => {
+    vi.mocked(api.sendAiChatMessage).mockResolvedValue({
+      ...turn("Two days a week."),
+      sources: [
+        {
+          title: "Physical activity",
+          publisher: "WHO",
+          year: 2024,
+          url: "https://example.org/activity",
+        },
+      ],
+    });
+    await chat();
+
+    fireEvent.change(box(), { target: { value: "how often?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    const link = await screen.findByRole("link", {
+      name: /Source: Physical activity, WHO, 2024/,
+    });
+    expect(link.getAttribute("href")).toBe("https://example.org/activity");
   });
 
   it("renders the assistant's markdown and the person's own text literally", async () => {
