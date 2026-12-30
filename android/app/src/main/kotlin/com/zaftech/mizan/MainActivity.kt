@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.zaftech.mizan.auth.GoogleAccountSheet
 import com.zaftech.mizan.push.PushService
 import com.zaftech.mizan.push.webPageFor
 import com.zaftech.mizan.ui.MizanRoot
@@ -36,6 +37,8 @@ class MainActivity : ComponentActivity() {
     private val signIn: SignInViewModel by viewModels {
         viewModelFactory { initializer { SignInViewModel(services.auth) } }
     }
+
+    private val google = GoogleAccountSheet(this)
 
     private var notificationsOff by mutableStateOf(false)
 
@@ -52,7 +55,13 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handle(intent)
         setContent {
             val update by updates.state.collectAsStateWithLifecycle()
-            MizanRoot(services, signIn, ::openBrowser, Notices(update, notificationsOff, ::update, ::turnOnNotifications))
+            MizanRoot(
+                services,
+                signIn,
+                google,
+                ::openBrowser,
+                Notices(update, notificationsOff, ::update, ::turnOnNotifications),
+            )
         }
     }
 

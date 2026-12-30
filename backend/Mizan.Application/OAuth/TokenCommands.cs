@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Mizan.Application.Interfaces;
@@ -17,7 +15,12 @@ public record ExchangeOAuthTokenCommand(
     string? RedirectUri,
     string? RefreshToken) : IRequest<OAuthTokenResponse>, ISkipAudit;
 
-public record OAuthTokenResponse(string AccessToken, string TokenType, int ExpiresIn, string RefreshToken, string Scope);
+public record OAuthTokenResponse(string AccessToken, string TokenType, int ExpiresIn, string RefreshToken, string Scope)
+{
+    internal static OAuthTokenResponse For(OAuthTokens.Issued issued, OAuthGrant grant) =>
+        new(issued.AccessToken, "Bearer", (int)issued.AccessLifetime.TotalSeconds, issued.RefreshToken,
+            string.Join(' ', grant.Scopes));
+}
 
 public class ExchangeOAuthTokenCommandHandler : IRequestHandler<ExchangeOAuthTokenCommand, OAuthTokenResponse>
 {
@@ -65,7 +68,7 @@ public class ExchangeOAuthTokenCommandHandler : IRequestHandler<ExchangeOAuthTok
             throw new OAuthException("invalid_grant", "The code was issued to another client.");
         if (command.RedirectUri is null || !string.Equals(command.RedirectUri, request.RedirectUri, StringComparison.Ordinal))
             throw new OAuthException("invalid_grant", "redirect_uri does not match the authorization request.");
-        if (!VerifyPkce(command.CodeVerifier, request.CodeChallenge))
+        if (!Pkce.Verify(command.CodeVerifier, request.CodeChallenge))
             throw new OAuthException("invalid_grant", "The code_verifier does not match.");
 
         // Only one caller can flip approved to consumed, so a race has one winner.
@@ -81,7 +84,7 @@ public class ExchangeOAuthTokenCommandHandler : IRequestHandler<ExchangeOAuthTok
 
         var issued = OAuthTokens.Issue(_context, await _settings.GetLifetimesAsync(cancellationToken), grant.Id, Guid.CreateVersion7(), request.Audience, now);
         await _context.SaveChangesAsync(cancellationToken);
-        return Response(issued, grant);
+        return OAuthTokenResponse.For(issued, grant);
     }
 
     private async Task<OAuthTokenResponse> RefreshAsync(ExchangeOAuthTokenCommand command, CancellationToken cancellationToken)
@@ -122,19 +125,7 @@ public class ExchangeOAuthTokenCommandHandler : IRequestHandler<ExchangeOAuthTok
 
         var issued = OAuthTokens.Issue(_context, await _settings.GetLifetimesAsync(cancellationToken), token.GrantId, token.FamilyId, token.Audience, now);
         await _context.SaveChangesAsync(cancellationToken);
-        return Response(issued, token.Grant);
-    }
-
-    private OAuthTokenResponse Response(OAuthTokens.Issued issued, OAuthGrant grant) =>
-        new(issued.AccessToken, "Bearer", (int)issued.AccessLifetime.TotalSeconds, issued.RefreshToken,
-            string.Join(' ', grant.Scopes));
-
-    private static bool VerifyPkce(string verifier, string challenge)
-    {
-        if (verifier.Length is < 43 or > 128) return false;
-        var computed = Convert.ToBase64String(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)))
-            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
-        return CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(computed), Encoding.ASCII.GetBytes(challenge));
+        return OAuthTokenResponse.For(issued, token.Grant);
     }
 
     private Task<int> RevokeFamilyAsync(Guid familyId, DateTime now, CancellationToken cancellationToken) =>

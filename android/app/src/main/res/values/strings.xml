@@ -3,8 +3,9 @@
     <string name="app_name">Mizan</string>
 
     <string name="sign_in_lead">Meals, water and targets, kept like a ledger.</string>
-    <string name="sign_in">Sign in</string>
-    <string name="sign_in_note">Your browser opens to sign in or create an account.</string>
+    <string name="continue_with_google">Continue with Google</string>
+    <string name="use_email">Use email</string>
+    <string name="use_email_note">With an email, your browser opens to sign in or create an account.</string>
     <string name="signing_in">Signing in</string>
     <string name="no_browser">No browser is available to sign in with.</string>
     <string name="sign_out">Sign out</string>
@@ -112,4 +113,6 @@
     <string name="error_offline">Mizan could not be reached. Check your connection.</string>
     <string name="error_server">Mizan could not do that (%1$d).</string>
     <string name="error_sign_in">Sign-in did not finish. Try again.</string>
+    <string name="error_google_unavailable">Google sign-in is not available on this phone right now. Use email instead.</string>
+    <string name="error_no_google_account">This phone has no Google account. Add one in Android\'s settings, or use email.</string>
 </resources>

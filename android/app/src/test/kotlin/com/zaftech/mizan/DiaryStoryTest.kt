@@ -37,7 +37,7 @@ class DiaryStoryTest {
             MemoryAuthStore(AuthRecord(Tokens("access-0", "refresh-0", Long.MAX_VALUE))),
         )
         val signIn = SignInViewModel(services.auth)
-        compose.setContent { MizanRoot(services, signIn, openBrowser = opened::add) }
+        compose.setContent { MizanRoot(services, signIn, google = { _, _ -> null }, openBrowser = opened::add) }
         compose.waitUntilAtLeastOneExists(hasText("1,240"), WAIT)
     }
 
@@ -118,7 +118,7 @@ class DiaryStoryTest {
         compose.onNode(delete).performClick()
         compose.onNodeWithText("Privacy policy").performClick()
         compose.onNodeWithText("Sign out").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("Sign in"), WAIT)
+        compose.waitUntilAtLeastOneExists(hasText("Continue with Google"), WAIT)
         compose.onNodeWithText("Privacy policy").performClick()
 
         val policy = "https://zaftech.co/privacy"

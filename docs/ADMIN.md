@@ -105,7 +105,7 @@ Scheduled notifications live in `notification_schedules` ([architecture](ARCHITE
 | Push | `Push.FcmProjectId`, `Push.FcmServiceAccountJson` |
 | Billing | `Paddle.Environment`, `ApiKey`, `WebhookSecret`, `ClientToken`, `GraceDays`, `LifetimePriceId` |
 | Price crawler | `Prices.UserAgent`, `RequestDelayMs`, `MaxProductsPerRun`, `AutoMatch` (match a product that is plainly one food by itself; on by default, [matching](PLANNING.md#matching)) |
-| Sign-in | `Authentication.Google.ClientId`, `Authentication.Google.ClientSecret`, `Authentication.GitHub.ClientId`, `Authentication.GitHub.ClientSecret` |
+| Sign-in | `Authentication.Google.ClientId`, `Authentication.Google.ClientSecret`, `Authentication.GitHub.ClientId`, `Authentication.GitHub.ClientSecret`. The Android app signs in with the same Google client ID ([set it up](../README.md#run-the-android-app)) |
 | Connected apps | `OAuth.AccessTokenMinutes`, `RefreshTokenDays`, `RequestMinutes`, `CodeSeconds`, `AllowMetadataClients` |
 | Background jobs | `Outbox.PollSeconds`, `MaxAttempts`, `BackoffSeconds`, `StaleAfterMinutes`, `KeepSucceededDays`, `KeepDeadLetteredDays` |
 | Tokens Mizan signs | `EndUser.Header`, `Issuer`, `Audience`, `KeyId`, `PrivateKey`, `LifetimeSeconds`, `PreviousPublicKey`, `PreviousKeyId` ([behind a gateway](AI.md#behind-a-gateway)) |

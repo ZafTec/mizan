@@ -43,6 +43,7 @@ public class McpParityCoverageTests
         ["DELETE api/auth/account"] = "Deleting the account is the person's own act, in the web with its confirmation.",
         ["GET api/auth/external/*"] = SignIn,
         ["GET api/auth/external/callback"] = SignIn,
+        ["GET api/auth/sign-in-options"] = SignIn,
         ["POST api/auth/impersonation/stop"] = Impersonation,
         ["POST api/admin/users/*/impersonate"] = Impersonation,
         ["POST api/admin/users"] = "Sets a password; administrators create accounts in the console.",

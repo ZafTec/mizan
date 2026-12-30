@@ -29,6 +29,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
 import com.zaftech.mizan.api.ApiException
+import com.zaftech.mizan.auth.GoogleUnavailableException
+import com.zaftech.mizan.auth.NoGoogleAccountException
 import com.zaftech.mizan.auth.SignInException
 import com.zaftech.mizan.auth.SignedOutException
 import com.zaftech.mizan.ui.theme.ledger
@@ -107,6 +109,8 @@ fun ErrorNote(error: IOException, modifier: Modifier = Modifier, onRetry: (() ->
 @Composable
 private fun errorText(error: IOException): String = when (error) {
     is ApiException -> error.detail ?: stringResource(R.string.error_server, error.status)
+    is GoogleUnavailableException -> stringResource(R.string.error_google_unavailable)
+    is NoGoogleAccountException -> stringResource(R.string.error_no_google_account)
     is SignInException, is SignedOutException -> stringResource(R.string.error_sign_in)
     else -> stringResource(R.string.error_offline)
 }

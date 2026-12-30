@@ -40,6 +40,9 @@ class FakeMizan : AutoCloseable {
 
     @Volatile var recipesFail = false
 
+    /** Null is Google sign-in switched off in the admin area. */
+    @Volatile var googleClientId: String? = "web-client"
+
     /** While true, a food log is stored but its answer is lost, as when a phone leaves coverage. */
     @Volatile var losesLogAnswers = false
     private val loggedByKey = mutableMapOf<String, String>()
@@ -75,6 +78,7 @@ class FakeMizan : AutoCloseable {
 
         if (line == "POST /api/oauth/token") return token(body)
         if (line == "POST /api/oauth/revoke") return json("{}")
+        if (line == "GET /api/Auth/sign-in-options") return json(googleClientId?.let { """{"googleClientId":"$it"}""" } ?: """{"googleClientId":null}""")
         if (request.headers["Authorization"] != "Bearer $access") return json("""{"errorCode":"unauthorized","error":"Sign in."}""", 401)
 
         if (line == "POST /api/Devices") return json("""{"id":"phone-1","platform":"android"}""")

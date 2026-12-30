@@ -30,8 +30,20 @@ enum class Session { Loading, SignedOut, SignedIn }
 /** There is no usable sign-in any more. The app has already returned to the sign-in screen. */
 class SignedOutException : IOException("Signed out")
 
-/** The browser came back without a sign-in this app can use. */
+/** The browser or Google came back without a sign-in this app can use. */
 class SignInException(message: String) : IOException(message)
+
+/** Google cannot be asked on this phone, or Mizan does not offer it at the moment. */
+class GoogleUnavailableException(message: String) : IOException(message)
+
+/** This phone has no Google account to sign in with. */
+class NoGoogleAccountException : IOException("No Google account")
+
+/** Shows Google's account sheet. */
+fun interface GooglePicker {
+    /** An ID token made for [serverClientId] that carries [nonce], or null when the person closed the sheet. */
+    suspend fun pick(serverClientId: String, nonce: String): String?
+}
 
 /**
  * Signs in as the first-party OAuth client `mizan-android` (docs/ARCHITECTURE.md, "Native clients").
@@ -52,12 +64,36 @@ class Auth(
     // The backend names itself by its public address, wherever the API is reached.
     private val issuer = "$publicOrigin/api"
     private val endpoint = "$apiOrigin/api/oauth"
+    private val signInOptions = "$apiOrigin/api/Auth/sign-in-options"
     private val mutex = Mutex()
     private val _session = MutableStateFlow(Session.Loading)
     val session: StateFlow<Session> = _session.asStateFlow()
 
     init {
         scope.launch { mutex.withLock { publish(read()) } }
+    }
+
+    /**
+     * Signs in with the Google account the person picks, and says whether they picked one. The nonce is
+     * the challenge of a verifier only this app holds, so the ID token is no use to anyone else.
+     */
+    suspend fun signInWithGoogle(picker: GooglePicker, timeZone: String): Boolean {
+        val clientId = options().googleClientId ?: throw GoogleUnavailableException("Google sign-in is off")
+        val verifier = randomToken()
+        val idToken = picker.pick(clientId, pkceChallenge(verifier)) ?: return false
+        scope.async {
+            mutex.withLock {
+                save(
+                    requestTokens(
+                        "grant_type" to "urn:ietf:params:oauth:grant-type:jwt-bearer",
+                        "assertion" to idToken,
+                        "code_verifier" to verifier,
+                        "time_zone" to timeZone,
+                    ),
+                )
+            }
+        }.await()
+        return true
     }
 
     /** Starts a sign-in and returns the address to open in the browser. */
@@ -152,12 +188,16 @@ class Auth(
     private suspend fun requestTokens(vararg fields: Pair<String, String>): TokenResponse {
         val form = FormBody.Builder().add("client_id", CLIENT_ID)
         fields.forEach { (name, value) -> form.add(name, value) }
-        val request = Request.Builder().url("$endpoint/token").post(form.build()).build()
-        return http.newCall(request).await().use { response ->
-            val body = withContext(io) { response.body.string() }
-            if (!response.isSuccessful) throw ApiException.from(response.code, body)
-            decodeAnswer(body)
-        }
+        return ask(Request.Builder().url("$endpoint/token").post(form.build()).build())
+    }
+
+    private suspend fun options(): SignInOptions = ask(Request.Builder().url(signInOptions).build())
+
+    /** For the few requests that are made without a sign-in. */
+    private suspend inline fun <reified T> ask(request: Request): T = http.newCall(request).await().use { response ->
+        val body = withContext(io) { response.body.string() }
+        if (!response.isSuccessful) throw ApiException.from(response.code, body)
+        decodeAnswer(body)
     }
 
     private fun publish(record: AuthRecord) {
@@ -167,6 +207,9 @@ class Auth(
     private suspend fun read() = withContext(io) { store.read() }
 
     private suspend fun write(record: AuthRecord) = withContext(io) { store.write(record) }
+
+    @Serializable
+    private data class SignInOptions(val googleClientId: String? = null)
 
     @Serializable
     private data class TokenResponse(

@@ -7,6 +7,7 @@ using Mizan.Api.Authentication;
 using Mizan.Application.Auth;
 using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
+using Mizan.Contracts.Users;
 using Mizan.Infrastructure.Identity;
 
 namespace Mizan.Api.Controllers;
@@ -171,6 +172,12 @@ public class AuthController : ControllerBase
         _cookie.Clear(Response);
         return NoContent();
     }
+
+    /// <summary>What a native sign-in screen needs to know. The website's own buttons do not ask.</summary>
+    [HttpGet("sign-in-options")]
+    [AllowAnonymous]
+    public async Task<ActionResult<SignInOptions>> SignInOptions(CancellationToken cancellationToken) =>
+        Ok(await _mediator.Send(new GetSignInOptionsQuery(), cancellationToken));
 
     /// <summary>
     /// Starts an OAuth sign-in. The provider redirects back to

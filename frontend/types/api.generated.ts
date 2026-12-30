@@ -5460,6 +5460,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Auth/sign-in-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SignInOptions"];
+                        "application/json": components["schemas"]["SignInOptions"];
+                        "text/json": components["schemas"]["SignInOptions"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Auth/external/{provider}": {
         parameters: {
             query?: never;
@@ -10183,6 +10220,8 @@ export interface paths {
                         code_verifier?: string;
                         redirect_uri?: string;
                         refresh_token?: string;
+                        assertion?: string;
+                        time_zone?: string;
                     };
                 };
             };
@@ -18779,6 +18818,9 @@ export interface components {
             pageSize: number;
             /** Format: int32 */
             readonly totalPages: number;
+        };
+        SignInOptions: {
+            googleClientId?: string | null;
         };
         SkippedBudgetDto: {
             /** Format: double */
