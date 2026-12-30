@@ -96,8 +96,7 @@ export function trackAs(
 
 /** What stops the save, in words for the person, or null when it can be saved. */
 export function problemWith(exercises: EntryExercise[]): string | null {
-  if (exercises.length === 0)
-    return "Add at least one exercise.";
+  if (exercises.length === 0) return "Add at least one exercise.";
   for (const exercise of exercises) {
     if (exercise.sets.length === 0)
       return `Add a set to ${exercise.name}, or remove it.`;
