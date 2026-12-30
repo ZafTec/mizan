@@ -28,6 +28,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.time.ZoneId
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -70,6 +71,21 @@ class ChatStoryTest {
         compose.waitUntilDoesNotExist(hasText("The assistant is writing…"), WAIT)
         assertEquals(2, mizan.chat.asked)
         assertTrue("How was my last workout?" in mizan.requests("POST /api/Ai/chat").last().body)
+    }
+
+    @Test fun `the assistant counts days as the phone does, unless the account has a zone of its own`() {
+        mizan.timeZone = null
+        openChat()
+        await("What can the assistant use?")
+        assertEquals(ZoneId.systemDefault().id, mizan.timeZone)
+        assertEquals(1, mizan.requests("PUT /api/Users/me").size)
+
+        mizan.timeZone = "Africa/Addis_Ababa"
+        compose.onNodeWithText("Chats").performClick()
+        await("New chat")
+        compose.onNodeWithText("New chat").performClick()
+        await("What can the assistant use?")
+        assertEquals("Africa/Addis_Ababa", mizan.timeZone)
     }
 
     @Test fun `a question whose answer was lost is asked once when the person sends it again`() {

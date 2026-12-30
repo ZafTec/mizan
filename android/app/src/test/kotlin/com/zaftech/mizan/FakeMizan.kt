@@ -76,6 +76,9 @@ class FakeMizan : AutoCloseable {
 
     val chat = FakeChat()
 
+    /** The zone the server counts the account's days in, or null when it knows none. */
+    @Volatile var timeZone: String? = "Africa/Nairobi"
+
     /** While true, nothing gets through, as in a gym without signal. */
     @Volatile var unreachable = false
 
@@ -131,6 +134,11 @@ class FakeMizan : AutoCloseable {
         assistant.answer(request.method, request.url)?.let { (status, answer) -> return json(answer, status) }
 
         return when (line) {
+            "GET /api/Users/me" -> json("""{"id":"user-1","timeZoneId":${timeZone?.let { "\"$it\"" }}}""")
+            "PUT /api/Users/me" -> {
+                timeZone = Json.parseToJsonElement(body).jsonObject["timeZoneId"]!!.jsonPrimitive.content
+                MockResponse.Builder().code(204).build()
+            }
             "GET /api/Goals" -> goal?.let { json(it.toString()) } ?: MockResponse.Builder().code(204).build()
             "POST /api/Goals" -> {
                 goal = JsonObject(Json.parseToJsonElement(body).jsonObject + ("id" to JsonPrimitive("goal-2")))

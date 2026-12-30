@@ -5,6 +5,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.decodeFromJsonElement
 
+/** The part of the account that says when its days begin. */
+@Serializable
+data class Account(val timeZoneId: String? = null)
+
 /** What the person lets the assistant see and do. Saved as a whole. */
 @Serializable
 data class AiConsent(

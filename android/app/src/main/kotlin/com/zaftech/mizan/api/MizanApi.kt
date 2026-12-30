@@ -102,6 +102,16 @@ class MizanApi(
         send(Request.Builder().url(url("Nutrition/ai/photo", "imageUrl" to imageUrl)).delete())
     }
 
+    /**
+     * Gives an account without a time zone the one of this phone: the server counts its days in UTC
+     * otherwise, and would write a late meal to another day than the phone shows. A zone that is there stays.
+     */
+    suspend fun fillInTimeZone(zone: String) {
+        if (read<Account>(url("Users/me")).timeZoneId == null) {
+            send(put("Users/me", MizanJson.encodeToString(Account(zone))))
+        }
+    }
+
     suspend fun consent(): AiConsent = read(url("Ai/consent"))
 
     suspend fun saveConsent(consent: AiConsent): AiConsent =

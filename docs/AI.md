@@ -161,7 +161,7 @@ On the web the assistant is a side panel in the app shell (`components/ai/Assist
 
 ### The Android app
 
-**Ask Mizan** is a page of the app, opened from Today and from More, over the same endpoints. It asks for the same permissions before the first question; the app has no settings page, so **Chats** leads to them afterwards, beside the past conversations. A question whose answer was lost goes back to the text field and is sent again with the same `Idempotency-Key`, so it is answered, and acted on, once.
+**Ask Mizan** is a page of the app, opened from Today and from More, over the same endpoints. It asks for the same permissions before the first question; the app has no settings page, so **Chats** leads to them afterwards, beside the past conversations. Opening it gives an account without a time zone the one of the phone, so that "today" is the same day to both. A question whose answer was lost goes back to the text field and is sent again with the same `Idempotency-Key`, so it is answered, and acted on, once.
 
 ### Conversation names
 

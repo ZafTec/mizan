@@ -1,6 +1,7 @@
 package com.zaftech.mizan.ui.chat
 
 import android.graphics.BitmapFactory
+import android.util.Log
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.time.ZoneId
 
 /** Which conversation the chat opens with. */
 sealed interface Opening {
@@ -105,6 +107,7 @@ class ChatViewModel(
         if (loading?.isActive == true || asking?.isActive == true) return
         _state.update { it.copy(loading = true, error = null) }
         loading = attempt {
+            if (!opened) fillInTimeZone()
             val consent = api.consent()
             _state.update { it.copy(consent = consent) }
             if (!opened && _state.value.threadId == null) {
@@ -119,6 +122,15 @@ class ChatViewModel(
             _state.value.threadId?.let { show(it) }
         }
         loading?.invokeOnCompletion { _state.update { it.copy(loading = false) } }
+    }
+
+    /** "Today" means the same day to the assistant as to the phone. Chatting goes on when this fails. */
+    private suspend fun fillInTimeZone() {
+        try {
+            api.fillInTimeZone(ZoneId.systemDefault().id)
+        } catch (e: IOException) {
+            Log.w("Mizan", "The time zone was not saved: ${e.javaClass.simpleName}")
+        }
     }
 
     fun older() {
