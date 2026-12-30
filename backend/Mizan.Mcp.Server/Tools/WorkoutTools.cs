@@ -62,7 +62,7 @@ public sealed class WorkoutTools
         => _api.GetAsync($"/api/Workouts/stats?from={from}&to={to}", ct);
 
     [McpServerTool(Name = "get_workout_draft", ReadOnly = true, Idempotent = true)]
-    [Description("Get the workout in progress that the web log keeps as a draft. With none saved, returns {\"draft\":null} and says so.")]
+    [Description("Get the workout in progress that the Mizan app keeps as a draft. With none saved, returns {\"draft\":null} and says so.")]
     public async Task<string> Draft(CancellationToken ct = default)
     {
         try
@@ -76,7 +76,7 @@ public sealed class WorkoutTools
     }
 
     [McpServerTool(Name = "save_workout_draft", Idempotent = true)]
-    [Description("Save the workout in progress as the draft the web log resumes. payloadJson is an object: {name?, workoutDate?, exercises:[{exerciseId, sets:[{reps?,weightKg?,...}]}]}. A different shape is refused.")]
+    [Description("Save the workout in progress as the draft the Mizan app resumes. payloadJson is an object: {name?, workoutDate?, exercises:[{exerciseId, sets:[{reps?,weightKg?,...}]}]}. A different shape is refused.")]
     public Task<string> SaveDraft(string payloadJson, CancellationToken ct = default) => _api.PutAsync("/api/Workouts/draft", new { payload = payloadJson }, ct);
 
     [McpServerTool(Name = "delete_workout_draft", Destructive = true)]

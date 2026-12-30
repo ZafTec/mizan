@@ -752,7 +752,7 @@
   {
     "name": "log_workout",
     "kind": "client",
-    "description": "Log a training session, change a logged one, or save the workout in progress that the web log resumes. Each exercise is given by exerciseId or by exerciseName; a name must match one exercise the person can see, or nothing is saved and the error lists the candidates.",
+    "description": "Log a training session, change a logged one, or save the workout in progress that the Mizan app resumes. Each exercise is given by exerciseId or by exerciseName; a name must match one exercise the person can see, or nothing is saved and the error lists the candidates.",
     "changes_data": true,
     "input_schema": {
       "type": "object",

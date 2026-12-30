@@ -1,31 +1,20 @@
 "use client";
 
-import type { Dispatch } from "react";
 import { useEffect, useState } from "react";
 import { clientApi } from "@/lib/api.client";
 import { appToast } from "@/lib/toast";
 import {
   asTracking,
   TRACKING_LABELS,
-  type DraftExercise,
   type Tracking,
-  type WorkoutDraftAction,
-} from "@/lib/workouts/draft";
+} from "@/lib/workouts/sets";
 import type { ExerciseDto } from "@/types/workout";
 import { Select } from "@/components/ui/select";
 import { Icon } from "@/components/ui/icon";
 import { Field } from "@/components/ui/field";
 
-/** An exercise picked lately, offered before any search. */
-export type RecentExercise = {
-  id: string;
-  name: string;
-  category: string;
-  muscleGroup?: string | null;
-  tracking: string;
-};
-
-type Pickable = {
+/** An exercise as the search, the recent list and a new one give it. */
+export type PickedExercise = {
   id: string;
   name: string;
   category: string;
@@ -46,39 +35,13 @@ const MUSCLES = [
   "Cardio",
 ];
 
-/** A new exercise in the log: its sets shaped by how it is tracked. */
-export function draftExercise(exercise: Pickable): DraftExercise {
-  const tracking = asTracking(exercise.tracking);
-  const cardio = tracking === "Distance";
-  const timed = tracking === "Time";
-  return {
-    uid: crypto.randomUUID(),
-    exerciseId: exercise.id,
-    name: exercise.name,
-    category: exercise.category,
-    muscleGroup: exercise.muscleGroup ?? undefined,
-    tracking,
-    supersetWithNext: false,
-    restSecondsMin: 60,
-    restSecondsMax: cardio ? undefined : 90,
-    sets: Array.from({ length: cardio ? 1 : 3 }, () => ({
-      uid: crypto.randomUUID(),
-      targetReps: cardio || timed ? undefined : 10,
-      weightKg: 0,
-      targetSeconds: cardio ? 1800 : timed ? 30 : undefined,
-    })),
-  };
-}
-
 export default function ExercisePicker({
-  dispatch,
   onPick,
   recent = [],
 }: {
-  dispatch?: Dispatch<WorkoutDraftAction>;
-  /** Takes the picked exercise instead of adding it to the log (the template editor). */
-  onPick?: (exercise: Pickable) => void;
-  recent?: RecentExercise[];
+  onPick: (exercise: PickedExercise) => void;
+  /** Offered before any search. */
+  recent?: PickedExercise[];
 }) {
   const [search, setSearch] = useState("");
   const [muscle, setMuscle] = useState("");
@@ -116,17 +79,15 @@ export default function ExercisePicker({
     };
   }, [search, muscle]);
 
-  function add(exercise: Pickable) {
-    if (onPick) onPick(exercise);
-    else
-      dispatch?.({ type: "add-exercise", exercise: draftExercise(exercise) });
+  function add(exercise: PickedExercise) {
+    onPick(exercise);
     setFound(null);
     setSearch("");
     setMuscle("");
   }
 
   const showRecent = !search.trim() && !muscle && recent.length > 0;
-  const list: Pickable[] = showRecent ? recent : results;
+  const list: PickedExercise[] = showRecent ? recent : results;
 
   return (
     <div className="card p-4" data-testid="exercise-picker">
@@ -232,7 +193,7 @@ function CreateExercise({
   initialName: string;
   initialMuscle: string;
   onClose: () => void;
-  onCreated: (exercise: Pickable) => void;
+  onCreated: (exercise: PickedExercise) => void;
 }) {
   const [name, setName] = useState(initialName);
   const [category, setCategory] = useState("Strength");
@@ -278,6 +239,10 @@ function CreateExercise({
           className="input"
           value={name}
           onChange={(event) => setName(event.target.value)}
+          onKeyDown={(event) => {
+            // The picker sits in a form that saves the whole workout.
+            if (event.key === "Enter") event.preventDefault();
+          }}
           placeholder="Exercise name"
         />
       </Field>
@@ -310,7 +275,7 @@ function CreateExercise({
       <p className="text-xs text-muted-foreground">
         Logged as{" "}
         {TRACKING_LABELS[guessTracking(category, equipment)].toLowerCase()}; you
-        can change that in the log.
+        can change that below.
       </p>
       <div className="flex gap-2">
         <button

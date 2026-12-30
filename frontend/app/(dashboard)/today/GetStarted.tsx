@@ -54,8 +54,8 @@ export function GetStarted({ date }: { date: string }) {
           <Start title="Log a weigh-in">Starts your weight trend</Start>
         </LogEntryButton>
         <LogEntryButton kind="workout" date={date} className={ROW}>
-          <Start title="Start a workout">
-            Pick a template or add exercises as you lift
+          <Start title="Log a past workout">
+            Add the exercises and sets you have done
           </Start>
         </LogEntryButton>
         <Link href="/profile/settings/telegram" className={ROW}>

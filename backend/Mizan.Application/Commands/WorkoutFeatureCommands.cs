@@ -104,7 +104,7 @@ public sealed class SaveWorkoutDraftCommandValidator : AbstractValidator<SaveWor
         .Custom((payload, context) => { if (ShapeProblem(payload) is { } problem) context.AddFailure(nameof(SaveWorkoutDraftCommand.Payload), problem); });
 
     /// <summary>
-    /// The draft is the web log's workout in progress, kept as JSON so the log can grow fields
+    /// The draft is the Mizan app's workout in progress, kept as JSON so the app can grow fields
     /// freely. Its frame is fixed: an object whose exercises are objects, each with an exerciseId
     /// and a list of set objects. Anything else could not be resumed, so it is refused here.
     /// </summary>

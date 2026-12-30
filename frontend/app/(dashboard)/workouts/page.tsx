@@ -1,58 +1,71 @@
-import { ApiError } from "@/lib/api";
+import Link from "next/link";
+import { LogEntryButton } from "@/components/logging/LogEntryButton";
+import { RemindMeButton } from "@/components/reminders/RemindMeButton";
 import { serverApi } from "@/lib/api.server";
-import type { SocialProfileDto } from "@/types/social";
-import type {
-  WorkoutStatsDto,
-  WorkoutSummaryDto,
-  WorkoutTemplateDto,
-} from "@/types/workout";
-import WorkoutDashboard from "./WorkoutDashboard";
-import { getUserServer } from "@/helper/session";
-import { dateInTimeZone } from "@/lib/log-date";
+import type { WorkoutStatsDto } from "@/types/workout";
+import { PAGE_SIZE } from "./pageSize";
+import { WorkoutHistory, type WorkoutPage } from "./WorkoutHistory";
+import { WorkoutStats } from "./WorkoutStats";
 
 export const dynamic = "force-dynamic";
 
-type HistoryResult = {
-  items: WorkoutSummaryDto[];
-  totalCount: number;
-  page: number;
-  pageSize: number;
-  totalPages: number;
-};
+const TABS = [
+  { value: "history", label: "History" },
+  { value: "stats", label: "Stats" },
+];
 
 export default async function WorkoutsPage({
   searchParams,
 }: {
   searchParams: Promise<{ tab?: string }>;
 }) {
-  const params = await searchParams;
-  const tab =
-    params.tab === "log" || params.tab === "stats" || params.tab === "templates"
-      ? params.tab
-      : "history";
-  const [history, templates, stats, socialProfile, user] = await Promise.all([
-    serverApi<HistoryResult>(
-      "/api/Workouts?page=1&pageSize=20&sortBy=date&sortOrder=desc",
-    ),
-    serverApi<WorkoutTemplateDto[]>("/api/WorkoutTemplates"),
-    serverApi<WorkoutStatsDto>("/api/Workouts/stats"),
-    serverApi<SocialProfileDto>("/api/Social/profile", {
-      expectedStatuses: [404],
-    }).catch((error) => {
-      if (error instanceof ApiError && error.status === 404) return null;
-      throw error;
-    }),
-    getUserServer(),
-  ]);
+  const tab = (await searchParams).tab === "stats" ? "stats" : "history";
 
   return (
-    <WorkoutDashboard
-      initialTab={tab}
-      initialHistory={history}
-      initialTemplates={templates}
-      initialStats={stats}
-      defaultPublishWorkouts={socialProfile?.defaultPublishWorkouts ?? false}
-      initialDate={dateInTimeZone(user.timeZoneId || "UTC")}
-    />
+    <div className="space-y-6 lg:space-y-8" data-testid="workouts-page">
+      <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight">Workouts</h1>
+          <p className="mt-2 max-w-lg text-sm text-muted-foreground">
+            What you have done. To train with a timer, templates and your next
+            weights, use the Mizan app.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <LogEntryButton kind="workout" className="btn-primary">
+            Log a past workout
+          </LogEntryButton>
+          <RemindMeButton
+            heading="Remind me to train"
+            base={{ kind: "workout" }}
+            className="btn-ghost"
+          />
+        </div>
+      </header>
+      <nav className="period-tabs !mb-0" aria-label="Workouts">
+        {TABS.map(({ value, label }) => (
+          <Link
+            key={value}
+            href={`/workouts?tab=${value}`}
+            replace
+            scroll={false}
+            aria-current={tab === value ? "page" : undefined}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      {tab === "stats" ? (
+        <WorkoutStats
+          stats={await serverApi<WorkoutStatsDto>("/api/Workouts/stats")}
+        />
+      ) : (
+        <WorkoutHistory
+          first={await serverApi<WorkoutPage>(
+            `/api/Workouts?page=1&pageSize=${PAGE_SIZE}&sortBy=date&sortOrder=desc`,
+          )}
+        />
+      )}
+    </div>
   );
 }

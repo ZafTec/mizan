@@ -164,7 +164,7 @@ export const MORE_GROUPS: NavGroup[] = [
         href: "/workouts",
         label: "Workouts",
         icon: "activity",
-        description: "Sessions, templates and history",
+        description: "History and stats",
       },
       {
         href: "/exercises",

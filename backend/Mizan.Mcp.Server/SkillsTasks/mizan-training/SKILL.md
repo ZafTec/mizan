@@ -26,7 +26,7 @@ Weights are in kilograms. Convert pounds and say you did.
 
 ## A workout in progress
 
-`log_workout` (action `draft`) keeps a draft the web app can resume. `get_training` (view `draft`) reads it and `delete` (kind `workout_draft`) clears it. Do not log a draft as a finished workout.
+`log_workout` (action `draft`) keeps a draft the Mizan app can resume. `get_training` (view `draft`) reads it and `delete` (kind `workout_draft`) clears it. Do not log a draft as a finished workout.
 
 ## Review
 

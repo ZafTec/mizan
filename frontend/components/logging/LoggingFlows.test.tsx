@@ -9,6 +9,7 @@ import {
 import { ApiError } from "@/lib/api";
 import { clientApi } from "@/lib/api.client";
 import MeasurementLogForm from "./MeasurementLogForm";
+import WorkoutLogForm from "./WorkoutLogForm";
 import { SaveMealAsRecipe } from "./SaveMealAsRecipe";
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
@@ -62,6 +63,67 @@ describe("in-place logging", () => {
         bodyFatPercentage: null,
         notes: null,
       }),
+    });
+  });
+
+  it("logs a past workout once when the first try fails", async () => {
+    const sent: { key: string; body: unknown }[] = [];
+    vi.mocked(clientApi).mockImplementation(async (path, options) => {
+      if (path.startsWith("/api/Exercises"))
+        return {
+          items: [
+            {
+              id: "run",
+              name: "Running",
+              category: "Cardio",
+              tracking: "Distance",
+            },
+          ],
+        } as never;
+      if (path !== "/api/Workouts") return { items: [] } as never;
+      sent.push({
+        key: options!.headers!["Idempotency-Key"],
+        body: options!.body,
+      });
+      if (sent.length === 1) throw new Error("No connection");
+      return { personalRecords: [] } as never;
+    });
+    const onSaved = vi.fn();
+    render(
+      <WorkoutLogForm
+        initialDate="2026-09-05"
+        onSaved={onSaved}
+        onBusyChange={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByPlaceholderText("Search exercises"), {
+      target: { value: "run" },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: /^Running/ }));
+    fireEvent.change(screen.getByLabelText("Running, set 1, distance in km"), {
+      target: { value: "5.2" },
+    });
+    fireEvent.change(screen.getByLabelText("Running, set 1, minutes"), {
+      target: { value: "27.5" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Log workout" }));
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "No connection",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Log workout" }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith("Workout logged"));
+
+    expect(sent[1]).toEqual(sent[0]);
+    expect(sent[0].body).toMatchObject({
+      workoutDate: "2026-09-05",
+      exercises: [
+        {
+          exerciseId: "run",
+          sets: [
+            { distanceMeters: 5200, durationSeconds: 1650, completed: true },
+          ],
+        },
+      ],
     });
   });
 

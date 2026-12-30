@@ -114,7 +114,7 @@ public class NotificationCardsTests
     public void AReminderCard_EndsWithItsDoneSnoozeAndSkipButtonsInOneRow()
     {
         var id = Guid.Parse("77777777-7777-4777-8777-777777777777");
-        var card = Card("Time for your workout", null, buttons: [new TelegramNotifyButton("Start a workout", null, "/workouts")]) with
+        var card = Card("Time for your workout", null, buttons: [new TelegramNotifyButton("Open workouts", null, "/workouts")]) with
         {
             Callbacks = TelegramReminderCallbacks.For(id),
         };

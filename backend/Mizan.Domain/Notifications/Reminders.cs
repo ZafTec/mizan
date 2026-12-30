@@ -42,7 +42,7 @@ public static class ReminderKinds
     /// <param name="mealPlan">The plan's slug (#282), or its id for a plan saved before slugs.</param>
     public static (string Label, string Path) Action(string kind, string? mealPlan = null, DateOnly? planDay = null) => kind switch
     {
-        Workout => ("Start a workout", "/workouts"),
+        Workout => ("Open workouts", "/workouts"),
         Measurement => ("Log measurements", "/body-measurements"),
         PreCook when mealPlan is { Length: > 0 } plan => ("Open the plan", planDay is { } day ? $"/meal-plan/{plan}?day={day:yyyy-MM-dd}" : $"/meal-plan/{plan}"),
         MealLog => ("Log a meal", "/meals/add"),

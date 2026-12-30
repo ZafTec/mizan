@@ -83,7 +83,7 @@ public sealed class WorkoutHandler
 
         if (next.Count == 0)
         {
-            text.Append("\n\nNo templates yet. Make one at ").Append(publicUrl.TrimEnd('/')).Append("/workouts?tab=templates");
+            text.Append("\n\nNo templates yet. Make one in the Mizan app. To log a workout you have done, tell me here (\"yesterday, bench press 3 × 8 at 60 kg\") or use ").Append(publicUrl.TrimEnd('/')).Append("/workouts");
             return text.ToString();
         }
 

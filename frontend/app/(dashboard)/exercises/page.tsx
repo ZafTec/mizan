@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { getExercises } from "@/data/exercise";
 import { getUserServer } from "@/helper/session";
+import { LogEntryButton } from "@/components/logging/LogEntryButton";
 import Pagination from "@/components/Pagination";
 import SearchExercises from "./SearchExercises";
 import { EmptyState } from "@/components/ui/states";
@@ -118,12 +119,12 @@ export default async function ExercisesPage({
         pageSize={PAGE_SIZE}
       />
 
-      <Link
-        href="/workout/active"
+      <LogEntryButton
+        kind="workout"
         className="btn-secondary min-h-11 w-full sm:w-auto"
       >
-        Start a workout
-      </Link>
+        Log a past workout
+      </LogEntryButton>
     </div>
   );
 }

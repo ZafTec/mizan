@@ -90,7 +90,7 @@ public static class TrainingTools
                 new ToolMode
                 {
                     Name = "draft",
-                    Summary = "The workout in progress that the web log keeps, or none.",
+                    Summary = "The workout in progress that the Mizan app keeps, or none.",
                     Area = McpScopes.TrainingRead,
                     Requests = [typeof(GetWorkoutDraftQuery)],
                     Replaces = ["get_workout_draft"],
@@ -142,7 +142,7 @@ public static class TrainingTools
         {
             Name = "log_workout",
             Title = "Log, change or draft a workout",
-            Description = "Log a training session, change a logged one, or save the workout in progress that the web log resumes. "
+            Description = "Log a training session, change a logged one, or save the workout in progress that the Mizan app resumes. "
                 + "Each exercise is given by exerciseId or by exerciseName; a name must match one exercise the person can see, or nothing is saved and the error lists the candidates.",
             Kind = ToolKind.Write,
             ModeArgument = "action",
@@ -200,7 +200,7 @@ public static class TrainingTools
                 new ToolMode
                 {
                     Name = "draft",
-                    Summary = "Save these exercises as the workout in progress, replacing the draft the web log resumes.",
+                    Summary = "Save these exercises as the workout in progress, replacing the draft the Mizan app resumes.",
                     Area = McpScopes.TrainingWrite,
                     Requests = [typeof(SaveNamedWorkoutCommand)],
                     Replaces = ["save_workout_draft"],

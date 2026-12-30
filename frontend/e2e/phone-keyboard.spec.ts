@@ -90,22 +90,23 @@ test("a weigh-in can be typed and saved with the keyboard up", async ({
   await onScreen(page, save);
 });
 
-test("a set can be typed in a workout with the keyboard up", async ({
+test("a set can be typed in a past workout with the keyboard up", async ({
   context,
   page,
 }) => {
   await signIn(context, { empty: true });
   await page.setViewportSize(PHONE);
-  await page.goto("/workout/active");
-  await page.getByRole("button", { name: /Empty workout/ }).click();
-  await page.getByPlaceholder("Search exercises").fill("Bench");
-  await page.getByRole("button", { name: /Bench press.*Add/ }).click();
-  const weight = page.getByLabel("Weight (kg) for set 1", { exact: true });
+  await page.goto("/workouts");
+  await page.getByRole("button", { name: "Log a past workout" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByPlaceholder("Search exercises").fill("Bench");
+  await sheet.getByRole("button", { name: /Bench press.*Add/ }).click();
+  const weight = sheet.getByLabel("Bench press, set 1, weight in kg");
   await weight.focus();
   await page.setViewportSize(WITH_KEYBOARD);
   await weight.scrollIntoViewIfNeeded();
   await onScreen(page, weight);
-  // Nothing fixed to the bottom covers it.
+  // The save button pinned to the bottom does not cover it.
   const covered = await weight.evaluate((input) => {
     const box = input.getBoundingClientRect();
     const top = document.elementFromPoint(
