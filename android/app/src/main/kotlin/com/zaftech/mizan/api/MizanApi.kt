@@ -72,6 +72,83 @@ class MizanApi(
         send(Request.Builder().url(url("BodyMeasurements/$id")).delete())
     }
 
+    /** Newest first. */
+    suspend fun workouts(page: Int, pageSize: Int): WorkoutPage =
+        read(url("Workouts", "page" to page, "pageSize" to pageSize))
+
+    suspend fun workouts(date: LocalDate): List<Workout> =
+        read<WorkoutPage>(url("Workouts", "from" to date, "to" to date)).items
+
+    suspend fun workout(id: String): Workout = read(url("Workouts/$id"))
+
+    suspend fun logWorkout(workout: LogWorkout, key: String): LoggedWorkout =
+        decodeAnswer(send(post("Workouts", MizanJson.encodeToString(workout)).header(IDEMPOTENCY_KEY, key)))
+
+    suspend fun changeWorkout(id: String, workout: LogWorkout) {
+        send(put("Workouts/$id", MizanJson.encodeToString(workout)))
+    }
+
+    suspend fun deleteWorkout(id: String) {
+        send(Request.Builder().url(url("Workouts/$id")).delete())
+    }
+
+    suspend fun workoutStats(from: LocalDate, to: LocalDate): WorkoutStats =
+        read(url("Workouts/stats", "from" to from, "to" to to))
+
+    /** The session in progress as the server holds it, or null when there is none. */
+    suspend fun workoutDraft(): SavedDraft? = try {
+        read<SavedDraft>(url("Workouts/draft"))
+    } catch (e: ApiException) {
+        if (e.status == 404) null else throw e
+    }
+
+    suspend fun saveWorkoutDraft(payload: String) {
+        send(put("Workouts/draft", MizanJson.encodeToString(SavedDraft(payload))))
+    }
+
+    suspend fun deleteWorkoutDraft() {
+        send(Request.Builder().url(url("Workouts/draft")).delete())
+    }
+
+    suspend fun shareWorkout(id: String, caption: String?, key: String) {
+        val post = MizanJson.encodeToString(ShareWorkout(id, caption, type = "WorkoutCompleted"))
+        send(post("Social/feed", post).header(IDEMPOTENCY_KEY, key))
+    }
+
+    suspend fun exercises(term: String, muscleGroup: String?, page: Int, pageSize: Int): ExercisePage {
+        val filters = listOfNotNull(
+            term.takeIf { it.isNotEmpty() }?.let { "searchTerm" to it },
+            muscleGroup?.let { "muscleGroup" to it },
+            "page" to page,
+            "pageSize" to pageSize,
+        )
+        return read(url("Exercises", *filters.toTypedArray()))
+    }
+
+    suspend fun createExercise(exercise: NewExercise, key: String): String =
+        decodeAnswer<CreatedId>(
+            send(post("Exercises", MizanJson.encodeToString(exercise)).header(IDEMPOTENCY_KEY, key)),
+        ).id
+
+    suspend fun workoutTemplates(): List<WorkoutTemplate> = read(url("WorkoutTemplates"))
+
+    suspend fun nextSession(templateId: String): NextSession = read(url("WorkoutTemplates/$templateId/next-session"))
+
+    suspend fun createTemplate(template: SaveTemplate, key: String) {
+        send(post("WorkoutTemplates", MizanJson.encodeToString(template)).header(IDEMPOTENCY_KEY, key))
+    }
+
+    suspend fun changeTemplate(id: String, template: SaveTemplate) {
+        send(put("WorkoutTemplates/$id", MizanJson.encodeToString(template)))
+    }
+
+    suspend fun copyTemplate(id: String, key: String): String =
+        decodeAnswer<CreatedId>(send(post("WorkoutTemplates/$id/duplicate", "").header(IDEMPOTENCY_KEY, key))).id
+
+    suspend fun deleteTemplate(id: String) {
+        send(Request.Builder().url(url("WorkoutTemplates/$id")).delete())
+    }
+
     /** Registering the same token again only refreshes it. */
     suspend fun registerDevice(token: String, name: String): Device =
         decodeAnswer(send(post("Devices", MizanJson.encodeToString(RegisterDevice(token, "android", name.take(100))))))
@@ -85,6 +162,9 @@ class MizanApi(
 
     private fun post(path: String, json: String) =
         Request.Builder().url(url(path)).post(json.toRequestBody(JSON_TYPE))
+
+    private fun put(path: String, json: String) =
+        Request.Builder().url(url(path)).put(json.toRequestBody(JSON_TYPE))
 
     private fun url(path: String, vararg query: Pair<String, Any>): HttpUrl =
         base.newBuilder().addPathSegments(path).apply {

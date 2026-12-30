@@ -34,7 +34,7 @@ class PushStoryTest {
 
     @After fun close() = mizan.close()
 
-    private fun services() = Services("http://pages.example", mizan.origin, store, PushSetup(phone, record, "Pixel 9"))
+    private fun services() = Services("http://pages.example", mizan.origin, store, File(folder.root, "workout"), PushSetup(phone, record, "Pixel 9"))
 
     @Test fun `a signed-in phone registers, and again when its token is replaced`() = runBlocking {
         val services = services()

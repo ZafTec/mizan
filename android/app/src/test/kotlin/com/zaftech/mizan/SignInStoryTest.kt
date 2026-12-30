@@ -29,7 +29,7 @@ class SignInStoryTest {
 
     @After fun close() = mizan.close()
 
-    private fun services() = Services(PUBLIC_ORIGIN, mizan.origin, store)
+    private fun services() = Services(PUBLIC_ORIGIN, mizan.origin, store, workoutFile())
 
     private fun redirect(state: String?, issuer: String = "$PUBLIC_ORIGIN/api", rest: String = "code=c-1") =
         "${Auth.REDIRECT_URI}?$rest&state=$state&iss=${URLEncoder.encode(issuer, "UTF-8")}"

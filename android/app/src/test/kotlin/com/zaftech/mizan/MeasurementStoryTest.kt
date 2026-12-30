@@ -42,6 +42,7 @@ class MeasurementStoryTest {
         val services = Services(
             mizan.origin, mizan.origin,
             MemoryAuthStore(AuthRecord(Tokens("access-0", "refresh-0", Long.MAX_VALUE))),
+            workoutFile(),
         )
         val signIn = SignInViewModel(services.auth)
         compose.setContent { MizanRoot(services, signIn, google = { _, _ -> null }, openBrowser = { true }) }
