@@ -79,6 +79,15 @@ data class Food(
 )
 
 @Serializable
+data class RecipePage(val items: List<Recipe>)
+
+@Serializable
+data class Recipe(val id: String, val title: String, val nutrition: RecipeNutrition? = null)
+
+@Serializable
+data class RecipeNutrition(val caloriesPerServing: Double? = null)
+
+@Serializable
 data class Suggestions(val quick: List<Suggestion> = emptyList())
 
 @Serializable

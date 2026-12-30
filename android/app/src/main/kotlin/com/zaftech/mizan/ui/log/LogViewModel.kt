@@ -9,9 +9,12 @@ import com.zaftech.mizan.api.MizanApi
 import com.zaftech.mizan.api.Preview
 import com.zaftech.mizan.api.PreviewLine
 import com.zaftech.mizan.api.PreviewRequest
+import com.zaftech.mizan.api.Recipe
 import com.zaftech.mizan.api.Suggestion
 import com.zaftech.mizan.ui.typedAmount
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,12 +47,16 @@ data class Choice(
     val value: Double? get() = typedAmount(amount)
 }
 
+data class Results(val recipes: List<Recipe>, val foods: List<Food>) {
+    val none: Boolean get() = recipes.isEmpty() && foods.isEmpty()
+}
+
 data class LogState(
     val mealType: String,
     val query: String = "",
     val suggestions: List<Suggestion> = emptyList(),
     /** Null until a search has answered. */
-    val results: List<Food>? = null,
+    val results: Results? = null,
     val choice: Choice? = null,
     val preview: Preview? = null,
     val saving: Boolean = false,
@@ -98,8 +105,14 @@ class LogViewModel(private val api: MizanApi, private val date: LocalDate, mealT
         if (term.length < 2) return
         searching = attempt {
             delay(TYPING_PAUSE_MILLIS)
-            val results = api.searchFoods(term)
-            _state.update { it.copy(results = results) }
+            coroutineScope {
+                val recipes = async { answered { api.searchRecipes(term) } }
+                val foods = async { answered { api.searchFoods(term) } }
+                val results = Results(recipes.await().getOrDefault(emptyList()), foods.await().getOrDefault(emptyList()))
+                val failure = (recipes.await().exceptionOrNull() ?: foods.await().exceptionOrNull()) as IOException?
+                // One half that failed does not hide the other; an empty half is not called "no match".
+                _state.update { it.copy(results = results.takeUnless { failure != null && it.none }, error = failure) }
+            }
         }
     }
 
@@ -107,6 +120,8 @@ class LogViewModel(private val api: MizanApi, private val date: LocalDate, mealT
         val weighed = food.servingUnit.lowercase() in setOf("g", "ml")
         choose(Choice(food.name, food.id, null, false, if (weighed) plain(food.servingSize) else ""))
     }
+
+    fun choose(recipe: Recipe) = choose(Choice(recipe.title, null, recipe.id, inServings = true, amount = "1"))
 
     fun choose(suggestion: Suggestion) {
         val grams = suggestion.grams.takeIf { suggestion.recipeId == null }
@@ -168,6 +183,12 @@ class LogViewModel(private val api: MizanApi, private val date: LocalDate, mealT
         } catch (e: IOException) {
             _state.update { it.copy(error = e) }
         }
+    }
+
+    private suspend fun <T> answered(call: suspend () -> T): Result<T> = try {
+        Result.success(call())
+    } catch (e: IOException) {
+        Result.failure(e)
     }
 
     private companion object {

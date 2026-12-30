@@ -38,6 +38,8 @@ class FakeMizan : AutoCloseable {
     @Volatile private var ended = false
     private var issued = 0
 
+    @Volatile var recipesFail = false
+
     /** While true, a food log is stored but its answer is lost, as when a phone leaves coverage. */
     @Volatile var losesLogAnswers = false
     private val loggedByKey = mutableMapOf<String, String>()
@@ -102,6 +104,9 @@ class FakeMizan : AutoCloseable {
                 json("""{"drink":{},"day":${hydration()}}""")
             }
             "GET /api/Meals/suggestions" -> json("""{"mealType":"LUNCH","quick":[],"paired":[]}""")
+            "GET /api/Recipes" -> if (recipesFail) json("{}", 503) else json(
+                """{"items":[{"id":"mujaddara","slug":"mujaddara","title":"Mujaddara","servings":4,"nutrition":{"caloriesPerServing":420.4}}],"totalCount":1}""",
+            )
             "GET /api/Foods/search" -> json(
                 """{"items":[{"id":"rice","slug":"rice","name":"White rice, cooked","servingSize":100,"servingUnit":"g","caloriesPer100g":130}],"totalCount":1}""",
             )

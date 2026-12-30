@@ -38,6 +38,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
 import com.zaftech.mizan.api.Food
+import com.zaftech.mizan.api.Recipe
 import com.zaftech.mizan.api.Suggestion
 import com.zaftech.mizan.ui.ArrowButton
 import com.zaftech.mizan.ui.ErrorNote
@@ -55,6 +56,7 @@ class LogActions(
     val onSearch: (String) -> Unit,
     val onRetry: () -> Unit,
     val onFood: (Food) -> Unit,
+    val onRecipe: (Recipe) -> Unit,
     val onSuggestion: (Suggestion) -> Unit,
     val onAmount: (String) -> Unit,
     val onClearChoice: () -> Unit,
@@ -115,15 +117,24 @@ private fun Find(state: LogState, actions: LogActions) {
             item("error") { ErrorNote(error, onRetry = actions.onRetry) }
         }
         when {
-            results != null && results.isEmpty() ->
+            results != null && results.none ->
                 item("none") { MutedText(stringResource(R.string.no_foods, state.query.trim())) }
 
             results != null -> {
                 item("results") { SectionHeader(stringResource(R.string.results)) }
-                items(results, key = { it.id }) { food ->
-                    Option(food.name, listOfNotNull(food.brand, stringResource(R.string.per_100g, figure(food.caloriesPer100g))).joinToString(" · ")) {
-                        actions.onFood(food)
-                    }
+                items(results.recipes, key = { "recipe-${it.id}" }) { recipe ->
+                    val calories = recipe.nutrition?.caloriesPerServing
+                    Option(
+                        recipe.title,
+                        stringResource(R.string.recipe),
+                        if (calories == null) stringResource(R.string.nutrition_unknown) else stringResource(R.string.per_serving, figure(calories)),
+                    ) { actions.onRecipe(recipe) }
+                }
+                items(results.foods, key = { "food-${it.id}" }) { food ->
+                    Option(
+                        food.name,
+                        stringResource(R.string.food), food.brand, stringResource(R.string.per_100g, figure(food.caloriesPer100g)),
+                    ) { actions.onFood(food) }
                 }
             }
 
@@ -136,10 +147,9 @@ private fun Find(state: LogState, actions: LogActions) {
                     items(state.suggestions, key = { "${it.foodId}-${it.recipeId}" }) { suggestion ->
                         Option(
                             suggestion.name,
-                            listOfNotNull(
-                                suggestion.grams?.let { stringResource(R.string.grams, figure(it)) },
-                                suggestion.calories?.let { stringResource(R.string.kcal, figure(it)) },
-                            ).joinToString(" · "),
+                            stringResource(if (suggestion.recipeId == null) R.string.food else R.string.recipe),
+                            suggestion.grams?.let { stringResource(R.string.grams, figure(it)) },
+                            suggestion.calories?.let { stringResource(R.string.kcal, figure(it)) },
                         ) { actions.onSuggestion(suggestion) }
                     }
                 } else {
@@ -151,11 +161,11 @@ private fun Find(state: LogState, actions: LogActions) {
 }
 
 @Composable
-private fun Option(name: String, detail: String, onClick: () -> Unit) {
+private fun Option(name: String, vararg details: String?, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 48.dp)) {
         HairRule()
         Text(name, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelLarge)
-        MutedText(detail, Modifier.padding(bottom = 8.dp))
+        MutedText(details.filterNotNull().joinToString(" · "), Modifier.padding(bottom = 8.dp))
     }
 }
 
