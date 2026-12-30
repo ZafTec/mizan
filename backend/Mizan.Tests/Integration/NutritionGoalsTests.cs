@@ -66,6 +66,30 @@ public class NutritionGoalsTests
     }
 
     [Fact]
+    public async Task APersonGetsACalorieEstimate_AndNothingIsSaved()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var userId = Guid.NewGuid();
+        var email = $"estimate-{userId:N}@example.com";
+        await _fixture.SeedUserAsync(userId, email);
+        using var client = _fixture.CreateAuthenticatedClient(userId, email);
+
+        async Task<int?> Estimate(object typed)
+        {
+            var response = await client.PostAsJsonAsync("/api/Goals/estimate", typed);
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            return (await response.Content.ReadFromJsonAsync<EstimateResponse>())!.CaloriesPerDay;
+        }
+
+        (await Estimate(new { Sex = "male", Age = 30, Activity = "moderate" })).Should().BeNull();
+        (await Estimate(new { Sex = "male", Age = 30, Weight = 70, WeightUnit = "kg", HeightCm = 175, Activity = "moderate" }))
+            .Should().Be(2556);
+        (await client.GetAsync("/api/Goals")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    private sealed record EstimateResponse(int? CaloriesPerDay);
+
+    [Fact]
     public async Task RecordGoalProgress_ReturnsHistory()
     {
         await _fixture.ResetDatabaseAsync();

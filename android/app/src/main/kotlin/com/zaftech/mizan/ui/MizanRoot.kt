@@ -29,6 +29,8 @@ import com.zaftech.mizan.ui.body.LogMeasurementScreen
 import com.zaftech.mizan.ui.body.LogMeasurementViewModel
 import com.zaftech.mizan.ui.body.MeasurementsScreen
 import com.zaftech.mizan.ui.body.MeasurementsViewModel
+import com.zaftech.mizan.ui.goal.GoalScreen
+import com.zaftech.mizan.ui.goal.GoalViewModel
 import com.zaftech.mizan.ui.log.LogActions
 import com.zaftech.mizan.ui.log.LogScreen
 import com.zaftech.mizan.ui.log.LogViewModel
@@ -100,6 +102,9 @@ private data class MeasurementsKey(val visit: String) : NavKey
 
 @Serializable
 private data class LogMeasurementKey(val visit: String, val date: String) : NavKey
+
+@Serializable
+private data class GoalKey(val visit: String) : NavKey
 
 @Serializable
 private data class WorkoutsKey(val visit: String) : NavKey
@@ -248,6 +253,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                     onLog = { meal ->
                         open(key, LogKey(visit, state.date.toString(), meal ?: mealTypeAt(LocalTime.now().hour)))
                     },
+                    onGoal = { open(key, GoalKey(visit)) },
                     onAddWater = model::addWater,
                     onRemove = model::remove,
                     onAddMeasurement = { open(key, LogMeasurementKey(visit, state.date.toString())) },
@@ -302,6 +308,12 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                 val state by model.state.collectAsStateWithLifecycle()
                 LaunchedEffect(state.saved) { if (state.saved) close(key) }
                 LogMeasurementScreen(state, onBack = { close(key) }, model::setAmount, model::setNotes, model::save)
+            }
+            entry<GoalKey> { key ->
+                val model = viewModel { GoalViewModel(services.api) }
+                val state by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(state.finished) { if (state.finished) close(key) }
+                GoalScreen(state, model, onBack = { close(key) })
             }
             entry<WorkoutsKey> { key ->
                 val model = viewModel { WorkoutsViewModel(services.api, services.workouts) }

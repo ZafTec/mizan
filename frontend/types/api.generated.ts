@@ -6500,6 +6500,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Goals/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["EnergyEstimateInput"];
+                    "text/json": components["schemas"]["EnergyEstimateInput"];
+                    "application/*+json": components["schemas"]["EnergyEstimateInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EnergyEstimateResult"];
+                        "application/json": components["schemas"]["EnergyEstimateResult"];
+                        "text/json": components["schemas"]["EnergyEstimateResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Goals/history": {
         parameters: {
             query?: never;
@@ -16106,6 +16149,25 @@ export interface components {
         EndUserKeyRotationResult: {
             keyId: string;
             previousKeyId?: string | null;
+        };
+        EnergyEstimateInput: {
+            sex?: string | null;
+            /** Format: double */
+            age?: number | null;
+            /** Format: double */
+            weight?: number | null;
+            weightUnit?: string | null;
+            /** Format: double */
+            heightCm?: number | null;
+            /** Format: double */
+            heightFeet?: number | null;
+            /** Format: double */
+            heightInches?: number | null;
+            activity?: string | null;
+        };
+        EnergyEstimateResult: {
+            /** Format: int32 */
+            caloriesPerDay?: number | null;
         };
         EntryNutritionDto: {
             /** Format: double */

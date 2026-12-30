@@ -6,8 +6,15 @@ import { Select } from "@/components/ui/select";
 import { NumberField } from "./NumberField";
 import { parseLooseNumber } from "./numbers";
 import { Segmented } from "./Segmented";
-import { ACTIVITY_FACTORS, estimateTdee, type ActivityKey } from "./tdee";
+import { ACTIVITY_LABELS, useCalorieEstimate, type ActivityKey } from "./tdee";
 import { Field } from "@/components/ui/field";
+
+const NO_ESTIMATE = {
+  incomplete: "Fill in age, weight and height to see an estimate.",
+  pending: "Working out the estimate…",
+  impossible: "No estimate for these numbers. Check age, weight and height.",
+  failed: "The estimate could not be loaded. Change a number to try again.",
+} as const;
 
 /**
  * The calorie estimator, closed by default (most people already know their
@@ -25,17 +32,17 @@ export function TdeeEstimator({ onUse }: { onUse: (kcal: number) => void }) {
   const [heightUnit, setHeightUnit] = useState<"cm" | "ft">("cm");
   const [activity, setActivity] = useState<ActivityKey>("moderate");
 
-  const result = estimateTdee({
+  const estimate = useCalorieEstimate({
     sex,
     age: parseLooseNumber(age),
     weight: parseLooseNumber(weight),
     weightUnit,
-    heightCm: parseLooseNumber(heightCm),
-    heightFt: parseLooseNumber(heightFt),
-    heightIn: parseLooseNumber(heightIn),
-    heightUnit,
+    heightCm: heightUnit === "cm" ? parseLooseNumber(heightCm) : null,
+    heightFeet: heightUnit === "ft" ? parseLooseNumber(heightFt) : null,
+    heightInches: heightUnit === "ft" ? parseLooseNumber(heightIn) : null,
     activity,
   });
+  const result = estimate.state === "ready" ? estimate.calories : null;
 
   return (
     <details
@@ -162,20 +169,24 @@ export function TdeeEstimator({ onUse }: { onUse: (kcal: number) => void }) {
             id="activity"
             value={activity}
             onChange={(next) => setActivity(next as ActivityKey)}
-            options={Object.entries(ACTIVITY_FACTORS).map(
-              ([key, { label }]) => ({ value: key, label }),
+            options={Object.entries(ACTIVITY_LABELS).map(
+              ([value, label]) => ({ value, label }),
             )}
           />
         </Field>
 
-        {result ? (
+        {estimate.state !== "ready" ? (
+          <p className="text-sm text-muted-foreground" role="status">
+            {NO_ESTIMATE[estimate.state]}
+          </p>
+        ) : (
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4">
             <p>
               <span className="block text-xs text-muted-foreground">
                 Estimated daily energy (Mifflin-St Jeor)
               </span>
               <span className="tabular-nums text-[24px] font-medium">
-                {result.toLocaleString()}
+                {estimate.calories.toLocaleString()}
               </span>{" "}
               <span className="text-sm text-muted-foreground">kcal a day</span>
             </p>
@@ -183,17 +194,13 @@ export function TdeeEstimator({ onUse }: { onUse: (kcal: number) => void }) {
               type="button"
               className="btn-secondary min-h-11"
               onClick={() => {
-                onUse(result);
+                onUse(estimate.calories);
                 setOpen(false);
               }}
             >
-              Use {result.toLocaleString()} kcal
+              Use {estimate.calories.toLocaleString()} kcal
             </button>
           </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            Fill in age, weight and height to see an estimate.
-          </p>
         )}
       </div>
     </details>

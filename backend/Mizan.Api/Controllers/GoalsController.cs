@@ -37,6 +37,15 @@ public class GoalsController : ControllerBase
         [FromQuery] int? calories, [FromQuery] decimal? protein, [FromQuery] decimal? carbs, [FromQuery] decimal? fat) =>
         Ok(Mizan.Domain.Goals.GoalHints.Split(calories, protein, carbs, fat));
 
+    /// <summary>
+    /// The calories a person uses in a day, for the goal form while the person types. It is a POST so that age,
+    /// weight and height stay out of the address; nothing is read or written.
+    /// </summary>
+    [HttpPost("estimate")]
+    public ActionResult<Mizan.Domain.Goals.EnergyEstimateResult> Estimate(
+        [FromBody] Mizan.Domain.Goals.EnergyEstimateInput input) =>
+        Ok(Mizan.Domain.Goals.EnergyEstimate.For(input));
+
     [HttpGet("history")]
     public async Task<ActionResult<List<UserGoalDto>>> GetGoalHistory()
     {

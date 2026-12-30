@@ -2228,6 +2228,23 @@ const server = Bun.serve({
       };
       return json(split);
     }
+    if (path === "/api/Goals/estimate" && method === "POST") {
+      // The formula is the backend's (EnergyEstimate). Here the answer is its result for the one person
+      // the spec types in, and none for anyone else.
+      const typed =
+        (await request.json()) as components["schemas"]["EnergyEstimateInput"];
+      const known =
+        typed.sex === "male" &&
+        typed.age === 30 &&
+        typed.weight === 70 &&
+        typed.weightUnit === "kg" &&
+        typed.heightCm === 175 &&
+        typed.activity === "moderate";
+      const estimate: components["schemas"]["EnergyEstimateResult"] = {
+        caloriesPerDay: known ? 2556 : null,
+      };
+      return json(estimate);
+    }
     if (path === "/api/Goals/history")
       return json(state.goal ? [state.goal] : []);
     if (path === "/api/Goals/progress" && method === "GET")
