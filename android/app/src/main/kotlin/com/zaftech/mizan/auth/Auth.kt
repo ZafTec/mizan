@@ -1,6 +1,7 @@
 package com.zaftech.mizan.auth
 
 import com.zaftech.mizan.api.ApiException
+import com.zaftech.mizan.api.MizanJson
 import com.zaftech.mizan.api.await
 import com.zaftech.mizan.api.decodeAnswer
 import kotlinx.coroutines.CoroutineDispatcher
@@ -15,22 +16,20 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 import okhttp3.FormBody
-import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
-import java.net.URI
-import java.net.URISyntaxException
-import java.security.MessageDigest
 
 enum class Session { Loading, SignedOut, SignedIn }
 
 /** There is no usable sign-in any more. The app has already returned to the sign-in screen. */
 class SignedOutException : IOException("Signed out")
 
-/** The browser or Google came back without a sign-in this app can use. */
+/** Google came back without a sign-in this app can use. */
 class SignInException(message: String) : IOException(message)
 
 /** Google cannot be asked on this phone, or Mizan does not offer it at the moment. */
@@ -53,7 +52,6 @@ fun interface GooglePicker {
  * server's answer and the write to disk.
  */
 class Auth(
-    publicOrigin: String,
     apiOrigin: String,
     private val http: OkHttpClient,
     private val store: AuthStore,
@@ -61,10 +59,8 @@ class Auth(
     private val io: CoroutineDispatcher,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    // The backend names itself by its public address, wherever the API is reached.
-    private val issuer = "$publicOrigin/api"
     private val endpoint = "$apiOrigin/api/oauth"
-    private val signInOptions = "$apiOrigin/api/Auth/sign-in-options"
+    private val account = "$apiOrigin/api/Auth"
     private val mutex = Mutex()
     private val _session = MutableStateFlow(Session.Loading)
     val session: StateFlow<Session> = _session.asStateFlow()
@@ -96,48 +92,20 @@ class Auth(
         return true
     }
 
-    /** Starts a sign-in and returns the address to open in the browser. */
-    suspend fun begin(): String = mutex.withLock {
-        val pending = PendingSignIn(state = randomToken(), verifier = randomToken())
-        write(read().copy(pending = pending))
-        "$endpoint/authorize".toHttpUrl().newBuilder()
-            .addQueryParameter("response_type", "code")
-            .addQueryParameter("client_id", CLIENT_ID)
-            .addQueryParameter("redirect_uri", REDIRECT_URI)
-            .addQueryParameter("scope", "full")
-            .addQueryParameter("resource", issuer)
-            .addQueryParameter("state", pending.state)
-            .addQueryParameter("code_challenge", pkceChallenge(pending.verifier))
-            .addQueryParameter("code_challenge_method", "S256")
-            .build()
-            .toString()
+    /** Signs in with the password of a confirmed account. */
+    suspend fun signInWithEmail(email: String, password: String) {
+        scope.async {
+            mutex.withLock { save(ask(post("$endpoint/password", Credentials(CLIENT_ID, email, password)))) }
+        }.await()
     }
 
-    /** Finishes a sign-in from the address the browser returned to. */
-    suspend fun complete(redirect: String) = scope.async {
-        mutex.withLock {
-            val answer = redirectParameters(redirect)
-            val record = read()
-            val pending = record.pending ?: throw SignInException("No sign-in is open")
-            if (!sameText(answer.queryParameter("state").orEmpty(), pending.state)) {
-                throw SignInException("The answer belongs to another sign-in")
-            }
-            // One answer per attempt, whatever it says.
-            write(record.copy(pending = null))
-            answer.queryParameter("error")?.let { throw SignInException(it) }
-            if (answer.queryParameter("iss") != issuer) throw SignInException("The answer came from another server")
-            val code = answer.queryParameter("code") ?: throw SignInException("The answer has no code")
+    /** Makes an account, which cannot sign in until its email is confirmed. */
+    suspend fun register(email: String, password: String, timeZone: String) =
+        send("register", Registration(email, password, timeZone))
 
-            save(
-                requestTokens(
-                    "grant_type" to "authorization_code",
-                    "code" to code,
-                    "code_verifier" to pending.verifier,
-                    "redirect_uri" to REDIRECT_URI,
-                ),
-            )
-        }
-    }.await()
+    suspend fun resendConfirmation(email: String) = send("resend-verification", Address(email))
+
+    suspend fun requestPasswordReset(email: String) = send("forgot-password", Address(email))
 
     /** An access token that is good for the next request, refreshed first when it is about to end. */
     suspend fun accessToken(): String = usableToken { it.expiresAtMillis - now() > EXPIRY_MARGIN_MILLIS }
@@ -191,7 +159,15 @@ class Auth(
         return ask(Request.Builder().url("$endpoint/token").post(form.build()).build())
     }
 
-    private suspend fun options(): SignInOptions = ask(Request.Builder().url(signInOptions).build())
+    private suspend fun options(): SignInOptions = ask(Request.Builder().url("$account/sign-in-options").build())
+
+    /** The answer says nothing the screens need, but it has to be Mizan's. */
+    private suspend inline fun <reified T> send(action: String, body: T) {
+        val _: JsonObject = ask(post("$account/$action", body))
+    }
+
+    private inline fun <reified T> post(address: String, body: T) =
+        Request.Builder().url(address).post(MizanJson.encodeToString(body).toRequestBody(JSON)).build()
 
     /** For the few requests that are made without a sign-in. */
     private suspend inline fun <reified T> ask(request: Request): T = http.newCall(request).await().use { response ->
@@ -212,6 +188,15 @@ class Auth(
     private data class SignInOptions(val googleClientId: String? = null)
 
     @Serializable
+    private data class Credentials(val clientId: String, val email: String, val password: String)
+
+    @Serializable
+    private data class Registration(val email: String, val password: String, val timeZoneId: String)
+
+    @Serializable
+    private data class Address(val email: String)
+
+    @Serializable
     private data class TokenResponse(
         @SerialName("access_token") val accessToken: String,
         @SerialName("refresh_token") val refreshToken: String,
@@ -220,19 +205,7 @@ class Auth(
 
     companion object {
         const val CLIENT_ID = "mizan-android"
-        const val REDIRECT_URI = "com.zaftech.mizan:/oauth2redirect"
         private const val EXPIRY_MARGIN_MILLIS = 60_000L
-
-        /** OkHttp reads only http addresses, so the query is moved onto one to be decoded. */
-        private fun redirectParameters(redirect: String): HttpUrl {
-            val query = try {
-                URI(redirect).rawQuery
-            } catch (_: URISyntaxException) {
-                null
-            }
-            return "http://redirect/".toHttpUrl().newBuilder().encodedQuery(query).build()
-        }
-
-        private fun sameText(a: String, b: String) = MessageDigest.isEqual(a.toByteArray(), b.toByteArray())
+        private val JSON = "application/json".toMediaType()
     }
 }

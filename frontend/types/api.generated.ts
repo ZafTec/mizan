@@ -10241,6 +10241,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/oauth/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PasswordBody"];
+                    "text/json": components["schemas"]["PasswordBody"];
+                    "application/*+json": components["schemas"]["PasswordBody"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/oauth/register": {
         parameters: {
             query?: never;
@@ -17453,6 +17492,11 @@ export interface components {
             monthlyLimit?: number | null;
             /** Format: int32 */
             usedThisMonth: number;
+        };
+        PasswordBody: {
+            clientId?: string | null;
+            email?: string | null;
+            password?: string | null;
         };
         PayShoppingListItemRequest: {
             /** Format: double */

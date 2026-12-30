@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
@@ -32,6 +33,10 @@ import com.zaftech.mizan.ui.log.LogActions
 import com.zaftech.mizan.ui.log.LogScreen
 import com.zaftech.mizan.ui.log.LogViewModel
 import com.zaftech.mizan.ui.log.mealTypeAt
+import com.zaftech.mizan.ui.signin.ConfirmEmailScreen
+import com.zaftech.mizan.ui.signin.EmailSignInScreen
+import com.zaftech.mizan.ui.signin.ForgotPasswordScreen
+import com.zaftech.mizan.ui.signin.RegisterScreen
 import com.zaftech.mizan.ui.signin.SignInScreen
 import com.zaftech.mizan.ui.signin.SignInViewModel
 import com.zaftech.mizan.ui.theme.MizanTheme
@@ -65,6 +70,23 @@ import java.time.LocalTime
 import java.util.UUID
 
 private const val PRIVACY_POLICY = "https://zaftech.co/privacy"
+private const val TERMS_OF_SERVICE = "https://zaftech.co/terms"
+
+// Not private: the serializer finds an object by reflection.
+@Serializable
+internal data object WelcomeKey : NavKey
+
+@Serializable
+internal data object EmailSignInKey : NavKey
+
+@Serializable
+internal data object RegisterKey : NavKey
+
+@Serializable
+internal data object ConfirmEmailKey : NavKey
+
+@Serializable
+internal data object ForgotPasswordKey : NavKey
 
 /** [visit] differs for every sign-in, so one person never meets the screen state of another. */
 @Serializable
@@ -104,7 +126,6 @@ private data class ProgressKey(val visit: String) : NavKey
 @Composable
 fun MizanRoot(
     services: Services,
-    signIn: SignInViewModel,
     google: GooglePicker,
     openBrowser: (String) -> Boolean,
     notices: Notices = Notices(),
@@ -115,19 +136,77 @@ fun MizanRoot(
         Surface(Modifier) {
             when (session) {
                 Session.Loading -> Unit
-                Session.SignedOut -> {
-                    val state by signIn.state.collectAsStateWithLifecycle()
-                    SignInScreen(
-                        state,
-                        onGoogle = { signIn.signInWithGoogle(google) },
-                        onEmail = { signIn.signIn(openBrowser) },
-                        onPrivacy = { openPage(PRIVACY_POLICY) },
-                    )
-                }
+                Session.SignedOut -> SignedOut(services, google, openPage)
                 Session.SignedIn -> SignedIn(services, openPage, notices)
             }
         }
     }
+}
+
+@Composable
+private fun SignedOut(services: Services, google: GooglePicker, openPage: (String) -> Unit) {
+    val model = viewModel { SignInViewModel(services.auth, createSavedStateHandle()) }
+    val state by model.state.collectAsStateWithLifecycle()
+    val backStack = rememberNavBackStack(WelcomeKey)
+    val open = { from: NavKey, to: NavKey ->
+        if (backStack.lastOrNull() == from) {
+            model.turnPage()
+            backStack.add(to)
+        }
+    }
+    val back = {
+        if (backStack.size > 1) {
+            model.turnPage()
+            backStack.removeLastOrNull()
+        }
+    }
+    // Signing in and registering lead to each other; Back leaves both.
+    val swap = { from: NavKey, to: NavKey ->
+        if (backStack.lastOrNull() == from) {
+            model.turnPage()
+            backStack[backStack.lastIndex] = to
+        }
+    }
+
+    NavDisplay(
+        backStack = backStack,
+        onBack = { back() },
+        entryProvider = entryProvider {
+            entry<WelcomeKey> { key ->
+                SignInScreen(
+                    state,
+                    onGoogle = { model.signInWithGoogle(google) },
+                    onEmail = { open(key, EmailSignInKey) },
+                    onRegister = { open(key, RegisterKey) },
+                    onPrivacy = { openPage(PRIVACY_POLICY) },
+                )
+            }
+            entry<EmailSignInKey> { key ->
+                EmailSignInScreen(
+                    state,
+                    model,
+                    onBack = back,
+                    onRegister = { swap(key, RegisterKey) },
+                    onForgot = { open(key, ForgotPasswordKey) },
+                )
+            }
+            entry<RegisterKey> { key ->
+                LaunchedEffect(state.registered) { if (state.registered) swap(key, ConfirmEmailKey) }
+                RegisterScreen(
+                    state,
+                    model,
+                    onBack = back,
+                    onSignIn = { swap(key, EmailSignInKey) },
+                    onTerms = { openPage(TERMS_OF_SERVICE) },
+                    onPrivacy = { openPage(PRIVACY_POLICY) },
+                )
+            }
+            entry<ConfirmEmailKey> { key ->
+                ConfirmEmailScreen(state, model, onBack = back, onSignIn = { swap(key, EmailSignInKey) })
+            }
+            entry<ForgotPasswordKey> { ForgotPasswordScreen(state, model, onBack = back) }
+        },
+    )
 }
 
 @Composable

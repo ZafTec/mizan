@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
+using Mizan.Application.OAuth;
 using Mizan.Domain.Entities;
 
 namespace Mizan.Application.Auth;
@@ -78,17 +79,20 @@ public class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordCommand,
     private readonly IMizanDbContext _context;
     private readonly IPasswordHasher _passwordHasher;
     private readonly ISessionService _sessions;
+    private readonly FirstPartyApps _apps;
     private readonly IUserCacheInvalidator _cache;
 
     public ResetPasswordCommandHandler(
         IMizanDbContext context,
         IPasswordHasher passwordHasher,
         ISessionService sessions,
+        FirstPartyApps apps,
         IUserCacheInvalidator cache)
     {
         _context = context;
         _passwordHasher = passwordHasher;
         _sessions = sessions;
+        _apps = apps;
         _cache = cache;
     }
 
@@ -108,8 +112,9 @@ public class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordCommand,
 
         await _context.SaveChangesAsync(cancellationToken);
 
-        // Whoever forced the reset does not get to keep an old session.
+        // Whoever forced the reset does not get to keep an old session, in a browser or on a phone.
         await _sessions.RevokeAllAsync(user.Id, cancellationToken);
+        await _apps.SignOutEverywhereAsync(user.Id, cancellationToken);
         await _cache.InvalidateAsync(user.Id, cancellationToken);
         return Unit.Value;
     }
@@ -140,17 +145,20 @@ public class ChangePasswordCommandHandler : IRequestHandler<ChangePasswordComman
     private readonly ICurrentUserService _currentUser;
     private readonly IPasswordHasher _passwordHasher;
     private readonly ISessionService _sessions;
+    private readonly FirstPartyApps _apps;
 
     public ChangePasswordCommandHandler(
         IMizanDbContext context,
         ICurrentUserService currentUser,
         IPasswordHasher passwordHasher,
-        ISessionService sessions)
+        ISessionService sessions,
+        FirstPartyApps apps)
     {
         _context = context;
         _currentUser = currentUser;
         _passwordHasher = passwordHasher;
         _sessions = sessions;
+        _apps = apps;
     }
 
     public async Task<Unit> Handle(ChangePasswordCommand request, CancellationToken cancellationToken)
@@ -180,6 +188,7 @@ public class ChangePasswordCommandHandler : IRequestHandler<ChangePasswordComman
         {
             await _sessions.RevokeAllExceptAsync(userId, request.CurrentSessionToken, cancellationToken);
         }
+        await _apps.SignOutEverywhereAsync(userId, cancellationToken);
 
         return Unit.Value;
     }

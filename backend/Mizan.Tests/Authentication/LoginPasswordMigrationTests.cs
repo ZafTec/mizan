@@ -104,7 +104,6 @@ public class LoginPasswordMigrationTests
 
     private static LoginCommandHandler CreateHandler(MizanDbContext db, IServiceProvider services) => new(
         db,
-        new PasswordHasherAdapter(),
-        new SessionService(db, services.GetRequiredService<HybridCache>()),
-        Mock.Of<IEmailQueue>());
+        new PasswordSignIn(db, new PasswordHasherAdapter(), Mock.Of<IEmailQueue>()),
+        new SessionService(db, services.GetRequiredService<HybridCache>()));
 }

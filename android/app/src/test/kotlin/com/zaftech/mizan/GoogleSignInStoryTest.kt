@@ -11,7 +11,6 @@ import com.zaftech.mizan.auth.GoogleUnavailableException
 import com.zaftech.mizan.auth.NoGoogleAccountException
 import com.zaftech.mizan.auth.pkceChallenge
 import com.zaftech.mizan.ui.MizanRoot
-import com.zaftech.mizan.ui.signin.SignInViewModel
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -34,8 +33,7 @@ class GoogleSignInStoryTest {
 
     private fun open(google: GooglePicker) {
         val services = Services("http://pages.example", mizan.origin, MemoryAuthStore(), workoutFile())
-        val signIn = SignInViewModel(services.auth)
-        compose.setContent { MizanRoot(services, signIn, google, openBrowser = opened::add) }
+        compose.setContent { MizanRoot(services, google, openBrowser = opened::add) }
         shown("Continue with Google")
     }
 
@@ -80,14 +78,14 @@ class GoogleSignInStoryTest {
         assertTrue(mizan.requests("POST /api/oauth/token").isEmpty())
     }
 
-    @Test fun `without Google the person is pointed to their email, which opens the browser`() {
+    @Test fun `without Google the person is pointed to their email, which the app takes itself`() {
         open { _, _ -> throw GoogleUnavailableException("no Play services") }
         compose.onNodeWithText("Continue with Google").performClick()
         shown(UNAVAILABLE)
 
         compose.onNodeWithText("Use email").performClick()
-        eventually { opened.isNotEmpty() }
-        assertEquals("/api/oauth/authorize", opened.single().toHttpUrl().encodedPath)
+        shown("Password")
+        assertTrue("no web page takes part", opened.isEmpty())
     }
 
     @Test fun `a phone without a Google account is told so`() {

@@ -11,7 +11,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult
-import androidx.activity.viewModels
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,13 +19,10 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.zaftech.mizan.auth.GoogleAccountSheet
 import com.zaftech.mizan.push.PushService
 import com.zaftech.mizan.push.webPageFor
 import com.zaftech.mizan.ui.MizanRoot
-import com.zaftech.mizan.ui.signin.SignInViewModel
 import com.zaftech.mizan.ui.today.Notices
 import com.zaftech.mizan.update.AppUpdate
 import kotlinx.coroutines.launch
@@ -34,10 +30,6 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     private val services get() = (application as MizanApp).services
     private val updates get() = (application as MizanApp).updates
-    private val signIn: SignInViewModel by viewModels {
-        viewModelFactory { initializer { SignInViewModel(services.auth) } }
-    }
-
     private val google = GoogleAccountSheet(this)
 
     private var notificationsOff by mutableStateOf(false)
@@ -57,7 +49,6 @@ class MainActivity : ComponentActivity() {
             val update by updates.state.collectAsStateWithLifecycle()
             MizanRoot(
                 services,
-                signIn,
                 google,
                 ::openBrowser,
                 Notices(update, notificationsOff, ::update, ::turnOnNotifications),
@@ -79,11 +70,7 @@ class MainActivity : ComponentActivity() {
     private fun handle(intent: Intent) {
         // Reopening from Recents delivers the old intent again.
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-        if (intent.action == Intent.ACTION_VIEW) {
-            intent.dataString?.let(signIn::onRedirect)
-        } else {
-            webPageFor(intent.getStringExtra(PushService.LINK_EXTRA), BuildConfig.PUBLIC_ORIGIN)?.let(::openBrowser)
-        }
+        webPageFor(intent.getStringExtra(PushService.LINK_EXTRA), BuildConfig.PUBLIC_ORIGIN)?.let(::openBrowser)
     }
 
     private fun update() {

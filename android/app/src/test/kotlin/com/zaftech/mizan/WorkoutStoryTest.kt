@@ -24,7 +24,6 @@ import androidx.compose.ui.test.performTextReplacement
 import com.zaftech.mizan.auth.AuthRecord
 import com.zaftech.mizan.auth.Tokens
 import com.zaftech.mizan.ui.MizanRoot
-import com.zaftech.mizan.ui.signin.SignInViewModel
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -48,13 +47,13 @@ class WorkoutStoryTest {
     private val mizan = FakeMizan()
     private val gym = mizan.gym
     private val file = workoutFile()
-    private var running by mutableStateOf<Pair<Services, SignInViewModel>?>(null)
+    private var running by mutableStateOf<Services?>(null)
 
     @Before fun openSignedIn() {
         compose.setContent {
-            running?.let { (services, signIn) ->
+            running?.let { services ->
                 key(services) {
-                    MizanRoot(services, signIn, google = { _, _ -> null }, openBrowser = { true })
+                    MizanRoot(services, google = { _, _ -> null }, openBrowser = { true })
                 }
             }
         }
@@ -67,7 +66,7 @@ class WorkoutStoryTest {
         val services = Services(
             mizan.origin, mizan.origin, MemoryAuthStore(AuthRecord(Tokens(mizan.access, "refresh-0", Long.MAX_VALUE))), file,
         )
-        running = services to SignInViewModel(services.auth)
+        running = services
         compose.waitForIdle()
     }
 

@@ -19,12 +19,8 @@ import javax.crypto.spec.GCMParameterSpec
 @Serializable
 data class Tokens(val access: String, val refresh: String, val expiresAtMillis: Long)
 
-/** A sign-in that is open in the browser. Kept on disk because Android may end the app meanwhile. */
 @Serializable
-data class PendingSignIn(val state: String, val verifier: String)
-
-@Serializable
-data class AuthRecord(val tokens: Tokens? = null, val pending: PendingSignIn? = null)
+data class AuthRecord(val tokens: Tokens? = null)
 
 interface AuthStore {
     fun read(): AuthRecord
