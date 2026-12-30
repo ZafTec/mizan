@@ -192,6 +192,9 @@ public partial class OpenAiCompatibleProvider : IAiProvider
     /// (a photo at a flat <see cref="EstimatedImageTokens"/>), so the allowance and the cost ceiling
     /// still see the call.
     /// </summary>
+    internal static AiTokenUsage EstimateUsage(AiCompletionRequest request, string? content, IReadOnlyList<AiToolCall> toolCalls) =>
+        UsageOf(null, request, content, toolCalls);
+
     private static AiTokenUsage UsageOf(Usage? reported, AiCompletionRequest request, string? content, IReadOnlyList<AiToolCall> toolCalls)
     {
         var prompt = reported?.PromptTokens;
@@ -294,7 +297,7 @@ public partial class OpenAiCompatibleProvider : IAiProvider
     /// of <see cref="AiProviderRejectedException"/>, so a wrong end-user token (401) is still a
     /// misconfiguration the administrators hear about.
     /// </summary>
-    private static AiUnavailableException Refusal(int status, ProviderError error, TimeSpan? wait, DateTimeOffset now)
+    internal static AiUnavailableException Refusal(int status, ProviderError error, TimeSpan? wait, DateTimeOffset now)
     {
         if (status == 402)
             return new AiLimitReachedException((error.ResetsAt ?? (wait is { } until ? now + until : null))?.UtcDateTime);
@@ -366,7 +369,7 @@ public partial class OpenAiCompatibleProvider : IAiProvider
     }
 
     /// <summary>The provider's error object, as much of it as is read. A body that is not JSON keeps no message: it may quote the request.</summary>
-    private static async Task<ProviderError> ReadErrorAsync(
+    internal static async Task<ProviderError> ReadErrorAsync(
         HttpResponseMessage response, string apiKey, DateTimeOffset now, CancellationToken cancellationToken)
     {
         try
@@ -447,7 +450,7 @@ public partial class OpenAiCompatibleProvider : IAiProvider
     [GeneratedRegex(@"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]+|\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*|\bsk-[A-Za-z0-9_-]{8,}|\b[A-Za-z0-9]{32,}\b")]
     private static partial Regex SecretLike();
 
-    private sealed record ProviderError(string? Type, string? Code, string? Param, string? Message)
+    internal sealed record ProviderError(string? Type, string? Code, string? Param, string? Message)
     {
         public static readonly ProviderError None = new(null, null, null, null);
 

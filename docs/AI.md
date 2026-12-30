@@ -80,6 +80,23 @@ location = /.well-known/jwks.json {
 }
 ```
 
+### An Anchor agent
+
+`Ai.AgentId` names a published [Anchor](https://github.com/ZafTec/anchorsystems) agent that answers in place of the model, for every feature on this page and so for the web app, the mobile app, Telegram and MCP alike. `Ai.BaseUrl` is then Anchor's address (a trailing `/v1` is ignored) and `Ai.ApiKey` an Anchor application key that may run agents. The agent holds its model, standing instructions, knowledge and budget; `Ai.Model` is only the name the ledger records. `Ai.MaxOutputTokens`, `Ai.SupportsTemperature` and `Ai.ReasoningEffort` do not apply: the agent has its own. Clear `Ai.AgentId` to go back to a model. Both changes apply to the next call.
+
+`AnchorAgentProvider` is another `IAiProvider`, so metering, consent, typed cards and prompt administration do not change:
+
+- **Message.** Each request opens a conversation with one JSON message: `mizan` (the prompt and the person's context), `earlier` (previous turns), `person` (their words) and, for a structured answer, `answer_only_with_json_matching`. The person's words stay inside their own field, so text that imitates a direction is still their text. Anchor takes 32 KB a message: the oldest turns are left out first, and a request that is still too long is refused.
+- **Structured answers.** Anchor does not enforce the schema as a model endpoint does. Mizan validates the answer as before and refuses one that does not match.
+- **Tools.** The agent has Mizan's tools as Anchor client tools. The run pauses, Mizan runs the tool with the usual consent checks and returns the result. A tool the current surface does not offer is refused inside the adapter and never runs. A tool that writes asks for approval in Anchor until a person marks it safe there. Mark Mizan's tools safe: consent is Mizan's, and a run that asks inside Anchor has nobody to answer it and fails.
+- **Identity.** The [end-user token](#behind-a-gateway) goes with every call, so Anchor meters and limits each person.
+- **Usage.** Anchor does not report usage to an application that acts for a person, so the ledger estimates it. Anchor's receipts hold the exact figures.
+- **Kept data.** Mizan erases the conversation in Anchor as soon as it is answered. If Mizan stops between a tool call and its result, or the erasure fails (logged as a warning), Anchor keeps that conversation for its own retention period.
+
+`deploy/anchor/instructions.md` holds the agent's standing instructions. `deploy/anchor/tools.json` lists the tools to register, generated from the catalogue. A test fails when it is out of date; run the test with `UPDATE_AGENT_TOOLS=1` to write it, then update the tools in Anchor before releasing.
+
+A photo still goes to `Ai.Vision.BaseUrl` when that is set. To send photos to the agent, leave it empty and turn on images for the agent.
+
 ## Consent
 
 `GET` and `PUT /api/Ai/consent` expose the current user's consent. Three read axes start off: nutrition, training, and body measurements. Write permission is separately controlled by the global `allowWrites` switch plus per-axis write flags. A fourth axis, `DataAxis.Planning` (meal plans and shopping lists), has no flag of its own: reading it follows the nutrition share flag and writing it the nutrition write flag. A trainer grant never covers it, and a connected app needs `planning:read` or `planning:write`.

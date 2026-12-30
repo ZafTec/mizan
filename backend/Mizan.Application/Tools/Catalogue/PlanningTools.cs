@@ -574,7 +574,7 @@ public static class PlanningTools
             Title = "Set a reminder",
             Description = ReminderToolGuidance.CreateReminder
                 + " Reminders repeat at most once an hour, quiet hours still apply, and the plan caps how many are on. "
-                + "An existing reminder can be changed, marked done, snoozed or skipped for today; list them with get_my_account.",
+                + "Change, finish, snooze or skip an existing one; get_my_account lists them.",
             Kind = ToolKind.Write,
             ModeArgument = "action",
             DefaultMode = "create",

@@ -110,11 +110,11 @@ public record ReminderActionResult(ReminderDto Reminder, string Message, DateTim
 public static class ReminderToolGuidance
 {
     public const string CreateReminder =
-        "Set a reminder for the person, on their own clock. Kinds: workout, measurement, pre_cook, meal_log, custom; a custom reminder needs a title. "
-        + "A pre_cook reminder takes its day from a meal plan's prep session (mealPlanId, prepSessionId) and needs no repeat. "
-        + "Repeats: once, daily, days (chosen weekdays), every (every N hours or days) and monthly (a day of the month, or the first to fourth or last of a weekday). "
-        + "Use only what the person said in this request and any app context in the conversation about the reminder they are setting; never take a subject, day, time or meal from an earlier, unrelated message, and never fill in a default. "
-        + "If the subject, the days, the repeat or the time is missing, or two of them contradict each other (for example \"three times a week\" with four days named), ask one short question instead of calling this tool. "
-        + "If the person asks for a repeat this tool cannot do, say so and ask what they would like instead; never set a different repeat in its place. "
-        + "The title says what the reminder is about; never put a schedule in it that the schedule does not do.";
+        "Set a reminder on the person's own clock. Kinds: workout, measurement, pre_cook, meal_log, custom; custom needs a title. "
+        + "pre_cook takes its day from a meal plan's prep session (mealPlanId, prepSessionId) and needs no repeat. "
+        + "Repeats: once, daily, days (chosen weekdays), every (N hours or days), monthly (a date, or the first to fourth or last of a weekday). "
+        + "Use only what the person said in this request and app context about this reminder: no detail from an unrelated message, no default. "
+        + "If the subject, days, repeat or time is missing or contradictory (\"three times a week\" with four days named), ask one short question instead of calling this. "
+        + "If they ask for a repeat this cannot do, say so and ask; never set another. "
+        + "Never put a schedule in the title that the reminder does not follow.";
 }
