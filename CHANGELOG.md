@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.8.0](https://github.com/ZafTec/mizan/compare/v4.7.0...v4.8.0) (2026-12-30)
+
+
+### Features
+
+* account deletion page and privacy links in the Android app ([#393](https://github.com/ZafTec/mizan/issues/393)) ([e3aa915](https://github.com/ZafTec/mizan/commit/e3aa9157f2077ae7a96cb8f0af99021c96c58ed0))
+* an Android app that shows the day and logs food and water ([#388](https://github.com/ZafTec/mizan/issues/388)) ([dd3c373](https://github.com/ZafTec/mizan/commit/dd3c373752664f496bd1a52f2e8d4bda2b290a55)), refs [#387](https://github.com/ZafTec/mizan/issues/387)
+* run the assistant on an Anchor agent ([#394](https://github.com/ZafTec/mizan/issues/394)) ([#395](https://github.com/ZafTec/mizan/issues/395)) ([bcdc6a0](https://github.com/ZafTec/mizan/commit/bcdc6a0c04b86c7c2e7bc51189d88f97b0560c3e))
+
 ## [4.7.0](https://github.com/ZafTec/mizan/compare/v4.6.0...v4.7.0) (2026-12-28)
 
 
