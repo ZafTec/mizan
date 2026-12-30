@@ -1,8 +1,11 @@
 package com.zaftech.mizan.ui.log
 
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -60,6 +63,11 @@ class LogActions(
     val onClearChoice: () -> Unit,
     val onSave: () -> Unit,
     val onAddFood: (name: String) -> Unit,
+    /** Has the assistant work out a meal in the person's own words. */
+    val onDescribe: (words: String) -> Unit,
+    val onPhoto: (Uri) -> Unit,
+    /** Where the camera leaves its picture. */
+    val picture: () -> Uri,
 )
 
 @Composable
@@ -88,11 +96,24 @@ private fun Find(state: LogState, actions: LogActions) {
         label = { Text(stringResource(R.string.search_foods)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = {
+            if (readsAsSentence(state.query)) actions.onDescribe(state.query.trim()) else defaultKeyboardAction(ImeAction.Search)
+        }),
     )
+    MealInputs(actions, Modifier.padding(horizontal = ScreenPadding - 12.dp))
     val results = state.results
+    val sentence = readsAsSentence(state.query)
     LazyColumn(contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 8.dp)) {
         state.error?.let { error ->
             item("error") { ErrorNote(error, onRetry = actions.onRetry) }
+        }
+        if (sentence) {
+            item("describe") {
+                PrimaryButton(
+                    stringResource(R.string.work_it_out), { actions.onDescribe(state.query.trim()) },
+                    Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                )
+            }
         }
         when {
             results != null && results.none ->
@@ -138,9 +159,10 @@ private fun Find(state: LogState, actions: LogActions) {
         if (results != null) {
             // Also under results: a recipe may match when the food itself is missing.
             item("add") {
-                SecondaryButton(
-                    stringResource(R.string.add_food), { actions.onAddFood(state.query.trim()) }, Modifier.padding(top = 12.dp),
-                )
+                FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SecondaryButton(stringResource(R.string.add_food), { actions.onAddFood(state.query.trim()) })
+                    if (!sentence) SecondaryButton(stringResource(R.string.work_it_out), { actions.onDescribe(state.query.trim()) })
+                }
             }
         }
     }

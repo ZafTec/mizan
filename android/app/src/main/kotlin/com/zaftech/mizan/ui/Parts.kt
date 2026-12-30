@@ -43,7 +43,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
+import com.zaftech.mizan.PhotoException
 import com.zaftech.mizan.api.ApiException
+import com.zaftech.mizan.api.AssistantUnavailableException
 import com.zaftech.mizan.auth.GoogleUnavailableException
 import com.zaftech.mizan.auth.NoGoogleAccountException
 import com.zaftech.mizan.auth.SignInException
@@ -126,6 +128,8 @@ private fun errorText(error: IOException): String = when (error) {
     is ApiException -> error.detail ?: stringResource(R.string.error_server, error.status)
     is GoogleUnavailableException -> stringResource(R.string.error_google_unavailable)
     is NoGoogleAccountException -> stringResource(R.string.error_no_google_account)
+    is AssistantUnavailableException -> stringResource(R.string.error_assistant)
+    is PhotoException -> stringResource(R.string.error_photo)
     is SignInException, is SignedOutException -> stringResource(R.string.error_sign_in)
     else -> stringResource(R.string.error_offline)
 }

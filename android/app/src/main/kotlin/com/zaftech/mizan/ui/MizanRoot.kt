@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -22,6 +23,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.zaftech.mizan.R
+import com.zaftech.mizan.Photos
 import com.zaftech.mizan.Services
 import com.zaftech.mizan.api.Food
 import com.zaftech.mizan.api.FoodPrice
@@ -41,9 +43,13 @@ import com.zaftech.mizan.ui.foods.ReportPriceScreen
 import com.zaftech.mizan.ui.foods.ReportPriceViewModel
 import com.zaftech.mizan.ui.goal.GoalScreen
 import com.zaftech.mizan.ui.goal.GoalViewModel
+import com.zaftech.mizan.ui.log.EstimateActions
+import com.zaftech.mizan.ui.log.EstimateScreen
+import com.zaftech.mizan.ui.log.EstimateViewModel
 import com.zaftech.mizan.ui.log.LogActions
 import com.zaftech.mizan.ui.log.LogScreen
 import com.zaftech.mizan.ui.log.LogViewModel
+import com.zaftech.mizan.ui.log.MealSource
 import com.zaftech.mizan.ui.log.mealTypeAt
 import com.zaftech.mizan.ui.more.MoreActions
 import com.zaftech.mizan.ui.more.MoreScreen
@@ -108,6 +114,16 @@ private data class TodayKey(val visit: String) : NavKey
 
 @Serializable
 private data class LogKey(val visit: String, val date: String, val mealType: String, val food: Food? = null) : NavKey
+
+/** A meal for the assistant to work out: what the person said it was, or the address of a [photo] of it. */
+@Serializable
+private data class EstimateKey(
+    val visit: String,
+    val date: String,
+    val mealType: String,
+    val words: String? = null,
+    val photo: String? = null,
+) : NavKey
 
 @Serializable
 private data class MoreKey(val visit: String) : NavKey
@@ -355,6 +371,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                 ReportPriceScreen(key.food.name, key.price.currency, state, onBack = { close(key) }, model::change, model::send)
             }
             entry<LogKey> { key ->
+                val context = LocalContext.current
                 val model = viewModel { LogViewModel(services.api, LocalDate.parse(key.date), key.mealType, key.food) }
                 val state by model.state.collectAsStateWithLifecycle()
                 val actions = remember(model) {
@@ -373,10 +390,40 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onAddFood = { name ->
                             open(key, EditFoodKey(visit, name = name, log = key.copy(mealType = model.state.value.mealType)))
                         },
+                        onDescribe = { words -> open(key, EstimateKey(visit, key.date, model.state.value.mealType, words = words)) },
+                        onPhoto = { photo ->
+                            open(key, EstimateKey(visit, key.date, model.state.value.mealType, photo = photo.toString()))
+                        },
+                        picture = Photos(context)::picture,
                     )
                 }
                 LaunchedEffect(state.saved) { if (state.saved) close(key) }
                 LogScreen(state, actions)
+            }
+            entry<EstimateKey> { key ->
+                val context = LocalContext.current
+                val model = viewModel {
+                    val meal = key.photo?.let { MealSource.Photo(it) } ?: MealSource.Words(key.words.orEmpty())
+                    EstimateViewModel(services.api, Photos(context), meal, key.date, key.mealType, createSavedStateHandle())
+                }
+                val state by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(state.saved) {
+                    if (!state.saved || backStack.lastOrNull() != key) return@LaunchedEffect
+                    backStack.removeLastOrNull()
+                    if (backStack.lastOrNull() is LogKey) backStack.removeLastOrNull()
+                }
+                EstimateScreen(
+                    state,
+                    EstimateActions(
+                        onBack = { close(key) },
+                        onRetry = model::ask,
+                        onMealType = model::setMealType,
+                        onAmount = model::setAmount,
+                        onRemove = model::remove,
+                        onDeletePhoto = model::deletePhoto,
+                        onSave = model::save,
+                    ),
+                )
             }
             entry<MeasurementsKey> { key ->
                 val model = viewModel { MeasurementsViewModel(services.api) }

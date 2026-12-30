@@ -25,6 +25,17 @@
             </intent-filter>
         </activity>
 
+        <!-- Lets the camera app leave its picture in the one folder that it names. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.photos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/photo_paths" />
+        </provider>
+
         <service
             android:name=".push.PushService"
             android:exported="false">
