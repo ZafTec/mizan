@@ -33,8 +33,13 @@ public record FoodDto
     public decimal CarbsPer100g { get; init; }
     public decimal FatPer100g { get; init; }
     public decimal? FiberPer100g { get; init; }
+    public decimal? SugarPer100g { get; init; }
+    public decimal? SodiumPer100g { get; init; }
     public decimal ProteinCalorieRatio { get; init; }
     public bool IsVerified { get; init; }
+
+    /// <summary>The viewer's own food: only they see it, and they may change and delete it.</summary>
+    public bool IsMine { get; init; }
     public DateTime? LastUsedAt { get; init; }
 }
 
@@ -135,8 +140,11 @@ public class SearchFoodsQueryHandler : IRequestHandler<SearchFoodsQuery, PagedRe
                 CarbsPer100g = f.CarbsPer100g,
                 FatPer100g = f.FatPer100g,
                 FiberPer100g = f.FiberPer100g,
+                SugarPer100g = f.SugarPer100g,
+                SodiumPer100g = f.SodiumPer100g,
                 ProteinCalorieRatio = f.ProteinCalorieRatio,
                 IsVerified = f.IsVerified,
+                IsMine = f.UserId != null,
                 LastUsedAt = f.DiaryEntries.Where(e => e.UserId == currentUserId).Max(e => (DateTime?)e.LoggedAt)
             })
             .ToListAsync(cancellationToken);

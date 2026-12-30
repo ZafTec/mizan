@@ -19,13 +19,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
@@ -42,8 +40,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
 import com.zaftech.mizan.api.CheckIn
@@ -54,6 +50,7 @@ import com.zaftech.mizan.ui.ErrorNote
 import com.zaftech.mizan.ui.HairRule
 import com.zaftech.mizan.ui.LinkRow
 import com.zaftech.mizan.ui.MutedText
+import com.zaftech.mizan.ui.NumberField
 import com.zaftech.mizan.ui.PrimaryButton
 import com.zaftech.mizan.ui.QuietButton
 import com.zaftech.mizan.ui.RemoveDialog
@@ -162,20 +159,6 @@ private fun GoalNumber(form: GoalForm, field: GoalField, label: String, model: G
         else -> stringResource(R.string.not_a_number)
     }
     NumberField(form.amounts[field].orEmpty(), { model.setAmount(field, it) }, label, Modifier.fillMaxWidth(), wrong)
-}
-
-@Composable
-private fun NumberField(text: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, wrong: String? = null) {
-    OutlinedTextField(
-        text,
-        onChange,
-        modifier,
-        label = { Text(label) },
-        isError = wrong != null,
-        supportingText = wrong?.let { { Text(it) } },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-    )
 }
 
 /** Two units to choose between. */

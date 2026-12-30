@@ -66,7 +66,7 @@ data class LogDrink(val volumeMl: Int, val date: String)
 data class LoggedDrink(val day: Hydration)
 
 @Serializable
-data class FoodPage(val items: List<Food>)
+data class FoodPage(val items: List<Food>, val totalCount: Int = 0)
 
 @Serializable
 data class Food(
@@ -76,7 +76,54 @@ data class Food(
     val servingSize: Double,
     val servingUnit: String,
     val caloriesPer100g: Double,
+    val proteinPer100g: Double = 0.0,
+    val carbsPer100g: Double = 0.0,
+    val fatPer100g: Double = 0.0,
+    val fiberPer100g: Double? = null,
+    val sugarPer100g: Double? = null,
+    /** In milligrams. */
+    val sodiumPer100g: Double? = null,
+    /** The protein's share of the calories, in percent. */
+    val proteinCalorieRatio: Double = 0.0,
+    val barcode: String? = null,
+    /** The person's own food: only they see it, and they may change and delete it. */
+    val isMine: Boolean = false,
 )
+
+@Serializable
+data class SaveFood(
+    val name: String,
+    val brand: String?,
+    val barcode: String?,
+    val caloriesPer100g: Double,
+    val proteinPer100g: Double,
+    val carbsPer100g: Double,
+    val fatPer100g: Double,
+    val fiberPer100g: Double?,
+    val sugarPer100g: Double?,
+    val sodiumPer100g: Double?,
+    val servingSize: Double,
+    val servingUnit: String,
+)
+
+/** What a food costs where the person shops: [price] for [quantity] [unit], unless it is not [priced]. */
+@Serializable
+data class FoodPrice(
+    val currency: String,
+    val priced: Boolean,
+    val unpricedReason: String? = null,
+    val pricePerKg: Double? = null,
+    val price: Double? = null,
+    val quantity: Double? = null,
+    val unit: String? = null,
+    val confidence: String? = null,
+    val observedAt: String? = null,
+    val outOfDate: Boolean = false,
+    val sourceName: String? = null,
+)
+
+@Serializable
+data class PriceReport(val suggestedPrice: Double, val quantity: Double, val unit: String, val note: String?)
 
 @Serializable
 data class RecipePage(val items: List<Recipe>)

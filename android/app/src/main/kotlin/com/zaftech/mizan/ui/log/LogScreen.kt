@@ -43,6 +43,7 @@ import com.zaftech.mizan.ui.HairRule
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.PrimaryButton
 import com.zaftech.mizan.ui.ScreenPadding
+import com.zaftech.mizan.ui.SecondaryButton
 import com.zaftech.mizan.ui.SectionHeader
 import com.zaftech.mizan.ui.figure
 import com.zaftech.mizan.ui.mealName
@@ -58,6 +59,7 @@ class LogActions(
     val onAmount: (String) -> Unit,
     val onClearChoice: () -> Unit,
     val onSave: () -> Unit,
+    val onAddFood: (name: String) -> Unit,
 )
 
 @Composable
@@ -131,6 +133,14 @@ private fun Find(state: LogState, actions: LogActions) {
                 } else {
                     item("hint") { MutedText(stringResource(R.string.search_hint)) }
                 }
+            }
+        }
+        if (results != null) {
+            // Also under results: a recipe may match when the food itself is missing.
+            item("add") {
+                SecondaryButton(
+                    stringResource(R.string.add_food), { actions.onAddFood(state.query.trim()) }, Modifier.padding(top = 12.dp),
+                )
             }
         }
     }

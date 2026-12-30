@@ -39,7 +39,7 @@ public sealed class FoodTools
     }
 
     [McpServerTool(Name = "create_food")]
-    [Description("Create a new food ingredient (requires admin role). Provide nutritional values per 100g.")]
+    [Description("Create a new food ingredient. Only the person sees it, unless they are an administrator, whose foods join the shared catalogue. Provide nutritional values per 100g.")]
     public async Task<string> CreateFood(
         [Description("Food name")] string name,
         [Description("Calories per 100g")] int caloriesPer100g,
@@ -75,7 +75,7 @@ public sealed class FoodTools
     }
 
     [McpServerTool(Name = "update_food")]
-    [Description("Update an existing food ingredient (requires admin role).")]
+    [Description("Update one of the person's own foods. Shared foods require the admin role.")]
     public async Task<string> UpdateFood(
         [Description("Food UUID")] string id,
         [Description("Food name")] string name,
@@ -113,7 +113,7 @@ public sealed class FoodTools
     }
 
     [McpServerTool(Name = "delete_food", Destructive = true)]
-    [Description("Delete a food ingredient (requires admin role). This is permanent.")]
+    [Description("Delete one of the person's own foods. Shared foods require the admin role. This is permanent.")]
     public async Task<string> DeleteFood(
         [Description("Food UUID")] string id,
         CancellationToken ct = default)

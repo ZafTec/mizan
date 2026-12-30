@@ -16406,8 +16406,13 @@ export interface components {
             /** Format: double */
             fiberPer100g?: number | null;
             /** Format: double */
+            sugarPer100g?: number | null;
+            /** Format: double */
+            sodiumPer100g?: number | null;
+            /** Format: double */
             proteinCalorieRatio: number;
             isVerified: boolean;
+            isMine: boolean;
             /** Format: date-time */
             lastUsedAt?: string | null;
         };

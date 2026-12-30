@@ -1,6 +1,7 @@
 package com.zaftech.mizan.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,6 +17,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -80,6 +83,34 @@ fun ListPage(
                 modifier = Modifier.fillMaxSize().padding(insets),
                 contentAlignment = Alignment.TopCenter,
             ) { list() }
+        }
+    }
+}
+
+/** Fields to fill in. What saves them is outside the scroll, so it stays above the keyboard. */
+@Composable
+fun FormPage(
+    title: String,
+    onBack: () -> Unit,
+    bottom: @Composable (ColumnScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { insets ->
+        Column(Modifier.fillMaxSize().padding(insets), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.padding(start = 8.dp, end = ScreenPadding), verticalAlignment = Alignment.CenterVertically) {
+                ArrowButton("‹", stringResource(R.string.back), onBack)
+                SectionHeader(title, Modifier.weight(1f))
+            }
+            Column(
+                Modifier.weight(1f).widthIn(max = 640.dp).fillMaxWidth().verticalScroll(rememberScrollState())
+                    .padding(horizontal = ScreenPadding, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                content = content,
+            )
+            if (bottom != null) {
+                Rule()
+                Column(Modifier.widthIn(max = 640.dp).padding(horizontal = ScreenPadding, vertical = 12.dp), content = bottom)
+            }
         }
     }
 }

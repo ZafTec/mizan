@@ -39,8 +39,11 @@ public class GetFoodByIdQueryHandler : IRequestHandler<GetFoodByIdQuery, FoodDto
             CarbsPer100g = food.CarbsPer100g,
             FatPer100g = food.FatPer100g,
             FiberPer100g = food.FiberPer100g,
+            SugarPer100g = food.SugarPer100g,
+            SodiumPer100g = food.SodiumPer100g,
             ProteinCalorieRatio = food.ProteinCalorieRatio,
-            IsVerified = food.IsVerified
+            IsVerified = food.IsVerified,
+            IsMine = food.UserId != null
         };
     }
 }

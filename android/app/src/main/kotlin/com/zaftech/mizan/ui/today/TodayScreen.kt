@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
@@ -74,7 +73,7 @@ import java.time.LocalDate
 
 private val WaterSteps = listOf(250, 500)
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TodayScreen(
     state: TodayState,
@@ -91,9 +90,7 @@ fun TodayScreen(
     onWorkout: (Workout) -> Unit,
     onResumeWorkout: () -> Unit,
     onWorkouts: () -> Unit,
-    onPrivacy: () -> Unit,
-    onDeleteAccount: () -> Unit,
-    onSignOut: () -> Unit,
+    onMore: () -> Unit,
 ) {
     var removing by remember { mutableStateOf<MealLine?>(null) }
 
@@ -102,11 +99,13 @@ fun TodayScreen(
         bottomBar = {
             Column(Modifier.background(MaterialTheme.colorScheme.background)) {
                 Rule()
-                PrimaryButton(
-                    stringResource(R.string.log_entry),
-                    { onLog(null) },
-                    Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = ScreenPadding, vertical = 12.dp),
-                )
+                Row(
+                    Modifier.navigationBarsPadding().padding(horizontal = ScreenPadding, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    PrimaryButton(stringResource(R.string.log_entry), { onLog(null) }, Modifier.weight(1f))
+                    SecondaryButton(stringResource(R.string.more), onMore)
+                }
             }
         },
     ) { insets ->
@@ -147,15 +146,6 @@ fun TodayScreen(
                 }
                 if (notices.notificationsOff) {
                     item("notifications") { NotificationsNotice(notices.onNotifications) }
-                }
-                item("account") {
-                    Rule(Modifier.padding(top = 24.dp))
-                    // Lines its text up with the rest; the buttons keep their padding.
-                    FlowRow(Modifier.offset(x = (-12).dp)) {
-                        QuietButton(stringResource(R.string.sign_out), onSignOut)
-                        QuietButton(stringResource(R.string.privacy_policy), onPrivacy)
-                        QuietButton(stringResource(R.string.delete_account), onDeleteAccount)
-                    }
                 }
             }
         }

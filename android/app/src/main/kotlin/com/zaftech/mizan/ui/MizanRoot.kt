@@ -23,18 +23,30 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.zaftech.mizan.R
 import com.zaftech.mizan.Services
+import com.zaftech.mizan.api.Food
+import com.zaftech.mizan.api.FoodPrice
 import com.zaftech.mizan.auth.GooglePicker
 import com.zaftech.mizan.auth.Session
 import com.zaftech.mizan.ui.body.LogMeasurementScreen
 import com.zaftech.mizan.ui.body.LogMeasurementViewModel
 import com.zaftech.mizan.ui.body.MeasurementsScreen
 import com.zaftech.mizan.ui.body.MeasurementsViewModel
+import com.zaftech.mizan.ui.foods.EditFoodScreen
+import com.zaftech.mizan.ui.foods.EditFoodViewModel
+import com.zaftech.mizan.ui.foods.FoodScreen
+import com.zaftech.mizan.ui.foods.FoodViewModel
+import com.zaftech.mizan.ui.foods.FoodsScreen
+import com.zaftech.mizan.ui.foods.FoodsViewModel
+import com.zaftech.mizan.ui.foods.ReportPriceScreen
+import com.zaftech.mizan.ui.foods.ReportPriceViewModel
 import com.zaftech.mizan.ui.goal.GoalScreen
 import com.zaftech.mizan.ui.goal.GoalViewModel
 import com.zaftech.mizan.ui.log.LogActions
 import com.zaftech.mizan.ui.log.LogScreen
 import com.zaftech.mizan.ui.log.LogViewModel
 import com.zaftech.mizan.ui.log.mealTypeAt
+import com.zaftech.mizan.ui.more.MoreActions
+import com.zaftech.mizan.ui.more.MoreScreen
 import com.zaftech.mizan.ui.signin.ConfirmEmailScreen
 import com.zaftech.mizan.ui.signin.EmailSignInScreen
 import com.zaftech.mizan.ui.signin.ForgotPasswordScreen
@@ -95,7 +107,23 @@ internal data object ForgotPasswordKey : NavKey
 private data class TodayKey(val visit: String) : NavKey
 
 @Serializable
-private data class LogKey(val visit: String, val date: String, val mealType: String) : NavKey
+private data class LogKey(val visit: String, val date: String, val mealType: String, val food: Food? = null) : NavKey
+
+@Serializable
+private data class MoreKey(val visit: String) : NavKey
+
+@Serializable
+private data class FoodsKey(val visit: String) : NavKey
+
+@Serializable
+private data class FoodKey(val visit: String, val id: String) : NavKey
+
+/** Without a [food] it adds one, called [name] to begin with and logged next when it was missing in [log]. */
+@Serializable
+private data class EditFoodKey(val visit: String, val food: Food? = null, val name: String = "", val log: LogKey? = null) : NavKey
+
+@Serializable
+private data class ReportPriceKey(val visit: String, val food: Food, val price: FoodPrice) : NavKey
 
 @Serializable
 private data class MeasurementsKey(val visit: String) : NavKey
@@ -262,13 +290,72 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                     onWorkout = { open(key, WorkoutKey(visit, it.id)) },
                     onResumeWorkout = { open(key, SessionKey(visit)) },
                     onWorkouts = { open(key, WorkoutsKey(visit)) },
-                    onPrivacy = { openPage(PRIVACY_POLICY) },
-                    onDeleteAccount = { openPage(services.deleteAccountPage) },
-                    onSignOut = { services.signOut() },
+                    onMore = { open(key, MoreKey(visit)) },
                 )
             }
+            entry<MoreKey> { key ->
+                MoreScreen(
+                    MoreActions(
+                        onBack = { close(key) },
+                        onFoods = { open(key, FoodsKey(visit)) },
+                        onGoal = { open(key, GoalKey(visit)) },
+                        onWorkouts = { open(key, WorkoutsKey(visit)) },
+                        onMeasurements = { open(key, MeasurementsKey(visit)) },
+                        onPrivacy = { openPage(PRIVACY_POLICY) },
+                        onDeleteAccount = { openPage(services.deleteAccountPage) },
+                        onSignOut = { services.signOut() },
+                    ),
+                )
+            }
+            entry<FoodsKey> { key ->
+                val model = viewModel { FoodsViewModel(services.api) }
+                val state by model.state.collectAsStateWithLifecycle()
+                LifecycleResumeEffect(model) {
+                    model.refresh()
+                    onPauseOrDispose { }
+                }
+                FoodsScreen(
+                    state,
+                    model,
+                    onBack = { close(key) },
+                    onFood = { open(key, FoodKey(visit, it.id)) },
+                    onAdd = { open(key, EditFoodKey(visit, name = state.query.trim())) },
+                )
+            }
+            entry<FoodKey> { key ->
+                val model = viewModel { FoodViewModel(services.api, key.id) }
+                FoodScreen(
+                    loaded(model) { close(key) },
+                    onBack = { close(key) },
+                    onRefresh = model::refresh,
+                    onLog = { open(key, LogKey(visit, LocalDate.now().toString(), mealTypeAt(LocalTime.now().hour), it)) },
+                    onEdit = { open(key, EditFoodKey(visit, it)) },
+                    onDelete = model::delete,
+                    onReportPrice = { food, price -> open(key, ReportPriceKey(visit, food, price)) },
+                )
+            }
+            entry<EditFoodKey> { key ->
+                val model = viewModel { EditFoodViewModel(services.api, key.food, key.name) }
+                val state by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(state.saved) {
+                    val saved = state.saved ?: return@LaunchedEffect
+                    if (backStack.lastOrNull() != key) return@LaunchedEffect
+                    backStack.removeLastOrNull()
+                    when {
+                        // The log goes on with the food that it missed.
+                        key.log != null -> backStack[backStack.lastIndex] = key.log.copy(food = saved)
+                        key.food == null -> backStack.add(FoodKey(visit, saved.id))
+                    }
+                }
+                EditFoodScreen(state, isNew = key.food == null, onBack = { close(key) }, model::change, model::save)
+            }
+            entry<ReportPriceKey> { key ->
+                val model = viewModel { ReportPriceViewModel(services.api, key.food.id, key.price.quantity, key.price.unit) }
+                val state by model.state.collectAsStateWithLifecycle()
+                ReportPriceScreen(key.food.name, key.price.currency, state, onBack = { close(key) }, model::change, model::send)
+            }
             entry<LogKey> { key ->
-                val model = viewModel { LogViewModel(services.api, LocalDate.parse(key.date), key.mealType) }
+                val model = viewModel { LogViewModel(services.api, LocalDate.parse(key.date), key.mealType, key.food) }
                 val state by model.state.collectAsStateWithLifecycle()
                 val actions = remember(model) {
                     LogActions(
@@ -280,8 +367,12 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onRecipe = model::choose,
                         onSuggestion = model::choose,
                         onAmount = model::setAmount,
-                        onClearChoice = model::clearChoice,
+                        // Opened for one food, there is no search to go back to.
+                        onClearChoice = { if (key.food == null) model.clearChoice() else close(key) },
                         onSave = model::save,
+                        onAddFood = { name ->
+                            open(key, EditFoodKey(visit, name = name, log = key.copy(mealType = model.state.value.mealType)))
+                        },
                     )
                 }
                 LaunchedEffect(state.saved) { if (state.saved) close(key) }
