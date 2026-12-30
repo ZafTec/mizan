@@ -74,6 +74,8 @@ class FakeMizan : AutoCloseable {
 
     val assistant = FakeAssistant()
 
+    val chat = FakeChat()
+
     /** While true, nothing gets through, as in a gym without signal. */
     @Volatile var unreachable = false
 
@@ -120,6 +122,11 @@ class FakeMizan : AutoCloseable {
         gym.answer(request.method, request.url, body, key)?.let { (status, answer) -> return json(answer, status) }
 
         foods.answer(request.method, request.url, body)?.let { (status, answer) -> return json(answer, status) }
+
+        chat.answer(request.method, request.url, body, key)?.let { (status, answer) ->
+            val lost = chat.losesAnswers && line.startsWith("POST /api/Ai/chat")
+            return if (lost) MockResponse.Builder().onResponseStart(SocketEffect.ShutdownConnection).build() else json(answer, status)
+        }
 
         assistant.answer(request.method, request.url)?.let { (status, answer) -> return json(answer, status) }
 

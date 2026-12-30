@@ -90,6 +90,7 @@ fun TodayScreen(
     onWorkout: (Workout) -> Unit,
     onResumeWorkout: () -> Unit,
     onWorkouts: () -> Unit,
+    onAsk: () -> Unit,
     onMore: () -> Unit,
 ) {
     var removing by remember { mutableStateOf<MealLine?>(null) }
@@ -104,6 +105,7 @@ fun TodayScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     PrimaryButton(stringResource(R.string.log_entry), { onLog(null) }, Modifier.weight(1f))
+                    SecondaryButton(stringResource(R.string.ask), onAsk)
                     SecondaryButton(stringResource(R.string.more), onMore)
                 }
             }

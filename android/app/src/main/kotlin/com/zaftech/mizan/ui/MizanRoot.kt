@@ -33,6 +33,14 @@ import com.zaftech.mizan.ui.body.LogMeasurementScreen
 import com.zaftech.mizan.ui.body.LogMeasurementViewModel
 import com.zaftech.mizan.ui.body.MeasurementsScreen
 import com.zaftech.mizan.ui.body.MeasurementsViewModel
+import com.zaftech.mizan.ui.chat.ChatScreen
+import com.zaftech.mizan.ui.chat.ChatViewModel
+import com.zaftech.mizan.ui.chat.ChatsActions
+import com.zaftech.mizan.ui.chat.ChatsScreen
+import com.zaftech.mizan.ui.chat.ChatsViewModel
+import com.zaftech.mizan.ui.chat.Opening
+import com.zaftech.mizan.ui.chat.PermissionsScreen
+import com.zaftech.mizan.ui.chat.PermissionsViewModel
 import com.zaftech.mizan.ui.foods.EditFoodScreen
 import com.zaftech.mizan.ui.foods.EditFoodViewModel
 import com.zaftech.mizan.ui.foods.FoodScreen
@@ -127,6 +135,16 @@ private data class EstimateKey(
 
 @Serializable
 private data class MoreKey(val visit: String) : NavKey
+
+/** Without [thread] the conversation that goes on, or a new one when [fresh], which differs for each, is set. */
+@Serializable
+private data class AskKey(val visit: String, val thread: String? = null, val fresh: String? = null) : NavKey
+
+@Serializable
+private data class ChatsKey(val visit: String) : NavKey
+
+@Serializable
+private data class PermissionsKey(val visit: String) : NavKey
 
 @Serializable
 private data class FoodsKey(val visit: String) : NavKey
@@ -306,6 +324,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                     onWorkout = { open(key, WorkoutKey(visit, it.id)) },
                     onResumeWorkout = { open(key, SessionKey(visit)) },
                     onWorkouts = { open(key, WorkoutsKey(visit)) },
+                    onAsk = { open(key, AskKey(visit)) },
                     onMore = { open(key, MoreKey(visit)) },
                 )
             }
@@ -313,6 +332,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                 MoreScreen(
                     MoreActions(
                         onBack = { close(key) },
+                        onAsk = { open(key, AskKey(visit)) },
                         onFoods = { open(key, FoodsKey(visit)) },
                         onGoal = { open(key, GoalKey(visit)) },
                         onWorkouts = { open(key, WorkoutsKey(visit)) },
@@ -322,6 +342,50 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onSignOut = { services.signOut() },
                     ),
                 )
+            }
+            entry<AskKey> { key ->
+                val context = LocalContext.current
+                val photos = remember(context) { Photos(context) }
+                val model = viewModel {
+                    val opening = when {
+                        key.thread != null -> Opening.Thread(key.thread)
+                        key.fresh != null -> Opening.New
+                        else -> Opening.Current
+                    }
+                    ChatViewModel(services.api, photos, opening, createSavedStateHandle())
+                }
+                val state by model.state.collectAsStateWithLifecycle()
+                LifecycleResumeEffect(model) {
+                    model.refresh()
+                    onPauseOrDispose { }
+                }
+                ChatScreen(state, model, photos::picture, onBack = { close(key) }, onChats = { open(key, ChatsKey(visit)) })
+            }
+            entry<ChatsKey> { key ->
+                val model = viewModel { ChatsViewModel(services.api) }
+                // The chosen conversation takes the place of the one that led here.
+                val goTo = { chat: AskKey ->
+                    if (backStack.lastOrNull() == key) {
+                        backStack.removeLastOrNull()
+                        backStack[backStack.lastIndex] = chat
+                    }
+                }
+                ChatsScreen(
+                    loaded(model) { },
+                    ChatsActions(
+                        onBack = { close(key) },
+                        onRefresh = model::refresh,
+                        onNew = { goTo(AskKey(visit, fresh = UUID.randomUUID().toString())) },
+                        onOpen = { goTo(AskKey(visit, thread = it.id)) },
+                        onRename = model::rename,
+                        onDelete = model::delete,
+                        onPermissions = { open(key, PermissionsKey(visit)) },
+                    ),
+                )
+            }
+            entry<PermissionsKey> { key ->
+                val model = viewModel { PermissionsViewModel(services.api) }
+                PermissionsScreen(loaded(model) { close(key) }, onBack = { close(key) }, model::refresh, model::save)
             }
             entry<FoodsKey> { key ->
                 val model = viewModel { FoodsViewModel(services.api) }

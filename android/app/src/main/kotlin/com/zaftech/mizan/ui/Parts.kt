@@ -111,10 +111,15 @@ fun MutedText(text: String, modifier: Modifier = Modifier) {
 
 /** A failure, read out when it appears, with a way to try again where there is one. */
 @Composable
-fun ErrorNote(error: IOException, modifier: Modifier = Modifier, onRetry: (() -> Unit)? = null) {
+fun ErrorNote(
+    error: IOException,
+    modifier: Modifier = Modifier,
+    text: String = errorText(error),
+    onRetry: (() -> Unit)? = null,
+) {
     Column(modifier.padding(vertical = 8.dp)) {
         Text(
-            errorText(error),
+            text,
             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodyMedium,
@@ -124,7 +129,7 @@ fun ErrorNote(error: IOException, modifier: Modifier = Modifier, onRetry: (() ->
 }
 
 @Composable
-private fun errorText(error: IOException): String = when (error) {
+fun errorText(error: IOException): String = when (error) {
     is ApiException -> error.detail ?: stringResource(R.string.error_server, error.status)
     is GoogleUnavailableException -> stringResource(R.string.error_google_unavailable)
     is NoGoogleAccountException -> stringResource(R.string.error_no_google_account)

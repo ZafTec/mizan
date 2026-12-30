@@ -5,11 +5,13 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.FileNotFoundException
 import java.time.Duration
 import java.time.LocalDate
 
@@ -23,6 +25,9 @@ class MizanApi(
 
     /** The assistant thinks for longer than any other answer takes. */
     private val patient = http.newBuilder().readTimeout(ASSISTANT_TIMEOUT).build()
+
+    /** An answer in a conversation may look things up and write them down on the way. */
+    private val conversing = http.newBuilder().readTimeout(CHAT_TIMEOUT).build()
 
     suspend fun diary(date: LocalDate): Diary = read(url("Meals", "date" to date))
 
@@ -95,6 +100,57 @@ class MizanApi(
 
     suspend fun deleteEstimatePhoto(imageUrl: String) {
         send(Request.Builder().url(url("Nutrition/ai/photo", "imageUrl" to imageUrl)).delete())
+    }
+
+    suspend fun consent(): AiConsent = read(url("Ai/consent"))
+
+    suspend fun saveConsent(consent: AiConsent): AiConsent =
+        decodeAnswer(send(put("Ai/consent", MizanJson.encodeToString(consent))))
+
+    suspend fun currentConversation(): CurrentConversation = read(url("Ai/conversation"))
+
+    /** The one that was used last comes first. */
+    suspend fun chatThreads(): List<ChatThread> = read(url("Ai/threads", "take" to 100))
+
+    /** The newest messages, or those before the message [before], the oldest first. */
+    suspend fun chatThread(id: String, before: String? = null): ChatThreadPage =
+        read(if (before == null) url("Ai/threads/$id") else url("Ai/threads/$id", "before" to before))
+
+    suspend fun renameChatThread(id: String, title: String) {
+        send(put("Ai/threads/$id", MizanJson.encodeToString(RenameThread(title))))
+    }
+
+    suspend fun deleteChatThread(id: String) {
+        send(Request.Builder().url(url("Ai/threads/$id")).delete())
+    }
+
+    suspend fun chat(threadId: String?, message: String, key: String): ChatTurn = decodeAnswer(
+        send(post("Ai/chat", MizanJson.encodeToString(AskChat(threadId, message))).header(IDEMPOTENCY_KEY, key), conversing),
+    )
+
+    suspend fun chat(threadId: String?, message: String, jpeg: ByteArray, key: String): ChatTurn {
+        // The key is also the boundary: sent again, the body must be the same to the byte.
+        val form = MultipartBody.Builder(key).setType(MultipartBody.FORM)
+            .addFormDataPart("image", "photo.jpg", jpeg.toRequestBody(JPEG_TYPE))
+            .addFormDataPart("message", message)
+            .apply { if (threadId != null) addFormDataPart("threadId", threadId) }
+            .build()
+        return decodeAnswer(
+            send(Request.Builder().url(url("Ai/chat/image")).post(form).header(IDEMPOTENCY_KEY, key), conversing),
+        )
+    }
+
+    /** The seven days that end with [end], drawn as a picture. */
+    suspend fun weekReport(end: String): ByteArray =
+        sendForBytes(Request.Builder().url(url("Nutrition/week-report/image", "to" to end)), http)
+
+    /** A stored photo. Its address is enough to see it, so the token is not sent along. */
+    suspend fun storedPhoto(address: String): ByteArray {
+        val url = address.toHttpUrlOrNull() ?: throw FileNotFoundException("Not a photo's address")
+        return http.newCall(Request.Builder().url(url).build()).await().use { response ->
+            if (!response.isSuccessful) throw FileNotFoundException("HTTP ${response.code}")
+            withContext(io) { response.body.bytes() }
+        }
     }
 
     suspend fun logDrink(drink: LogDrink, key: String): Hydration =
@@ -251,21 +307,24 @@ class MizanApi(
             query.forEach { (name, value) -> addQueryParameter(name, value.toString()) }
         }.build()
 
-    private suspend fun send(request: Request.Builder, client: OkHttpClient = http): String {
+    private suspend fun send(request: Request.Builder, client: OkHttpClient = http): String =
+        sendForBytes(request, client).decodeToString()
+
+    private suspend fun sendForBytes(request: Request.Builder, client: OkHttpClient): ByteArray {
         val token = auth.accessToken()
         val first = attempt(request, token, client)
         // The token can end early, for example when its key is rotated on the server.
         val answer = if (first.status == 401) attempt(request, auth.replace(token), client) else first
-        if (answer.status !in 200..299) throw ApiException.from(answer.status, answer.body)
+        if (answer.status !in 200..299) throw ApiException.from(answer.status, answer.body.decodeToString())
         return answer.body
     }
 
     private suspend fun attempt(request: Request.Builder, token: String, client: OkHttpClient): Answer =
         client.newCall(request.header("Authorization", "Bearer $token").build()).await().use { response ->
-            Answer(response.code, withContext(io) { response.body.string() })
+            Answer(response.code, withContext(io) { response.body.bytes() })
         }
 
-    private class Answer(val status: Int, val body: String)
+    private class Answer(val status: Int, val body: ByteArray)
 
     private companion object {
         /** Of each kind, so that foods stay within reach below the recipes. */
@@ -274,5 +333,6 @@ class MizanApi(
         val JSON_TYPE = "application/json".toMediaType()
         val JPEG_TYPE = "image/jpeg".toMediaType()
         val ASSISTANT_TIMEOUT: Duration = Duration.ofSeconds(60)
+        val CHAT_TIMEOUT: Duration = Duration.ofMinutes(3)
     }
 }
