@@ -6,6 +6,7 @@ import com.zaftech.mizan.api.DailyNutrition
 import com.zaftech.mizan.api.Hydration
 import com.zaftech.mizan.api.IdempotencyKey
 import com.zaftech.mizan.api.LogDrink
+import com.zaftech.mizan.api.Measurement
 import com.zaftech.mizan.api.MizanApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -18,7 +19,12 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 import java.time.LocalDate
 
-data class Day(val nutrition: DailyNutrition, val meals: List<Meal>, val hydration: Hydration)
+data class Day(
+    val nutrition: DailyNutrition,
+    val meals: List<Meal>,
+    val hydration: Hydration,
+    val measurement: Measurement?,
+)
 
 data class TodayState(
     val date: LocalDate,
@@ -65,7 +71,8 @@ class TodayViewModel(private val api: MizanApi, private val clock: () -> LocalDa
         val nutrition = async { api.nutrition(date) }
         val diary = async { api.diary(date) }
         val hydration = async { api.hydration(date) }
-        Day(nutrition.await(), diary.await().byMeal(), hydration.await())
+        val measurement = async { api.measurement(date) }
+        Day(nutrition.await(), diary.await().byMeal(), hydration.await(), measurement.await())
     }
 
     fun addWater(volumeMl: Int) = change {

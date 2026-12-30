@@ -1,6 +1,5 @@
 package com.zaftech.mizan.ui.today
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,12 +23,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -49,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
 import com.zaftech.mizan.api.DailyNutrition
 import com.zaftech.mizan.api.Hydration
+import com.zaftech.mizan.api.Measurement
 import com.zaftech.mizan.api.Totals
 import com.zaftech.mizan.ui.ArrowButton
 import com.zaftech.mizan.ui.ErrorNote
@@ -56,16 +53,19 @@ import com.zaftech.mizan.ui.HairRule
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.PrimaryButton
 import com.zaftech.mizan.ui.QuietButton
+import com.zaftech.mizan.ui.RemoveDialog
 import com.zaftech.mizan.ui.Rule
 import com.zaftech.mizan.ui.ScreenPadding
 import com.zaftech.mizan.ui.SecondaryButton
 import com.zaftech.mizan.ui.SectionHeader
+import com.zaftech.mizan.ui.body.MeasurementDetails
+import com.zaftech.mizan.ui.dayName
 import com.zaftech.mizan.ui.figure
 import com.zaftech.mizan.ui.mealName
+import com.zaftech.mizan.ui.measured
 import com.zaftech.mizan.ui.theme.ledger
 import com.zaftech.mizan.update.AppUpdate
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 private val WaterSteps = listOf(250, 500)
 
@@ -79,6 +79,8 @@ fun TodayScreen(
     onLog: (mealType: String?) -> Unit,
     onAddWater: (Int) -> Unit,
     onRemove: (MealLine) -> Unit,
+    onAddMeasurement: () -> Unit,
+    onMeasurements: () -> Unit,
     onPrivacy: () -> Unit,
     onDeleteAccount: () -> Unit,
     onSignOut: () -> Unit,
@@ -120,6 +122,9 @@ fun TodayScreen(
                     item("nutrition") { NutritionSummary(day.nutrition) }
                     day.meals.forEach { meal -> meal(meal, onAdd = { onLog(meal.type) }, onSelect = { removing = it }) }
                     item("water") { Water(day.hydration, enabled = !state.busy, onAddWater) }
+                    item("measurement") {
+                        DayMeasurement(day.measurement, canAdd = !state.date.isAfter(state.today), onAddMeasurement, onMeasurements)
+                    }
                 } else if (state.loading) {
                     item("loading") { MutedText(stringResource(R.string.loading), Modifier.padding(vertical = 24.dp)) }
                 }
@@ -141,7 +146,8 @@ fun TodayScreen(
 
     removing?.let { line ->
         RemoveDialog(
-            line,
+            stringResource(R.string.remove_entry_title, line.name),
+            stringResource(R.string.remove_entry_body),
             onConfirm = {
                 removing = null
                 onRemove(line)
@@ -157,19 +163,6 @@ private fun DateHeader(date: LocalDate, today: LocalDate, onMove: (Long) -> Unit
         Text(dayName(date, today), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
         ArrowButton("‹", stringResource(R.string.previous_day), { onMove(-1) })
         ArrowButton("›", stringResource(R.string.next_day), { onMove(1) })
-    }
-}
-
-@Composable
-private fun dayName(date: LocalDate, today: LocalDate): String = when (date) {
-    today -> stringResource(R.string.today)
-    today.minusDays(1) -> stringResource(R.string.yesterday)
-    today.plusDays(1) -> stringResource(R.string.tomorrow)
-    else -> {
-        val locale = LocalConfiguration.current.locales[0]
-        remember(date, locale) {
-            date.format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEdMMM"), locale))
-        }
     }
 }
 
@@ -291,15 +284,19 @@ private fun Water(hydration: Hydration, enabled: Boolean, onAdd: (Int) -> Unit) 
     }
 }
 
+/** The day's measurement, and the way to the others. A day that has not come cannot be measured. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RemoveDialog(line: MealLine, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.remove_entry_title, line.name), style = MaterialTheme.typography.titleLarge) },
-        text = { Text(stringResource(R.string.remove_entry_body)) },
-        confirmButton = {
-            TextButton(onConfirm) { Text(stringResource(R.string.remove), color = MaterialTheme.colorScheme.error) }
-        },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
+private fun DayMeasurement(measurement: Measurement?, canAdd: Boolean, onAdd: () -> Unit, onAll: () -> Unit) {
+    Column {
+        Rule(Modifier.padding(top = 24.dp))
+        SectionHeader(stringResource(R.string.measurements)) {
+            measurement?.weightKg?.let { Text(stringResource(R.string.kg, measured(it)), style = MaterialTheme.typography.labelLarge) }
+        }
+        if (measurement == null) MutedText(stringResource(R.string.nothing_measured)) else MeasurementDetails(measurement)
+        FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (canAdd) SecondaryButton(stringResource(R.string.add_measurement), onAdd)
+            SecondaryButton(stringResource(R.string.all_measurements), onAll)
+        }
+    }
 }

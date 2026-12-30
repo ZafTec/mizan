@@ -10,6 +10,7 @@ import com.zaftech.mizan.api.Preview
 import com.zaftech.mizan.api.PreviewLine
 import com.zaftech.mizan.api.PreviewRequest
 import com.zaftech.mizan.api.Suggestion
+import com.zaftech.mizan.ui.typedAmount
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,8 +40,8 @@ data class Choice(
     val inServings: Boolean,
     val amount: String,
 ) {
-    /** The typed amount, or null while it is not one. A comma is a decimal mark on many keyboards. */
-    val value: Double? get() = amount.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() }
+    /** Null while the typed amount is not one. */
+    val value: Double? get() = typedAmount(amount)
 }
 
 data class LogState(

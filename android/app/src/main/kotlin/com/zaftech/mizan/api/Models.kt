@@ -1,6 +1,7 @@
 package com.zaftech.mizan.api
 
 import kotlinx.serialization.Serializable
+import java.time.LocalDate
 
 // The parts of the API's records this app reads. Every figure is the server's; none is worked out here.
 
@@ -120,6 +121,31 @@ data class Preview(
     val fatGrams: Double,
     val complete: Boolean,
 )
+
+/** One day's body measurement. A person has one a day: logging again that day changes what is sent and keeps the rest. */
+@Serializable
+data class Measurement(
+    /** Null while it is being logged. */
+    val id: String? = null,
+    /** Mizan answers with a time of midnight after the day; [day] is the day alone. */
+    val date: String,
+    val weightKg: Double? = null,
+    val bodyFatPercentage: Double? = null,
+    val muscleMassKg: Double? = null,
+    val waistCm: Double? = null,
+    val hipsCm: Double? = null,
+    val chestCm: Double? = null,
+    val leftArmCm: Double? = null,
+    val rightArmCm: Double? = null,
+    val leftThighCm: Double? = null,
+    val rightThighCm: Double? = null,
+    val notes: String? = null,
+) {
+    val day: LocalDate get() = LocalDate.parse(date.take(10))
+}
+
+@Serializable
+data class MeasurementPage(val items: List<Measurement>, val totalCount: Int)
 
 @Serializable
 data class RegisterDevice(val token: String, val platform: String, val deviceName: String)

@@ -99,7 +99,7 @@ Server components forward the session cookie to `API_URL`. Browser requests incl
 
 ## Run the Android app
 
-Open `android/` in Android Studio, or use JDK 21 and an SDK with `platforms;android-37.0` and point `android/local.properties` at it (`sdk.dir=...`). A debug build expects the pages on `http://localhost:3000` and the API on `http://localhost:5000`, as the setups above serve them. Forward both ports to the phone or emulator:
+Open `android/` in Android Studio, or use JDK 21 and an SDK with `platforms;android-37.1` and point `android/local.properties` at it (`sdk.dir=...`). A debug build expects the pages on `http://localhost:3000` and the API on `http://localhost:5000`, as the setups above serve them. Forward both ports to the phone or emulator:
 
 ```sh
 adb reverse tcp:3000 tcp:3000

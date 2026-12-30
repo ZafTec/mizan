@@ -1,11 +1,13 @@
 package com.zaftech.mizan.ui
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -13,8 +15,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -29,7 +33,10 @@ import com.zaftech.mizan.auth.SignInException
 import com.zaftech.mizan.auth.SignedOutException
 import com.zaftech.mizan.ui.theme.ledger
 import java.io.IOException
+import java.math.RoundingMode
 import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 val ScreenPadding = 20.dp
 
@@ -104,8 +111,49 @@ private fun errorText(error: IOException): String = when (error) {
     else -> stringResource(R.string.error_offline)
 }
 
+@Composable
+fun RemoveDialog(title: String, body: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+        text = { Text(body) },
+        confirmButton = {
+            TextButton(onConfirm) { Text(stringResource(R.string.remove), color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
 /** A figure for reading: whole, with the locale's separators. */
 fun figure(value: Number): String = NumberFormat.getIntegerInstance().format(value)
+
+/** A measured figure, to one decimal place where it has one. */
+fun measured(value: Double): String =
+    NumberFormat.getNumberInstance().apply {
+        maximumFractionDigits = 1
+        roundingMode = RoundingMode.HALF_UP
+    }.format(value)
+
+/** A typed amount, or null while it is not one. A comma is a decimal mark on many keyboards. */
+fun typedAmount(text: String): Double? =
+    text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() }
+
+/** The date in the person's own order. [parts] names what to show, such as "EEEdMMM". */
+@Composable
+fun dateText(date: LocalDate, parts: String): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(date, parts, locale) {
+        date.format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, parts), locale))
+    }
+}
+
+@Composable
+fun dayName(date: LocalDate, today: LocalDate): String = when (date) {
+    today -> stringResource(R.string.today)
+    today.minusDays(1) -> stringResource(R.string.yesterday)
+    today.plusDays(1) -> stringResource(R.string.tomorrow)
+    else -> dateText(date, "EEEdMMM")
+}
 
 @Composable
 fun mealName(mealType: String): String = when (mealType.uppercase()) {
