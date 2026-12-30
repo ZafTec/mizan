@@ -1,6 +1,7 @@
 "use client";
 
 import type { ButtonHTMLAttributes } from "react";
+import type { WorkoutSummaryDto } from "@/types/workout";
 import type { RecipeResult } from "./logging";
 
 export type LogKind = "meal" | "drink" | "workout" | "measurement";
@@ -9,6 +10,8 @@ export type LogEntryOptions = {
   date?: string;
   mealType?: string;
   recipe?: RecipeResult;
+  /** A workout already logged, to change instead of logging a new one. */
+  workout?: WorkoutSummaryDto;
 };
 export const LOG_ENTRY_EVENT = "mizan:log-entry";
 
@@ -23,6 +26,7 @@ export function LogEntryButton({
   date,
   mealType,
   recipe,
+  workout,
   children,
   onClick,
   ...props
@@ -34,7 +38,7 @@ export function LogEntryButton({
       onClick={(event) => {
         onClick?.(event);
         if (!event.defaultPrevented)
-          openLogEntry({ kind, date, mealType, recipe });
+          openLogEntry({ kind, date, mealType, recipe, workout });
       }}
     >
       {children ?? "Log an entry"}

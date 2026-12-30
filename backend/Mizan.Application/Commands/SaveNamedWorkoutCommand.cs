@@ -16,7 +16,7 @@ public enum NamedWorkoutAction
     /// <summary>Replace a logged workout's details and exercises (<see cref="UpdateWorkoutCommand"/>).</summary>
     Update,
 
-    /// <summary>Save the workout in progress that the web log resumes (<see cref="SaveWorkoutDraftCommand"/>).</summary>
+    /// <summary>Save the workout in progress that the Mizan app resumes (<see cref="SaveWorkoutDraftCommand"/>).</summary>
     Draft,
 }
 
@@ -119,7 +119,7 @@ public sealed class SaveNamedWorkoutCommandHandler : IRequestHandler<SaveNamedWo
                 }
             default:
                 {
-                    // The draft's frame is the one the web log writes and SaveWorkoutDraftCommand checks.
+                    // The draft's frame is the one the Mizan app writes and SaveWorkoutDraftCommand checks.
                     var payload = JsonSerializer.Serialize(new
                     {
                         name = request.Name,

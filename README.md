@@ -1,6 +1,6 @@
 # Mizan
 
-Mizan logs meals, workouts, and body measurements. **Today** brings those three logs together, **History** opens previous days, and **Progress** shows nutrition, bodyweight, and exercise trends. The global **Log entry** action keeps meal and measurement entry over the current page; workouts have a session view with saved drafts.
+Mizan logs meals, workouts, and body measurements. **Today** brings those three logs together, **History** opens previous days, and **Progress** shows nutrition, bodyweight, and exercise trends. The global **Log entry** action keeps every entry over the current page, a past workout included. Training live, with a timer, templates and next weights, is the [Android app](android)'s.
 
 Recipes, meal plans, shopping lists, trainers, households, messaging, billing, and settings live under **More**. A meal with two or more items can become a recipe, and foods and recipes share one logging picker. MCP clients and Telegram use the same backend commands and permissions as the app.
 

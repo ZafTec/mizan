@@ -87,9 +87,9 @@ const captures: Capture[] = matrix
         dialog: "measurement",
       },
       { route: "/today", name: "measurement-desktop", dialog: "measurement" },
-      { route: "/workout/active", name: "workout-desktop", workout: true },
+      { route: "/workouts", name: "workout-desktop", workout: true },
       {
-        route: "/workout/active",
+        route: "/workouts",
         name: "workout-mobile",
         mobile: true,
         workout: true,
@@ -214,23 +214,10 @@ for (const capture of selected) {
       offScreen = `the search panel leaves the screen: ${JSON.stringify(box)}`;
   }
   if (capture.workout) {
-    await page.getByRole("button", { name: /Repeat last/ }).click();
-    await expect(page.getByLabel("Workout name")).toBeVisible();
-    if (capture.mobile) {
-      const firstSet = page.getByLabel("Weight (kg) for set 1", {
-        exact: true,
-      });
-      await expect(firstSet).toBeInViewport({ ratio: 1 });
-      const bounds = await firstSet.boundingBox();
-      const navigation = await page
-        .getByRole("navigation", { name: "Primary mobile" })
-        .boundingBox();
-      if (!bounds || !navigation || bounds.y + bounds.height > navigation.y) {
-        throw new Error(
-          "The first set must be fully visible above mobile navigation.",
-        );
-      }
-    }
+    await page.getByRole("button", { name: "Log a past workout" }).click();
+    await expect(
+      page.getByRole("button", { name: "Log workout" }),
+    ).toBeInViewport({ ratio: 1 });
   }
   await page.addStyleTag({
     content: "nextjs-portal { display: none !important; }",

@@ -133,7 +133,6 @@ export default function AppShell({ user, children }: AppShellProps) {
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [feedback, setFeedback] = useState<GamificationFeedback>({});
   const [editing, setEditing] = useState<LoggedRef | null>(null);
-  const activeSession = pathname === "/workout/active";
   const legacyMeal = searchParams.get("log") === "meal";
   const today = dateInTimeZone(user.timeZoneId || "UTC");
   useFetchWhenIdle();
@@ -197,12 +196,7 @@ export default function AppShell({ user, children }: AppShellProps) {
 
   return (
     <ShellPanels userId={user.id}>
-      <div
-        className={cn(
-          "group/shell flex h-dvh bg-background text-foreground",
-          activeSession && "active-session-shell",
-        )}
-      >
+      <div className="group/shell flex h-dvh bg-background text-foreground">
         <a
           className="fixed -top-20 left-4 z-[200] bg-foreground px-[18px] py-3 whitespace-nowrap text-background focus:top-3"
           href="#app-content"
@@ -415,6 +409,7 @@ export default function AppShell({ user, children }: AppShellProps) {
             initialDate={legacyMeal ? logDate : (logOptions.date ?? logDate)}
             initialMealType={logOptions.mealType}
             initialRecipe={logOptions.recipe}
+            initialWorkout={logOptions.workout}
           />
         )}
         {editing?.drink && (

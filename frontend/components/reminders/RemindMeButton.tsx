@@ -13,7 +13,7 @@ import { createReminder, type CreateReminder } from "@/lib/api/reminders";
 import { appToast } from "@/lib/toast";
 
 /**
- * "Remind me" beside a workout template, the measurements page or a prep session. It opens the
+ * "Remind me" on the workouts page, the measurements page or a prep session. It opens the
  * reminder fields with what that place already knows, and says what the API set.
  */
 export function RemindMeButton({

@@ -115,13 +115,7 @@ describe("global logging date context", () => {
       for (const kind of ["Meal", "Measurement", "Workout"] as const) {
         await openGlobalLog(buttonIndex);
         choose(kind);
-        if (kind === "Workout") {
-          expect(
-            screen
-              .getByRole("link", { name: "Open workout" })
-              .getAttribute("href"),
-          ).toBe("/workout/active?date=2026-09-05");
-        } else if (kind === "Meal") {
+        if (kind === "Meal") {
           expectMealDate("2026-09-05");
         } else {
           expectDate("2026-09-05");
@@ -148,9 +142,7 @@ describe("global logging date context", () => {
     render(<AppShell user={user}>History</AppShell>);
     await openGlobalLog();
     choose("Workout");
-    expect(
-      screen.getByRole("link", { name: "Open workout" }).getAttribute("href"),
-    ).toBe("/workout/active?date=2026-09-06");
+    expectDate("2026-09-06");
   });
 
   it("preserves an explicit event date, meal type, and recipe, and keeps them as a draft for the next meal", async () => {

@@ -101,8 +101,8 @@ const QUICK_LOG_ITEMS: JumpItem[] = [
   {
     id: "log-workout",
     group: "Log",
-    label: "Start a workout",
-    description: "Open active training session",
+    label: "Log a past workout",
+    description: "Add the exercises and sets you did",
     logKind: "workout",
   },
   {

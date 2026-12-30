@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronRight } from "lucide-react";
@@ -23,10 +22,12 @@ import { formatMealType } from "@/lib/utils/mealType";
 import DrinkLogForm from "@/components/hydration/DrinkLogForm";
 import type { Drink } from "@/lib/api/hydration";
 import MeasurementLogForm from "@/components/logging/MeasurementLogForm";
+import WorkoutLogForm from "@/components/logging/WorkoutLogForm";
 import { type LogKind } from "@/components/logging/LogEntryButton";
 import type { RecipeResult } from "@/components/logging/logging";
 import { appToast } from "@/lib/toast";
 import { useSession } from "@/lib/auth-client";
+import type { WorkoutSummaryDto } from "@/types/workout";
 
 type LogSheetProps = {
   onClose: () => void;
@@ -34,6 +35,8 @@ type LogSheetProps = {
   initialDate?: string;
   initialMealType?: string;
   initialRecipe?: RecipeResult;
+  /** A logged workout to change. */
+  initialWorkout?: WorkoutSummaryDto;
 };
 
 /**
@@ -47,6 +50,7 @@ export default function LogSheet({
   initialDate,
   initialMealType,
   initialRecipe,
+  initialWorkout,
 }: LogSheetProps) {
   const router = useRouter();
   const narrow = useNarrowScreen();
@@ -68,7 +72,9 @@ export default function LogSheet({
         : kind === "measurement"
           ? "Log a measurement"
           : kind === "workout"
-            ? "Log a workout"
+            ? initialWorkout
+              ? "Edit workout"
+              : "Log a past workout"
             : "What would you like to log?";
   const description =
     kind === "meal"
@@ -78,8 +84,10 @@ export default function LogSheet({
         : kind === "measurement"
           ? "A quick check-in. Add only the measurements you took."
           : kind === "workout"
-            ? "Start a session or pick up where you left off."
-            : "A meal, a drink, a training session, or a body measurement.";
+            ? initialWorkout
+              ? "Correct what you logged."
+              : "Add a workout you have already done."
+            : "A meal, a drink, a workout, or a body measurement.";
 
   useEffect(() => {
     titleRef.current?.focus();
@@ -150,7 +158,7 @@ export default function LogSheet({
         <div
           className={`flex items-center justify-between gap-4 ${kind === "meal" ? "" : "mb-3"}`}
         >
-          {kind ? (
+          {kind && !initialWorkout ? (
             <button
               type="button"
               onClick={() => setKind(null)}
@@ -187,7 +195,9 @@ export default function LogSheet({
       </header>
       {kind !== "meal" && (
         // The header stays put; what is below it scrolls.
-        <div className="-mx-5 min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:-mx-6 sm:px-6 sm:pb-6">
+        <div
+          className={`-mx-5 min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 sm:-mx-6 sm:px-6 ${kind === "workout" ? "" : "pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-6"}`}
+        >
           {kind === null && (
             <div className="divide-y divide-border border-y border-border">
               {(
@@ -253,23 +263,13 @@ export default function LogSheet({
             />
           )}
           {kind === "workout" && (
-            <div className="space-y-5">
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                Your workout has its own space so you can record sets as you
-                train. An active session is saved as you go.
-              </p>
-              <Link
-                href={
-                  initialDate
-                    ? `/workout/active?date=${encodeURIComponent(initialDate)}`
-                    : "/workout/active"
-                }
-                onClick={onClose}
-                className="btn-primary min-h-11 w-full"
-              >
-                Open workout
-              </Link>
-            </div>
+            <WorkoutLogForm
+              workout={initialWorkout}
+              initialDate={initialDate}
+              timeZone={timeZone}
+              onSaved={saved}
+              onBusyChange={setBusy}
+            />
           )}
         </div>
       )}

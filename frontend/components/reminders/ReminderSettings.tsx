@@ -113,8 +113,8 @@ export function ReminderSettings({
       </p>
       {list.items.length === 0 ? (
         <EmptyState className="border-t border-border py-4">
-          No reminders yet. Add one here, or use Remind me on a workout
-          template, the measurements page or a prep session.
+          No reminders yet. Add one here, or use Remind me on the workouts page,
+          the measurements page or a prep session.
         </EmptyState>
       ) : (
         <ul className="border-b border-border">

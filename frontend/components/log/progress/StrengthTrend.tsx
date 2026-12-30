@@ -97,11 +97,11 @@ export function StrengthTrend({ workouts }: { workouts: LogWorkout[] }) {
         <EmptyState
           action={
             <LogEntryButton kind="workout" className="text-link">
-              Start a workout
+              Log a past workout
             </LogEntryButton>
           }
         >
-          Complete weighted sets to see strength progression here.
+          Log weighted sets to see strength progression here.
         </EmptyState>
       )}
     </ChartPanel>

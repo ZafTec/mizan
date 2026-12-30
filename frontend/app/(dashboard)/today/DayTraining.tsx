@@ -65,7 +65,7 @@ export function DayTraining({
             No workout logged for this day.
           </p>
           <LogEntryButton kind="workout" date={date} className="text-link mt-3">
-            Start a workout
+            Log a past workout
           </LogEntryButton>
         </div>
       )}

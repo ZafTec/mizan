@@ -15,7 +15,6 @@ import {
   getQuickItems,
 } from "@/data/log";
 import DateNavigator from "@/components/log/DateNavigator";
-import ResumeWorkoutBanner from "@/components/context/ResumeWorkoutBanner";
 import TrainerStrip from "@/components/context/TrainerStrip";
 import { LogEntryButton } from "@/components/logging/LogEntryButton";
 import QuickRow from "@/components/log/QuickRow";
@@ -96,7 +95,6 @@ export default async function TodayPage({
       </header>
       {date === today && (
         <Suspense fallback={null}>
-          <ResumeWorkoutBanner />
           <TrainerStrip />
         </Suspense>
       )}

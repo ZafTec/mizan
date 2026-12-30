@@ -422,41 +422,6 @@ test("an unavailable log displays a retry state", async ({ context, page }) => {
   await expect(page.getByText("Your meals go here")).toHaveCount(0);
 });
 
-test("a workout draft survives a reload", async ({ context, page }) => {
-  await signIn(context, { empty: true });
-  await page.goto("/workout/active");
-  await page.getByRole("button", { name: /Empty workout/ }).click();
-  await page.getByLabel("Workout name").fill("Evening session");
-  await page.getByPlaceholder("Search exercises").fill("Bench");
-  await page.getByRole("button", { name: /Bench press.*Add/ }).click();
-  await expect(page.getByText("Session saved", { exact: true })).toBeVisible();
-  await page.reload();
-  await page.getByRole("button", { name: "Resume", exact: true }).click();
-  await expect(page.getByLabel("Workout name")).toHaveValue("Evening session");
-  await expect(
-    page.getByRole("heading", { name: "Bench press", exact: true }),
-  ).toBeVisible();
-  expect((await fixtureState(context)).draft).not.toBeNull();
-  await page.getByLabel("Weight (kg) for set 1", { exact: true }).fill("60");
-  await page
-    .getByRole("button", { name: "Complete set 1", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Finish workout", exact: true })
-    .click();
-  // Two sets were not ticked, so finishing asks which to log.
-  await page.getByRole("button", { name: "Log the 1 done" }).click();
-  await expect(
-    page.getByText("Workout finished", { exact: true }),
-  ).toBeVisible();
-  const state = await fixtureState(context);
-  expect(state.draft).toBeNull();
-  expect(state.workouts[0]).toMatchObject({
-    name: "Evening session",
-    exercises: [{ sets: [{ weightKg: 60, completed: true }] }],
-  });
-});
-
 test("a custom meal accepts entered nutrition without leaving More", async ({
   context,
   page,
@@ -690,68 +655,6 @@ test("recipe detail preselects the recipe and saves quantities inline", async ({
   });
   expect(state.writes.at(-1)).toMatchObject({ body: { yieldGrams: 300 } });
   expect(state.unhandled).toEqual([]);
-});
-
-test("historical repeat and template workouts retain the selected date", async ({
-  context,
-  page,
-}) => {
-  const { today } = await signIn(context);
-  const date = new Date(`${today}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() - 3);
-  const selectedDate = date.toISOString().slice(0, 10);
-  await page.goto(`/workout/active?date=${selectedDate}`);
-  await page.getByRole("button", { name: /Repeat last/ }).click();
-  await expect(page.getByLabel("Date", { exact: true })).toHaveValue(
-    selectedDate,
-  );
-  await expect(
-    page.getByRole("heading", { name: "Bench press", exact: true }),
-  ).toBeVisible();
-  await signIn(context, { userId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" });
-  await page.goto(`/workout/active?date=${selectedDate}`);
-  await page.getByRole("button", { name: /Simple strength/ }).click();
-  await expect(page.getByLabel("Date", { exact: true })).toHaveValue(
-    selectedDate,
-  );
-  await expect(page.getByLabel("Workout name")).toHaveValue("Simple strength");
-});
-
-test("a shared browser does not offer another account's workout draft", async ({
-  context,
-  page,
-}) => {
-  await signIn(context, { empty: true });
-  await page.goto("/workout/active");
-  await page.getByRole("button", { name: /Empty workout/ }).click();
-  await page.getByLabel("Workout name").fill("Private session for Alex");
-  await expect(page.getByText("Session saved", { exact: true })).toBeVisible();
-  await page.evaluate(() =>
-    localStorage.setItem(
-      "mizan-workout-draft",
-      localStorage.getItem(
-        "mizan-workout-draft:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-      )!,
-    ),
-  );
-  await signIn(context, {
-    empty: true,
-    userId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-  });
-  const resolvedDraft = page.waitForResponse((response) =>
-    response.url().includes("/api/Workouts/draft"),
-  );
-  await page.goto("/workout/active");
-  await resolvedDraft;
-  await expect(
-    page.getByRole("button", { name: /Empty workout/ }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Resume workout?" }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByText("Private session for Alex", { exact: true }),
-  ).toHaveCount(0);
 });
 
 test("a sole owner deletes a household only after confirming its plans", async ({
