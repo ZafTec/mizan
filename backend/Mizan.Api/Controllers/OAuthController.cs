@@ -113,8 +113,11 @@ public class OAuthController : ControllerBase
         NoStore();
         try
         {
-            var result = await _mediator.Send(new ExchangeOAuthTokenCommand(
-                form.GrantType, form.ClientId, form.Code, form.CodeVerifier, form.RedirectUri, form.RefreshToken));
+            IRequest<OAuthTokenResponse> command = form.GrantType == SignInWithGoogleCommand.GrantType
+                ? new SignInWithGoogleCommand(form.ClientId, form.Assertion, form.CodeVerifier, form.TimeZone)
+                : new ExchangeOAuthTokenCommand(
+                    form.GrantType, form.ClientId, form.Code, form.CodeVerifier, form.RedirectUri, form.RefreshToken);
+            var result = await _mediator.Send(command);
             return Ok(new
             {
                 access_token = result.AccessToken,
@@ -207,6 +210,8 @@ public class OAuthController : ControllerBase
         [FromForm(Name = "code_verifier")] public string? CodeVerifier { get; set; }
         [FromForm(Name = "redirect_uri")] public string? RedirectUri { get; set; }
         [FromForm(Name = "refresh_token")] public string? RefreshToken { get; set; }
+        [FromForm(Name = "assertion")] public string? Assertion { get; set; }
+        [FromForm(Name = "time_zone")] public string? TimeZone { get; set; }
     }
 
     public sealed class RevokeForm

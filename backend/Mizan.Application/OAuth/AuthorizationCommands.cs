@@ -280,18 +280,7 @@ public class DecideAuthorizationCommandHandler : IRequestHandler<DecideAuthoriza
             householdIds = new List<Guid>();
         }
 
-        var grant = await _context.OAuthGrants
-            .FirstOrDefaultAsync(g => g.UserId == userId && g.ClientId == request.ClientId && g.RevokedAt == null, cancellationToken);
-        if (grant is null)
-        {
-            grant = new OAuthGrant { Id = Guid.CreateVersion7(), UserId = userId, ClientId = request.ClientId, CreatedAt = now };
-            _context.OAuthGrants.Add(grant);
-        }
-
-        grant.Scopes = scopes;
-        grant.HouseholdMode = mode;
-        grant.HouseholdIds = householdIds;
-        grant.UpdatedAt = now;
+        var grant = await OAuthGrants.SetAsync(_context, userId, request.ClientId, scopes, mode, householdIds, now, cancellationToken);
 
         var code = SecureToken.Generate();
         request.Status = OAuthAuthorizationRequest.Approved;

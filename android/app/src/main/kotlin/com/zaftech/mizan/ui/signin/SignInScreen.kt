@@ -22,12 +22,12 @@ import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
 import com.zaftech.mizan.ui.ErrorNote
 import com.zaftech.mizan.ui.MutedText
-import com.zaftech.mizan.ui.PrimaryButton
 import com.zaftech.mizan.ui.QuietButton
 import com.zaftech.mizan.ui.ScreenPadding
+import com.zaftech.mizan.ui.SecondaryButton
 
 @Composable
-fun SignInScreen(state: SignInState, onSignIn: () -> Unit, onPrivacy: () -> Unit) {
+fun SignInScreen(state: SignInState, onGoogle: () -> Unit, onEmail: () -> Unit, onPrivacy: () -> Unit) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(ScreenPadding),
         verticalArrangement = Arrangement.Center,
@@ -44,13 +44,19 @@ fun SignInScreen(state: SignInState, onSignIn: () -> Unit, onPrivacy: () -> Unit
                 Modifier.padding(top = 8.dp, bottom = 32.dp),
                 style = MaterialTheme.typography.bodyLarge,
             )
-            PrimaryButton(
-                stringResource(if (state.busy) R.string.signing_in else R.string.sign_in),
-                onSignIn,
+            GoogleButton(
+                stringResource(if (state.busy) R.string.signing_in else R.string.continue_with_google),
+                onGoogle,
                 Modifier.fillMaxWidth(),
                 enabled = !state.busy,
             )
-            MutedText(stringResource(R.string.sign_in_note), Modifier.padding(top = 12.dp))
+            SecondaryButton(
+                stringResource(R.string.use_email),
+                onEmail,
+                Modifier.padding(top = 12.dp).fillMaxWidth(),
+                enabled = !state.busy,
+            )
+            MutedText(stringResource(R.string.use_email_note), Modifier.padding(top = 12.dp))
             if (state.noBrowser) MutedText(stringResource(R.string.no_browser), Modifier.padding(top = 12.dp))
             state.error?.let { ErrorNote(it, Modifier.padding(top = 8.dp)) }
             // Lines its text up with the rest; the button keeps its padding.

@@ -17,6 +17,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.zaftech.mizan.Services
+import com.zaftech.mizan.auth.GooglePicker
 import com.zaftech.mizan.auth.Session
 import com.zaftech.mizan.ui.body.LogMeasurementScreen
 import com.zaftech.mizan.ui.body.LogMeasurementViewModel
@@ -53,7 +54,13 @@ private data class MeasurementsKey(val visit: String) : NavKey
 private data class LogMeasurementKey(val visit: String, val date: String) : NavKey
 
 @Composable
-fun MizanRoot(services: Services, signIn: SignInViewModel, openBrowser: (String) -> Boolean, notices: Notices = Notices()) {
+fun MizanRoot(
+    services: Services,
+    signIn: SignInViewModel,
+    google: GooglePicker,
+    openBrowser: (String) -> Boolean,
+    notices: Notices = Notices(),
+) {
     val openPage: (String) -> Unit = { val _ = openBrowser(it) }
     val session by services.auth.session.collectAsStateWithLifecycle()
     MizanTheme {
@@ -62,7 +69,12 @@ fun MizanRoot(services: Services, signIn: SignInViewModel, openBrowser: (String)
                 Session.Loading -> Unit
                 Session.SignedOut -> {
                     val state by signIn.state.collectAsStateWithLifecycle()
-                    SignInScreen(state, onSignIn = { signIn.signIn(openBrowser) }, onPrivacy = { openPage(PRIVACY_POLICY) })
+                    SignInScreen(
+                        state,
+                        onGoogle = { signIn.signInWithGoogle(google) },
+                        onEmail = { signIn.signIn(openBrowser) },
+                        onPrivacy = { openPage(PRIVACY_POLICY) },
+                    )
                 }
                 Session.SignedIn -> SignedIn(services, openPage, notices)
             }

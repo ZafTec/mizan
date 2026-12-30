@@ -110,6 +110,8 @@ public static class DependencyInjection
         services.AddSingleton<IAppUrls, AppUrls>();
         services.AddSingleton<INotificationOptOutTokens, NotificationOptOutTokens>();
         services.AddScoped<ISessionService, SessionService>();
+        services.AddHttpClient(GoogleSignIn.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(10));
+        services.AddSingleton<IGoogleSignIn, GoogleSignIn>();
 
         // OAuth authorization server for MCP clients and our own apps (docs/MCP.md#connect-with-oauth).
         services.AddSingleton<IOAuthSettings, OAuthSettings>();

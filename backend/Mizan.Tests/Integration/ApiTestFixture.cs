@@ -247,6 +247,10 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>, IAsyncLifet
             services.AddHttpClient(Mizan.Infrastructure.Media.RemoteImageFetcher.HttpClientName)
                 .ConfigurePrimaryHttpMessageHandler(() => RemoteImages);
 
+            // Google's published keys come from here, so the real verifier checks tokens a test signed.
+            services.AddHttpClient(Mizan.Infrastructure.Identity.GoogleSignIn.HttpClientName)
+                .ConfigurePrimaryHttpMessageHandler(() => Google);
+
             // Nor may a test push reach Firebase. The fake records what would have been sent.
             services.RemoveAll<IPushSender>();
             services.AddSingleton<IPushSender>(Push);
@@ -364,6 +368,9 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>, IAsyncLifet
     public FakeOAuthMetadataFetcher OAuthMetadata { get; } = new();
 
     public FakeImageHost RemoteImages { get; } = new();
+
+    public FakeGoogle Google { get; } = new();
+
     public const string PaddleWebhookSecret = "test-paddle-webhook-secret";
 
     /// <summary>
