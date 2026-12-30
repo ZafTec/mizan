@@ -8,6 +8,7 @@ import com.zaftech.mizan.api.IdempotencyKey
 import com.zaftech.mizan.api.LogDrink
 import com.zaftech.mizan.api.Measurement
 import com.zaftech.mizan.api.MizanApi
+import com.zaftech.mizan.api.Workout
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -24,6 +25,7 @@ data class Day(
     val meals: List<Meal>,
     val hydration: Hydration,
     val measurement: Measurement?,
+    val workouts: List<Workout>,
 )
 
 data class TodayState(
@@ -72,7 +74,8 @@ class TodayViewModel(private val api: MizanApi, private val clock: () -> LocalDa
         val diary = async { api.diary(date) }
         val hydration = async { api.hydration(date) }
         val measurement = async { api.measurement(date) }
-        Day(nutrition.await(), diary.await().byMeal(), hydration.await(), measurement.await())
+        val workouts = async { api.workouts(date) }
+        Day(nutrition.await(), diary.await().byMeal(), hydration.await(), measurement.await(), workouts.await())
     }
 
     fun addWater(volumeMl: Int) = change {

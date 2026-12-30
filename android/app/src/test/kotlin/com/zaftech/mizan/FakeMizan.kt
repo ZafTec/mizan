@@ -12,6 +12,8 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import mockwebserver3.SocketEffect
+import java.io.File
+import java.nio.file.Files
 import java.util.concurrent.CopyOnWriteArrayList
 
 class MemoryAuthStore(@Volatile var record: AuthRecord = AuthRecord()) : AuthStore {
@@ -20,6 +22,9 @@ class MemoryAuthStore(@Volatile var record: AuthRecord = AuthRecord()) : AuthSto
         this.record = record
     }
 }
+
+/** Where the workout in progress is kept: a new place for every test. */
+fun workoutFile(): File = Files.createTempDirectory("mizan").resolve("workout").toFile()
 
 /** What the app sent, read once: a recorded body can only be consumed one time. */
 data class Sent(val line: String, val body: String, val bearer: String?, val idempotencyKey: String?)
@@ -55,6 +60,12 @@ class FakeMizan : AutoCloseable {
         measurements[date] = JsonObject(mapOf("weightKg" to JsonPrimitive(weightKg)))
     }
 
+    /** Workouts, templates and the session in progress. */
+    val gym = FakeGym()
+
+    /** While true, nothing gets through, as in a gym without signal. */
+    @Volatile var unreachable = false
+
     val logged: Collection<String> get() = synchronized(this) { loggedByKey.values.toList() }
 
     init {
@@ -74,6 +85,7 @@ class FakeMizan : AutoCloseable {
         val body = request.body?.utf8().orEmpty()
         val key = request.headers["Idempotency-Key"]
         val line = "${request.method} ${request.url.encodedPath}"
+        if (unreachable) return MockResponse.Builder().onRequestStart(SocketEffect.ShutdownConnection).build()
         sent += Sent(line, body, request.headers["Authorization"], key)
 
         if (line == "POST /api/oauth/token") return token(body)
@@ -88,6 +100,8 @@ class FakeMizan : AutoCloseable {
             measurements.remove(request.url.pathSegments.last())
             return json("""{"success":true}""")
         }
+
+        gym.answer(request.method, request.url, body, key)?.let { (status, answer) -> return json(answer, status) }
 
         return when (line) {
             "GET /api/BodyMeasurements" -> json(measurements(request.url.queryParameter("from"), request.url.queryParameter("page")?.toInt() ?: 1))

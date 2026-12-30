@@ -2,8 +2,6 @@ package com.zaftech.mizan.ui.log
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,8 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -41,6 +37,7 @@ import com.zaftech.mizan.api.Food
 import com.zaftech.mizan.api.Recipe
 import com.zaftech.mizan.api.Suggestion
 import com.zaftech.mizan.ui.ArrowButton
+import com.zaftech.mizan.ui.Choices
 import com.zaftech.mizan.ui.ErrorNote
 import com.zaftech.mizan.ui.HairRule
 import com.zaftech.mizan.ui.MutedText
@@ -74,29 +71,8 @@ fun LogScreen(state: LogState, actions: LogActions) {
                 ArrowButton("‹", stringResource(R.string.back), if (choice != null) actions.onClearChoice else actions.onBack)
                 SectionHeader(choice?.name ?: stringResource(R.string.log_entry), Modifier.weight(1f))
             }
-            MealTypePicker(state.mealType, actions.onMealType)
+            Choices(MealTypes, state.mealType, { mealName(it) }, actions.onMealType, Modifier.padding(horizontal = ScreenPadding))
             if (choice == null) Find(state, actions) else Amount(state, choice, actions)
-        }
-    }
-}
-
-@Composable
-private fun MealTypePicker(selected: String, onSelect: (String) -> Unit) {
-    Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = ScreenPadding),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        MealTypes.forEach { type ->
-            FilterChip(
-                selected = type == selected,
-                onClick = { onSelect(type) },
-                label = { Text(mealName(type)) },
-                shape = MaterialTheme.shapes.small,
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-            )
         }
     }
 }

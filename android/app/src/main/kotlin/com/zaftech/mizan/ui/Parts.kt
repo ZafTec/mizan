@@ -1,14 +1,24 @@
 package com.zaftech.mizan.ui
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -18,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -116,16 +127,69 @@ private fun errorText(error: IOException): String = when (error) {
 }
 
 @Composable
-fun RemoveDialog(title: String, body: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+fun RemoveDialog(
+    title: String,
+    body: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    confirm: String = stringResource(R.string.remove),
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, style = MaterialTheme.typography.titleLarge) },
         text = { Text(body) },
         confirmButton = {
-            TextButton(onConfirm) { Text(stringResource(R.string.remove), color = MaterialTheme.colorScheme.error) }
+            TextButton(onConfirm) { Text(confirm, color = MaterialTheme.colorScheme.error) }
         },
         dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+/** One choice of a few, in a row that scrolls when it is too long. */
+@Composable
+fun <T> Choices(options: List<T>, selected: T?, name: @Composable (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+    Row(Modifier.horizontalScroll(rememberScrollState()).then(modifier), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { option ->
+            FilterChip(
+                selected = option == selected,
+                onClick = { onSelect(option) },
+                label = { Text(name(option)) },
+                shape = MaterialTheme.shapes.small,
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+            )
+        }
+    }
+}
+
+/** A name with a line under it, that opens something. */
+@Composable
+fun LinkRow(name: String, detail: String, onClick: () -> Unit, modifier: Modifier = Modifier, trailing: String? = null) {
+    Column(modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        HairRule()
+        Row(
+            Modifier.heightIn(min = 48.dp).padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(name, style = MaterialTheme.typography.labelLarge)
+                if (detail.isNotEmpty()) MutedText(detail)
+            }
+            if (trailing != null) Text(trailing, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+/** How far a figure is towards its target. The text beside it says the same, so it has no label. */
+@Composable
+fun Bar(value: Double, target: Double, color: Color, modifier: Modifier = Modifier) {
+    val share = if (target > 0) (value / target).coerceIn(0.0, 1.0).toFloat() else 0f
+    Box(modifier.fillMaxWidth().height(4.dp).background(MaterialTheme.ledger.hair)) {
+        Box(Modifier.fillMaxWidth(share).fillMaxHeight().background(color))
+    }
 }
 
 /** A figure for reading: whole, with the locale's separators. */

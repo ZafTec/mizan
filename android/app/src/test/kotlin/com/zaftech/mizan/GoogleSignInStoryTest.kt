@@ -33,7 +33,7 @@ class GoogleSignInStoryTest {
     @After fun close() = mizan.close()
 
     private fun open(google: GooglePicker) {
-        val services = Services("http://pages.example", mizan.origin, MemoryAuthStore())
+        val services = Services("http://pages.example", mizan.origin, MemoryAuthStore(), workoutFile())
         val signIn = SignInViewModel(services.auth)
         compose.setContent { MizanRoot(services, signIn, google, openBrowser = opened::add) }
         shown("Continue with Google")

@@ -4,9 +4,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -16,6 +20,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.zaftech.mizan.R
 import com.zaftech.mizan.Services
 import com.zaftech.mizan.auth.GooglePicker
 import com.zaftech.mizan.auth.Session
@@ -33,6 +38,27 @@ import com.zaftech.mizan.ui.theme.MizanTheme
 import com.zaftech.mizan.ui.today.Notices
 import com.zaftech.mizan.ui.today.TodayScreen
 import com.zaftech.mizan.ui.today.TodayViewModel
+import com.zaftech.mizan.ui.workouts.ExercisePicker
+import com.zaftech.mizan.ui.workouts.FinishedScreen
+import com.zaftech.mizan.ui.workouts.ProgressScreen
+import com.zaftech.mizan.ui.workouts.ProgressViewModel
+import com.zaftech.mizan.ui.workouts.SessionActions
+import com.zaftech.mizan.ui.workouts.SessionScreen
+import com.zaftech.mizan.ui.workouts.SessionViewModel
+import com.zaftech.mizan.ui.workouts.TemplateEditorScreen
+import com.zaftech.mizan.ui.workouts.TemplateEditorViewModel
+import com.zaftech.mizan.ui.workouts.TemplateScreen
+import com.zaftech.mizan.ui.workouts.TemplateViewModel
+import com.zaftech.mizan.ui.workouts.TemplatesScreen
+import com.zaftech.mizan.ui.workouts.TemplatesViewModel
+import com.zaftech.mizan.ui.workouts.WorkoutScreen
+import com.zaftech.mizan.ui.workouts.WorkoutViewModel
+import com.zaftech.mizan.ui.workouts.WorkoutsActions
+import com.zaftech.mizan.ui.workouts.WorkoutsScreen
+import com.zaftech.mizan.ui.workouts.WorkoutsViewModel
+import com.zaftech.mizan.ui.workouts.toRow
+import com.zaftech.mizan.workouts.add
+import com.zaftech.mizan.workouts.emptyDraft
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
 import java.time.LocalTime
@@ -52,6 +78,28 @@ private data class MeasurementsKey(val visit: String) : NavKey
 
 @Serializable
 private data class LogMeasurementKey(val visit: String, val date: String) : NavKey
+
+@Serializable
+private data class WorkoutsKey(val visit: String) : NavKey
+
+@Serializable
+private data class WorkoutKey(val visit: String, val id: String) : NavKey
+
+@Serializable
+private data class SessionKey(val visit: String) : NavKey
+
+@Serializable
+private data class TemplatesKey(val visit: String) : NavKey
+
+@Serializable
+private data class TemplateKey(val visit: String, val id: String) : NavKey
+
+/** Without ids it makes a new template; [workoutId] is a workout to make one from. */
+@Serializable
+private data class EditTemplateKey(val visit: String, val templateId: String? = null, val workoutId: String? = null) : NavKey
+
+@Serializable
+private data class ProgressKey(val visit: String) : NavKey
 
 @Composable
 fun MizanRoot(
@@ -90,6 +138,13 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
     val open = { from: NavKey, to: NavKey -> if (backStack.lastOrNull() == from) backStack.add(to) }
     val close = { key: NavKey -> if (backStack.lastOrNull() == key) backStack.removeLastOrNull() }
 
+    // The website may have gone on with the workout meanwhile, or this phone may be back online.
+    LifecycleResumeEffect(services) {
+        services.workouts.refresh()
+        onPauseOrDispose { }
+    }
+    val training by services.workouts.state.collectAsStateWithLifecycle()
+
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
@@ -118,6 +173,10 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                     onRemove = model::remove,
                     onAddMeasurement = { open(key, LogMeasurementKey(visit, state.date.toString())) },
                     onMeasurements = { open(key, MeasurementsKey(visit)) },
+                    unfinished = training.draft,
+                    onWorkout = { open(key, WorkoutKey(visit, it.id)) },
+                    onResumeWorkout = { open(key, SessionKey(visit)) },
+                    onWorkouts = { open(key, WorkoutsKey(visit)) },
                     onPrivacy = { openPage(PRIVACY_POLICY) },
                     onDeleteAccount = { openPage(services.deleteAccountPage) },
                     onSignOut = { services.signOut() },
@@ -165,6 +224,167 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                 LaunchedEffect(state.saved) { if (state.saved) close(key) }
                 LogMeasurementScreen(state, onBack = { close(key) }, model::setAmount, model::setNotes, model::save)
             }
+            entry<WorkoutsKey> { key ->
+                val model = viewModel { WorkoutsViewModel(services.api, services.workouts) }
+                val state = loaded(model) { open(key, SessionKey(visit)) }
+                WorkoutsScreen(
+                    state,
+                    training,
+                    WorkoutsActions(
+                        onBack = { close(key) },
+                        onRefresh = model::refresh,
+                        onStartEmpty = {
+                            // Needs no answer from the server, so it does not wait for one.
+                            services.workouts.start(emptyDraft())
+                            open(key, SessionKey(visit))
+                        },
+                        onStart = model::start,
+                        onResume = { open(key, SessionKey(visit)) },
+                        onDiscard = services.workouts::end,
+                        onTemplates = { open(key, TemplatesKey(visit)) },
+                        onProgress = { open(key, ProgressKey(visit)) },
+                        onWorkout = { open(key, WorkoutKey(visit, it.id)) },
+                        onOlder = model::older,
+                    ),
+                )
+            }
+            entry<WorkoutKey> { key ->
+                val model = viewModel { WorkoutViewModel(services.api, services.workouts, key.id) }
+                val state = loaded(model) { if (it == Next.Close) close(key) else open(key, SessionKey(visit)) }
+                WorkoutScreen(
+                    state,
+                    unfinished = training.draft != null,
+                    onBack = { close(key) },
+                    onRefresh = model::refresh,
+                    onRepeat = model::repeat,
+                    onEdit = model::edit,
+                    onSaveAsTemplate = { open(key, EditTemplateKey(visit, workoutId = key.id)) },
+                    onRemove = model::remove,
+                )
+            }
+            entry<SessionKey> { key ->
+                val model = viewModel { SessionViewModel(services.api, services.workouts) }
+                val end by model.state.collectAsStateWithLifecycle()
+                val unnamed = stringResource(R.string.workout)
+                // Counts the visits to the exercises; not set while the session itself shows.
+                var picks by rememberSaveable { mutableIntStateOf(0) }
+                var picking by rememberSaveable { mutableStateOf(false) }
+                val draft = training.draft
+                val logged = end.logged
+                val over = training.ready && draft == null && logged == null
+                LaunchedEffect(over) { if (over) close(key) }
+                when {
+                    logged != null -> FinishedScreen(
+                        logged,
+                        end,
+                        onDone = { close(key) },
+                        onShare = model::share,
+                        onSaveAsTemplate = { open(key, EditTemplateKey(visit, workoutId = logged.id)) },
+                    )
+                    draft == null -> Unit
+                    picking -> ExercisePicker(
+                        services.api,
+                        picks,
+                        onPick = { exercise ->
+                            model.change { it.add(exercise) }
+                            picking = false
+                        },
+                        onBack = { picking = false },
+                    )
+                    else -> SessionScreen(
+                        draft,
+                        training.note,
+                        end,
+                        SessionActions(
+                            onBack = { close(key) },
+                            onChange = model::change,
+                            onAddExercise = {
+                                picks++
+                                picking = true
+                            },
+                            onFinish = { model.finish(it, unnamed) },
+                            onDiscard = model::discard,
+                        ),
+                    )
+                }
+            }
+            entry<TemplatesKey> { key ->
+                val model = viewModel { TemplatesViewModel(services.api) }
+                TemplatesScreen(
+                    loaded(model) { },
+                    onBack = { close(key) },
+                    onRefresh = model::refresh,
+                    onNew = { open(key, EditTemplateKey(visit)) },
+                    onTemplate = { open(key, TemplateKey(visit, it.id)) },
+                )
+            }
+            entry<TemplateKey> { key ->
+                val model = viewModel { TemplateViewModel(services.api, services.workouts, key.id) }
+                val state = loaded(model) { if (it == Next.Close) close(key) else open(key, SessionKey(visit)) }
+                TemplateScreen(
+                    state,
+                    unfinished = training.draft != null,
+                    onBack = { close(key) },
+                    onRefresh = model::refresh,
+                    onStart = model::start,
+                    onEdit = { open(key, EditTemplateKey(visit, templateId = key.id)) },
+                    onCopy = model::copy,
+                    onRemove = model::remove,
+                )
+            }
+            entry<EditTemplateKey> { key ->
+                val unnamed = stringResource(R.string.my_workout)
+                val model = viewModel { TemplateEditorViewModel(services.api, key.templateId, key.workoutId, unnamed) }
+                val state by model.state.collectAsStateWithLifecycle()
+                var picks by rememberSaveable { mutableIntStateOf(0) }
+                var picking by rememberSaveable { mutableStateOf(false) }
+                LaunchedEffect(state.saved) { if (state.saved) close(key) }
+                if (picking) {
+                    ExercisePicker(
+                        services.api,
+                        picks,
+                        onPick = { exercise ->
+                            model.change { it.copy(rows = it.rows + exercise.toRow()) }
+                            picking = false
+                        },
+                        onBack = { picking = false },
+                    )
+                } else {
+                    TemplateEditorScreen(
+                        state,
+                        isNew = key.templateId == null,
+                        onBack = { close(key) },
+                        onRetry = model::load,
+                        onChange = model::change,
+                        onAddExercise = {
+                            picks++
+                            picking = true
+                        },
+                        onSave = model::save,
+                    )
+                }
+            }
+            entry<ProgressKey> { key ->
+                val model = viewModel { ProgressViewModel(services.api) }
+                ProgressScreen(loaded(model) { }, onBack = { close(key) }, onRefresh = model::refresh, onRange = model::show)
+            }
         },
     )
+}
+
+/** The state of [model], loaded again whenever its screen shows, and [onNext] once its task is done. */
+@Composable
+private fun <T> loaded(model: LoadingViewModel<T>, onNext: (Next) -> Unit): Loaded<T> {
+    val state by model.state.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(model) {
+        model.refresh()
+        onPauseOrDispose { }
+    }
+    LaunchedEffect(state.next) {
+        state.next?.let {
+            model.resume()
+            onNext(it)
+        }
+    }
+    return state
 }

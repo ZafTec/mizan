@@ -3,7 +3,6 @@ package com.zaftech.mizan.ui.today
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
@@ -47,9 +45,12 @@ import com.zaftech.mizan.api.DailyNutrition
 import com.zaftech.mizan.api.Hydration
 import com.zaftech.mizan.api.Measurement
 import com.zaftech.mizan.api.Totals
+import com.zaftech.mizan.api.Workout
 import com.zaftech.mizan.ui.ArrowButton
+import com.zaftech.mizan.ui.Bar
 import com.zaftech.mizan.ui.ErrorNote
 import com.zaftech.mizan.ui.HairRule
+import com.zaftech.mizan.ui.LinkRow
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.PrimaryButton
 import com.zaftech.mizan.ui.QuietButton
@@ -64,7 +65,11 @@ import com.zaftech.mizan.ui.figure
 import com.zaftech.mizan.ui.mealName
 import com.zaftech.mizan.ui.measured
 import com.zaftech.mizan.ui.theme.ledger
+import com.zaftech.mizan.ui.workouts.progressText
+import com.zaftech.mizan.ui.workouts.summaryText
+import com.zaftech.mizan.ui.workouts.workoutName
 import com.zaftech.mizan.update.AppUpdate
+import com.zaftech.mizan.workouts.WorkoutDraft
 import java.time.LocalDate
 
 private val WaterSteps = listOf(250, 500)
@@ -81,6 +86,10 @@ fun TodayScreen(
     onRemove: (MealLine) -> Unit,
     onAddMeasurement: () -> Unit,
     onMeasurements: () -> Unit,
+    unfinished: WorkoutDraft?,
+    onWorkout: (Workout) -> Unit,
+    onResumeWorkout: () -> Unit,
+    onWorkouts: () -> Unit,
     onPrivacy: () -> Unit,
     onDeleteAccount: () -> Unit,
     onSignOut: () -> Unit,
@@ -122,11 +131,18 @@ fun TodayScreen(
                     item("nutrition") { NutritionSummary(day.nutrition) }
                     day.meals.forEach { meal -> meal(meal, onAdd = { onLog(meal.type) }, onSelect = { removing = it }) }
                     item("water") { Water(day.hydration, enabled = !state.busy, onAddWater) }
+                    item("workouts") { DayWorkouts(day.workouts, unfinished, onWorkout, onResumeWorkout, onWorkouts) }
                     item("measurement") {
                         DayMeasurement(day.measurement, canAdd = !state.date.isAfter(state.today), onAddMeasurement, onMeasurements)
                     }
-                } else if (state.loading) {
-                    item("loading") { MutedText(stringResource(R.string.loading), Modifier.padding(vertical = 24.dp)) }
+                } else {
+                    if (state.loading) {
+                        item("loading") { MutedText(stringResource(R.string.loading), Modifier.padding(vertical = 24.dp)) }
+                    }
+                    // Training goes on without a connection, also in an app that was closed meanwhile.
+                    if (unfinished != null || !state.loading) {
+                        item("workouts") { DayWorkouts(null, unfinished, onWorkout, onResumeWorkout, onWorkouts) }
+                    }
                 }
                 if (notices.notificationsOff) {
                     item("notifications") { NotificationsNotice(notices.onNotifications) }
@@ -204,15 +220,6 @@ private fun Macro(name: String, grams: Double, target: Double?, color: Color, mo
             style = MaterialTheme.typography.labelLarge,
         )
         if (target != null) Bar(grams, target, color, Modifier.padding(top = 6.dp))
-    }
-}
-
-/** How far a figure is towards its target. The text beside it says the same, so it has no label. */
-@Composable
-private fun Bar(value: Double, target: Double, color: Color, modifier: Modifier = Modifier) {
-    val share = if (target > 0) (value / target).coerceIn(0.0, 1.0).toFloat() else 0f
-    Box(modifier.fillMaxWidth().height(4.dp).background(MaterialTheme.ledger.hair)) {
-        Box(Modifier.fillMaxWidth(share).fillMaxHeight().background(color))
     }
 }
 
@@ -297,6 +304,32 @@ private fun DayMeasurement(measurement: Measurement?, canAdd: Boolean, onAdd: ()
         FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (canAdd) SecondaryButton(stringResource(R.string.add_measurement), onAdd)
             SecondaryButton(stringResource(R.string.all_measurements), onAll)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DayWorkouts(
+    /** Null while the day is unknown. */
+    workouts: List<Workout>?,
+    unfinished: WorkoutDraft?,
+    onWorkout: (Workout) -> Unit,
+    onResume: () -> Unit,
+    onAll: () -> Unit,
+) {
+    Column {
+        Rule(Modifier.padding(top = 24.dp))
+        SectionHeader(stringResource(R.string.workouts))
+        if (unfinished != null) {
+            MutedText("${workoutName(unfinished.name)} · ${progressText(unfinished)}", Modifier.padding(bottom = 8.dp))
+        } else if (workouts?.isEmpty() == true) {
+            MutedText(stringResource(R.string.no_workouts))
+        }
+        workouts?.forEach { workout -> LinkRow(workoutName(workout.name), summaryText(workout), { onWorkout(workout) }) }
+        FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (unfinished != null) SecondaryButton(stringResource(R.string.resume_workout), onResume)
+            SecondaryButton(stringResource(R.string.all_workouts), onAll)
         }
     }
 }
