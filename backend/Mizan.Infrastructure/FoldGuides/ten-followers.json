@@ -3,7 +3,7 @@
  "title": "Yakko, the paper footman",
  "paper": "one square sheet, 15 cm",
  "origin": "Traditional",
- "seconds": 43.5,
+ "seconds": 48.8,
  "steps": [
   {
    "text": "Coloured side down, fold all four corners to the middle.",
@@ -28,6 +28,10 @@
   {
    "text": "Open the lower square in the same way. The square left at the top is the head.",
    "start": 34.0
+  },
+  {
+   "text": "Draw two eyes. Bend the sleeves and the skirt back, and the head towards you.",
+   "start": 39.85
   }
  ]
 }

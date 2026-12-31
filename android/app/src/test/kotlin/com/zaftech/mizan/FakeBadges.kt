@@ -1,7 +1,10 @@
 package com.zaftech.mizan
 
-/** The check-in of a day, the streak, and three badges: one earned, one under way, one not started. */
-class FakeBadges {
+/**
+ * The check-in of a day, the streak, and three badges: one earned, one under way, one not started. Their pictures have
+ * addresses that say nothing, so the app can only use the ones that it was given.
+ */
+class FakeBadges(private val origin: () -> String) {
     fun answer(line: String): String? = when (line) {
         "GET /api/Nutrition/habits" ->
             """{"date":"2026-12-28","done":2,"habits":[
@@ -18,6 +21,7 @@ class FakeBadges {
                 ${badge("century-club", "Century Club", "Log 100 meals.", 100, 40, false)},
                 ${badge("gold-badge", "Gold Badge", "Reach a 100-day streak.", 100, 0, false)}],
                 "totalCount":3,"page":1,"pageSize":100,"totalPages":1,"totalPoints":60,"earnedCount":1,"level":2,"levelName":"Bronze",
+                "levelIconUrl":"${origin()}/pictures/level",
                 "levelFloor":50,"nextLevelAt":150,"nextLevelName":"Silver","pointsToNextLevel":90}"""
         "GET /api/Achievements/first-meal/fold-guide" ->
             """{"achievement":"First Meal","slug":"first-meal","model":"Bowl","paper":"one square sheet","traditional":true,"seconds":40,
@@ -27,6 +31,8 @@ class FakeBadges {
     }
 
     private fun badge(slug: String, name: String, description: String, threshold: Int, progress: Int, earned: Boolean) =
-        """{"id":"$slug","slug":"$slug","name":"$name","description":"$description","iconUrl":null,"points":10,"threshold":$threshold,
+        """{"id":"$slug","slug":"$slug","name":"$name","description":"$description","points":10,"threshold":$threshold,
+            "iconUrl":"${origin()}/pictures/$slug/small","largeIconUrl":"${origin()}/pictures/$slug/large",
+            "foldingIconUrl":"${origin()}/pictures/$slug/folding",
             "progress":$progress,"isEarned":$earned,"hasFoldGuide":true,"earnedAt":${if (earned) "\"2026-12-01T10:00:00Z\"" else "null"}}"""
 }

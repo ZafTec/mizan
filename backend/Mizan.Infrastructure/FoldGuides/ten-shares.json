@@ -3,7 +3,7 @@
  "title": "Paper banger",
  "paper": "one A4 or letter sheet, thin paper is loudest",
  "origin": "Traditional",
- "seconds": 33.1,
+ "seconds": 36.0,
  "steps": [
   {
    "text": "Coloured side down, fold in half lengthways and unfold.",
@@ -28,6 +28,10 @@
   {
    "text": "Fold in half away from you. Hold the two points and swing it down hard.",
    "start": 24.15
+  },
+  {
+   "text": "Let it spring open a little.",
+   "start": 29.5
   }
  ]
 }

@@ -3,7 +3,7 @@
  "title": "T-shirt",
  "paper": "one A4 or letter sheet",
  "origin": "Traditional",
- "seconds": 36.5,
+ "seconds": 41.9,
  "steps": [
   {
    "text": "Coloured side down, fold the two long edges to the middle.",
@@ -28,6 +28,10 @@
   {
    "text": "Fold the bottom edge up behind.",
    "start": 30.05
+  },
+  {
+   "text": "Bend the sleeves back, and bow the shirt a little, as if somebody wears it.",
+   "start": 32.95
   }
  ]
 }

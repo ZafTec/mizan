@@ -1,20 +1,24 @@
 """package.py : put the rendered set where the app and the API ship it, and draw the contact sheet.
 
-BADGE_FRAMES: film.py's frames. BADGE_OUT: cut.py's films."""
-import io, os, shutil, sys
+package.py [--from folder] [key ...]
+
+--from: a folder that render.py filled with badges; it makes no level marks. Without it, BADGE_FRAMES holds film.py's frames and BADGE_OUT cut.py's films.
+It also writes the revision of every badge for the API, which hands out the addresses of all the pictures."""
+import argparse, hashlib, io, json, os, shutil
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from make_stickers import sticker
-from models import MODELS
+from models import LEVELS, MODELS
 
 HERE = Path(__file__).resolve().parent
 REPO = Path(os.environ.get("BADGE_REPO", HERE.parents[1]))
 SRC = Path(os.environ.get("BADGE_FRAMES", HERE / ".build/frames")); CUT = Path(os.environ.get("BADGE_OUT", HERE / ".build/cut"))
 BADGES = REPO / "frontend/public/badges"; GUIDES = REPO / "backend/Mizan.Infrastructure/FoldGuides"
+REVISIONS = REPO / "backend/Mizan.Application/Achievements/badges.json"
 FONT = REPO / "backend/Mizan.Infrastructure/Reports/Fonts/Archivo-400.ttf"
-LIMIT = 60_000
-LEVELS = {"level-bronze": "bronze-badge", "level-silver": "silver-badge", "level-gold": "gold-badge"}
+LIMIT = 125_000
+AS_LEVEL = {"level-bronze": "bronze-badge", "level-silver": "silver-badge", "level-gold": "gold-badge"}
 
 
 def shrink(im, size):
@@ -28,7 +32,7 @@ def shrink(im, size):
 def save(im, path):
     """The smallest loss that fits: whole, then coarser colour steps, then a palette."""
     a = np.asarray(im)
-    for step in (1, 2, 3, 4, 5, 6):
+    for step in range(1, 9):
         b = a.copy(); b[..., :3] = (np.round(a[..., :3] / step) * step).clip(0, 255); b[a[..., 3] == 0] = 0
         f = io.BytesIO(); Image.fromarray(b).save(f, "PNG", optimize=True, compress_level=9)
         if f.tell() <= LIMIT: break
@@ -55,19 +59,34 @@ def sheet(names):
     im.save(HERE / "contact-sheet.png", optimize=True)
 
 
-def main(keys):
+def revisions():
+    """A badge's revision is a hash of its public files, so a picture that changed has a new address."""
+    out = {}
+    for p in sorted((BADGES / "512").glob("*.png")):
+        files = [p, BADGES / "128" / p.name, *(BADGES / d / f"{p.stem}.{e}" for d, e in (("sticker", "webp"), ("fold", "webp"), ("sticker", "webm")))]
+        out[p.stem] = hashlib.sha256(b"".join(f.read_bytes() for f in files if f.exists())).hexdigest()[:8]
+    REVISIONS.write_text(json.dumps(out, indent=2) + "\n", newline="\n")
+
+
+def main(keys, folder=None):
+    def made(key, what):
+        """Where a picture of a badge is: in render.py's folder, or where film.py and cut.py leave it."""
+        if folder: return folder / f"{key}-{what}"
+        kind, end = what.split("."); return SRC / key / "still.png" if kind == "still" else CUT / dict(sticker="video-sticker").get(kind, kind) / f"{key}.{end}"
     for p in (BADGES / "512", BADGES / "128", BADGES / "sticker", BADGES / "fold", GUIDES): p.mkdir(parents=True, exist_ok=True)
-    pictures = {f"achievement-{k}": k for k in keys} | {n: k for n, k in LEVELS.items() if k in keys}
+    pictures = {k if k in LEVELS else f"achievement-{k}": k for k in keys} | {n: k for n, k in AS_LEVEL.items() if k in keys}
     for name, key in pictures.items():
-        im = Image.open(SRC / key / "still.png"); n = save(shrink(im, 512), BADGES / "512" / f"{name}.png"); save(shrink(im, 128), BADGES / "128" / f"{name}.png")
+        im = Image.open(made(key, "still.png")); n = save(shrink(im, 512), BADGES / "512" / f"{name}.png"); save(shrink(im, 128), BADGES / "128" / f"{name}.png")
         s = BADGES / "sticker" / f"{name}.webp"; sticker(BADGES / "512" / f"{name}.png").save(s, "WEBP", quality=88, alpha_quality=100, method=6)
         print(name, n, s.stat().st_size)
     for k in keys:
-        shutil.copy(CUT / "fold" / f"{k}.webp", BADGES / "fold" / f"achievement-{k}.webp")
-        shutil.copy(CUT / "video-sticker" / f"{k}.webm", BADGES / "sticker" / f"achievement-{k}.webm")
-        for e in ("mp4", "json"): shutil.copy(CUT / "guide" / f"{k}.{e}", GUIDES / f"{k}.{e}")
-    sheet([p.stem for p in sorted((BADGES / "512").glob("*.png"))])
+        if k in LEVELS: continue
+        shutil.copy(made(k, "fold.webp"), BADGES / "fold" / f"achievement-{k}.webp")
+        shutil.copy(made(k, "sticker.webm"), BADGES / "sticker" / f"achievement-{k}.webm")
+        for e in ("mp4", "json"): shutil.copy(made(k, f"guide.{e}"), GUIDES / f"{k}.{e}")
+    revisions(); sheet([p.stem for p in sorted((BADGES / "512").glob("*.png"))])
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:] or list(MODELS))
+    p = argparse.ArgumentParser(); p.add_argument("keys", nargs="*"); p.add_argument("--from", dest="folder", type=Path); a = p.parse_args()
+    main(a.keys or ([*MODELS] if a.folder else [*MODELS, *LEVELS]), a.folder)

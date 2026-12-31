@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Mizan.Application.Achievements;
 using Mizan.Application.Interfaces;
-using Mizan.Application.Notifications;
 using Mizan.Domain.Entities;
 using Mizan.Infrastructure.Storage;
 
@@ -38,7 +38,7 @@ public sealed class AchievementCards : IAchievementCards
 
     public async Task<string?> ImageUrlAsync(Achievement achievement, CancellationToken cancellationToken = default)
     {
-        if (!string.IsNullOrWhiteSpace(achievement.IconUrl)) return _urls.Asset(NotificationMessages.LargeBadge(achievement.IconUrl));
+        if (!string.IsNullOrWhiteSpace(achievement.IconUrl)) return _urls.Asset(ShippedBadge.Of(achievement.IconUrl)?.Large ?? achievement.IconUrl);
         if (!string.IsNullOrWhiteSpace(achievement.CardImageUrl)) return achievement.CardImageUrl;
 
         var options = await _options.GetAsync(cancellationToken);

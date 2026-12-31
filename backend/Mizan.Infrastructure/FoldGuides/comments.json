@@ -3,7 +3,7 @@
  "title": "Speech bubble",
  "paper": "one 15 cm square, and a 6 cm square for the tail",
  "origin": "Original, made for Mizan",
- "seconds": 39.7,
+ "seconds": 43.4,
  "steps": [
   {
    "text": "The bubble: coloured side down, fold the top and bottom edges of the big square to the middle.",
@@ -28,6 +28,10 @@
   {
    "text": "Turn over.",
    "start": 33.4
+  },
+  {
+   "text": "Draw three dots, and bow the bubble a little.",
+   "start": 36.1
   }
  ]
 }

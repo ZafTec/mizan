@@ -3,7 +3,7 @@
  "title": "Ninja star",
  "paper": "two square sheets, 15 cm",
  "origin": "Traditional",
- "seconds": 48.5,
+ "seconds": 53.0,
  "steps": [
   {
    "text": "Fold the top and bottom edges of both sheets to the middle, coloured side out. Then fold each in half to a strip.",
@@ -32,6 +32,10 @@
   {
    "text": "Turn over. Fold the two light tips over and tuck them under the dark flaps.",
    "start": 39.5
+  },
+  {
+   "text": "Bow the star a little along two points, so that it flies.",
+   "start": 44.85
   }
  ]
 }

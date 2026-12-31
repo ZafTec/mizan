@@ -9,7 +9,7 @@ from shapely.geometry import LineString, MultiPolygon, Polygon
 from shapely.ops import unary_union
 
 import fold as F
-from motion import Clip, Mesh, Solver, clip_collapse, clip_simple
+from motion import T, Clip, Mesh, Solver, clip_collapse, clip_simple
 
 SQUARE = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
 
@@ -24,6 +24,7 @@ class Motion:
     lines: list = field(default_factory=list)   # [(a, b, 'valley'|'mountain')] folded space
     arrows: list = field(default_factory=list)  # [(from, to)] folded space
     checked: tuple = (0, 0)
+    quiet: object = False     # True: done, but never drawn, as the same fold on another equal sheet. "fold": left out of the animation
 
 
 @dataclass
@@ -42,6 +43,8 @@ class Model:
         self.state = F.sheet_state(*outlines, place=place)
         self.start = self.state
         self.steps, self._open = [], None
+        self.ink = []                      # drawn marks: (sheet, side 0 front | 1 back, paper point, radius)
+        self.spring = None                 # how far layers stand apart (Skin.SPRING); less for a model whose tucked tips show through
         self.pose = None                   # (mesh, X, D) after a shaping step
 
     # ---- grouping
@@ -138,6 +141,18 @@ class Model:
         f = self.state.faces[self.state.stack(q)[k]]
         return tuple(np.linalg.solve(f.M, np.asarray(q, float) - f.t))
 
+    def draw(self, q, radius):
+        """A dot of ink on the layer that lies on top at the folded point q."""
+        i = self.state.stack(q)[0]; f = self.state.faces[i]
+        self.ink.append((f.sheet, 0 if f.up > 0 else 1, tuple(np.linalg.solve(f.M, np.asarray(q, float) - f.t)), radius))
+        return self
+
+    def draw_box(self, q, w, h):
+        """A filled box of ink, w by h, upright on the finished model."""
+        i = self.state.stack(q)[0]; f = self.state.faces[i]; q = np.asarray(q, float)
+        self.ink.append((f.sheet, 0 if f.up > 0 else 1, [tuple(np.linalg.solve(f.M, q + (x * w / 2, y * h / 2) - f.t)) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], None))
+        return self
+
     def cling(self, q, *cuts):
         """Pulls that keep the layers at the folded points q together, except where a cut opens them.
 
@@ -224,9 +239,10 @@ def _bend(self, *parts, frames=24, arrows=()):
     """Turn parts of the flat model out of its plane without folding them flat.
 
     parts: [(a, b, paper seeds, degrees)] about the folded-space line a-b; positive lifts towards you. A part that
-    carries another one must come after it."""
+    carries another one must come after it. A fifth number curls the part towards its end, in degrees."""
     A = self.state
     extra, Bs = [], []
+    curls = [(p[4] if len(p) > 4 else 0) for p in parts]; parts = [p[:4] for p in parts]
     for a, b, seeds, deg in parts:
         s = [x if isinstance(x[0], (tuple, list, np.ndarray)) else (x, 0) for x in seeds]
         B = F.simple_fold(A, a, b, s, deg > 0, dry=True, opening=True)
@@ -252,24 +268,65 @@ def _bend(self, *parts, frames=24, arrows=()):
         sg = np.sign(sum((b - a)[0] * (p - a)[1] - (b - a)[1] * (p - a)[0] for p in pr))
         moves.append((a, b, mv, sg, deg))
         l, _ = self._guides(A, B, a, b, deg > 0); m.lines += l
-    X = []
+    X, flex = [], []
     from motion import rot_about
     for q in range(frames + 1):
-        Y = X0.copy()
-        for a, b, mv, sg, deg in moves:
+        Y = X0.copy(); fl = []
+        for (a, b, mv, sg, deg), curl in zip(moves, curls):
             R, r = rot_about(a, b, sg * np.radians(deg) * q / frames)
             Y[mv] = Y[mv] @ R.T + r
-        X.append(Y)
+            facets = {f for f, loop in enumerate(mesh.F) if mv[loop].all()}
+            fl = [(fs, R @ p + r, R @ e, R @ d, L, c) if fs <= facets else (fs, p, e, d, L, c) for fs, p, e, d, L, c in fl]
+            if curl:
+                e = np.array([*(b - a), 0.0]) / np.linalg.norm(b - a); side = np.array([-e[1], e[0], 0.0]) * sg; L = float(((X0[mv] - [*a, 0]) @ side).max())
+                fl.append((facets, np.array([*a, 0.0]), e, R @ side, L, sg * curl * q / frames))
+        X.append(Y); flex.append(fl)
     from motion import dihedral
     t0 = mesh.angles(A, mesh.fa); th = dihedral(X[-1], mesh.H)[0]
     target = np.where(np.abs(t0) > 3, t0, np.where(mesh.crease[:, 0] >= 0, th, 0))
-    m.solved = dict(mesh=mesh, X=np.array(X), D=D, target=target, strain=0.0)
+    m.solved = dict(mesh=mesh, X=np.array(X), D=D, target=target, strain=0.0, flex=flex)
     self.pose = m.solved
     self.steps[-1].motions.append(m)
     return self
 
 
 Model.bend = _bend
+
+
+def _side(self, a, b, q):
+    """Paper seeds of everything that lies on the side of the folded-space line a-b where q is."""
+    a, b = np.asarray(a, float), np.asarray(b, float); d = (b - a) / np.linalg.norm(b - a); n = np.array([-d[1], d[0]]) * np.sign(F.side(a, b, q)); far = 50
+    half = Polygon([a - d * far, a + d * far, a + d * far + n * far, a - d * far + n * far]); out = []
+    for f in self.state.faces:
+        x = f.fshape.intersection(half)
+        if x.area > 1e-5:
+            p = max(getattr(x, "geoms", None) or [x], key=lambda g: g.area).representative_point()
+            out.append((tuple(np.linalg.solve(f.M, np.array([p.x, p.y]) - f.t)), f.sheet))
+    return out
+
+
+def _relief(self, *parts, frames=24):
+    """The last touch: turn the flat model a little out of its plane.
+
+    ("flap", a, b, q, n, degrees[, curl]): the top n layers at q, towards you. ("side", a, b, q, degrees[, curl]): everything
+    on that side of a-b, towards you when positive. ("bow", a, b, degrees[, curl]): both sides of a-b go back alike."""
+    out = []
+    for kind, a, b, *r in parts:
+        if kind == "flap":
+            q, n, deg, *c = r; st = self.state.stack(q)[:n]
+            seeds = [(tuple(np.linalg.solve(self.state.faces[i].M, np.asarray(q, float) - self.state.faces[i].t)), self.state.faces[i].sheet) for i in st]; out.append((a, b, seeds, deg, *c))
+        elif kind == "side": q, deg, *c = r; out.append((a, b, self.side_of(a, b, q), deg, *c))
+        else:
+            deg, *c = r; d = np.asarray(b, float) - a; n = np.array([-d[1], d[0]])
+            for s in (1, -1): out.append((a, b, self.side_of(a, b, np.asarray(a, float) + s * n), -deg, *[-x for x in c]))
+    return self.bend(*out, frames=frames)
+
+
+def _middle(self):
+    q = np.vstack([f.folded for f in self.state.faces]); return (q.min(0) + q.max(0)) / 2, q.min(0), q.max(0)
+
+
+Model.side_of, Model.relief, Model.middle = _side, _relief, _middle
 
 
 def exact_pose(mesh, target, X0, root):
@@ -382,7 +439,7 @@ def relayer(mesh, A, target, late, D0):
             if f in S and g in S: up[(f, g)] = -s * sg[f]          # s > 0: g on the front of f
         for i, f in enumerate(grp):
             for g in grp[i + 1:]:
-                if (f, g) in up or (g, f) in up or S[f].intersection(S[g]).area < 1e-5: continue
+                if (f, g) in up or (g, f) in up or F.overlap(S[f], S[g]).area < 1e-5: continue
                 a = A.above[mesh.fa[f], mesh.fa[g]]
                 # still in the same position towards each other as in the flat model?
                 x = np.r_[mesh.V[mesh.F[g]].mean(0)]
@@ -528,7 +585,11 @@ def frames(m: Motion, S):
         for t in S:
             k = min(int(t * n), n - 1); u = t * n - k
             X.append(q["X"][k] * (1 - u) + q["X"][k + 1] * u); D.append(Ds[k] * (1 - u) + Ds[k + 1] * u)
-        return Clip(q["mesh"], X, D, q["strain"])
+        c = Clip(q["mesh"], X, D, q["strain"])
+        if q.get("flex") and q["flex"][-1] and q["flex"][-1][0][0] == "tip": c.flex = [q["flex"][-1]] * len(S)
+        elif q.get("flex"): c.flex = [[(*p[:5], p[5]) if t in (0, 1) else tuple((x if j in (0, 4) else x * (1 - u) + y * u) for j, (x, y) in enumerate(zip(p, r)))
+                                     for p, r in zip(q["flex"][min(int(t * n), n - 1) + (t == 1)], q["flex"][min(int(t * n), n - 1) + 1])] for t in S for u in [t * n - min(int(t * n), n - 1)]]
+        return c
     mesh = Mesh(m.A, m.A)
     XA, D = mesh.flat(m.A, mesh.fa), mesh.offsets(m.A, mesh.fa)
     X, DD = [], []
@@ -542,6 +603,11 @@ def frames(m: Motion, S):
             if lift is not None:
                 Y[mv, 2] += (0.25 if lift else -0.25) * np.sin(np.pi * t)
             X.append(Y); DD.append(D + (DB - D) * t)
+        elif m.kind == "fan":
+            c = m.args["centre"]; Y = XA.copy(); so = np.array(mesh.sheet_of)
+            for sh, deg in m.args["angles"].items():
+                a = np.radians(deg * t); R = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]]); Y[so == sh, :2] = (XA[so == sh, :2] - c) @ R.T + c
+            X.append(Y); DD.append(D + (DB - D) * t)
         elif m.kind == "turn":
             a = np.radians(m.args["angle"] * t); c = m.args["centre"]
             R = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
@@ -553,7 +619,9 @@ def frames(m: Motion, S):
             Y = XA.copy(); mv = np.isin(np.array(mesh.sheet_of), list(m.args.get("sheets", set(mesh.sheet_of))))
             Y[mv, 0] = cx + (XA[mv, 0] - cx) * np.cos(a); Y[mv, 2] = -(XA[mv, 0] - cx) * np.sin(a)
             X.append(Y); DD.append(D + (DB - D) * t)
-    return Clip(mesh, X, DD)
+    c = Clip(mesh, X, DD)
+    if m.kind == "fan": c.D = c.D * (1 - (1 - PILE) * np.asarray(S))[:, None]; own = _own(mesh, m.B) * T; c.flex = [[("tip", np.array([*m.args["centre"], 0.0]), *m.args["clear"], own, t)] for t in S]
+    return c
 
 
 def _flip_sheets(self, sheets):
@@ -585,8 +653,8 @@ def _tuck_tips(self, mover, under, c, valley):
     for i, f in enumerate(A.faces):
         if f.sheet == mover:
             for p in f.folded:
-                tips.append((np.linalg.norm(p - c), tuple(np.round(p, 6))))
-    far = sorted({t for t in tips}, reverse=True)[:2]
+                tips.append((round(np.linalg.norm(p - c), 6), tuple(np.round(p, 6))))
+    far = sorted(set(tips), key=lambda t: (-t[0], t[1]))[:2]
     for _, p in far:
         p = np.array(p); ax = int(np.argmax(np.abs(p - c))); sg = np.sign(p[ax] - c[ax])
         e = np.zeros(2); e[1 - ax] = 1; q = np.array(c, float); q[ax] += sg * .25
@@ -635,6 +703,87 @@ def final_clip(m: Model):
     """The finished model as one frame, before it is stood up."""
     if m.pose is not None:
         q = m.pose
-        return Clip(q["mesh"], [q["X"][-1]], [q["D"]])
+        c = Clip(q["mesh"], [q["X"][-1]], [q["D"]]); c.flex = [q["flex"][-1] if q.get("flex") else ()]; return c
     mesh = Mesh(m.state, m.state)
     return Clip(mesh, [mesh.flat(m.state, mesh.fa)], [mesh.offsets(m.state, mesh.fa)])
+
+
+# ---- many equal units: fold one, then fan them out into a star
+
+def _quiet(self, fold, where=True):
+    """Do folds that nobody has to watch, because another sheet has shown them. where: "fold" keeps them out of
+    the short animation alone."""
+    n = len(self.steps[-1].motions); fold()
+    for m in self.steps[-1].motions[n:]: m.quiet = where
+    return self
+
+
+def _stack(self, order, over):
+    """Lay whole sheets on each other: order gives the sheets from the bottom up, over the place of the first one."""
+    A = self.state; at = {s: i for i, s in enumerate(order)}; base = next(f for f in A.faces if f.sheet == order[0])
+    faces = []
+    for f in A.faces:
+        d = over[f.sheet]; faces.append(F.Face(f.sheet, f.poly, f.M, f.t - np.asarray(d, float)))
+    return self._layered(A, faces, at, Motion("slide", A, None, dict(delta=np.zeros(2), sheets=())))
+
+
+def _layered(self, A, faces, at, motion):
+    ab = np.zeros((len(faces),) * 2, int)
+    for i, f in enumerate(faces):
+        for j, g in enumerate(faces):
+            if f.sheet == g.sheet: ab[i, j] = A.above[i, j]
+    for i, j in F.overlap_pairs(faces):
+        a, b = at[faces[i].sheet], at[faces[j].sheet]
+        if a != b: ab[i, j] = 1 if a > b else -1; ab[j, i] = -ab[i, j]
+    F.verify(faces, ab); motion.B = F.State(A.outlines, A.segs, faces, ab, A.marks)
+    return self._add(motion)
+
+
+def _fan(self, order, centre, degrees, clear):
+    """Turn each sheet of a pile about one point, the k-th by k times the angle. clear: from where to where, from that point, the sheets
+    stop lying on each other."""
+    A = self.state; c = np.asarray(centre, float); at = {s: i for i, s in enumerate(order)}; faces = []
+    for f in A.faces:
+        a = np.radians(degrees * at[f.sheet]); R = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
+        faces.append(F.Face(f.sheet, f.poly, R @ f.M, R @ (f.t - c) + c))
+    return self._layered(A, faces, at, Motion("fan", A, None, dict(centre=c, clear=clear, angles={s: degrees * k for s, k in at.items()})))
+
+
+PILE = .5      # a glued fan of sheets is pressed flat: its layers lie closer than loose ones
+
+
+def _own(mesh, A):
+    """Layer offsets of each sheet by itself."""
+    lev = A.levels(); low = {}
+    for f, l in zip(A.faces, lev): low[f.sheet] = min(low.get(f.sheet, 9999), l)
+    return np.array([A.faces[k].up * (lev[k] - low[A.faces[k].sheet]) for k in mesh.fa], float)
+
+
+def _pleat(self, centre, points, lift, clear=None, first=90.0, frames=24):
+    """Crease a flat star from its middle, up to every point and down between them. Each slice stays flat and keeps its
+    angle, so nothing stretches. lift: how far the points fall back behind the middle, in degrees."""
+    A = self.state; c = np.asarray(centre, float); half = np.pi / points; extra = []
+    for f in A.faces:
+        for k in range(2 * points):
+            a = np.radians(first) + k * half; ray = LineString([c, c + 9 * np.array([np.cos(a), np.sin(a)])]).intersection(f.fshape)
+            for g in (getattr(ray, "geoms", None) or [ray]):
+                if g.length > 1e-6 and g.geom_type == "LineString":
+                    p, q = (tuple(np.linalg.solve(f.M, np.array(x) - f.t)) for x in (g.coords[0], g.coords[-1])); extra.append((f.sheet, (p, q)))
+    mesh = Mesh(A, A, extra=extra); X0 = mesh.flat(A, mesh.fa); D = mesh.offsets(A, mesh.fa) * (PILE if clear else 1); X = []
+    q = X0[:, :2] - c; r = np.hypot(*q.T); u = ((np.arctan2(q[:, 1], q[:, 0]) - np.radians(first)) / half) % (2 * points); k = np.floor(u + 1e-7); u = (u - k) * half
+    for i in range(frames + 1):
+        al = np.radians(lift) * i / frames; cs = np.cos(half)
+        R = np.hypot(np.cos(al) * cs, np.sin(al)); be = np.arctan2(np.sin(al), np.cos(al) * cs) - np.arccos(min(1, cs / R))    # the valleys, so that a slice keeps its angle
+        be = al if i == 0 else be
+        ray = lambda j: np.stack([np.cos(np.radians(first) + j * half) * np.where(j % 2, np.cos(be), np.cos(al)), np.sin(np.radians(first) + j * half) * np.where(j % 2, np.cos(be), np.cos(al)), -np.where(j % 2, np.sin(be), np.sin(al))], 1)
+        P, Q = ray(k), ray(k + 1); X.append(np.c_[np.broadcast_to(c, (len(r), 2)), np.zeros(len(r))] + (r / np.sin(half))[:, None] * (np.sin(half - u)[:, None] * P + np.sin(u)[:, None] * Q))
+    from motion import dihedral
+    t0 = mesh.angles(A, mesh.fa); target = np.where(np.abs(t0) > 3, t0, np.where(mesh.crease[:, 0] >= 0, dihedral(X[-1], mesh.H)[0], 0))
+    L = np.linalg.norm(X[-1][mesh.bars[:, 0]] - X[-1][mesh.bars[:, 1]], axis=1); strain = float(np.abs(L / mesh.L - 1).max())
+    if strain > 1e-6: raise F.FoldError(f"the pleats stretch the paper by {strain:.6f}")
+    m = Motion("shape", A, A, {}); m.solved = dict(mesh=mesh, X=np.array(X), D=D, target=target, strain=strain,
+        flex=[[("tip", np.array([*c, 0.0]), *clear, _own(mesh, A) * T, 1.0)] if clear else []] * (frames + 1)); self.pose = m.solved
+    self.steps[-1].motions.append(m); return self
+
+
+Model.quiet, Model.stack_up, Model._layered, Model.fan, Model.pleat = _quiet, _stack, _layered, _fan, _pleat

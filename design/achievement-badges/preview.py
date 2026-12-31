@@ -6,7 +6,7 @@ import models as M
 from model import frames, final_clip, rotation, build
 from motion import Skin
 from studio import Studio
-N=260; TMP=f'/tmp/pv{os.getpid()}.png'
+N=260; TMP=os.path.join(__import__('tempfile').gettempdir(), f'pv{os.getpid()}.png')
 def proj(st,p):
     r,u=st.basis; q=np.asarray(p,float)-st.target
     return np.stack([q@r,q@u],-1)
@@ -17,7 +17,7 @@ def main(keys, last=None):
         for si,s in enumerate(m.steps):
             for mo in s.motions:
                 if last is not None and si<last: continue
-                c=frames(mo,[0,.5,1]); sk=Skin(c.mesh, c.D, c.X)
+                c=frames(mo,[0,.5,1]); sk=Skin(c.mesh, c.D, c.X, m.spring)
                 o=st.paper('p',c.mesh.A.outlines,m.colours,mo.A.marks)
                 Ps=[sk.pose(c.X[k],c.D[k]) for k in range(3)]
                 view=s.view or m.view
@@ -37,7 +37,7 @@ def main(keys, last=None):
                 d.text((4,2),f"{si+1} {mo.kind} {mo.checked} strain {c.strain:.3f} {getattr(c,'gap',0):.2f}",fill='black')
                 tiles.append(row)
         row=Image.new('RGB',(3*N,N),'#FBFAF7'); st.scene.render.resolution_x=st.scene.render.resolution_y=N*2
-        c=final_clip(m); sk=Skin(c.mesh, c.D, c.X); P=sk.pose(c.X[0],c.D[0])@rotation(m.stand).T
+        c=final_clip(m); sk=Skin(c.mesh, c.D, c.X, m.spring); P=sk.pose(c.X[0],c.D[0])@rotation(m.stand).T
         o=st.paper('p',c.mesh.A.outlines,m.colours,m.state.marks)
         st.load(o,sk,P)
         st.scene.cycles.samples=12

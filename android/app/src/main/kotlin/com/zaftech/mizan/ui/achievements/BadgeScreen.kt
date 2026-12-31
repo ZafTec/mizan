@@ -78,7 +78,7 @@ fun BadgeScreen(badge: Achievement, badges: Badges, onBack: () -> Unit, onFold: 
 private fun LargeBadge(badge: Achievement, badges: Badges) {
     val moves = badge.isEarned && ValueAnimator.areAnimatorsEnabled()
     val picture by produceState<Drawable?>(null, badge.iconUrl) {
-        value = badge.iconUrl?.let { badges.large(it, folding = moves) }
+        value = badges.large(badge, folding = moves)
         (value as? AnimatedImageDrawable)?.start()
     }
     val folding = picture as? AnimatedImageDrawable

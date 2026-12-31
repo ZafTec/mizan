@@ -1,29 +1,25 @@
 {
  "key": "gold-badge",
- "title": "Gold star with a rosette",
- "paper": "two square sheets, 15 cm and 9 cm",
+ "title": "Gold star",
+ "paper": "eight square sheets, 7.5 cm, and a little glue",
  "origin": "Traditional",
- "seconds": 42.6,
+ "seconds": 37.7,
  "steps": [
   {
-   "text": "The big sheet lies coloured side up, the small one coloured side down. Fold all four corners of both to the middle.",
+   "text": "You need eight small squares. Coloured side down, with a corner at the top, fold two corners in so that both upper edges meet on the middle line. This is a kite.",
    "start": 3.4
   },
   {
-   "text": "On the big sheet, fold each tip back out past the edge, as far out as the corners.",
-   "start": 15.5
+   "text": "Fold the other seven squares in the same way. Pile them up with their long points together.",
+   "start": 13.3
   },
   {
-   "text": "On the small sheet, fold each tip back out to the edge.",
-   "start": 22.0
+   "text": "Turn the kites one after the other about their square corner, like a fan. The edge of each one lies on the middle line of the next. Glue them.",
+   "start": 19.15
   },
   {
-   "text": "Fold the four corners of the small square behind.",
-   "start": 28.5
-  },
-  {
-   "text": "Glue the small rosette to the middle of the star.",
-   "start": 35.0
+   "text": "Crease the star from its middle: a ridge up to every point, a valley between two points.",
+   "start": 28.25
   }
  ]
 }

@@ -14759,6 +14759,8 @@ export interface components {
             name: string;
             description?: string | null;
             iconUrl?: string | null;
+            largeIconUrl?: string | null;
+            foldingIconUrl?: string | null;
             /** Format: int32 */
             points: number;
             category?: string | null;
@@ -16835,6 +16837,7 @@ export interface components {
             /** Format: int32 */
             level: number;
             levelName: string;
+            levelIconUrl?: string | null;
             /** Format: int32 */
             levelFloor: number;
             /** Format: int32 */

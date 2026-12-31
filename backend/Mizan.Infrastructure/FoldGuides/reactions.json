@@ -3,7 +3,7 @@
  "title": "Heart",
  "paper": "one square sheet, 15 cm",
  "origin": "Traditional",
- "seconds": 30.9,
+ "seconds": 34.5,
  "steps": [
   {
    "text": "Coloured side down, fold the top corner to the middle.",
@@ -24,6 +24,10 @@
   {
    "text": "Turn back to the smooth side.",
    "start": 24.35
+  },
+  {
+   "text": "Bend the heart a little along the middle line.",
+   "start": 27.25
   }
  ]
 }

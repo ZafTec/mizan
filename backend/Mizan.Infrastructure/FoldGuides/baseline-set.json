@@ -3,7 +3,7 @@
  "title": "House",
  "paper": "one square sheet, 15 cm",
  "origin": "Traditional",
- "seconds": 21.9,
+ "seconds": 27.8,
  "steps": [
   {
    "text": "Coloured side down, fold the top edge down to the bottom edge.",
@@ -16,6 +16,10 @@
   {
    "text": "Open the left flap at the top and press it flat into a roof. Do the same on the right.",
    "start": 11.6
+  },
+  {
+   "text": "Draw a door and two windows. Lean the roof back, and fold the sides back a little.",
+   "start": 18.3
   }
  ]
 }

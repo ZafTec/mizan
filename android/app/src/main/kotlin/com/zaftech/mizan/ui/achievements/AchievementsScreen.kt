@@ -82,7 +82,7 @@ fun AchievementsScreen(
 @Composable
 private fun Level(page: AchievementPage, badges: Badges) {
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        badges.ofLevel(page.levelName)?.let { BadgePicture(it, badges, 64.dp) }
+        page.levelIconUrl?.let { BadgePicture(it, badges, 64.dp) }
         Column(Modifier.weight(1f)) {
             Text(page.levelName, style = MaterialTheme.typography.headlineMedium)
             MutedText(pluralStringResource(R.plurals.points, page.totalPoints, figure(page.totalPoints)))

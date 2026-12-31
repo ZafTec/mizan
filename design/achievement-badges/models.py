@@ -7,6 +7,11 @@ def model(f):
     MODELS[f.__name__.replace("_", "-")] = f
     return f
 
+LEVELS = {}      # level marks: a finished picture each, no guide
+def level(f):
+    LEVELS[f.__name__.replace("_", "-")] = f
+    return f
+
 def new(key, title, pigment, turn=0, up="cream", **kw):
     """up: which side faces you at the start."""
     col = [("cream", pigment)] if up == "cream" else [(pigment, "cream")]
@@ -51,7 +56,9 @@ def first_meal():
 A4 = [(-1, -R2 / 2), (1, -R2 / 2), (1, R2 / 2), (-1, R2 / 2)]
 A4P = [(-R2 / 2, -1), (R2 / 2, -1), (R2 / 2, 1), (-R2 / 2, 1)]
 h = R2 / 2
-WING = 72
+OUT = .62     # where the points of the gold star turn out
+
+WING, CURL = 60, 36      # how far a lifted wing turns, and how much it curls towards its tip, in degrees
 t22 = R2 - 1   # tan 22.5
 
 @model
@@ -65,11 +72,13 @@ def chefs_shelf():
     m.fold_top((-1, -h), (1, -h), (.1, -.9), 1)
     m.step("Turn over and fold the other strip up.")
     m.flip(); m.fold_top((-1, -h), (1, -h), (.1, -.9), 1)
+    m.step("Open the hat from below, so that it stands round.", view=(56, -10))
+    m.relief(("bow", (0, -2), (0, 2), 2, 40))
     return m
 
 @model
 def three_day_runner():
-    m = new("three-day-runner", "Paper dart", "verdigris", outlines=[A4P], paper="one A4 or letter sheet", stand=(0, -90, 0), badge=(34, 130))
+    m = new("three-day-runner", "Paper dart", "verdigris", outlines=[A4P], paper="one A4 or letter sheet", stand=(0, -90, 0), badge=(34, 150))
     m.step("Coloured side down, fold in half lengthways and unfold.")
     m.crease((0, -2), (0, 2), (.4, 0))
     m.step("Fold both top corners to the middle line.")
@@ -102,6 +111,8 @@ def one_week_warrior():
     m.fold_top((-1, -h), (1, -h), (0, -.8), 2)
     m.step("Fold the last corner up behind.")
     m.fold_top((-1, -h), (1, -h), (0, -1.2), 1, valley=False)
+    m.step("Open the helmet from below, so that it stands round. Bend the horns towards you.", view=(54, -8))
+    m.relief(("flap", (0, -h), (-t22, 1 - h), (-.35, -.34), 2, 16, 26), ("flap", (0, -h), (t22, 1 - h), (.35, -.34), 2, 16, 26), ("bow", (0, -2), (0, 2), 2, 38))
     return m
 
 @model
@@ -123,20 +134,32 @@ def reactions():
         m.fold_top((s * .5 * q, -2), (s * .56 * q, 2), (s * .61 * q, .375 * q), 9)
     m.step("Turn back to the smooth side.")
     m.flip()
+    m.step("Bend the heart a little along the middle line.", view=(66, -10))
+    c = m.middle()[0]; m.relief(("bow", (c[0], -2), (c[0], 2), 15, 22))
     return m
 
 @model
 def first_follower():
     q = R2
-    m = new("first-follower", "Puppy", "bronze", 45)
+    m = new("first-follower", "Puppy", "bronze", 45, badge=(74, -10), stand=None)
     m.step("Coloured side down, fold the top corner down to the bottom corner.")
     m.fold((-2, 0), (2, 0), (.9, .9))
     m.step("Fold the left and right corners down. These are the ears.")
-    m.fold_top((-.3 * q, 0), (-.3 * q - .766, -.643), (-1.2, -.02), 2); m.fold_top((.3 * q, 0), (.3 * q + .766, -.643), (1.2, -.02), 2)
-    m.step("Fold the tip of the front layer up. This is the nose.")
-    m.fold_top((-1, -.84 * q), (1, -.84 * q), (0, -.95 * q), 1)
-    m.step("Fold the chin back behind.")
-    m.fold_top((-1, -.8 * q), (1, -.8 * q), (0, -.9 * q), 1, valley=False)
+    e = .40 * q; k = np.array([np.cos(np.radians(43)), -np.sin(np.radians(43))])
+    m.fold_top((-e, 0), (-e - k[0], k[1]), (-1.2, -.02), 2); m.fold_top((e, 0), (e + k[0], k[1]), (1.2, -.02), 2)
+    m.step("Fold the tip of the front layer up. This is the muzzle.")
+    y = -.72 * q; top = 2 * y + q
+    m.fold_top((-1, y), (1, y), (0, -.95 * q), 1)
+    m.step("Fold the end of the muzzle back down a little. This is the nose.")
+    m.fold_top((-1, top - .15), (1, top - .15), (0, top - .05), 1)
+    m.step("Fold the last corner behind.")
+    m.fold_top((-1, y), (1, y), (0, -.9 * q), 1, valley=False)
+    m.step("Lift the ears a little and bend the head along the middle. Then draw two eyes and colour the nose.", view=(70, -10))
+    for x in (-.25, .25): m.draw((x, -.34 * q), .066)
+    m.draw((0, top - .19), .2)
+    ear = lambda s: m.half((s * (e + .10), -.30), 2)[0]
+    m.bend(((-e, 0), (-e - k[0], k[1]), ear(-1), 26, 24), ((e, 0), (e + k[0], k[1]), ear(1), 26, 24),
+           ((0, -2), (0, 2), m.half((-.3, -.5), 99)[0] + ear(-1), -15), ((0, -2), (0, 2), m.half((.3, -.5), 99)[0] + ear(1), -15))
     return m
 
 @model
@@ -157,6 +180,8 @@ def ten_shares():
     m.fold_top((0, a), (-1, a - 1), (-.9, .02), 9); m.fold_top((0, a), (1, a - 1), (.9, .02), 9)
     m.step("Fold in half away from you. Hold the two points and swing it down hard.")
     m.fold_top((0, -2), (0, 2), (.2, .3), 9, valley=False)
+    m.step("Let it spring open a little.", view=(60, 0))
+    q = m.middle()[0] + (0, .1); m.relief(("flap", (0, -2), (0, 2), q, len(m.state.stack(q)) // 2, 38, -14))
     return m
 
 @model
@@ -169,6 +194,8 @@ def template_ten():
     m.fold_top((-2, -.42 * q), (2, -.42 * q), (.02, -.9 * q), 1)
     m.step("Fold the top corner down for the flap. A card with your program fits inside.")
     m.fold_top((-2, .37 * q), (2, .37 * q), (.02, .9 * q), 1)
+    m.step("Lift the flap a little.", view=(60, -8))
+    m.relief(("flap", (-2, .37 * q), (2, .37 * q), (.02, .3 * q), 1, 18, 14), ("bow", (0, -2), (0, 2), 3, 14))
     return m
 
 @model
@@ -258,7 +285,7 @@ def _petal(m, sx, k=2 - R2, **kw):
 
 @model
 def quarter_year_habit():
-    m = new("quarter-year-habit", "Crane", "gold", 135, stand=(90, 0, 0), badge=(26, 30))
+    m = new("quarter-year-habit", "Crane", "gold", 135, stand=(90, 0, 0), badge=(31, 34))
     _square_base(m)
     m.step("Front layers only: fold the two lower edges to the middle line and unfold. Then fold the top point down and unfold.")
     _petal_creases(m, 1)
@@ -299,7 +326,7 @@ def quarter_year_habit():
             if abs(d) > .8:  # the wings are the paper near these two corners
                 (f if d > 0 else k).append(p)
     up = 1 if m.state.stack(O + (.0, .2))[0] == m.state.face_at(f[0][0]) or m.pt(O + (.02, .3), 0)[0] > 0 else -1
-    m.bend(((cx - 1, y), (cx + 1, y), f, WING * up), ((cx - 1, y), (cx + 1, y), k, -WING * up))
+    m.bend(((cx - 1, y), (cx + 1, y), f, WING * up, CURL * up), ((cx - 1, y), (cx + 1, y), k, -WING * up, -CURL * up))
     return m
 
 # ---- four-fold bases
@@ -341,6 +368,10 @@ def comments():
     m.fold((-9, 0), (9, 0), ((r * .95, r * .95), 1), between=[((r * .95, r * .95), 1, (-.42, -.9), 0, -1)])
     m.step("Turn over.")
     m.flip()
+    m.step("Draw three dots, and bow the bubble a little.", view=(66, -10))
+    c, lo, hi = m.middle(); y = hi[1] - .5
+    for x in (-.36, 0, .36): m.draw((c[0] + x, y), .085)
+    m.relief(("bow", (c[0], -9), (c[0], 9), 5, 26))
     return m
 
 @model
@@ -351,7 +382,7 @@ def workout_week():
     p = []
     for k in range(4):
         R = lambda q: np.linalg.matrix_power(np.array([[0, -1], [1, 0]]), k) @ np.array(q, float)
-        p.append((R((.5, .5)), R((.5, 0)), [m.pt(R((.7, .1)), i) for i in range(len(m.state.stack(R((.7, .1)))))], 38))
+        p.append((R((.5, .5)), R((.5, 0)), [m.pt(R((.7, .1)), i) for i in range(len(m.state.stack(R((.7, .1)))))], 30, 46))
     m.bend(*p)
     return m
 
@@ -374,6 +405,11 @@ def _windmill(m):
 def baseline_set():
     m = new("baseline-set", "House", "amber")
     _house(m)
+    m.step("Draw a door and two windows. Lean the roof back, and fold the sides back a little.", view=(60, -10))
+    c, lo, hi = m.middle(); g = (hi[1] - lo[1]) / 2
+    for x in (-.043, .043): m.draw_box((c[0] + x, lo[1] + .17), .086, .34)      # one half on each side of the slit
+    for x in (-.31, .31): m.draw_box((c[0] + x, lo[1] + .27), .17, .17)
+    m.relief(("side", (-2, lo[1] + g), (2, lo[1] + g), hi, -34), ("side", (-.5, -2), (-.5, 2), lo, -24), ("side", (.5, -2), (.5, 2), hi, -24))
     return m
 
 def _house(m):
@@ -438,7 +474,7 @@ def kitchen_opener():
 
 @model
 def ten_followers():
-    m = new("ten-followers", "Yakko, the paper footman", "ink", 45)
+    m = new("ten-followers", "Yakko, the paper footman", "slate", 45)
     m.step("Coloured side down, fold all four corners to the middle.")
     e = .95
     m.fold((-2, h), (2, h), (e, e)); m.fold((-2, -h), (2, -h), (-e, -e)); m.fold((h, -2), (h, 2), (e, -e)); m.fold((-h, -2), (-h, 2), (-e, e))
@@ -467,6 +503,10 @@ def ten_followers():
     opened(*edges["l"]); opened(*edges["r"])
     m.step("Open the lower square in the same way. The square left at the top is the head.")
     opened(*edges["b"])
+    c, lo, hi = m.middle(); g = h / 2
+    m.step("Draw two eyes. Bend the sleeves and the skirt back, and the head towards you.", view=(62, -8))
+    for x in (-.085, .085): m.draw((c[0] + x, hi[1] - .30), .036)
+    m.relief(("side", (c[0] - g, -2), (c[0] - g, 2), lo, -26, -16), ("side", (c[0] + g, -2), (c[0] + g, 2), hi, -26, -16), ("side", (-2, lo[1] + g), (2, lo[1] + g), lo, -20, -14))
     return m
 
 @model
@@ -575,12 +615,12 @@ def body_tracker():
     m.step("Pinch a narrow body along the middle and lift the wings.", view=(40, 15))
     L, Rr = m.half((-.3, .6), 99)[0], m.half((.3, .6), 99)[0]
     x = .07
-    m.bend(((-x, 0), (-x, 1), L, 32), ((x, 0), (x, 1), Rr, 32))
+    m.bend(((-x, 0), (-x, 1), L, 30, 24), ((x, 0), (x, 1), Rr, 30, 24))
     return m
 
 @model
 def first_pr():
-    m = new("first-pr", "Jumping frog", "leaf", outlines=[[(-.5, -1), (.5, -1), (.5, 1), (-.5, 1)]], paper="half a square sheet, 15 by 7.5 cm", badge=(48, -25))
+    m = new("first-pr", "Jumping frog", "leaf", outlines=[[(-.5, -1), (.5, -1), (.5, 1), (-.5, 1)]], paper="half a square sheet, 15 by 7.5 cm", badge=(44, 152))
     _triangle_base(m, (0, .5), .5)
     m.step("Fold the two loose points up to the top.")
     for s in (-1, 1):
@@ -604,8 +644,10 @@ def first_pr():
     a = np.radians(35)
     for s in (-1, 1):
         m.fold_top((0, -.5), (s * np.cos(a), -.5 - np.sin(a)), (s * .45, -.51), 2)
-    m.step("Turn over. Pleat the back: away from you in the middle, then towards you. That is the spring.", view=(35, 25))
+    m.step("Turn over. Pleat the back: away from you in the middle, then towards you. That is the spring. Draw two eyes.", view=(35, 25))
     m.flip()
+    c, lo, hi = m.middle()
+    for x in (-.1, .1): m.draw((c[0] + x, hi[1] - .30), .034)
     sd = m.half((.1, -.6), 99)[0]
     m.bend(((-1, -.52), (1, -.52), sd, -115), ((-1, -.2), (1, -.2), sd, 80))
     return m
@@ -623,8 +665,8 @@ def _star(m, crease, sheet=0, c=(0., 0.), r=1.0, trim=False, seed=lambda p: p):
 
 @model
 def bronze_badge():
-    m = new("bronze-badge", "Bronze rosette", "bronze", 45)
-    m.step("Coloured side down, fold all four corners to the middle.")
+    m = new("bronze-badge", "Bronze rosette", "bronze-foil", 45, colours=[("bronze-foil", "bronze-foil")], paper="one square sheet, 15 cm, bronze on both sides", badge=(68, -12))
+    m.step("Fold all four corners to the middle.")
     ring = _star(m, .5)
     m.step("Fold each tip back out to the edge.")
     ring(h / 2)
@@ -632,41 +674,62 @@ def bronze_badge():
     t = .42 * h
     for sx, sy in ((1, 1), (1, -1), (-1, -1), (-1, 1)):
         m.fold_top((sx * h, sy * (h - t)), (sx * (h - t), sy * h), (sx * (h - .1 * t), sy * (h - .1 * t)), 99, valley=False)
+    m.step("Crease the rosette from its middle: eight ridges, and eight valleys between them.", view=(66, -6))
+    m.pleat((0, 0), 8, 24)
     return m
 
 @model
 def silver_badge():
-    m = new("silver-badge", "Silver star", "silver", 45, up="silver")
-    m.step("Coloured side up, fold all four corners to the middle.")
+    m = new("silver-badge", "Silver star", "silver-foil", 45, colours=[("silver-foil", "silver-foil")], paper="one square sheet, 15 cm, silver on both sides", badge=(70, -10))
+    m.step("Fold all four corners to the middle.")
     ring = _star(m, .5)
     m.step("Fold each tip back out so that it stands past the edge, as far out as the corners.")
     ring(R2 / 2 * h)
+    m.step("Crease the star from its middle: a ridge up to every point, a valley between two points.", view=(66, -6))
+    m.pleat((0, 0), 8, 24)
+    return m
+
+def _kite_star(key, title, foil, paper):
+    n, r = 8, .55; sq = [(-r, -r), (r, -r), (r, r), (-r, r)]; a = np.pi / 4; R = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
+    far = [np.array([10. * k, 0]) for k in range(n)]
+    m = Model(key, title, paper, [sq] * n, [("cream", foil)] * n, place=[(R, d) for d in far], badge=(70, -10))
+    top = R2 * r
+    m.step("You need eight small squares. Coloured side down, with a corner at the top, fold two corners in so that both upper edges meet on the middle line. This is a kite.")
+    def kite(k):
+        A = far[k] + (0, top)
+        for s in (-1, 1): m.fold(A, A + (s * t22, -1), (tuple(R.T @ np.array([s * .97 * top, 0])), k))
+    kite(0)
+    m.step("Fold the other seven squares in the same way. Pile them up with their long points together.")
+    m.quiet(lambda: [kite(k) for k in range(1, n)]); m.quiet(lambda: m.stack_up(range(n), far), "fold")
+    m.step("Turn the kites one after the other about their square corner, like a fan. The edge of each one lies on the middle line of the next. Glue them.")
+    c = np.array([0, -top]); m.fan(range(n), c, 45, (.70, 1.15))
+    m.step("Crease the star from its middle: a ridge up to every point, a valley between two points.", view=(66, -6))
+    m.pleat(c, n, 26, (.70, 1.15))
     return m
 
 @model
 def gold_badge():
-    k = .62; sq = [(-k, -k), (k, -k), (k, k), (-k, k)]
-    a = np.pi / 4; R = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
-    m = Model("gold-badge", "Gold star with a rosette", "two square sheets, 15 cm and 9 cm", [SQUARE, sq], [("gold", "cream"), ("cream", "gold")], place=[(R, (-1.2, 0)), (R, (1.25, 0))])
-    m.step("The big sheet lies coloured side up, the small one coloured side down. Fold all four corners of both to the middle.")
-    big = _star(m, .5, 0, (-1.2, 0)); small = _star(m, .5, 1, (1.25, 0), k)
-    m.step("On the big sheet, fold each tip back out past the edge, as far out as the corners.")
-    big(R2 / 2 * h)
-    m.step("On the small sheet, fold each tip back out to the edge.")
-    small(k * h / 2)
-    m.step("Fold the four corners of the small square behind.")
-    w = k * h; t = .42 * w
-    for sx, sy in ((1, 1), (1, -1), (-1, -1), (-1, 1)):
-        c = np.array([1.25, 0])
-        m.fold_top(c + (sx * w, sy * (w - t)), c + (sx * (w - t), sy * w), c + (sx * (w - .1 * t), sy * (w - .1 * t)), 99, valley=False)
-    m.step("Glue the small rosette to the middle of the star.")
-    m.place_over((-2.45, 0), [1])
+    return _kite_star("gold-badge", "Gold star", "gold-foil", "eight square sheets, 7.5 cm, and a little glue")
+
+@level
+def level_platinum():
+    return _kite_star("level-platinum", "Platinum star", "platinum-foil", "eight square sheets, 7.5 cm, and a little glue")
+
+@level
+def level_rookie():
+    """One kite: the piece that the gold star has eight of."""
+    m = new("level-rookie", "Kite", "verdigris", 45, paper="one square sheet, 7.5 cm", badge=(66, -14))
+    top = R2
+    m.step("Coloured side down, with a corner at the top, fold two corners in so that both upper edges meet on the middle line.")
+    for s in (-1, 1): m.fold((0, top), (s * t22, top - 1), (s * .95, s * -.95))
+    m.step("Lift the two flaps a little.")
+    m.relief(*[("flap", (0, top), (s * t22, top - 1), (s * .2, top - 1), 1, 30, 10) for s in (-1, 1)], ("bow", (0, -2), (0, 2), 1, 24))
     return m
 
 @model
 def two_week_titan():
     q = R2
-    m = new("two-week-titan", "Whale", "ink", 45)
+    m = new("two-week-titan", "Whale", "slate", 45)
     m.step("Coloured side down, with a corner at the right. Fold the two edges at that corner to the middle line.")
     m.fold((q, 0), (q - 1, t22), (.9, .95)); m.fold((q, 0), (q - 1, -t22), (-.95, -.9))
     m.step("Fold the left corner in until it touches the flaps.")
@@ -677,6 +740,9 @@ def two_week_titan():
     m.fold_top((.72, 0), (.72 + np.cos(np.radians(40)), np.sin(np.radians(40))), (1.3, .02), 99, back=True)
     m.step("Open the point a little and push it up between its two sides, along that crease. This is the tail.")
     m.reverse((.72, 0), (.72 + np.cos(np.radians(40)), np.sin(np.radians(40))), (.985, -.985), between=[])
+    m.step("Draw an eye. Bend the head and the tail back a little.", view=(62, -8))
+    m.draw((-.40, .20), .042)
+    m.relief(("side", (-.25, -2), (-.25, 2), (-.9, 0), -5, -24), ("side", (.2, -2), (.2, 2), (.9, 0), -5, -34))
     return m
 
 @model
@@ -702,6 +768,8 @@ def gym_regular():
         m.fold_top((s * .57, -2), (s * .57, 2), (s * .66, .31), 99, valley=False)
     m.step("Fold the bottom edge up behind.")
     m.fold_top((-1, -.45), (1, -.45), (.1, -.9), 9, valley=False)
+    m.step("Bend the sleeves back, and bow the shirt a little, as if somebody wears it.", view=(62, -8))
+    m.relief(("side", (-.40, y + .1), (-.36, -2), (-.6, .3), -22, -12), ("side", (.40, y + .1), (.36, -2), (.6, .3), -22, -12), ("bow", (0, -2), (0, 2), 1, 28))
     return m
 
 @model
@@ -729,11 +797,16 @@ def first_share():
     m.fold_top((.8, -.62), (2.0, -.38), (1.4, -1.1), 99)
     m.step("Lay the flower on the top of the stem and fix it with a dab of glue.")
     m.place_over((2.8, R2 - .4 - .3), [0])
+    m.step("Bend the two outer petals towards you, and the leaf away from the stem.", view=(60, -8))
+    d = np.array([2.8, R2 - .7]); p = []
+    for s in (-1, 1):
+        o = np.array([X, Y]) + d; e = np.array([s * np.cos(np.radians(31)), np.sin(np.radians(31))]); p.append(("flap", o, o + e, o + e * .45 + (0, .12), 2, 26, 30))
+    lo = np.array([.8, -.62]); m.relief(*p, ("flap", lo, (2.0, -.38), (1.3, -.38), 2, 24, 26))
     return m
 
 @model
 def monthly_master():
-    m = Model("monthly-master", "Ninja star", "two square sheets, 15 cm", [SQUARE, SQUARE], [("cream", "ink"), ("cream", "silver")],
+    m = Model("monthly-master", "Ninja star", "two square sheets, 15 cm", [SQUARE, SQUARE], [("cream", "slate"), ("cream", "silver")],
               place=[(np.eye(2), (-1.15, -.25)), (np.eye(2), (1.15, -.25))])
     m.step("Fold the top and bottom edges of both sheets to the middle, coloured side out. Then fold each in half to a strip.")
     for s, cx in ((0, -1.15), (1, 1.15)):
@@ -758,11 +831,15 @@ def monthly_master():
     m.step("Turn over. Fold the two light tips over and tuck them under the dark flaps.")
     m.flip(); ax = m.steps[-1].motions[-1].args["axis"]
     m.tuck_tips(1, 0, np.array([2 * ax - c[0], c[1]]), True)
+    m.spring = 1.0
+    m.step("Bow the star a little along two points, so that it flies.", view=(62, -8))
+    c, lo, hi = m.middle(); P = np.vstack([f.folded for f in m.state.faces]); t = P[np.argmax(np.hypot(*(P - c).T))]
+    m.relief(("bow", c, t, 1, 26))
     return m
 
 def _bar_and_plates(key, title, plates, L, pig):
     """A strip and square plates that hold it under their corners."""
-    outs, place, cols = [[(-L, -.44), (L, -.44), (L, .44), (-L, .44)]], [(np.eye(2), (0, -1.3))], [("cream", "ink")]
+    outs, place, cols = [[(-L, -.44), (L, -.44), (L, .44), (-L, .44)]], [(np.eye(2), (0, -1.3))], [("cream", "slate")]
     a = np.pi / 4; R = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
     for r, x0, _ in plates:
         outs.append([(-r, -r), (r, -r), (r, r), (-r, r)]); place.append((R, (x0, .6))); cols.append(("cream", pig))
@@ -800,27 +877,27 @@ def first_rep():
     _trim(m, c[0], .62); _trim(m, c[1], .62)
     m.step("Turn over.")
     m.flip()
+    m.step("Bend both weights back a little.", view=(64, -8))
+    m.relief(("bow", (m.middle()[0][0], -9), (m.middle()[0][0], 9), 9, 24))
     return m
 
 @model
 def iron_habit():
-    m = _bar_and_plates("iron-habit", "Loaded barbell", [(.36, -1.95, 0), (.5, -.72, 0), (.5, .72, 0), (.36, 1.95, 0)], 1.62, "silver")
+    r, L, b, k = .8, 1.05, .25, .22; w = r * h; a = np.pi / 4; R = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
+    y0, body = 1.6, np.array([0, -.6])
+    m = Model("iron-habit", "Kettlebell", "one 15 cm square, and a strip of 20 by 8 cm", [[(-L, -2 * k), (L, -2 * k), (L, 2 * k), (-L, 2 * k)], [(-r, -r), (r, -r), (r, r), (-r, r)]],
+              [("cream", "silver"), ("cream", "slate")], place=[(np.eye(2), (0, y0)), (R, body)], badge=(70, -10))
     m.origin = "Original, made for Mizan"
-    m.paper = "two squares of 6.5 cm, two of 4.7 cm and a strip of 21 by 5.7 cm"
-    cs = [(np.array([x, .6]), r) for r, x in ((.36, -1.95), (.5, -.72), (.5, .72), (.36, 1.95))]
-    m.step("Two big and two small squares make the weights, and a long strip makes the bar. Coloured side down, fold the left and right corners of each square to its middle.")
-    for k, (c, r) in enumerate(cs): _plate(m, k + 1, c, r, "lr")
-    m.step("Fold both long edges of the strip to the middle, then fold it in half.")
-    m.fold((-3, -1.08), (3, -1.08), ((0, .4), 0)); m.fold((-3, -1.52), (3, -1.52), ((0, -.4), 0)); m.fold((-3, -1.3), (3, -1.3), ((0, -.05), 0), ((0, -.35), 0))
-    m.step("Set the squares close together, the small ones outside, and lay the bar across them.")
-    dx = [.8, .22, -.22, -.8]
-    for k in (1, 0, 2, 3): m.slide((dx[k], 0), [k + 1])  # the big ones first, to make room
-    cs = [(c + (d, 0), r) for (c, r), d in zip(cs, dx)]
-    m.place_over((0, .6 + 1.3 - .11), [0])
-    m.step("Fold the top and bottom corners over the bar. A dab of glue holds them.")
-    for k, (c, r) in enumerate(cs): _plate(m, k + 1, c, r, "tb")
-    m.step("Fold the four corners of each weight in to round it.")
-    for c, r in cs: _trim(m, c, r)
-    m.step("Turn over.")
-    m.flip()
+    m.step("The weight: coloured side down, fold all four corners of the square to its middle.")
+    _plate(m, 1, body, r)
+    m.step("Fold in the four corners of the small square to round it.")
+    _trim(m, body, r)
+    m.step("The handle: fold both long edges of the strip to the middle, then fold it in half.")
+    m.fold((-3, y0 + k), (3, y0 + k), ((0, .4), 0)); m.fold((-3, y0 - k), (3, y0 - k), ((0, -.4), 0)); m.fold((-3, y0), (3, y0), ((0, -.05), 0), ((0, -.35), 0))
+    m.step("Fold both ends down at a slant. The strip becomes an arch.")
+    for s in (-1, 1): m.fold_top((s * b, y0 + k), (s * (b + k), y0), (s * .7, y0 + .1), 99, valley=False)
+    m.step("Lay the ends of the arch on the weight and glue them.")
+    m.place_over((0, body[1] + w - .34 - (y0 + b + k + k - L - .22)), [0])
+    m.step("Turn over, and bend the weight back a little on both sides.", view=(66, -8))
+    m.flip(); m.relief(("bow", (m.middle()[0][0], -9), (m.middle()[0][0], 9), 8, 40))
     return m

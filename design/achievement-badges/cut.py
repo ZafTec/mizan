@@ -107,7 +107,7 @@ class Film:
             at = len(self.frames); body = []
             for mi, mo in enumerate(st["motions"]):
                 f = mo["frames"]
-                if mo["kind"] in ("flip", "turn", "slide") or not (mo["lines"] or mo["arrows"]): body.append((self.pic(f[0]), 5))
+                if mo["kind"] in ("flip", "turn", "slide", "fan") or not (mo["lines"] or mo["arrows"]): body.append((self.pic(f[0]), 5))
                 else: body.append((self.guided(f[0], mo), 15 if mi < 2 else 9))
                 body += [(self.pic(i), 1) for i in f]
                 body.append((self.pic(f[-1]), 5))
@@ -139,14 +139,14 @@ class Film:
 
 def fold(key):
     d = f"{SRC}/{key}/fold"; F = [Image.open(f"{d}/{f}").convert("RGBA") for f in sorted(os.listdir(d))]; os.makedirs(f"{OUT}/fold", exist_ok=True); os.makedirs(f"{OUT}/video-sticker", exist_ok=True)
-    small = [f.resize((360, 360), Image.LANCZOS) for f in F]; path = f"{OUT}/fold/{key}.webp"
-    for q in (62, 52, 42, 34):
-        small[0].save(path, save_all=True, append_images=small[1:], duration=[45] * (len(small) - 1) + [45], loop=1, quality=q, alpha_quality=80, method=6, minimize_size=False, kmin=9, kmax=17)
-        if os.path.getsize(path) <= 260_000: break
+    small = [f.resize((420, 420), Image.LANCZOS) for f in F]; path = f"{OUT}/fold/{key}.webp"
+    for q in (80, 72, 64, 56, 48, 40, 34, 28):
+        small[0].save(path, save_all=True, append_images=small[1:], duration=36, loop=1, quality=q, alpha_quality=60, method=6, minimize_size=False, kmin=9, kmax=17)
+        if os.path.getsize(path) <= 400_000: break
     # a video sticker: at most 3 s, 256 KB, 512 px, clear ground
-    n = len(F); seq = F + [F[-1]] * (72 - n) if n < 72 else F[:72]; st = f"{OUT}/video-sticker/{key}.webm"
-    for crf in (30, 36, 42, 48):
-        ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "512x512", "-r", "25", "-i", "-", "-an", "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p",
+    n = len(F); assert n <= 87; seq = [f.resize((512, 512), Image.LANCZOS) for f in F]; seq += [seq[-1]] * (87 - n); st = f"{OUT}/video-sticker/{key}.webm"
+    for crf in (24, 28, 32, 36, 42, 48, 54):
+        ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "512x512", "-r", "30", "-i", "-", "-an", "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p",
             "-b:v", "0", "-crf", str(crf), "-deadline", "good", "-cpu-used", "2", "-map_metadata", "-1", "-fflags", "+bitexact", st], stdin=subprocess.PIPE)
         for im in seq: ff.stdin.write(im.tobytes())
         ff.stdin.close(); assert ff.wait() == 0

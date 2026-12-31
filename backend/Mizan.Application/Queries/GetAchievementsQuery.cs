@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Mizan.Application.Achievements;
 using Mizan.Application.Common;
 using Mizan.Application.Interfaces;
 
@@ -27,6 +28,9 @@ public record GetAchievementsResult
     public int EarnedCount { get; init; }
     public int Level { get; init; }
     public string LevelName { get; init; } = "Rookie";
+
+    /// <summary>The mark of the level, small.</summary>
+    public string? LevelIconUrl { get; init; }
     public int LevelFloor { get; init; }
     public int? NextLevelAt { get; init; }
 
@@ -41,7 +45,16 @@ public record AchievementDto
     public string Slug { get; init; } = string.Empty;
     public string Name { get; init; } = string.Empty;
     public string? Description { get; init; }
+
+
+    /// <summary>The badge, small, or the icon that an administrator uploaded.</summary>
     public string? IconUrl { get; init; }
+
+    /// <summary>The same picture to show at full size.</summary>
+    public string? LargeIconUrl { get; init; }
+
+    /// <summary>The badge folding itself out of a flat sheet, once: an animated picture that ends on the badge. Null for an uploaded icon.</summary>
+    public string? FoldingIconUrl { get; init; }
     public int Points { get; init; }
     public string? Category { get; init; }
     public string? CriteriaType { get; init; }
@@ -135,21 +148,23 @@ public class GetAchievementsQueryHandler : IRequestHandler<GetAchievementsQuery,
             pageAchievements.Where(a => a.CriteriaType is not null).Select(a => a.CriteriaType!).ToHashSet(),
             cancellationToken);
 
-        var items = pageAchievements.Select(a => new AchievementDto
+        var items = pageAchievements.Select(a => (Achievement: a, Badge: ShippedBadge.Of(a.IconUrl))).Select(row => new AchievementDto
         {
-            Id = a.Id,
-            Slug = a.Slug,
-            Name = a.Name,
-            Description = a.Description,
-            IconUrl = _urls.Asset(a.IconUrl),
-            Points = a.Points,
-            Category = a.Category,
-            CriteriaType = a.CriteriaType,
-            Threshold = a.Threshold,
-            Progress = (int)stats.Value(a.CriteriaType),
-            IsEarned = userAchievementDict.ContainsKey(a.Id),
-            HasFoldGuide = ShippedBadge.Key(a.IconUrl) is not null,
-            EarnedAt = userAchievementDict.TryGetValue(a.Id, out var earnedAt) ? earnedAt : null
+            Id = row.Achievement.Id,
+            Slug = row.Achievement.Slug,
+            Name = row.Achievement.Name,
+            Description = row.Achievement.Description,
+            IconUrl = _urls.Asset(row.Achievement.IconUrl),
+            LargeIconUrl = _urls.Asset(row.Badge?.Large ?? row.Achievement.IconUrl),
+            FoldingIconUrl = _urls.Asset(row.Badge?.Folding),
+            Points = row.Achievement.Points,
+            Category = row.Achievement.Category,
+            CriteriaType = row.Achievement.CriteriaType,
+            Threshold = row.Achievement.Threshold,
+            Progress = (int)stats.Value(row.Achievement.CriteriaType),
+            IsEarned = userAchievementDict.ContainsKey(row.Achievement.Id),
+            HasFoldGuide = row.Badge?.Folding is not null,
+            EarnedAt = userAchievementDict.TryGetValue(row.Achievement.Id, out var earnedAt) ? earnedAt : null
         }).ToList();
 
         // Over everything earned, not over the page or the filter.
@@ -170,6 +185,7 @@ public class GetAchievementsQueryHandler : IRequestHandler<GetAchievementsQuery,
             EarnedCount = earnedIds.Count,
             Level = level + 1,
             LevelName = Levels[level].Name,
+            LevelIconUrl = _urls.Asset(ShippedBadge.Level(Levels[level].Name)?.Small),
             LevelFloor = Levels[level].Floor,
             NextLevelAt = next.Name is null ? null : next.Floor,
             NextLevelName = next.Name,

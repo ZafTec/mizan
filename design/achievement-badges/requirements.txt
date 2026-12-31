@@ -1,0 +1,6 @@
+bpy==5.3.1
+numpy
+scipy
+shapely
+pillow
+python-sat

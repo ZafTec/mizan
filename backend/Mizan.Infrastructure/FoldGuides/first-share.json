@@ -3,7 +3,7 @@
  "title": "Tulip",
  "paper": "two square sheets: 12 cm for the flower, 15 cm for the stem",
  "origin": "Traditional",
- "seconds": 35.8,
+ "seconds": 40.8,
  "steps": [
   {
    "text": "The flower: coloured side down, fold the bottom corner up to the top.",
@@ -28,6 +28,10 @@
   {
    "text": "Lay the flower on the top of the stem and fix it with a dab of glue.",
    "start": 26.3
+  },
+  {
+   "text": "Bend the two outer petals towards you, and the leaf away from the stem.",
+   "start": 32.15
   }
  ]
 }

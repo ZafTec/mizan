@@ -86,7 +86,7 @@ class Services(
     private val http = OkHttpClient()
     val auth = Auth(apiOrigin, http, store, scope, io)
     val api = MizanApi(apiOrigin, http, auth, io)
-    val badges = Badges(api, publicOrigin)
+    val badges = Badges(api)
     val inbox = Inbox(api, scope)
     val deleteAccountPage = "$publicOrigin/delete-account"
 

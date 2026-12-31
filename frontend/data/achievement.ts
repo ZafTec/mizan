@@ -33,6 +33,7 @@ export async function getAchievements(
       totalPoints: result.totalPoints,
       earnedCount: result.earnedCount,
       levelName: result.levelName ?? "Rookie",
+      levelIconUrl: result.levelIconUrl,
       nextLevelName: result.nextLevelName,
       pointsToNextLevel: result.pointsToNextLevel,
     };
@@ -45,6 +46,7 @@ export async function getAchievements(
       totalPoints: 0,
       earnedCount: 0,
       levelName: "Rookie",
+      levelIconUrl: null,
       nextLevelName: null,
       pointsToNextLevel: null,
     };
