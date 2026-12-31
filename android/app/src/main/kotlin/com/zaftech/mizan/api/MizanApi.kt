@@ -271,6 +271,12 @@ class MizanApi(
         return read(url("Exercises", *filters.toTypedArray()))
     }
 
+    /** Those of [ids] that the person has done before. */
+    suspend fun exercisePerformance(ids: Collection<String>): List<ExercisePerformance> =
+        read(url("Exercises/performance", *ids.map { "ids" to it }.toTypedArray()))
+
+    suspend fun exerciseHistory(id: String, page: Int): ExerciseHistory = read(url("Exercises/$id/history", "page" to page))
+
     suspend fun createExercise(exercise: NewExercise, key: String): String =
         decodeAnswer<CreatedId>(
             send(post("Exercises", MizanJson.encodeToString(exercise)).header(IDEMPOTENCY_KEY, key)),

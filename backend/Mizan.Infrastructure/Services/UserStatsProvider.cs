@@ -43,7 +43,7 @@ public class UserStatsProvider : IUserStatsProvider
 
             TotalVolumeKg = criteriaTypes.Contains(CriteriaTypes.TotalVolumeKg)
                 ? await _context.ExerciseSets
-                    .Where(s => s.WorkoutExercise.Workout.UserId == userId && s.Completed)
+                    .Where(s => s.WorkoutExercise.Workout.UserId == userId && s.Completed && s.Kind != SetKind.WarmUp)
                     .SumAsync(s => (s.WeightKg ?? 0) * (s.Reps ?? 0), cancellationToken)
                 : 0,
 

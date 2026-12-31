@@ -23,7 +23,8 @@ public sealed class GetWorkoutByIdQueryHandler : IRequestHandler<GetWorkoutByIdQ
             w.Exercises.OrderBy(e => e.SortOrder).Select(e => new WorkoutExerciseSummaryDto(e.Id, e.ExerciseId, e.Exercise.Name,
                 e.Exercise.Category, e.Exercise.MuscleGroup, e.SortOrder, e.Notes, e.SupersetWithNext,
                 e.Sets.OrderBy(s => s.SetNumber).Select(s => new WorkoutSetDto(s.SetNumber, s.Reps, s.WeightKg, s.DurationSeconds,
-                    s.DistanceMeters, s.ResistanceLevel, s.InclinePercent, s.Steps, s.CompletedAt, s.Completed)).ToList())
+                    s.DistanceMeters, s.ResistanceLevel, s.InclinePercent, s.Steps, s.CompletedAt, s.Completed)
+                { Kind = s.Kind, Rpe = s.Rpe }).ToList())
             { Equipment = e.Exercise.Equipment }).ToList())).FirstOrDefaultAsync(ct);
     }
 }
@@ -187,7 +188,11 @@ public sealed class GetNextTemplateSessionQueryHandler : IRequestHandler<GetNext
     /// <summary>The nth copy of the exercise in a workout, when a weight was logged for it.</summary>
     private static WorkoutExercise? Lifted(Workout? workout, Guid exerciseId, int occurrence) =>
         workout?.Exercises.Where(e => e.ExerciseId == exerciseId).OrderBy(e => e.SortOrder).ElementAtOrDefault(occurrence) is { } copy
-        && copy.Sets.Any(s => s.WeightKg > 0) ? copy : null;
+        && Planned(copy).Any(s => s.WeightKg > 0) ? copy : null;
+
+    /// <summary>The sets the next session follows: a warm-up or a drop was not part of the plan.</summary>
+    private static List<ExerciseSet> Planned(WorkoutExercise exercise) =>
+        exercise.Sets.Where(s => SetKind.IsPlanned(s.Kind)).OrderBy(s => s.SetNumber).ToList();
 
     /// <summary>One weight for each planned set, or null when there is nothing to take one from.</summary>
     private static decimal[]? Weights(WorkoutTemplateExercise exercise, WorkoutExercise? previous)
@@ -195,9 +200,10 @@ public sealed class GetNextTemplateSessionQueryHandler : IRequestHandler<GetNext
         if (previous is null)
             return exercise.TargetWeightKg is { } target ? Enumerable.Repeat(target, exercise.Sets).ToArray() : null;
 
-        var logged = previous.Sets.OrderBy(s => s.SetNumber).Select(s => s.WeightKg ?? exercise.TargetWeightKg ?? 0).ToArray();
+        var sets = Planned(previous);
+        var logged = sets.Select(s => s.WeightKg ?? exercise.TargetWeightKg ?? 0).ToArray();
         var weights = Enumerable.Range(0, exercise.Sets).Select(i => logged[Math.Min(i, logged.Length - 1)]).ToArray();
-        var succeeded = previous.Sets.Count == exercise.Sets && previous.Sets.All(s => s.Completed && (!exercise.RepsPerSet.HasValue || s.Reps >= exercise.RepsPerSet));
+        var succeeded = sets.Count == exercise.Sets && sets.All(s => s.Completed && (!exercise.RepsPerSet.HasValue || s.Reps >= exercise.RepsPerSet));
         return succeeded ? WorkoutProgression.Apply(weights, exercise.ProgressionType, exercise.ProgressionAmountKg ?? 0, exercise.ProgressionStrategy).ToArray() : weights;
     }
 
@@ -213,7 +219,7 @@ public sealed class GetNextTemplateSessionQueryHandler : IRequestHandler<GetNext
         if (missing.Count == 0) return [];
         return await _context.Workouts.AsNoTracking().Include(w => w.Exercises).ThenInclude(e => e.Sets)
             .Where(w => w.UserId == userId && w.TemplateId == template.Id && w.Id != last.Id
-                && w.Exercises.Any(e => missing.Contains(e.ExerciseId) && e.Sets.Any(s => s.WeightKg > 0)))
+                && w.Exercises.Any(e => missing.Contains(e.ExerciseId) && e.Sets.Any(s => s.WeightKg > 0 && s.Kind != SetKind.WarmUp && s.Kind != SetKind.Drop)))
             .OrderByDescending(w => w.WorkoutDate).ThenByDescending(w => w.CreatedAt)
             .Take(EarlierWorkouts).ToListAsync(ct);
     }
@@ -229,6 +235,26 @@ public record ExercisePoint(DateOnly Date, decimal TopWeightKg, decimal Estimate
 {
     public string Measure { get; init; } = RecordMeasure.Weight;
     public decimal Best { get; init; }
+
+    /// <summary>
+    /// The points of one exercise, oldest first. <paramref name="history"/> is the person's whole history in it,
+    /// so that a record is judged against workouts outside <paramref name="sets"/> too.
+    /// </summary>
+    public static IReadOnlyList<ExercisePoint> For(IEnumerable<CountedSet> sets, IEnumerable<WorkoutBest> history)
+    {
+        var bests = history.ToDictionary(best => best.WorkoutId);
+        var records = PersonalRecords.Find(bests.Values).Select(best => best.WorkoutId).ToHashSet();
+        return sets.GroupBy(set => (set.WorkoutDate, set.WorkoutCreatedAt, set.WorkoutId)).OrderBy(workout => workout.Key).Select(workout =>
+        {
+            var best = bests.GetValueOrDefault(workout.Key.WorkoutId);
+            return new ExercisePoint(workout.Key.WorkoutDate, workout.Max(set => set.WeightKg ?? 0),
+                Mizan.Domain.OneRepMax.Best(workout.Select(set => (set.WeightKg, set.Reps))), records.Contains(workout.Key.WorkoutId))
+            {
+                Measure = best?.Measure ?? RecordMeasure.Weight,
+                Best = best?.Value ?? 0,
+            };
+        }).ToList();
+    }
 }
 public record ExerciseStatsDto(Guid ExerciseId, string Name, IReadOnlyList<ExercisePoint> Points)
 {
@@ -236,7 +262,7 @@ public record ExerciseStatsDto(Guid ExerciseId, string Name, IReadOnlyList<Exerc
 }
 public record HeaviestLiftDto(Guid ExerciseId, string Name, decimal WeightKg, DateOnly Date);
 
-/// <summary>Completed sets of a muscle group: in the whole range, and a week on average.</summary>
+/// <summary>Completed sets of a muscle group, warm-ups left out: in the whole range, and a week on average.</summary>
 public record MuscleGroupSetsDto(string MuscleGroup, int Sets)
 {
     public decimal SetsPerWeek { get; init; }
@@ -260,7 +286,7 @@ public sealed class GetWorkoutStatsQueryHandler : IRequestHandler<GetWorkoutStat
         var workouts = await _context.Workouts.AsNoTracking().Where(w => w.UserId == userId && w.WorkoutDate >= from && w.WorkoutDate <= to)
             .Include(w => w.Exercises).ThenInclude(e => e.Exercise).Include(w => w.Exercises).ThenInclude(e => e.Sets).ToListAsync(ct);
         var days = Math.Max(1, to.DayNumber - from.DayNumber + 1); var weeks = Math.Max(1m, days / 7m);
-        var allSets = workouts.SelectMany(w => w.Exercises.SelectMany(e => e.Sets.Select(s => (w, e, s)))).Where(x => x.s.Completed).ToList();
+        var allSets = workouts.SelectMany(w => w.Exercises.SelectMany(e => e.Sets.Select(s => (w, e, s)))).Where(x => SetKind.Counts(x.s.Completed, x.s.Kind)).ToList();
         var volume = allSets.Sum(x => (x.s.WeightKg ?? 0) * (x.s.Reps ?? 0));
         var heaviest = allSets.Where(x => x.s.WeightKg > 0).OrderByDescending(x => x.s.WeightKg).Select(x => new HeaviestLiftDto(x.e.ExerciseId, x.e.Exercise.Name, x.s.WeightKg!.Value, x.w.WorkoutDate)).FirstOrDefault();
 
@@ -268,34 +294,20 @@ public sealed class GetWorkoutStatsQueryHandler : IRequestHandler<GetWorkoutStat
         var exerciseIds = allSets.Select(x => x.e.ExerciseId).Distinct().ToList();
         var history = await WorkoutBests.ForUserAsync(_context, userId, exerciseIds, ct);
         var records = PersonalRecords.Find(history).Select(best => (best.ExerciseId, best.WorkoutId, best.Measure)).ToHashSet();
-        var bests = history.ToDictionary(best => (best.ExerciseId, best.WorkoutId));
         var inRange = workouts.Select(w => w.Id).ToHashSet();
         var personalRecordCount = records.Count(record => inRange.Contains(record.WorkoutId));
 
         var perExercise = allSets.GroupBy(x => new { x.e.ExerciseId, x.e.Exercise.Name, x.e.Exercise.MuscleGroup }).Select(group =>
         {
-            var points = group
-                .GroupBy(x => new { x.w.Id, x.w.WorkoutDate, x.w.CreatedAt })
-                .OrderBy(workout => workout.Key.WorkoutDate)
-                .ThenBy(workout => workout.Key.CreatedAt)
-                .ThenBy(workout => workout.Key.Id)
-                .Select(workout =>
-                {
-                    var best = bests.GetValueOrDefault((group.Key.ExerciseId, workout.Key.Id));
-                    return new ExercisePoint(workout.Key.WorkoutDate, workout.Max(x => x.s.WeightKg ?? 0),
-                        Mizan.Domain.OneRepMax.Best(workout.Select(x => (x.s.WeightKg, x.s.Reps))),
-                        best is not null && records.Contains((best.ExerciseId, best.WorkoutId, best.Measure)))
-                    {
-                        Measure = best?.Measure ?? RecordMeasure.Weight,
-                        Best = best?.Value ?? 0,
-                    };
-                }).ToList();
+            var points = ExercisePoint.For(
+                group.Select(x => new CountedSet(x.e.ExerciseId, x.w.Id, x.w.WorkoutDate, x.w.CreatedAt, x.s.WeightKg, x.s.Reps)),
+                history.Where(best => best.ExerciseId == group.Key.ExerciseId));
             return new ExerciseStatsDto(group.Key.ExerciseId, group.Key.Name, points) { MuscleGroup = group.Key.MuscleGroup };
         }).OrderByDescending(exercise => exercise.Points.Count).ThenBy(exercise => exercise.Name).ToList();
         var muscle = allSets.Where(x => !string.IsNullOrWhiteSpace(x.e.Exercise.MuscleGroup)).GroupBy(x => x.e.Exercise.MuscleGroup!)
             .Select(g => new MuscleGroupSetsDto(g.Key, g.Count()) { SetsPerWeek = Math.Round(g.Count() / weeks, 1) })
             .OrderByDescending(g => g.Sets).ToList();
-        var maxSession = workouts.Select(w => w.Exercises.SelectMany(e => e.Sets).Where(s => s.Completed).Sum(s => (s.WeightKg ?? 0) * (s.Reps ?? 0))).DefaultIfEmpty(0).Max();
+        var maxSession = workouts.Select(w => w.Exercises.SelectMany(e => e.Sets).Where(s => SetKind.Counts(s.Completed, s.Kind)).Sum(s => (s.WeightKg ?? 0) * (s.Reps ?? 0))).DefaultIfEmpty(0).Max();
         // A session without a duration says nothing about length, so it is left out of the average.
         var timed = workouts.Where(w => w.DurationMinutes is > 0).ToList();
         return new WorkoutStatsDto(Math.Round(workouts.Count / weeks, 2), Math.Round(allSets.Count / weeks, 2),

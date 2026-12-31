@@ -42,6 +42,37 @@ fun ListPage(
     onRefresh: (() -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
+    BarPage(title, onBack, modifier, trailing, bottom) { insets ->
+        val list = @Composable {
+            LazyColumn(
+                Modifier.widthIn(max = 640.dp).fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 12.dp),
+                content = content,
+            )
+        }
+        if (onRefresh == null) {
+            Column(Modifier.fillMaxSize().padding(insets), horizontalAlignment = Alignment.CenterHorizontally) { list() }
+        } else {
+            PullToRefreshBox(
+                isRefreshing = refreshing,
+                onRefresh = onRefresh,
+                modifier = Modifier.fillMaxSize().padding(insets),
+                contentAlignment = Alignment.TopCenter,
+            ) { list() }
+        }
+    }
+}
+
+/** What every page has: the way back and its title above, and what it is for below. */
+@Composable
+fun BarPage(
+    title: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    trailing: @Composable () -> Unit = {},
+    bottom: @Composable (ColumnScope.() -> Unit)? = null,
+    content: @Composable (PaddingValues) -> Unit,
+) {
     Scaffold(
         modifier,
         contentWindowInsets = WindowInsets.safeDrawing,
@@ -65,25 +96,8 @@ fun ListPage(
                 }
             }
         },
-    ) { insets ->
-        val list = @Composable {
-            LazyColumn(
-                Modifier.widthIn(max = 640.dp).fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 12.dp),
-                content = content,
-            )
-        }
-        if (onRefresh == null) {
-            Column(Modifier.fillMaxSize().padding(insets), horizontalAlignment = Alignment.CenterHorizontally) { list() }
-        } else {
-            PullToRefreshBox(
-                isRefreshing = refreshing,
-                onRefresh = onRefresh,
-                modifier = Modifier.fillMaxSize().padding(insets),
-                contentAlignment = Alignment.TopCenter,
-            ) { list() }
-        }
-    }
+        content = content,
+    )
 }
 
 /** Fields to fill in. What saves them is outside the scroll, so it stays above the keyboard. */

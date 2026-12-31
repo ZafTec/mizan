@@ -8,13 +8,13 @@ namespace Mizan.Application.Common;
 public static class WorkoutBests
 {
     /// <summary>
-    /// One row per exercise and workout of the person's completed sets, with the measure
+    /// One row per exercise and workout of the person's completed sets, warm-ups left out, with the measure
     /// <see cref="PersonalRecords.Best"/> picks. Only <paramref name="exerciseIds"/> when given.
     /// </summary>
     public static async Task<List<WorkoutBest>> ForUserAsync(
         IMizanDbContext context, Guid userId, IReadOnlyCollection<Guid>? exerciseIds, CancellationToken cancellationToken)
     {
-        var sets = context.ExerciseSets.Where(set => set.WorkoutExercise.Workout.UserId == userId && set.Completed);
+        var sets = context.ExerciseSets.Where(set => set.WorkoutExercise.Workout.UserId == userId && set.Completed && set.Kind != SetKind.WarmUp);
         if (exerciseIds is not null) sets = sets.Where(set => exerciseIds.Contains(set.WorkoutExercise.ExerciseId));
         var rows = await sets
             .GroupBy(set => new

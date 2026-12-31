@@ -1,6 +1,7 @@
 package com.zaftech.mizan.ui
 
 import android.text.format.DateFormat
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -21,6 +23,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -32,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -41,9 +46,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.zaftech.mizan.R
 import com.zaftech.mizan.PhotoException
+import com.zaftech.mizan.R
 import com.zaftech.mizan.api.ApiException
 import com.zaftech.mizan.api.AssistantUnavailableException
 import com.zaftech.mizan.auth.GoogleUnavailableException
@@ -84,6 +90,20 @@ fun ArrowButton(arrow: String, description: String, onClick: () -> Unit, modifie
         modifier.then(MinTarget).semantics { contentDescription = description },
         shape = MaterialTheme.shapes.small,
     ) { Text(arrow, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.headlineLarge) }
+}
+
+/** A line icon that is a button. A screen reader hears [description]. */
+@Composable
+fun IconAction(
+    @DrawableRes icon: Int,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    IconButton(onClick, modifier.size(48.dp), enabled) {
+        Icon(painterResource(icon), description, Modifier.size(24.dp))
+    }
 }
 
 @Composable
@@ -213,9 +233,9 @@ fun LinkRow(name: String, detail: String, onClick: () -> Unit, modifier: Modifie
 
 /** How far a figure is towards its target. The text beside it says the same, so it has no label. */
 @Composable
-fun Bar(value: Double, target: Double, color: Color, modifier: Modifier = Modifier) {
+fun Bar(value: Double, target: Double, color: Color, modifier: Modifier = Modifier, height: Dp = 4.dp) {
     val share = if (target > 0) (value / target).coerceIn(0.0, 1.0).toFloat() else 0f
-    Box(modifier.fillMaxWidth().height(4.dp).background(MaterialTheme.ledger.hair)) {
+    Box(modifier.fillMaxWidth().height(height).background(MaterialTheme.ledger.track)) {
         Box(Modifier.fillMaxWidth(share).fillMaxHeight().background(color))
     }
 }

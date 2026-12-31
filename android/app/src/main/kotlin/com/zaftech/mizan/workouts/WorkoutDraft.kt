@@ -21,12 +21,16 @@ import java.time.LocalDate
 import java.util.UUID
 import kotlin.math.roundToInt
 
-// The session in progress. The website keeps the same record (frontend/lib/workouts/draft.ts), and either
-// can go on with what the other started, so the names and the shape here must stay the same as there.
+// The session in progress. Another phone, an older version of this app or an agent can go on with it, so a
+// name keeps its meaning and a new field is optional.
 
 /** What a set of an exercise records. */
 @Serializable
 enum class Tracking { WeightReps, Reps, Time, Distance }
+
+/** What a set was for. A warm-up counts in no record, volume or progression. */
+@Serializable
+enum class SetKind { Working, WarmUp, Drop, Failure }
 
 val Tracking.isTimed get() = this == Tracking.Time || this == Tracking.Distance
 
@@ -51,12 +55,16 @@ data class DraftSet(
     val targetDistanceMeters: Double? = null,
     val distanceMeters: Double? = null,
     val completedAt: String? = null,
+    val kind: SetKind = SetKind.Working,
+    /** How hard it was, from 1 to 10 in half steps. */
+    val rpe: Double? = null,
     // Kept for a workout that is being changed; no screen shows them.
     val resistanceLevel: Double? = null,
     val inclinePercent: Double? = null,
     val steps: Count? = null,
 ) {
     val isDone get() = completedAt != null
+    val isWarmUp get() = kind == SetKind.WarmUp
     val reps get() = repsCompleted ?: targetReps
     val seconds get() = durationSeconds ?: targetSeconds
     val meters get() = distanceMeters ?: targetDistanceMeters
@@ -76,6 +84,8 @@ data class DraftExercise(
     @EncodeDefault val supersetWithNext: Boolean = false,
     val restSecondsMin: Count? = null,
     val restSecondsMax: Count? = null,
+    /** The empty bar that the plates go on. */
+    val barKg: Double? = null,
     val sets: List<DraftSet>,
 )
 
@@ -167,6 +177,7 @@ fun Workout.repeated(template: WorkoutTemplate?) = emptyDraft().copy(
                 weightKg = set.weightKg ?: 0.0,
                 targetSeconds = set.durationSeconds,
                 targetDistanceMeters = set.distanceMeters,
+                kind = set.kind,
             )
         }
     },
@@ -195,6 +206,8 @@ fun Workout.edited(now: Instant = Instant.now()) = WorkoutDraft(
                 targetDistanceMeters = set.distanceMeters,
                 distanceMeters = set.distanceMeters,
                 completedAt = if (set.completed) set.completedAt ?: now.toString() else null,
+                kind = set.kind,
+                rpe = set.rpe,
                 resistanceLevel = set.resistanceLevel,
                 inclinePercent = set.inclinePercent,
                 steps = set.steps,
@@ -239,13 +252,45 @@ fun WorkoutDraft.add(exercise: Exercise) = copy(exercises = exercises + exercise
 
 fun WorkoutDraft.removeExercise(uid: String) = copy(exercises = exercises.filter { it.uid != uid })
 
+/** Moves an exercise by [places] among the others. */
+fun WorkoutDraft.moveExercise(uid: String, places: Int): WorkoutDraft {
+    val from = exercises.indexOfFirst { it.uid == uid }
+    if (from < 0) return this
+    val rest = exercises.toMutableList()
+    val moved = rest.removeAt(from)
+    rest.add((from + places).coerceIn(0, rest.size), moved)
+    return copy(exercises = rest)
+}
+
+/**
+ * Puts [exercise] in the place of another, as when a machine is taken: as many sets, the same rest. What was
+ * already done of the other stays before it.
+ */
+fun WorkoutDraft.swapExercise(uid: String, exercise: Exercise) = copy(
+    exercises = exercises.flatMap { old ->
+        if (old.uid != uid) return@flatMap listOf(old)
+        val new = exercise.toDraft()
+        val (done, left) = old.sets.partition { it.isDone }
+        val swapped = new.copy(
+            supersetWithNext = old.supersetWithNext,
+            restSecondsMin = old.restSecondsMin ?: new.restSecondsMin,
+            restSecondsMax = old.restSecondsMax ?: new.restSecondsMax,
+            sets = left.map { new.sets.first().copy(uid = newId(), kind = it.kind) }.ifEmpty { new.sets },
+        )
+        if (done.isEmpty()) listOf(swapped) else listOf(old.copy(sets = done, supersetWithNext = false), swapped)
+    },
+)
+
 fun WorkoutDraft.changeExercise(uid: String, change: (DraftExercise) -> DraftExercise) =
     copy(exercises = exercises.map { if (it.uid == uid) change(it) else it })
 
 fun WorkoutDraft.changeSet(exerciseUid: String, setUid: String, change: (DraftSet) -> DraftSet) =
     changeExercise(exerciseUid) { it.changeSet(setUid, change) }
 
-/** A new weight also goes to the later sets that are not done and had the same one, so that it is typed once. */
+/**
+ * A new weight also goes to the later sets that are not done and had the same one, so that it is typed once.
+ * A warm-up's does not go to the sets after it.
+ */
 private fun DraftExercise.changeSet(uid: String, change: (DraftSet) -> DraftSet): DraftExercise {
     val index = sets.indexOfFirst { it.uid == uid }
     if (index < 0) return this
@@ -255,7 +300,7 @@ private fun DraftExercise.changeSet(uid: String, change: (DraftSet) -> DraftSet)
         sets = sets.mapIndexed { at, set ->
             when {
                 at == index -> after
-                at > index && !set.isDone && set.weightKg == before.weightKg -> set.copy(weightKg = after.weightKg)
+                at > index && !set.isDone && set.isWarmUp == before.isWarmUp && set.weightKg == before.weightKg -> set.copy(weightKg = after.weightKg)
                 else -> set
             }
         },
@@ -264,7 +309,7 @@ private fun DraftExercise.changeSet(uid: String, change: (DraftSet) -> DraftSet)
 
 /** One more set like the last. */
 fun DraftExercise.addSet(): DraftExercise {
-    val last = sets.lastOrNull()
+    val last = sets.lastOrNull { !it.isWarmUp }
     val next = DraftSet(
         targetReps = last?.targetReps,
         weightKg = if (last == null) 0.0 else last.weightKg,
@@ -274,21 +319,32 @@ fun DraftExercise.addSet(): DraftExercise {
     return copy(sets = sets + next)
 }
 
-fun DraftExercise.removeLastSet() = copy(sets = sets.dropLast(1))
+/** A warm-up before the first set that counts. Its weight is for the person to say. */
+fun DraftExercise.addWarmUp(): DraftExercise {
+    val before = sets.indexOfFirst { !it.isWarmUp }.takeIf { it >= 0 } ?: sets.size
+    val like = sets.getOrNull(before)
+    val warmUp = DraftSet(
+        targetReps = like?.targetReps,
+        targetSeconds = like?.targetSeconds,
+        targetDistanceMeters = like?.targetDistanceMeters,
+        kind = SetKind.WarmUp,
+    )
+    return copy(sets = sets.take(before) + warmUp + sets.drop(before))
+}
+
+fun DraftExercise.removeSet(uid: String) = copy(sets = sets.filter { it.uid != uid })
+
+/** The rest after each set. Nothing or 0 starts none. */
+fun DraftExercise.rest(seconds: Int?) =
+    copy(restSecondsMax = seconds ?: 0, restSecondsMin = restSecondsMin?.coerceAtMost(seconds ?: 0))
 
 /** The set to do now: the first that is not done, or the last. */
 val DraftExercise.currentSet get() = sets.firstOrNull { !it.isDone } ?: sets.lastOrNull()
 
 /** Puts the current set's weight on the others that are not done. */
 fun DraftExercise.spreadWeight(): DraftExercise {
-    val weight = currentSet?.weightKg
-    return copy(sets = sets.map { if (it.isDone) it else it.copy(weightKg = weight) })
-}
-
-/** Moves the current set's weight by [kg], within what the API takes. */
-fun DraftExercise.changeWeight(kg: Double): DraftExercise {
     val current = currentSet ?: return this
-    return changeSet(current.uid) { it.copy(weightKg = ((it.weightKg ?: 0.0) + kg).coerceIn(0.0, 1000.0)) }
+    return copy(sets = sets.map { if (it.isDone || it.isWarmUp != current.isWarmUp) it else it.copy(weightKg = current.weightKg) })
 }
 
 private fun DraftSet.done(tracking: Tracking, now: Instant) = when (tracking) {
@@ -315,6 +371,25 @@ fun WorkoutDraft.toggleSet(exerciseUid: String, setUid: String, now: Instant = I
         },
     )
 }
+
+/** The other exercise of a superset that comes after a set of this one, while it has sets left. */
+fun WorkoutDraft.partnerAfter(exerciseUid: String): DraftExercise? {
+    val at = exercises.indexOfFirst { it.uid == exerciseUid }
+    if (at < 0) return null
+    var first = at
+    while (first > 0 && exercises[first - 1].supersetWithNext) first--
+    var last = at
+    while (last < exercises.lastIndex && exercises[last].supersetWithNext) last++
+    val after = exercises.subList(at + 1, last + 1) + exercises.subList(first, at)
+    return after.firstOrNull { exercise -> exercise.sets.any { !it.isDone } }
+}
+
+/** What comes after the set that was done last: more of the same exercise, or the next one with sets left. */
+val WorkoutDraft.nextExercise: DraftExercise?
+    get() {
+        val at = exercises.indices.maxByOrNull { index -> exercises[index].sets.mapNotNull { it.completedAt }.maxOrNull().orEmpty() } ?: return null
+        return (exercises.drop(at) + exercises.take(at)).firstOrNull { exercise -> exercise.sets.any { !it.isDone } }
+    }
 
 fun WorkoutDraft.finishSets(now: Instant = Instant.now()) = copy(
     restTimer = null,
@@ -361,6 +436,8 @@ fun WorkoutDraft.toLog(unnamed: String, now: Instant = Instant.now()) = LogWorko
                     steps = set.steps,
                     completedAt = set.completedAt,
                     completed = set.isDone,
+                    kind = set.kind,
+                    rpe = set.rpe.takeIf { set.isDone },
                 )
             },
         )

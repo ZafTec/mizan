@@ -67,6 +67,10 @@ public abstract class WorkoutBodyValidator<T> : AbstractValidator<T> where T : W
                 set.RuleFor(x => x.DurationSeconds).InclusiveBetween(0, 86_400).When(x => x.DurationSeconds.HasValue);
                 set.RuleFor(x => x.DistanceMeters).InclusiveBetween(0, 1_000_000).When(x => x.DistanceMeters.HasValue);
                 set.RuleFor(x => x.Steps).InclusiveBetween(0, 200_000).When(x => x.Steps.HasValue);
+                set.RuleFor(x => x.Kind).Must(kind => kind is null || SetKind.All.Contains(kind))
+                    .WithMessage($"Kind must be one of {string.Join(", ", SetKind.All)}.");
+                set.RuleFor(x => x.Rpe).Must(rpe => rpe is null || Effort.IsValid(rpe.Value))
+                    .WithMessage("Rpe must be from 1 to 10 in half steps.");
             });
         });
     }
@@ -126,7 +130,7 @@ public class LogWorkoutCommandHandler : IRequestHandler<LogWorkoutCommand, LogWo
             .GroupBy(exercise => exercise.ExerciseId)
             .Select(group =>
             {
-                var done = group.SelectMany(exercise => exercise.Sets).Where(set => set.Completed).ToList();
+                var done = group.SelectMany(exercise => exercise.Sets).Where(set => SetKind.Counts(set.Completed, set.Kind ?? SetKind.Working)).ToList();
                 return (ExerciseId: group.Key, Best: PersonalRecords.Best(new SetMaxima(
                     done.Max(set => set.WeightKg), done.Max(set => set.Reps), done.Max(set => set.DistanceMeters), done.Max(set => set.DurationSeconds))));
             })
@@ -186,7 +190,9 @@ public class LogWorkoutCommandHandler : IRequestHandler<LogWorkoutCommand, LogWo
                     InclinePercent = setDto.InclinePercent,
                     Steps = setDto.Steps,
                     CompletedAt = setDto.CompletedAt,
-                    Completed = setDto.Completed
+                    Completed = setDto.Completed,
+                    Kind = setDto.Kind ?? SetKind.Working,
+                    Rpe = setDto.Rpe
                 });
                 totalSets++;
             }

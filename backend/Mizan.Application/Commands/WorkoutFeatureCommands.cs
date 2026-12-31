@@ -89,6 +89,8 @@ public sealed class UpdateWorkoutCommandHandler : IRequestHandler<UpdateWorkoutC
                 InclinePercent = set.InclinePercent,
                 Steps = set.Steps,
                 Completed = set.Completed,
+                Kind = set.Kind ?? SetKind.Working,
+                Rpe = set.Rpe,
                 CompletedAt = set.CompletedAt
             }).ToList()
         }).ToList();

@@ -48,6 +48,22 @@ public record ExerciseDto
 
     /// <summary>How a set of it is recorded: WeightReps, Reps, Time or Distance.</summary>
     public string Tracking => Mizan.Domain.ExerciseTracking.For(Category, Equipment, null, Name);
+
+    public static Expression<Func<Domain.Entities.Exercise, ExerciseDto>> From(Guid? viewerId) => e => new ExerciseDto
+    {
+        Id = e.Id,
+        Name = e.Name,
+        Description = e.Description,
+        Category = e.Category,
+        MuscleGroup = e.MuscleGroup,
+        Equipment = e.Equipment,
+        VideoUrl = e.VideoUrl,
+        ImageUrl = e.ImageUrl,
+        ModelUrl = e.ModelUrl,
+        IsCustom = e.IsCustom,
+        IsApproved = e.IsApproved,
+        IsOwner = viewerId.HasValue && e.CreatedByUserId == viewerId
+    };
 }
 
 public class GetExercisesQueryHandler : IRequestHandler<GetExercisesQuery, GetExercisesResult>
@@ -87,7 +103,8 @@ public class GetExercisesQueryHandler : IRequestHandler<GetExercisesQuery, GetEx
             query = query.Where(e =>
                 e.Name.ToLower().Contains(searchTerm) ||
                 e.Name.ToLower().Replace("-", "").Replace(" ", "").Contains(compact) ||
-                (e.Description != null && e.Description.ToLower().Contains(searchTerm)));
+                // The catalogue's text says how a move is done and names other things, such as a bench.
+                (e.IsCustom && e.Description != null && e.Description.ToLower().Contains(searchTerm)));
         }
 
         if (!string.IsNullOrWhiteSpace(request.Category))
@@ -115,21 +132,7 @@ public class GetExercisesQueryHandler : IRequestHandler<GetExercisesQuery, GetEx
 
         var exercises = await sortedQuery
             .ApplyPaging(request)
-            .Select(e => new ExerciseDto
-            {
-                Id = e.Id,
-                Name = e.Name,
-                Description = e.Description,
-                Category = e.Category,
-                MuscleGroup = e.MuscleGroup,
-                Equipment = e.Equipment,
-                VideoUrl = e.VideoUrl,
-                ImageUrl = e.ImageUrl,
-                ModelUrl = e.ModelUrl,
-                IsCustom = e.IsCustom,
-                IsApproved = e.IsApproved,
-                IsOwner = _currentUser.UserId.HasValue && e.CreatedByUserId == _currentUser.UserId
-            })
+            .Select(ExerciseDto.From(_currentUser.UserId))
             .ToListAsync(cancellationToken);
 
         var allExercises = _context.Exercises.Where(e => !e.IsCustom && e.IsApproved);

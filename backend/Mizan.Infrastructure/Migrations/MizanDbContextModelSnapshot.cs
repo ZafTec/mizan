@@ -17,7 +17,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226194021_PhotoUploads";
+    public override string LastMigrationId => "20261230220409_SetKindsAndExerciseGuides";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1685,6 +1685,14 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("numeric(5,2)")
                     .HasColumnName("incline_percent");
 
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasDefaultValue("Working")
+                    .HasColumnName("kind");
+
                 b.Property<int?>("Reps")
                     .HasColumnType("integer")
                     .HasColumnName("reps");
@@ -1693,6 +1701,11 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(8, 2)
                     .HasColumnType("numeric(8,2)")
                     .HasColumnName("resistance_level");
+
+                b.Property<decimal?>("Rpe")
+                    .HasPrecision(3, 1)
+                    .HasColumnType("numeric(3,1)")
+                    .HasColumnName("rpe");
 
                 b.Property<int>("SetNumber")
                     .HasColumnType("integer")

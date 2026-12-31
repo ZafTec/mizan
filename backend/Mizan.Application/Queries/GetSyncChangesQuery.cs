@@ -4,6 +4,7 @@ using Mizan.Contracts.Notifications;
 using Mizan.Contracts.Nutrition;
 using Microsoft.EntityFrameworkCore;
 using Mizan.Application.Interfaces;
+using Mizan.Domain;
 using Mizan.Domain.Entities;
 
 namespace Mizan.Application.Queries;
@@ -208,7 +209,8 @@ public sealed class GetSyncChangesQueryHandler : IRequestHandler<GetSyncChangesQ
         w.Exercises.OrderBy(x => x.SortOrder).Select(x => new WorkoutExerciseSummaryDto(
             x.Id, x.ExerciseId, x.Exercise.Name, x.Exercise.Category, x.Exercise.MuscleGroup, x.SortOrder, x.Notes, x.SupersetWithNext,
             x.Sets.OrderBy(s => s.SetNumber).Select(s => new WorkoutSetDto(
-                s.SetNumber, s.Reps, s.WeightKg, s.DurationSeconds, s.DistanceMeters, s.ResistanceLevel, s.InclinePercent, s.Steps, s.CompletedAt, s.Completed)).ToList()
+                s.SetNumber, s.Reps, s.WeightKg, s.DurationSeconds, s.DistanceMeters, s.ResistanceLevel, s.InclinePercent, s.Steps, s.CompletedAt, s.Completed)
+            { Kind = s.Kind, Rpe = s.Rpe }).ToList()
         )
         { Equipment = x.Exercise.Equipment }).ToList());
 }

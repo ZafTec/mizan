@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Mizan.Application.Common;
 using Mizan.Application.Interfaces;
+using Mizan.Domain;
 using Mizan.Domain.Entities;
 
 namespace Mizan.Application.Queries;
@@ -33,11 +34,11 @@ public record WorkoutSummaryDto(
     List<WorkoutExerciseSummaryDto> Exercises
 )
 {
-    /// <summary>Sets ticked as done; a set planned but not done is not counted.</summary>
-    public int CompletedSets => Exercises.Sum(exercise => exercise.Sets.Count(set => set.Completed));
+    /// <summary>Sets ticked as done; a warm-up, or a set planned but not done, is not counted.</summary>
+    public int CompletedSets => Exercises.Sum(exercise => exercise.Sets.Count(set => SetKind.Counts(set.Completed, set.Kind)));
 
-    /// <summary>Weight times reps over the completed sets, kg.</summary>
-    public decimal VolumeKg => Exercises.Sum(exercise => exercise.Sets.Where(set => set.Completed).Sum(set => (set.WeightKg ?? 0) * (set.Reps ?? 0)));
+    /// <summary>Weight times reps over the sets <see cref="CompletedSets"/> counts, kg.</summary>
+    public decimal VolumeKg => Exercises.Sum(exercise => exercise.Sets.Where(set => SetKind.Counts(set.Completed, set.Kind)).Sum(set => (set.WeightKg ?? 0) * (set.Reps ?? 0)));
 }
 
 public record WorkoutExerciseSummaryDto(
@@ -70,7 +71,14 @@ public record WorkoutSetDto(
     int? Steps,
     DateTime? CompletedAt,
     bool Completed
-);
+)
+{
+    /// <summary>Working, WarmUp, Drop or Failure (<see cref="SetKind"/>).</summary>
+    public string Kind { get; init; } = SetKind.Working;
+
+    /// <summary>How hard it was, 1 to 10 (RPE), when the person noted it.</summary>
+    public decimal? Rpe { get; init; }
+}
 
 public class GetWorkoutsQueryHandler : IRequestHandler<GetWorkoutsQuery, PagedResult<WorkoutSummaryDto>>
 {
@@ -144,7 +152,8 @@ public class GetWorkoutsQueryHandler : IRequestHandler<GetWorkoutsQuery, PagedRe
                         s.Steps,
                         s.CompletedAt,
                         s.Completed
-                    )).ToList()
+                    )
+                    { Kind = s.Kind, Rpe = s.Rpe }).ToList()
                 )
                 { Equipment = we.Exercise.Equipment }).ToList()
             ))

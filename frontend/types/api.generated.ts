@@ -5975,6 +5975,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Exercises/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    ids?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExercisePerformanceDto"][];
+                        "application/json": components["schemas"]["ExercisePerformanceDto"][];
+                        "text/json": components["schemas"]["ExercisePerformanceDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Exercises/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExerciseHistoryDto"];
+                        "application/json": components["schemas"]["ExerciseHistoryDto"];
+                        "text/json": components["schemas"]["ExerciseHistoryDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Exercises/{id}": {
         parameters: {
             query?: never;
@@ -16211,6 +16292,19 @@ export interface components {
             isOwner: boolean;
             readonly tracking: string;
         };
+        ExerciseHistoryDto: {
+            exercise: components["schemas"]["ExerciseDto"];
+            records: components["schemas"]["ExerciseRecordDto"][];
+            estimatedOneRepMax?: components["schemas"]["ExerciseRecordDto"];
+            points: components["schemas"]["ExercisePoint"][];
+            sessions: components["schemas"]["ExerciseSessionDtoPagedResult"];
+        };
+        ExercisePerformanceDto: {
+            /** Format: uuid */
+            exerciseId: string;
+            last: components["schemas"]["ExerciseSessionDto"][];
+            records: components["schemas"]["ExerciseRecordDto"][];
+        };
         ExercisePoint: {
             /** Format: date */
             date: string;
@@ -16222,6 +16316,33 @@ export interface components {
             measure: string;
             /** Format: double */
             best: number;
+        };
+        ExerciseRecordDto: {
+            measure: string;
+            /** Format: double */
+            value: number;
+            /** Format: date */
+            date: string;
+        };
+        ExerciseSessionDto: {
+            /** Format: uuid */
+            workoutId: string;
+            workoutName?: string | null;
+            /** Format: date */
+            date: string;
+            notes?: string | null;
+            sets: components["schemas"]["WorkoutSetDto"][];
+        };
+        ExerciseSessionDtoPagedResult: {
+            items: components["schemas"]["ExerciseSessionDto"][];
+            /** Format: int32 */
+            totalCount: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            readonly totalPages: number;
         };
         ExerciseSetDto: {
             /** Format: int32 */
@@ -16241,6 +16362,9 @@ export interface components {
             /** Format: date-time */
             completedAt?: string | null;
             completed: boolean;
+            kind?: string | null;
+            /** Format: double */
+            rpe?: number | null;
         };
         ExerciseStatsDto: {
             /** Format: uuid */
@@ -19880,6 +20004,9 @@ export interface components {
             /** Format: date-time */
             completedAt?: string | null;
             completed: boolean;
+            kind: string;
+            /** Format: double */
+            rpe?: number | null;
         };
         WorkoutStatsDto: {
             /** Format: double */

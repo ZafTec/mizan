@@ -1,5 +1,8 @@
 package com.zaftech.mizan.ui
 
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -8,10 +11,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
@@ -72,6 +77,8 @@ import com.zaftech.mizan.ui.today.Notices
 import com.zaftech.mizan.ui.today.TodayScreen
 import com.zaftech.mizan.ui.today.TodayViewModel
 import com.zaftech.mizan.ui.workouts.ExercisePicker
+import com.zaftech.mizan.ui.workouts.ExerciseScreen
+import com.zaftech.mizan.ui.workouts.ExerciseViewModel
 import com.zaftech.mizan.ui.workouts.FinishedScreen
 import com.zaftech.mizan.ui.workouts.ProgressScreen
 import com.zaftech.mizan.ui.workouts.ProgressViewModel
@@ -90,7 +97,9 @@ import com.zaftech.mizan.ui.workouts.WorkoutsActions
 import com.zaftech.mizan.ui.workouts.WorkoutsScreen
 import com.zaftech.mizan.ui.workouts.WorkoutsViewModel
 import com.zaftech.mizan.ui.workouts.toRow
+import com.zaftech.mizan.workouts.RestAlert
 import com.zaftech.mizan.workouts.add
+import com.zaftech.mizan.workouts.swapExercise
 import com.zaftech.mizan.workouts.emptyDraft
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
@@ -186,6 +195,9 @@ private data class TemplateKey(val visit: String, val id: String) : NavKey
 /** Without ids it makes a new template; [workoutId] is a workout to make one from. */
 @Serializable
 private data class EditTemplateKey(val visit: String, val templateId: String? = null, val workoutId: String? = null) : NavKey
+
+@Serializable
+private data class ExerciseKey(val visit: String, val id: String, val name: String) : NavKey
 
 @Serializable
 private data class ProgressKey(val visit: String) : NavKey
@@ -552,16 +564,28 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                     onRepeat = model::repeat,
                     onEdit = model::edit,
                     onSaveAsTemplate = { open(key, EditTemplateKey(visit, workoutId = key.id)) },
+                    onExercise = { open(key, ExerciseKey(visit, it.exerciseId, it.exerciseName)) },
                     onRemove = model::remove,
                 )
             }
             entry<SessionKey> { key ->
                 val model = viewModel { SessionViewModel(services.api, services.workouts) }
                 val end by model.state.collectAsStateWithLifecycle()
+                val performance by model.performance.collectAsStateWithLifecycle()
                 val unnamed = stringResource(R.string.workout)
+                val alert = askForRestAlert(services.restAlert, notices.onNotifications)
                 // Counts the visits to the exercises; not set while the session itself shows.
                 var picks by rememberSaveable { mutableIntStateOf(0) }
                 var picking by rememberSaveable { mutableStateOf(false) }
+                // Keeps the place in the workout, and what is open there, while an exercise is picked.
+                val kept = rememberSaveableStateHolder()
+                // The exercise that gives its place to the picked one.
+                var swapping by rememberSaveable { mutableStateOf<String?>(null) }
+                val pick = { inPlaceOf: String? ->
+                    swapping = inPlaceOf
+                    picks++
+                    picking = true
+                }
                 val draft = training.draft
                 val logged = end.logged
                 val over = training.ready && draft == null && logged == null
@@ -579,26 +603,32 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         services.api,
                         picks,
                         onPick = { exercise ->
-                            model.change { it.add(exercise) }
+                            val old = swapping
+                            model.change { if (old == null) it.add(exercise) else it.swapExercise(old, exercise) }
                             picking = false
                         },
                         onBack = { picking = false },
+                        onShow = { open(key, ExerciseKey(visit, it.id, it.name)) },
+                        title = if (swapping == null) R.string.add_exercise else R.string.swap_exercise,
                     )
-                    else -> SessionScreen(
-                        draft,
-                        training.note,
-                        end,
-                        SessionActions(
-                            onBack = { close(key) },
-                            onChange = model::change,
-                            onAddExercise = {
-                                picks++
-                                picking = true
-                            },
-                            onFinish = { model.finish(it, unnamed) },
-                            onDiscard = model::discard,
-                        ),
-                    )
+                    else -> kept.SaveableStateProvider("session") {
+                        SessionScreen(
+                            draft,
+                            training.note,
+                            performance,
+                            end,
+                            SessionActions(
+                                onBack = { close(key) },
+                                onChange = model::change,
+                                onAddExercise = { pick(null) },
+                                onSwapExercise = { pick(it.uid) },
+                                onExercise = { open(key, ExerciseKey(visit, it.exerciseId, it.name)) },
+                                onFinish = { model.finish(it, unnamed) },
+                                onDiscard = model::discard,
+                                onAlert = alert,
+                            ),
+                        )
+                    }
                 }
             }
             entry<TemplatesKey> { key ->
@@ -641,6 +671,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                             picking = false
                         },
                         onBack = { picking = false },
+                        onShow = { open(key, ExerciseKey(visit, it.id, it.name)) },
                     )
                 } else {
                     TemplateEditorScreen(
@@ -659,10 +690,54 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
             }
             entry<ProgressKey> { key ->
                 val model = viewModel { ProgressViewModel(services.api) }
-                ProgressScreen(loaded(model) { }, onBack = { close(key) }, onRefresh = model::refresh, onRange = model::show)
+                ProgressScreen(
+                    loaded(model) { },
+                    onBack = { close(key) },
+                    onRefresh = model::refresh,
+                    onRange = model::show,
+                    onExercise = { open(key, ExerciseKey(visit, it.exerciseId, it.name)) },
+                )
+            }
+            entry<ExerciseKey> { key ->
+                val model = viewModel { ExerciseViewModel(services.api, key.id) }
+                ExerciseScreen(
+                    key.name,
+                    loaded(model) { },
+                    onBack = { close(key) },
+                    onRefresh = model::refresh,
+                    onOlder = model::older,
+                    onVideo = openPage,
+                )
             }
         },
     )
+}
+
+/**
+ * While the session shows, the end of a rest needs no notification. The answer asks the person to let the
+ * phone alert them the rest of the time: null once it does.
+ */
+@Composable
+private fun askForRestAlert(alert: RestAlert?, onNotifications: () -> Unit): (() -> Unit)? {
+    val context = LocalContext.current
+    var notifications by remember { mutableStateOf(true) }
+    var exact by remember { mutableStateOf(true) }
+    LifecycleResumeEffect(alert) {
+        RestAlert.watched = true
+        // Both change only in a dialog or the settings, from which the person comes back.
+        if (alert != null) {
+            notifications = alert.notificationsAllowed
+            exact = alert.exactAllowed
+        }
+        onPauseOrDispose { RestAlert.watched = false }
+    }
+    return when {
+        !notifications -> onNotifications
+        !exact && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            { context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri())) }
+        }
+        else -> null
+    }
 }
 
 /** The state of [model], loaded again whenever its screen shows, and [onNext] once its task is done. */

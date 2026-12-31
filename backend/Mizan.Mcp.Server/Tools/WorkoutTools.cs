@@ -26,7 +26,7 @@ public sealed class WorkoutTools
     public Task<string> GetWorkout(string id, CancellationToken ct = default) => _api.GetAsync($"/api/Workouts/{id}", ct);
 
     [McpServerTool(Name = "log_workout", Idempotent = false)]
-    [Description("Log a workout. exercisesJson must be an array of {exerciseId,notes?,supersetWithNext?,sets:[{reps?,weightKg?,durationSeconds?,distanceMeters?,completedAt?,completed?}]}.")]
+    [Description("Log a workout. exercisesJson must be an array of {exerciseId,notes?,supersetWithNext?,sets:[{reps?,weightKg?,durationSeconds?,distanceMeters?,completedAt?,completed?,kind?,rpe?}]}. kind is Working, WarmUp, Drop or Failure; a warm-up counts in no record or volume. rpe is 1 to 10.")]
     public Task<string> LogWorkout(string name, string workoutDate, string exercisesJson, int? durationMinutes = null,
         decimal? bodyweightKg = null, string? notes = null, string? templateId = null, CancellationToken ct = default)
         => _api.PostAsync("/api/Workouts", new LogWorkoutRequest

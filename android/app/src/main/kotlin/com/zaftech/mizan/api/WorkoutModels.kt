@@ -1,5 +1,6 @@
 package com.zaftech.mizan.api
 
+import com.zaftech.mizan.workouts.SetKind
 import com.zaftech.mizan.workouts.Tracking
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
@@ -49,6 +50,8 @@ data class WorkoutSet(
     val steps: Int? = null,
     val completedAt: String? = null,
     val completed: Boolean,
+    val kind: SetKind = SetKind.Working,
+    val rpe: Double? = null,
 )
 
 /** The body of both logging a workout and changing one. [publish] is read only when logging. */
@@ -118,7 +121,46 @@ data class Exercise(
     val muscleGroup: String? = null,
     val equipment: String? = null,
     val tracking: Tracking,
+    /** How it is done. */
+    val description: String? = null,
+    val videoUrl: String? = null,
 )
+
+/** An exercise as one earlier workout had it. */
+@Serializable
+data class ExerciseSession(
+    val workoutId: String,
+    val workoutName: String? = null,
+    val date: String,
+    val notes: String? = null,
+    val sets: List<WorkoutSet>,
+)
+
+/** The best so far, in the unit that [measure] names, as in [PersonalRecord]. */
+@Serializable
+data class ExerciseRecord(val measure: String, val value: Double, val date: String)
+
+/** What to look at while doing an exercise again. [last] has one entry for each time the last workout had it. */
+@Serializable
+data class ExercisePerformance(
+    val exerciseId: String,
+    val last: List<ExerciseSession> = emptyList(),
+    val records: List<ExerciseRecord> = emptyList(),
+)
+
+@Serializable
+data class ExerciseHistory(
+    val exercise: Exercise,
+    val records: List<ExerciseRecord> = emptyList(),
+    val estimatedOneRepMax: ExerciseRecord? = null,
+    /** Oldest first. */
+    val points: List<ExercisePoint> = emptyList(),
+    /** Newest first. */
+    val sessions: ExerciseSessionPage,
+)
+
+@Serializable
+data class ExerciseSessionPage(val items: List<ExerciseSession>, val totalCount: Int)
 
 @Serializable
 data class NewExercise(

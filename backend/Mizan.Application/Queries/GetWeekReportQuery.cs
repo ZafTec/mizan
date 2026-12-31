@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Mizan.Application.Interfaces;
 using Mizan.Contracts.Nutrition;
+using Mizan.Domain;
 
 namespace Mizan.Application.Queries;
 
@@ -70,7 +71,7 @@ public sealed class GetWeekReportQueryHandler : IRequestHandler<GetWeekReportQue
         var workouts = _context.Workouts.AsNoTracking().Where(w => w.UserId == userId && w.WorkoutDate >= from && w.WorkoutDate <= to);
         return new WeekReportTraining(
             await workouts.CountAsync(ct),
-            await workouts.SelectMany(w => w.Exercises).SelectMany(e => e.Sets).CountAsync(set => set.Completed, ct));
+            await workouts.SelectMany(w => w.Exercises).SelectMany(e => e.Sets).CountAsync(set => set.Completed && set.Kind != SetKind.WarmUp, ct));
     }
 
     private async Task<WeekReportWeight?> WeightAsync(Guid userId, DateOnly from, DateOnly to, CancellationToken ct)

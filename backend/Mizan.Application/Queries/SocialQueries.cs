@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Mizan.Application.Interfaces;
 using Mizan.Application.Features;
+using Mizan.Domain;
 using Mizan.Domain.Features;
 
 namespace Mizan.Application.Queries;
@@ -93,7 +94,7 @@ public sealed class GetSocialFeedQueryHandler : IRequestHandler<GetSocialFeedQue
                 TotalVolumeKg = item.Workout == null
                     ? 0
                     : item.Workout.Exercises.SelectMany(exercise => exercise.Sets)
-                        .Where(set => set.Completed)
+                        .Where(set => set.Completed && set.Kind != SetKind.WarmUp)
                         .Sum(set => (set.WeightKg ?? 0) * (set.Reps ?? 0))
             })
             .ToListAsync(ct);
@@ -109,9 +110,9 @@ public sealed class GetSocialFeedQueryHandler : IRequestHandler<GetSocialFeedQue
                 Summary = new WorkoutFeedExerciseDto(
                     exercise.Exercise.Name,
                     exercise.Exercise.MuscleGroup,
-                    exercise.Sets.Count(set => set.Completed),
-                    exercise.Sets.Any(set => set.Completed) ? exercise.Sets.Where(set => set.Completed).Max(set => set.WeightKg ?? 0) : 0,
-                    exercise.Sets.Any(set => set.Completed) ? exercise.Sets.Where(set => set.Completed).Max(set => set.Reps ?? 0) : 0)
+                    exercise.Sets.Count(set => set.Completed && set.Kind != SetKind.WarmUp),
+                    exercise.Sets.Any(set => set.Completed && set.Kind != SetKind.WarmUp) ? exercise.Sets.Where(set => set.Completed && set.Kind != SetKind.WarmUp).Max(set => set.WeightKg ?? 0) : 0,
+                    exercise.Sets.Any(set => set.Completed && set.Kind != SetKind.WarmUp) ? exercise.Sets.Where(set => set.Completed && set.Kind != SetKind.WarmUp).Max(set => set.Reps ?? 0) : 0)
             })
             .ToListAsync(ct);
         var exercisesByWorkout = exerciseRows

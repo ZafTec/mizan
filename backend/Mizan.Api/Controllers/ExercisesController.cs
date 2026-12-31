@@ -26,6 +26,18 @@ public class ExercisesController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>The caller's last sets and records in each exercise given; one never done is left out.</summary>
+    [HttpGet("performance")]
+    [Authorize(Policy = AuthPolicies.UserOrMcp)]
+    public async Task<ActionResult<IReadOnlyList<ExercisePerformanceDto>>> Performance([FromQuery] List<Guid> ids) =>
+        Ok(await _mediator.Send(new GetExercisePerformanceQuery(ids)));
+
+    /// <summary>One exercise with how it is done, and the caller's records and sessions in it.</summary>
+    [HttpGet("{id:guid}/history")]
+    [Authorize(Policy = AuthPolicies.UserOrMcp)]
+    public async Task<ActionResult<ExerciseHistoryDto>> History(Guid id, [FromQuery] int page = 1, [FromQuery] int pageSize = 20) =>
+        await _mediator.Send(new GetExerciseHistoryQuery(id, page, pageSize)) is { } history ? Ok(history) : NotFound();
+
     [HttpPost]
     [Authorize(Policy = AuthPolicies.UserOrMcp)]
     public async Task<ActionResult<CreateExerciseResult>> CreateExercise([FromBody] CreateExerciseCommand command)
