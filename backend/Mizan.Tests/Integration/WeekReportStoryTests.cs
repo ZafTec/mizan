@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Mizan.Application.Ai.Tools;
 using Mizan.Application.Interfaces;
+using Mizan.Application.Queries;
 using Mizan.Contracts.Ai;
 using Mizan.Contracts.Nutrition;
 using Mizan.Domain.Entities;
@@ -58,6 +59,34 @@ public sealed class WeekReportStoryTests
         var before = (await client.GetFromJsonAsync<WeekReportDto>($"/api/Nutrition/week-report?to={Today.AddDays(-7):yyyy-MM-dd}"))!;
         before.Summary.Should().Contain("No food was logged in these 7 days.").And.Contain("No workouts logged.");
         (await client.GetAsync($"/api/Nutrition/week-report/image?to={Today.AddDays(-7):yyyy-MM-dd}")).StatusCode.Should().Be(HttpStatusCode.OK);
+        user.Should().NotBeEmpty();
+    }
+
+    /// <summary>
+    /// A person looks back over more than a week: each logged day is judged against the calorie target except today, and
+    /// the averages and the days that reached the protein target come with it. Without a goal nothing is judged.
+    /// </summary>
+    [Fact]
+    public async Task APersonLooksBackOverTheirDays()
+    {
+        var (client, user) = await PersonWithAWeekAsync();
+
+        var range = (await client.GetFromJsonAsync<DailyNutritionRangeResult>("/api/Meals/range?days=14"))!;
+
+        range.Days.Select(day => (day.Date, day.Standing)).Should().Equal(
+            (Today.AddDays(-5), "OnTarget"), (Today.AddDays(-2), "OnTarget"), (Today, "InProgress"));
+        range.AverageCalories.Should().Be(2000m);
+        range.AverageProteinGrams.Should().Be(110m);
+        range.AverageLeavesOutToday.Should().BeTrue();
+        range.TargetCalories.Should().Be(2100m);
+        range.ProteinTargetDays.Should().Be(0);
+
+        // A new goal is seen at once, though no food was logged since.
+        (await client.PostAsJsonAsync("/api/Goals", new { goalType = "maintenance", targetCalories = 1500, targetProteinGrams = 100 }))
+            .IsSuccessStatusCode.Should().BeTrue();
+        var stricter = (await client.GetFromJsonAsync<DailyNutritionRangeResult>("/api/Meals/range?days=14"))!;
+        stricter.Days.Select(day => day.Standing).Should().Equal("Over", "Over", "InProgress");
+        stricter.ProteinTargetDays.Should().Be(2);
         user.Should().NotBeEmpty();
     }
 

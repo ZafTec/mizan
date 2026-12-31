@@ -71,6 +71,10 @@ import com.zaftech.mizan.ui.log.LogScreen
 import com.zaftech.mizan.ui.log.LogViewModel
 import com.zaftech.mizan.ui.log.MealSource
 import com.zaftech.mizan.ui.log.mealTypeAt
+import com.zaftech.mizan.ui.history.HistoryScreen
+import com.zaftech.mizan.ui.history.HistoryViewModel
+import com.zaftech.mizan.ui.history.TrendsScreen
+import com.zaftech.mizan.ui.history.TrendsViewModel
 import com.zaftech.mizan.ui.more.MoreActions
 import com.zaftech.mizan.ui.more.MoreScreen
 import com.zaftech.mizan.ui.plans.EditPlanScreen
@@ -188,6 +192,16 @@ private data class EstimateKey(
     val words: String? = null,
     val photo: String? = null,
 ) : NavKey
+
+/** A day of the diary, opened from the history. */
+@Serializable
+private data class DayKey(val visit: String, val date: String) : NavKey
+
+@Serializable
+private data class HistoryKey(val visit: String) : NavKey
+
+@Serializable
+private data class TrendsKey(val visit: String) : NavKey
 
 @Serializable
 private data class MoreKey(val visit: String) : NavKey
@@ -404,6 +418,42 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
         backStack.add(key)
     }
 
+    @Composable
+    fun DayPage(key: NavKey, date: LocalDate?, onBack: (() -> Unit)?) {
+        val model = viewModel { TodayViewModel(services.api, date) }
+        val state by model.state.collectAsStateWithLifecycle()
+        val logging by model.logging.collectAsStateWithLifecycle()
+        // Covers opening the app, coming back to it, and returning from the log screen.
+        LifecycleResumeEffect(model) {
+            model.refresh()
+            onPauseOrDispose { }
+        }
+        TodayScreen(
+            state,
+            notices,
+            onMove = model::move,
+            onRefresh = model::refresh,
+            onLog = { meal ->
+                open(key, LogKey(visit, state.date.toString(), meal ?: mealTypeAt(LocalTime.now().hour)))
+            },
+            onGoal = { open(key, GoalKey(visit)) },
+            onAddWater = model::addWater,
+            onRemove = model::remove,
+            onAddMeasurement = { open(key, LogMeasurementKey(visit, state.date.toString())) },
+            onMeasurements = { open(key, MeasurementsKey(visit)) },
+            unfinished = training.draft,
+            onWorkout = { open(key, WorkoutKey(visit, it.id)) },
+            onResumeWorkout = { open(key, SessionKey(visit)) },
+            onWorkouts = { open(key, WorkoutsKey(visit)) },
+            logging = logging,
+            onPlan = { open(key, PlanKey(visit, it)) },
+            onLogPlanned = { entries -> state.day?.plan?.let { model.logPlanned(it.planId, entries) } },
+            onAsk = { open(key, AskKey(visit)) },
+            onMore = { open(key, MoreKey(visit)) },
+            onBack = onBack,
+        )
+    }
+
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
@@ -412,44 +462,15 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
             rememberViewModelStoreNavEntryDecorator(),
         ),
         entryProvider = entryProvider {
-            entry<TodayKey> { key ->
-                val model = viewModel { TodayViewModel(services.api) }
-                val state by model.state.collectAsStateWithLifecycle()
-                val logging by model.logging.collectAsStateWithLifecycle()
-                // Covers opening the app, coming back to it, and returning from the log screen.
-                LifecycleResumeEffect(model) {
-                    model.refresh()
-                    onPauseOrDispose { }
-                }
-                TodayScreen(
-                    state,
-                    notices,
-                    onMove = model::move,
-                    onRefresh = model::refresh,
-                    onLog = { meal ->
-                        open(key, LogKey(visit, state.date.toString(), meal ?: mealTypeAt(LocalTime.now().hour)))
-                    },
-                    onGoal = { open(key, GoalKey(visit)) },
-                    onAddWater = model::addWater,
-                    onRemove = model::remove,
-                    onAddMeasurement = { open(key, LogMeasurementKey(visit, state.date.toString())) },
-                    onMeasurements = { open(key, MeasurementsKey(visit)) },
-                    unfinished = training.draft,
-                    onWorkout = { open(key, WorkoutKey(visit, it.id)) },
-                    onResumeWorkout = { open(key, SessionKey(visit)) },
-                    onWorkouts = { open(key, WorkoutsKey(visit)) },
-                    logging = logging,
-                    onPlan = { open(key, PlanKey(visit, it)) },
-                    onLogPlanned = { entries -> state.day?.plan?.let { model.logPlanned(it.planId, entries) } },
-                    onAsk = { open(key, AskKey(visit)) },
-                    onMore = { open(key, MoreKey(visit)) },
-                )
-            }
+            entry<TodayKey> { key -> DayPage(key, null, null) }
+            entry<DayKey> { key -> DayPage(key, LocalDate.parse(key.date)) { close(key) } }
             entry<MoreKey> { key ->
                 MoreScreen(
                     MoreActions(
                         onBack = { close(key) },
                         onAsk = { open(key, AskKey(visit)) },
+                        onHistory = { open(key, HistoryKey(visit)) },
+                        onProgress = { open(key, TrendsKey(visit)) },
                         onFoods = { open(key, FoodsKey(visit)) },
                         onRecipes = { open(key, RecipesKey(visit)) },
                         onPlans = { open(key, PlansKey(visit)) },
@@ -978,6 +999,27 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onSave = model::save,
                     )
                 }
+            }
+            entry<HistoryKey> { key ->
+                val model = viewModel { HistoryViewModel(services.api) }
+                HistoryScreen(
+                    loaded(model) { },
+                    onBack = { close(key) },
+                    onRefresh = model::refresh,
+                    onEarlier = model::earlier,
+                    onLater = model::later,
+                    onDay = { open(key, DayKey(visit, it.toString())) },
+                )
+            }
+            entry<TrendsKey> { key ->
+                val model = viewModel { TrendsViewModel(services.api) }
+                TrendsScreen(
+                    loaded(model) { },
+                    onBack = { close(key) },
+                    onRefresh = model::refresh,
+                    onPeriod = model::show,
+                    onTraining = { open(key, ProgressKey(visit)) },
+                )
             }
             entry<ProgressKey> { key ->
                 val model = viewModel { ProgressViewModel(services.api) }

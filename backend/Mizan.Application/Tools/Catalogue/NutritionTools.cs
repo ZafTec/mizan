@@ -191,7 +191,7 @@ public static class NutritionTools
                 new ToolMode
                 {
                     Name = "range",
-                    Summary = "Daily totals from from to to, at most 90 days, for trends.",
+                    Summary = "Daily totals from from to to, at most 90 days, for trends, with the averages and how each day stood against the calorie target.",
                     Area = McpScopes.NutritionRead,
                     Requests = [typeof(GetDailyNutritionRangeQuery)],
                     Replaces = ["get_nutrition_range"],

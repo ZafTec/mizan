@@ -33,6 +33,8 @@ class MizanApi(
 
     suspend fun nutrition(date: LocalDate): DailyNutrition = read(url("Nutrition/daily", "date" to date))
 
+    suspend fun loggedDays(days: Int, end: LocalDate): LoggedDays = read(url("Meals/range", "days" to days, "endDate" to end))
+
     suspend fun hydration(date: LocalDate): Hydration = read(url("Hydration", "date" to date))
 
     suspend fun searchFoods(term: String): List<Food> =
@@ -370,6 +372,10 @@ class MizanApi(
     suspend fun measurements(page: Int, pageSize: Int): MeasurementPage =
         read(url("BodyMeasurements", "page" to page, "pageSize" to pageSize))
 
+    /** Newest first, at most 100. */
+    suspend fun measurements(from: LocalDate, to: LocalDate): List<Measurement> =
+        read<MeasurementPage>(url("BodyMeasurements", "from" to from, "to" to to, "pageSize" to 100)).items
+
     suspend fun measurement(date: LocalDate): Measurement? =
         read<MeasurementPage>(url("BodyMeasurements", "from" to date, "to" to date)).items.firstOrNull()
 
@@ -411,8 +417,11 @@ class MizanApi(
     suspend fun workouts(page: Int, pageSize: Int): WorkoutPage =
         read(url("Workouts", "page" to page, "pageSize" to pageSize))
 
-    suspend fun workouts(date: LocalDate): List<Workout> =
-        read<WorkoutPage>(url("Workouts", "from" to date, "to" to date)).items
+    suspend fun workouts(date: LocalDate): List<Workout> = workouts(date, date).items
+
+    /** Newest first, at most 100; the total counts them all. */
+    suspend fun workouts(from: LocalDate, to: LocalDate): WorkoutPage =
+        read(url("Workouts", "from" to from, "to" to to, "pageSize" to 100))
 
     suspend fun workout(id: String): Workout = read(url("Workouts/$id"))
 

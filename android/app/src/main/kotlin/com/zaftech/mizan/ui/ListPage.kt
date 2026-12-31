@@ -89,13 +89,7 @@ fun BarPage(
         modifier,
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
-            Row(
-                Modifier.background(MaterialTheme.colorScheme.background).statusBarsPadding().pageWidth().padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconAction(R.drawable.ic_chevron_left, stringResource(R.string.back), onBack)
-                SectionHeader(title, Modifier.weight(1f)) { Row { trailing() } }
-            }
+            PageBar(title, onBack, trailing)
         },
         bottomBar = {
             if (bottom != null) {
@@ -110,6 +104,17 @@ fun BarPage(
         },
         content = content,
     )
+}
+
+@Composable
+fun PageBar(title: String, onBack: () -> Unit, trailing: @Composable () -> Unit = {}) {
+    Row(
+        Modifier.background(MaterialTheme.colorScheme.background).statusBarsPadding().pageWidth().padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconAction(R.drawable.ic_chevron_left, stringResource(R.string.back), onBack)
+        SectionHeader(title, Modifier.weight(1f)) { Row { trailing() } }
+    }
 }
 
 /** Fields to fill in. What saves them is outside the scroll, so it stays above the keyboard. */

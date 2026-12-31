@@ -148,6 +148,8 @@ test("History opens a dated log and logging preserves that date", async ({
   await expect(
     page.getByRole("heading", { name: "History", exact: true }),
   ).toBeVisible();
+  await expect(page.getByLabel("14-day summary")).toContainText("1,987");
+  await expect(page.getByText("On target").first()).toBeAttached();
   await page
     .getByRole("link", { name: /View log for/ })
     .nth(1)

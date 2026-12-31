@@ -51,6 +51,7 @@ import com.zaftech.mizan.ui.LinkRow
 import com.zaftech.mizan.ui.LoadingRows
 import com.zaftech.mizan.ui.Macro
 import com.zaftech.mizan.ui.MutedText
+import com.zaftech.mizan.ui.PageBar
 import com.zaftech.mizan.ui.PrimaryButton
 import com.zaftech.mizan.ui.RemoveDialog
 import com.zaftech.mizan.ui.Rule
@@ -97,11 +98,14 @@ fun TodayScreen(
     onLogPlanned: (List<PlanEntry>) -> Unit,
     onAsk: () -> Unit,
     onMore: () -> Unit,
+    /** For a day opened from the history. */
+    onBack: (() -> Unit)? = null,
 ) {
     var removing by remember { mutableStateOf<MealLine?>(null) }
 
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
+        topBar = { if (onBack != null) PageBar(stringResource(R.string.history), onBack) },
         bottomBar = {
             Column(Modifier.background(MaterialTheme.colorScheme.background).pageWidth()) {
                 Rule()

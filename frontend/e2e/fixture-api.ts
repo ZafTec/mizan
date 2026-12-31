@@ -2623,21 +2623,31 @@ const server = Bun.serve({
     if (path === "/api/Meals/range") {
       const endDate = parameter(url, "endDate") ?? today;
       const days = Number(parameter(url, "days") ?? 7);
+      const logged = Array.from({ length: days }, (_, index) => {
+        const date = new Date(`${endDate}T12:00:00Z`);
+        date.setUTCDate(date.getUTCDate() - days + index + 1);
+        return date.toISOString().slice(0, 10);
+      })
+        .filter((day) =>
+          state.meals.some((entry) => entry.loggedAt.startsWith(day)),
+        )
+        .map((day) => ({
+          date: day,
+          ...totals(
+            state.meals.filter((meal) => meal.loggedAt.startsWith(day)),
+          ),
+          standing: day === today ? "InProgress" : "OnTarget",
+        }));
       return json({
-        days: Array.from({ length: days }, (_, index) => {
-          const date = new Date(`${endDate}T12:00:00Z`);
-          date.setUTCDate(date.getUTCDate() - days + index + 1);
-          const day = date.toISOString().slice(0, 10);
-          return {
-            date: day,
-            ...totals(
-              state.meals.filter((meal) => meal.loggedAt.startsWith(day)),
-            ),
-          };
-        }).filter((day) =>
-          state.meals.some((entry) => entry.loggedAt.startsWith(day.date)),
-        ),
-      });
+        days: logged,
+        targetCalories: state.goal?.targetCalories ?? null,
+        targetProteinGrams: state.goal?.targetProteinGrams ?? null,
+        // Given, not worked out: the pages show what the API says.
+        averageCalories: logged.length ? 1987 : null,
+        averageProteinGrams: logged.length ? 123 : null,
+        averageLeavesOutToday: logged.length > 1,
+        proteinTargetDays: state.goal && logged.length ? 1 : null,
+      } satisfies components["schemas"]["DailyNutritionRangeResult"]);
     }
     if (path === "/api/Meals" && method === "GET") {
       const date = parameter(url, "date") ?? today;

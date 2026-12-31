@@ -22,7 +22,7 @@ export default async function ProgressPage({
     : 30;
   const end = dateInTimeZone(user.timeZoneId || "UTC");
   const start = shiftDate(end, -(days - 1));
-  const [nutrition, measurements, workouts, goal] = await Promise.all([
+  const [range, measurements, workouts, goal] = await Promise.all([
     getLogNutrition(days, end),
     getLogMeasurements(start, end),
     getLogWorkouts(start, end),
@@ -54,14 +54,14 @@ export default async function ProgressPage({
         ))}
       </nav>
       <ProgressCharts
-        nutrition={nutrition}
+        range={range}
         measurements={measurements}
         workouts={workouts}
         days={days}
         end={end}
         targets={{
-          calories: goal?.targetCalories ?? null,
-          protein: goal?.targetProteinGrams ?? null,
+          calories: range.targetCalories,
+          protein: range.targetProteinGrams,
           weight:
             goal?.targetWeight != null
               ? goal.weightUnit === "lb"

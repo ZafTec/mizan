@@ -14,6 +14,7 @@ type Schemas = components["schemas"];
 export type MealEntry = Schemas["FoodDiaryEntryDto"];
 export type FoodDiaryResult = Schemas["FoodDiaryResult"];
 export type DailyNutritionSummary = Schemas["DailyNutritionSummaryDto"];
+export type DailyNutritionRange = Schemas["DailyNutritionRangeResult"];
 
 /**
  * Get today's meals from the backend API

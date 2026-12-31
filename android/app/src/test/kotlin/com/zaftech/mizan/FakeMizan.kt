@@ -17,6 +17,7 @@ import mockwebserver3.RecordedRequest
 import mockwebserver3.SocketEffect
 import java.io.File
 import java.nio.file.Files
+import java.time.LocalDate
 import java.util.concurrent.CopyOnWriteArrayList
 
 class MemoryAuthStore(@Volatile var record: AuthRecord = AuthRecord()) : AuthStore {
@@ -74,6 +75,12 @@ class FakeMizan : AutoCloseable {
 
     fun measured(date: String, weightKg: Double) = synchronized(this) {
         measurements[date] = JsonObject(mapOf("weightKg" to JsonPrimitive(weightKg)))
+    }
+
+    private val loggedDays = sortedMapOf<String, String>()
+
+    fun ate(date: LocalDate, calories: Int, protein: Int, standing: String) = synchronized(this) {
+        loggedDays["$date"] = """{"date":"$date","calories":$calories,"protein":$protein,"carbs":0,"fat":0,"fiber":0,"standing":"$standing"}"""
     }
 
     /** Workouts, templates and the session in progress. */
@@ -175,7 +182,7 @@ class FakeMizan : AutoCloseable {
                 """{"progressEntries":[{"id":"check-1","date":"2026-01-15","actualCalories":2040,"actualWeight":78.5,"notes":null}]}""",
             )
             "DELETE /api/Goals/progress/check-1" -> MockResponse.Builder().code(204).build()
-            "GET /api/BodyMeasurements" -> json(measurements(request.url.queryParameter("from"), request.url.queryParameter("page")?.toInt() ?: 1))
+            "GET /api/BodyMeasurements" -> json(measurements(request.url.queryParameter("from").orEmpty()..(request.url.queryParameter("to") ?: "9999"), request.url.queryParameter("page")?.toInt() ?: 1))
             "POST /api/BodyMeasurements" -> {
                 val values = Json.parseToJsonElement(body).jsonObject
                 val date = values.getValue("date").jsonPrimitive.content
@@ -187,6 +194,7 @@ class FakeMizan : AutoCloseable {
                 """{"totalCalories":${1240 + 130 * loggedByKey.size},"totalProtein":80.4,"totalCarbs":120,"totalFat":40,
                    ${goal?.let { """"targetCalories":${it["targetCalories"]},"targetProtein":${it["targetProteinGrams"]},""" }.orEmpty()}"date":"2026-12-28","mealBreakdown":[]}""",
             )
+            "GET /api/Meals/range" -> json(range(request.url.queryParameter("days")!!.toLong(), LocalDate.parse(request.url.queryParameter("endDate"))))
             "GET /api/Hydration" -> json(hydration())
             "POST /api/Hydration/drinks" -> {
                 waterMl += Regex(""""volumeMl":(\d+)""").find(body)!!.groupValues[1].toInt()
@@ -253,8 +261,15 @@ class FakeMizan : AutoCloseable {
             "groups":[{"groupId":"g","totals":{"calories":290,"protein":12,"carbs":30,"fat":11}}]}"""
     }
 
-    private fun measurements(day: String?, page: Int): String {
-        val rows = measurements.filterKeys { day == null || it == day }.entries.reversed()
+    /** The averages are given, not worked out: the app shows what the API says. */
+    private fun range(days: Long, end: LocalDate): String {
+        val found = loggedDays.filterKeys { it in "${end.minusDays(days - 1)}".."$end" }.values
+        val figures = if (found.isEmpty()) "" else """"averageCalories":1987,"averageProteinGrams":123,"proteinTargetDays":1,"""
+        return """{"days":[${found.joinToString(",")}],$figures"targetCalories":2100,"targetProteinGrams":150,"averageLeavesOutToday":${found.size > 1}}"""
+    }
+
+    private fun measurements(days: ClosedRange<String>, page: Int): String {
+        val rows = measurements.filterKeys { it in days }.entries.reversed()
         val items = rows.drop((page - 1) * MAX_PAGE_SIZE).take(MAX_PAGE_SIZE).joinToString(",") { (date, values) ->
             JsonObject(values + mapOf("id" to JsonPrimitive(date), "date" to JsonPrimitive("${date}T00:00:00"))).toString()
         }
