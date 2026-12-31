@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Mizan.Application.Ai;
 using Mizan.Application.Ai.Tools;
+using Mizan.Application.Contact;
 using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
 using Mizan.Contracts.Ai;
@@ -205,6 +206,16 @@ public class AiController : ControllerBase
     public async Task<IActionResult> DeleteThread([RecordKey<Mizan.Domain.Entities.AiChatThread>] Guid id)
     {
         await _mediator.Send(new DeleteAiChatThreadCommand(id));
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Sends one of the person's own answers to the administrators' contact inbox. Sending it again changes nothing.
+    /// </summary>
+    [HttpPut("messages/{id:guid}/report")]
+    public async Task<IActionResult> ReportAnswer(Guid id, [FromBody] ReportAiAnswerRequest body)
+    {
+        await _mediator.Send(new ReportAiAnswerCommand(id, body.Reason));
         return NoContent();
     }
 

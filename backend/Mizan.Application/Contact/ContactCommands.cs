@@ -86,23 +86,7 @@ public class SubmitContactCommandHandler : IRequestHandler<SubmitContactCommand,
             IpHash = ipHash,
             CreatedAt = now,
         };
-        _context.ContactSubmissions.Add(submission);
-
-        var admins = await _context.Users.AsNoTracking()
-            .Where(u => u.Role == "admin" && u.EmailVerified && (!u.Banned || (u.BanExpires != null && u.BanExpires <= now)))
-            .Select(u => new { u.Id, u.Email })
-            .ToListAsync(cancellationToken);
-        var link = _urls.Asset($"/admin/contact?open={submission.Id}") ?? $"/admin/contact?open={submission.Id}";
-        foreach (var admin in admins)
-        {
-            await _emails.QueueAsync(
-                MailTemplates.ContactReceived(admin.Email, submission.Name, submission.Email, submission.Subject, submission.Message, link),
-                EmailKinds.ContactReceived,
-                toUserId: admin.Id,
-                dedupeKey: $"contact:{submission.Id}:{admin.Id}",
-                cancellationToken: cancellationToken);
-        }
-
+        await ContactInbox.AddAsync(_context, _emails, _urls, submission, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
         return new ContactAcceptedDto(true);
     }
@@ -110,6 +94,32 @@ public class SubmitContactCommandHandler : IRequestHandler<SubmitContactCommand,
     /// <summary>Enough to count one address's messages; not enough to read the address back.</summary>
     public static string HashAddress(string? ipAddress) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"mizan-contact:{ipAddress ?? "unknown"}"))).ToLowerInvariant();
+}
+
+internal static class ContactInbox
+{
+    /// <summary>Adds the message and one notice to every administrator. The caller saves both together.</summary>
+    public static async Task AddAsync(
+        IMizanDbContext context, IEmailQueue emails, IAppUrls urls, ContactSubmission submission, CancellationToken cancellationToken)
+    {
+        context.ContactSubmissions.Add(submission);
+
+        var now = submission.CreatedAt;
+        var admins = await context.Users.AsNoTracking()
+            .Where(u => u.Role == "admin" && u.EmailVerified && (!u.Banned || (u.BanExpires != null && u.BanExpires <= now)))
+            .Select(u => new { u.Id, u.Email })
+            .ToListAsync(cancellationToken);
+        var link = urls.Asset($"/admin/contact?open={submission.Id}") ?? $"/admin/contact?open={submission.Id}";
+        foreach (var admin in admins)
+        {
+            await emails.QueueAsync(
+                MailTemplates.ContactReceived(admin.Email, submission.Name, submission.Email, submission.Subject, submission.Message, link),
+                EmailKinds.ContactReceived,
+                toUserId: admin.Id,
+                dedupeKey: $"contact:{submission.Id}:{admin.Id}",
+                cancellationToken: cancellationToken);
+        }
+    }
 }
 
 /// <summary>GET /api/admin/contact. Status is New or Handled; search matches name, address, subject or message.</summary>

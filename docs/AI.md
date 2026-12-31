@@ -144,6 +144,7 @@ A planning request is one meal plan draft for one budget ceiling, so Free gets o
 | `POST /api/Ai/chat/image` | Image in a chat turn |
 | `GET /api/Ai/threads`, `/threads/{id}` | Conversation history. One conversation comes a page at a time: the newest 50 messages and `hasOlder`, then `?before={messageId}` for the page before it. The panel shows **Show earlier messages** |
 | `PUT /api/Ai/threads/{id}`, `DELETE` | Rename or delete a conversation ([names](#conversation-names)) |
+| `PUT /api/Ai/messages/{id}/report` | Send one answer to the administrators ([reports](#reporting-an-answer)) |
 | `GET /api/Ai/conversation`, `POST /api/Ai/conversation/context` | The current conversation and app context ([app context](#app-context)) |
 | `POST /api/Ai/suggestions` | Structured meal suggestions. Besides the goal and today's totals, the model is given the person's recipes and the foods priced in their region, as a plan is (`MealPlanContextBuilder`, the same consent) |
 | `GET/POST /api/Ai/onboarding` | Setup conversation and state |
@@ -162,6 +163,10 @@ On the web the assistant is a side panel in the app shell (`components/ai/Assist
 ### The Android app
 
 **Ask Mizan** is a page of the app, opened from Today and from More, over the same endpoints. It asks for the same permissions before the first question; the app has no settings page, so **Chats** leads to them afterwards, beside the past conversations. Opening it gives an account without a time zone the one of the phone, so that "today" is the same day to both. A question whose answer was lost goes back to the text field and is sent again with the same `Idempotency-Key`, so it is answered, and acted on, once.
+
+### Reporting an answer
+
+Every answer in the web panel and the Android app has **Report**, with an optional reason of up to 500 characters. `PUT /api/Ai/messages/{id}/report` sends that one stored answer, the reason, and the person's name and address to the [contact inbox](ADMIN.md#contact), and nothing else of the conversation. A person can report only answers of their own conversations. The inbox message takes the answer's id, so sending a report again changes nothing.
 
 ### Conversation names
 

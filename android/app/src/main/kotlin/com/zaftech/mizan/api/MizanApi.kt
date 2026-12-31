@@ -134,6 +134,11 @@ class MizanApi(
         send(Request.Builder().url(url("Ai/threads/$id")).delete())
     }
 
+    /** Sends one answer to the administrators. A second report of the same answer changes nothing. */
+    suspend fun reportAnswer(id: String, reason: String?) {
+        send(put("Ai/messages/$id/report", MizanJson.encodeToString(AnswerReport(reason))))
+    }
+
     suspend fun chat(threadId: String?, message: String, key: String): ChatTurn = decodeAnswer(
         send(post("Ai/chat", MizanJson.encodeToString(AskChat(threadId, message))).header(IDEMPOTENCY_KEY, key), conversing),
     )

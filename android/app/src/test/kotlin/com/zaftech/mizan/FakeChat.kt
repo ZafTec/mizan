@@ -19,6 +19,9 @@ class FakeChat {
     /** While true, a question is answered but the answer is lost on its way. */
     @Volatile var losesAnswers = false
 
+    /** While true, a report does not arrive. */
+    @Volatile var reportsFail = false
+
     /** What comes with the next answers. */
     @Volatile var extras = ""
 
@@ -57,6 +60,7 @@ class FakeChat {
                 turn(sent["threadId"]?.jsonPrimitive?.content?.takeIf { it != "null" }, sent["message"]!!.jsonPrimitive.content, checkNotNull(key))
             }
             "$method $path" == "POST chat/image" -> turn(threads.lastOrNull()?.id, "What is in this photo?", checkNotNull(key))
+            method == "PUT" && path.startsWith("messages/") -> if (reportsFail) 503 to "{}" else 204 to ""
             !path.startsWith("threads/") -> null
             thread == null -> 404 to """{"errorCode":"not_found","error":"Conversation not found."}"""
             method == "GET" -> 200 to """{"id":"${thread.id}","messages":${thread.messages.joinToString(",", "[", "]")},"hasOlder":false}"""

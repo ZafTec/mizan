@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -83,6 +85,7 @@ import kotlinx.coroutines.launch
 /** Questions to the assistant, its answers, and what it did. */
 @Composable
 fun ChatScreen(state: ChatState, model: ChatViewModel, picture: () -> Uri, onBack: () -> Unit, onChats: () -> Unit) {
+    state.report?.let { ReportDialog(it, model) }
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { insets ->
         Column(Modifier.fillMaxSize().padding(insets), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -292,9 +295,54 @@ private fun Reply(line: ChatLine, consent: AiConsent, state: ChatState, model: C
             }
         }
         if (line.needs.isNotEmpty()) Needs(line, consent, state, model)
-        CopyAction(line.message.content)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CopyAction(line.message.content)
+            if (line.message.id in state.reported) {
+                MutedText(stringResource(R.string.report_sent), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            } else {
+                IconButton({ model.startReport(line.message.id) }, Modifier.offset(x = (-14).dp).size(48.dp)) {
+                    Icon(
+                        painterResource(R.drawable.ic_flag),
+                        stringResource(R.string.report_answer),
+                        Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
     }
 }
+
+/** For an answer that is wrong, harmful or offensive. It says what is sent before anything is. */
+@Composable
+private fun ReportDialog(report: Report, model: ChatViewModel) {
+    AlertDialog(
+        onDismissRequest = model::dropReport,
+        title = { Text(stringResource(R.string.report_answer), style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.report_answer_what))
+                OutlinedTextField(
+                    report.reason,
+                    { model.writeReport(it.take(LONGEST_REASON)) },
+                    Modifier.fillMaxWidth(),
+                    enabled = !report.busy,
+                    label = { Text(stringResource(R.string.report_answer_why)) },
+                    maxLines = 4,
+                )
+                report.error?.let { ErrorNote(it) }
+            }
+        },
+        confirmButton = {
+            TextButton(model::sendReport, enabled = !report.busy) {
+                Text(stringResource(if (report.busy) R.string.sending_report else R.string.send_report))
+            }
+        },
+        dismissButton = { TextButton(model::dropReport) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+private const val LONGEST_REASON = 500
 
 /** Copies [text], and shows a tick for a moment once that is done. */
 @Composable

@@ -162,6 +162,25 @@ class ChatStoryTest {
         await("What would you like to know?")
     }
 
+    @Test fun `a person reports an answer, and what they wrote stays when it could not be sent`() {
+        mizan.chat.allow("enabled", "shareNutrition")
+        mizan.chat.has("runs", "Longer runs", true to "How far?", false to "Fifty kilometres.")
+        openChat()
+        await("Fifty kilometres.")
+        compose.onNodeWithContentDescription("Report this answer").performClick()
+        await("Send report")
+        compose.onNode(hasSetTextAction() and hasText("What is wrong with it? (optional)")).performTextInput("Too far")
+        mizan.chat.reportsFail = true
+        compose.onNodeWithText("Send report").performClick()
+        await("Mizan could not do that (503).")
+
+        mizan.chat.reportsFail = false
+        compose.onNodeWithText("Send report").performClick()
+        await("Thanks, an administrator will check it.")
+        compose.onNodeWithContentDescription("Report this answer").assertDoesNotExist()
+        assertEquals("""{"reason":"Too far"}""", mizan.requests("PUT /api/Ai/messages/m2/report").last().body)
+    }
+
     @Test fun `a person changes what the assistant can use`() {
         mizan.chat.allow("enabled", "shareNutrition", "allowWrites", "writeNutrition")
         openChat()

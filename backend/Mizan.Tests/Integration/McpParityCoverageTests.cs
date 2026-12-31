@@ -30,6 +30,7 @@ public class McpParityCoverageTests
         ["GET api/achievements/*/fold-guide/video"] = "A video for the web and Telegram; a connected app reads the steps from get_my_account, section fold_guide.",
         ["GET api/goals/split"] = "The goal form's split bar while the person types; set_goal returns the same check as hints.",
         ["POST api/goals/estimate"] = "The goal form's calorie estimate while the person types; it only suggests a number and saves nothing.",
+        ["PUT api/ai/messages/*/report"] = "The person reports an answer they read, in the chat where they read it; an app does not send their conversations to administrators.",
         ["POST api/auth/register"] = SignIn,
         ["POST api/auth/login"] = SignIn,
         ["POST api/auth/logout"] = SignIn,

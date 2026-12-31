@@ -4711,6 +4711,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Ai/messages/{id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ReportAiAnswerRequest"];
+                    "text/json": components["schemas"]["ReportAiAnswerRequest"];
+                    "application/*+json": components["schemas"]["ReportAiAnswerRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/.well-known/jwks.json": {
         parameters: {
             query?: never;
@@ -18681,6 +18722,9 @@ export interface components {
             amountCents: number;
             /** Format: int32 */
             trialDays?: number | null;
+        };
+        ReportAiAnswerRequest: {
+            reason?: string | null;
         };
         ReportContentCommand: {
             targetType: string;

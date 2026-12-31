@@ -104,3 +104,6 @@ public record AiChatThreadDto(Guid Id, string Title, DateTime UpdatedAt, string 
 
 /// <summary>The body of a rename: the person's own name for the conversation.</summary>
 public record RenameAiChatThreadRequest(string Title);
+
+/// <summary>The body of a report about one answer. The reason is optional, up to 500 characters.</summary>
+public record ReportAiAnswerRequest(string? Reason = null);

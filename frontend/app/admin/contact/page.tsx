@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Contact | Mizan admin",
-  description: "Messages sent through the contact form",
+  description: "Contact messages and reported answers",
 };
 
 const PAGE_SIZE = 20;
@@ -108,7 +108,7 @@ export default async function AdminContactPage({
     <div className="flex flex-col gap-6 [&>header]:mb-2">
       <AdminPageHeader
         title="Contact"
-        lead="What people sent through the contact form; a row opens the message and its reply."
+        lead="What people sent through the contact form, and answers of the assistant that they reported; a row opens the message and its reply."
       />
 
       <TableToolbar

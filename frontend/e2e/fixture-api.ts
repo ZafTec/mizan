@@ -1780,6 +1780,20 @@ const server = Bun.serve({
       state.writes.push({ path, body: {} });
       return json(null, 204);
     }
+    const reported = path.match(/^\/api\/Ai\/messages\/([^/]+)\/report$/);
+    if (reported && method === "PUT") {
+      // ReportAiAnswerCommand: one of the person's own stored answers.
+      const answer = state.threads
+        .flatMap((item) => item.messages)
+        .find((message) => message.id === reported[1] && !message.fromUser);
+      if (!answer)
+        return json({ errorCode: "not_found", error: "Not found" }, 404);
+      state.writes.push({
+        path,
+        body: (await request.json()) as Record<string, unknown>,
+      });
+      return json(null, 204);
+    }
     if (
       (path === "/api/Ai/chat" || path === "/api/Ai/chat/image") &&
       method === "POST"
