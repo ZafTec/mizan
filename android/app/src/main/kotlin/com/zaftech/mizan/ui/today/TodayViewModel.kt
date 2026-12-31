@@ -8,7 +8,13 @@ import com.zaftech.mizan.api.IdempotencyKey
 import com.zaftech.mizan.api.LogDrink
 import com.zaftech.mizan.api.Measurement
 import com.zaftech.mizan.api.MizanApi
+import com.zaftech.mizan.api.PlanDayView
+import com.zaftech.mizan.api.PlanEntry
 import com.zaftech.mizan.api.Workout
+import com.zaftech.mizan.ui.plans.EntryLogger
+import com.zaftech.mizan.ui.plans.Logging
+import java.io.IOException
+import java.time.LocalDate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -17,8 +23,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.IOException
-import java.time.LocalDate
 
 data class Day(
     val nutrition: DailyNutrition,
@@ -26,6 +30,7 @@ data class Day(
     val hydration: Hydration,
     val measurement: Measurement?,
     val workouts: List<Workout>,
+    val plan: PlanDayView? = null,
 )
 
 data class TodayState(
@@ -44,6 +49,8 @@ class TodayViewModel(private val api: MizanApi, private val clock: () -> LocalDa
 
     private var loading: Job? = null
     private val drinkKey = IdempotencyKey<LogDrink>()
+    private val logger = EntryLogger(api, viewModelScope) { refresh() }
+    val logging: StateFlow<Logging> = logger.state
 
     /** Loads the day again. Someone who was looking at today still is after midnight. */
     fun refresh() {
@@ -70,13 +77,18 @@ class TodayViewModel(private val api: MizanApi, private val clock: () -> LocalDa
     }
 
     private suspend fun load(date: LocalDate): Day = coroutineScope {
+        val sent = logging.value.sent
         val nutrition = async { api.nutrition(date) }
         val diary = async { api.diary(date) }
         val hydration = async { api.hydration(date) }
         val measurement = async { api.measurement(date) }
         val workouts = async { api.workouts(date) }
-        Day(nutrition.await(), diary.await().byMeal(), hydration.await(), measurement.await(), workouts.await())
+        val plan = async { api.planDay(date) }
+        Day(nutrition.await(), diary.await().byMeal(), hydration.await(), measurement.await(), workouts.await(), plan.await())
+            .also { logger.seen(sent) }
     }
+
+    fun logPlanned(plan: String, entries: List<PlanEntry>) = logger.log(plan, entries, _state.value.date)
 
     fun addWater(volumeMl: Int) = change {
         val drink = LogDrink(volumeMl, _state.value.date.toString())

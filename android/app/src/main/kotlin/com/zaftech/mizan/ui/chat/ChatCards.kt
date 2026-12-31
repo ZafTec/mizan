@@ -27,7 +27,6 @@ import com.zaftech.mizan.api.ChatCard
 import com.zaftech.mizan.api.CostCard
 import com.zaftech.mizan.api.DayPlanCard
 import com.zaftech.mizan.api.PlanCost
-import com.zaftech.mizan.api.PlanEntry
 import com.zaftech.mizan.api.PlanPreviewCard
 import com.zaftech.mizan.api.PlanViolation
 import com.zaftech.mizan.api.ShoppingListCard
@@ -37,8 +36,11 @@ import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.dateText
 import com.zaftech.mizan.ui.figure
 import com.zaftech.mizan.ui.mealName
-import com.zaftech.mizan.ui.measured
 import com.zaftech.mizan.ui.money
+import com.zaftech.mizan.ui.plans.entryAmount
+import com.zaftech.mizan.ui.plans.entryName
+import com.zaftech.mizan.ui.plans.inOrder
+import com.zaftech.mizan.ui.plans.planStatus
 import java.io.IOException
 import java.time.LocalDate
 
@@ -80,15 +82,9 @@ private fun Frame(caption: String, content: @Composable ColumnScope.() -> Unit) 
 @Composable
 private fun PlanPreview(plan: PlanPreviewCard) {
     Text(plan.name ?: stringResource(R.string.meal_plan), style = MaterialTheme.typography.labelLarge)
-    val status = when (plan.status) {
-        "Draft" -> stringResource(R.string.plan_draft)
-        "Active" -> stringResource(R.string.plan_active)
-        "Archived" -> stringResource(R.string.plan_archived)
-        else -> plan.status
-    }
     val days = pluralStringResource(R.plurals.days, plan.durationDays, plan.durationDays)
     val facts = listOfNotNull(
-        status,
+        planStatus(plan.status),
         plan.startDate?.let { stringResource(R.string.plan_from, dateText(LocalDate.parse(it), "dMMM"), days) } ?: days,
         pluralStringResource(R.plurals.entries, plan.entryCount, plan.entryCount),
         plan.unresolvedCount.takeIf { it > 0 }?.let { stringResource(R.string.to_review, it) },
@@ -111,7 +107,7 @@ private fun DayPlan(card: DayPlanCard) {
         day.date?.let { dateText(LocalDate.parse(it), "EEEd") } ?: stringResource(R.string.day_number, day.dayIndex + 1),
         stringResource(R.string.kcal, figure(Math.round(day.totals.calories))),
     )
-    val slots = day.slots.sortedBy { SLOTS.indexOf(it.slot.uppercase()).let { at -> if (at < 0) SLOTS.size else at } }
+    val slots = day.slots.inOrder()
     if (slots.all { it.entries.isEmpty() }) MutedText(stringResource(R.string.nothing_planned))
     slots.forEach { slot ->
         slot.entries.forEach { entry ->
@@ -127,20 +123,6 @@ private fun DayPlan(card: DayPlanCard) {
         }
     }
     Violations(day.violations)
-}
-
-@Composable
-private fun entryName(entry: PlanEntry): String = when (entry.kind) {
-    "Recipe" -> entry.recipeTitle ?: stringResource(R.string.recipe)
-    "Food" -> entry.foodName ?: stringResource(R.string.food)
-    else -> entry.text.orEmpty()
-}
-
-@Composable
-private fun entryAmount(entry: PlanEntry): String? = when (entry.kind) {
-    "Recipe" -> entry.servings?.let { stringResource(if (it == 1.0) R.string.one_serving else R.string.n_servings, measured(it)) }
-    "Food" -> entry.grams?.let { stringResource(R.string.grams, figure(Math.round(it))) }
-    else -> null
 }
 
 @Composable
@@ -220,5 +202,4 @@ fun LoadedPicture(
     }
 }
 
-private val SLOTS = listOf("BREAKFAST", "LUNCH", "DINNER", "SNACK")
 private const val WEEK_SHAPE = 1080f / 1200f

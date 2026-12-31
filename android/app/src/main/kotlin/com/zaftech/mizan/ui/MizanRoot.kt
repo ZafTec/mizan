@@ -72,6 +72,11 @@ import com.zaftech.mizan.ui.log.MealSource
 import com.zaftech.mizan.ui.log.mealTypeAt
 import com.zaftech.mizan.ui.more.MoreActions
 import com.zaftech.mizan.ui.more.MoreScreen
+import com.zaftech.mizan.ui.plans.PlanActions
+import com.zaftech.mizan.ui.plans.PlanScreen
+import com.zaftech.mizan.ui.plans.PlanViewModel
+import com.zaftech.mizan.ui.plans.PlansScreen
+import com.zaftech.mizan.ui.plans.PlansViewModel
 import com.zaftech.mizan.ui.recipes.CookingScreen
 import com.zaftech.mizan.ui.recipes.EditRecipeScreen
 import com.zaftech.mizan.ui.recipes.EditRecipeViewModel
@@ -206,6 +211,12 @@ private data class EditRecipeKey(val visit: String, val recipe: RecipeDetails? =
 
 @Serializable
 private data class CookKey(val visit: String, val id: String) : NavKey
+
+@Serializable
+private data class PlansKey(val visit: String) : NavKey
+
+@Serializable
+private data class PlanKey(val visit: String, val id: String) : NavKey
 
 @Serializable
 private data class ShoppingListsKey(val visit: String) : NavKey
@@ -378,6 +389,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
             entry<TodayKey> { key ->
                 val model = viewModel { TodayViewModel(services.api) }
                 val state by model.state.collectAsStateWithLifecycle()
+                val logging by model.logging.collectAsStateWithLifecycle()
                 // Covers opening the app, coming back to it, and returning from the log screen.
                 LifecycleResumeEffect(model) {
                     model.refresh()
@@ -400,6 +412,9 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                     onWorkout = { open(key, WorkoutKey(visit, it.id)) },
                     onResumeWorkout = { open(key, SessionKey(visit)) },
                     onWorkouts = { open(key, WorkoutsKey(visit)) },
+                    logging = logging,
+                    onPlan = { open(key, PlanKey(visit, it)) },
+                    onLogPlanned = { entries -> state.day?.plan?.let { model.logPlanned(it.planId, entries) } },
                     onAsk = { open(key, AskKey(visit)) },
                     onMore = { open(key, MoreKey(visit)) },
                 )
@@ -411,6 +426,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onAsk = { open(key, AskKey(visit)) },
                         onFoods = { open(key, FoodsKey(visit)) },
                         onRecipes = { open(key, RecipesKey(visit)) },
+                        onPlans = { open(key, PlansKey(visit)) },
                         onShoppingLists = { open(key, ShoppingListsKey(visit)) },
                         onGoal = { open(key, GoalKey(visit)) },
                         onWorkouts = { open(key, WorkoutsKey(visit)) },
@@ -579,6 +595,31 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                 if (cooking != null) {
                     CookingScreen(cooking, alert, onBack = { close(key) }, onChange = { services.kitchen.update(key.id, it) })
                 }
+            }
+            entry<PlansKey> { key ->
+                val model = viewModel { PlansViewModel(services.api) }
+                PlansScreen(loaded(model) { }, onBack = { close(key) }, model::refresh, onPlan = { open(key, PlanKey(visit, it.id)) })
+            }
+            entry<PlanKey> { key ->
+                val model = viewModel { PlanViewModel(services.api, key.id) }
+                val logging by model.logging.collectAsStateWithLifecycle()
+                val list by model.list.collectAsStateWithLifecycle()
+                LaunchedEffect(list) {
+                    val made = list ?: return@LaunchedEffect
+                    model.listOpened()
+                    open(key, ShoppingListKey(visit, made))
+                }
+                PlanScreen(
+                    loaded(model) { close(key) },
+                    logging,
+                    model,
+                    PlanActions(
+                        onBack = { close(key) },
+                        onRecipe = { open(key, RecipeKey(visit, it)) },
+                        onFood = { open(key, FoodKey(visit, it)) },
+                        onList = { open(key, ShoppingListKey(visit, it)) },
+                    ),
+                )
             }
             entry<ShoppingListsKey> { key ->
                 val model = viewModel { ShoppingListsViewModel(services.api, services.shoppingTicks) }

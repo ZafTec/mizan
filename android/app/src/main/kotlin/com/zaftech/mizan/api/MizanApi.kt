@@ -133,6 +133,39 @@ class MizanApi(
         send(post("MealPlans/$mealPlanId/shopping-list", MizanJson.encodeToString(ReplaceShoppingList(listId))).header(IDEMPOTENCY_KEY, key))
     }
 
+    suspend fun mealPlans(): List<MealPlanSummary> = read<MealPlanPage>(url("MealPlans", "PageSize" to 100)).items
+
+    suspend fun mealPlan(id: String): MealPlan = read(url("MealPlans/$id"))
+
+    /** What the active plan holds for [date], or null when none covers it. */
+    suspend fun planDay(date: LocalDate): PlanDayView? = try {
+        read<PlanDayView>(url("MealPlans/day", "date" to date))
+    } catch (e: ApiException) {
+        if (e.status == 404) null else throw e
+    }
+
+    suspend fun setPlanStatus(id: String, status: String) {
+        send(post("MealPlans/$id/status", MizanJson.encodeToString(ChangePlanStatus(status))))
+    }
+
+    /** Takes a draft from a coach or the assistant, or turns it down. */
+    suspend fun answerPlanDraft(id: String, accept: Boolean) {
+        send(post("MealPlans/$id/${if (accept) "accept" else "decline"}", "{}"))
+    }
+
+    suspend fun deletePlan(id: String) {
+        send(Request.Builder().url(url("MealPlans/$id")).delete())
+    }
+
+    suspend fun logPlanEntry(planId: String, entryId: String, date: String, key: String) {
+        send(post("MealPlans/$planId/entries/$entryId/log", MizanJson.encodeToString(LogPlanEntry(date))).header(IDEMPOTENCY_KEY, key))
+    }
+
+    suspend fun makeListFromPlan(planId: String, name: String, key: String): String =
+        decodeAnswer<MadeShoppingList>(
+            send(post("MealPlans/$planId/shopping-list", MizanJson.encodeToString(PlanShoppingList(name))).header(IDEMPOTENCY_KEY, key)),
+        ).listId
+
     suspend fun addShoppingItem(listId: String, item: NewShoppingItem, key: String) {
         send(post("ShoppingLists/$listId/items", MizanJson.encodeToString(item)).header(IDEMPOTENCY_KEY, key))
     }
@@ -191,6 +224,9 @@ class MizanApi(
             send(put("Users/me", MizanJson.encodeToString(Account(zone))))
         }
     }
+
+    /** Who is signed in, as the API names them. */
+    suspend fun viewer(): String? = read<Account>(url("Users/me")).id
 
     suspend fun consent(): AiConsent = read(url("Ai/consent"))
 

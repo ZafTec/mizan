@@ -7,7 +7,7 @@ import kotlinx.serialization.json.decodeFromJsonElement
 
 /** The part of the account that says when its days begin. */
 @Serializable
-data class Account(val timeZoneId: String? = null)
+data class Account(val timeZoneId: String? = null, val id: String? = null)
 
 /** What the person lets the assistant see and do. Saved as a whole. */
 @Serializable
@@ -125,36 +125,7 @@ data class PlanPreviewCard(
 ) : ChatCard
 
 @Serializable
-data class PlanViolation(val message: String)
-
-@Serializable
 data class DayPlanCard(val planName: String? = null, val day: PlanDay) : ChatCard
-
-@Serializable
-data class PlanDay(
-    val dayIndex: Int,
-    val date: String? = null,
-    val slots: List<PlanSlot> = emptyList(),
-    val totals: PlanTotals,
-    val violations: List<PlanViolation> = emptyList(),
-)
-
-@Serializable
-data class PlanTotals(val calories: Double)
-
-@Serializable
-data class PlanSlot(val slot: String, val entries: List<PlanEntry> = emptyList())
-
-@Serializable
-data class PlanEntry(
-    val kind: String,
-    val recipeTitle: String? = null,
-    val servings: Double? = null,
-    val foodName: String? = null,
-    val grams: Double? = null,
-    val text: String? = null,
-    val notes: String? = null,
-)
 
 @Serializable
 data class CostCard(val cost: PlanCost) : ChatCard
