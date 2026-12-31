@@ -1,0 +1,29 @@
+{
+ "key": "chefs-shelf",
+ "title": "Cook's paper hat",
+ "paper": "one A4 or letter sheet",
+ "origin": "Traditional",
+ "seconds": 27.4,
+ "steps": [
+  {
+   "text": "Coloured side down, fold the top edge down to the bottom edge.",
+   "start": 3.4
+  },
+  {
+   "text": "Fold both top corners down so that they meet on the middle line.",
+   "start": 7.9
+  },
+  {
+   "text": "Fold the front layer of the bottom strip up.",
+   "start": 12.7
+  },
+  {
+   "text": "Turn over and fold the other strip up.",
+   "start": 16.4
+  },
+  {
+   "text": "Open the hat from below, so that it stands round.",
+   "start": 19.85
+  }
+ ]
+}
