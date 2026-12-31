@@ -1,0 +1,37 @@
+{
+ "key": "gym-regular",
+ "title": "T-shirt",
+ "paper": "one A4 or letter sheet",
+ "origin": "Traditional",
+ "seconds": 41.9,
+ "steps": [
+  {
+   "text": "Coloured side down, fold the two long edges to the middle.",
+   "start": 3.4
+  },
+  {
+   "text": "Fold the top edge down by half of the width and unfold. Then fold along the two slanted lines and unfold.",
+   "start": 7.65
+  },
+  {
+   "text": "Fold the top edge down again. This time pull its two loose corners out to the sides as you flatten it. These are the sleeves.",
+   "start": 14.6
+  },
+  {
+   "text": "Fold both shoulders behind at a slant.",
+   "start": 22.65
+  },
+  {
+   "text": "Fold the points of the sleeves in behind.",
+   "start": 26.35
+  },
+  {
+   "text": "Fold the bottom edge up behind.",
+   "start": 30.05
+  },
+  {
+   "text": "Bend the sleeves back, and bow the shirt a little, as if somebody wears it.",
+   "start": 32.95
+  }
+ ]
+}

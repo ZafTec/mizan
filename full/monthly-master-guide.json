@@ -1,0 +1,41 @@
+{
+ "key": "monthly-master",
+ "title": "Ninja star",
+ "paper": "two square sheets, 15 cm",
+ "origin": "Traditional",
+ "seconds": 53.0,
+ "steps": [
+  {
+   "text": "Fold the top and bottom edges of both sheets to the middle, coloured side out. Then fold each in half to a strip.",
+   "start": 3.4
+  },
+  {
+   "text": "Fold a corner in at each end of both strips. The two strips are mirror images.",
+   "start": 12.7
+  },
+  {
+   "text": "Fold one end up and the other end down, so that the strips make a Z and its mirror image.",
+   "start": 19.2
+  },
+  {
+   "text": "Turn the dark one over, and turn the light one a quarter round.",
+   "start": 25.9
+  },
+  {
+   "text": "Lay the light one across the dark one.",
+   "start": 30.7
+  },
+  {
+   "text": "Fold the two dark tips over the light strip and tuck them under its flaps.",
+   "start": 34.15
+  },
+  {
+   "text": "Turn over. Fold the two light tips over and tuck them under the dark flaps.",
+   "start": 39.5
+  },
+  {
+   "text": "Bow the star a little along two points, so that it flies.",
+   "start": 44.85
+  }
+ ]
+}
