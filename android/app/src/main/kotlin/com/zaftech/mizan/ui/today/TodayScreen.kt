@@ -3,6 +3,7 @@ package com.zaftech.mizan.ui.today
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -30,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -64,6 +66,7 @@ import com.zaftech.mizan.ui.dayName
 import com.zaftech.mizan.ui.figure
 import com.zaftech.mizan.ui.mealName
 import com.zaftech.mizan.ui.measured
+import com.zaftech.mizan.ui.notices.UnreadDot
 import com.zaftech.mizan.ui.pageWidth
 import com.zaftech.mizan.ui.plans.Logging
 import com.zaftech.mizan.ui.theme.ledger
@@ -98,6 +101,8 @@ fun TodayScreen(
     onLogPlanned: (List<PlanEntry>) -> Unit,
     onAsk: () -> Unit,
     onMore: () -> Unit,
+    unread: Int,
+    onNotices: () -> Unit,
     /** For a day opened from the history. */
     onBack: (() -> Unit)? = null,
 ) {
@@ -129,7 +134,7 @@ fun TodayScreen(
                 Modifier.fillMaxSize().pageWidth(),
                 contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 12.dp),
             ) {
-                item("date") { DateHeader(state.date, state.today, onMove) }
+                item("date") { DateHeader(state.date, state.today, unread, onNotices, onMove) }
                 if (notices.update != AppUpdate.None) {
                     item("update") { UpdateNotice(notices.update, notices.onUpdate) }
                 }
@@ -176,9 +181,17 @@ fun TodayScreen(
 }
 
 @Composable
-private fun DateHeader(date: LocalDate, today: LocalDate, onMove: (Long) -> Unit) {
+private fun DateHeader(date: LocalDate, today: LocalDate, unread: Int, onNotices: () -> Unit, onMove: (Long) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(dayName(date, today), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+        // A date is longer than "Today" and leaves no room for it.
+        if (date == today) {
+            Box {
+                val name = if (unread == 0) stringResource(R.string.notifications) else pluralStringResource(R.plurals.notifications_unread, unread, unread)
+                IconAction(R.drawable.ic_bell, name, onNotices)
+                if (unread > 0) UnreadDot(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp))
+            }
+        }
         IconAction(R.drawable.ic_chevron_left, stringResource(R.string.previous_day), { onMove(-1) })
         IconAction(R.drawable.ic_chevron_right, stringResource(R.string.next_day), { onMove(1) }, Modifier.atEdge())
     }

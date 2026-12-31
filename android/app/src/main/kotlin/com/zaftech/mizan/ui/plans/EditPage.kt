@@ -25,7 +25,7 @@ import com.zaftech.mizan.ui.RemoveDialog
 internal fun EditPage(
     title: String,
     state: Editing<*>,
-    missing: PlanMissing?,
+    missing: Missing?,
     save: String,
     onBack: () -> Unit,
     onSave: () -> Unit,

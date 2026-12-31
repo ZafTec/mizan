@@ -58,6 +58,7 @@ import com.zaftech.mizan.ui.figure
 import com.zaftech.mizan.ui.foods.confidenceName
 import com.zaftech.mizan.ui.mealName
 import com.zaftech.mizan.ui.money
+import com.zaftech.mizan.ui.notices.CookingSession
 import com.zaftech.mizan.ui.shopping.NameDialog
 import com.zaftech.mizan.ui.theme.ledger
 import java.time.LocalDate
@@ -70,6 +71,7 @@ class PlanActions(
     val onChange: (MealPlan) -> Unit,
     val onEntry: (MealPlan, EntryForm) -> Unit,
     val onSession: (MealPlan, SessionForm) -> Unit,
+    val onRemind: (CookingSession) -> Unit,
 )
 
 /** What the page asks about before it does it. */
@@ -81,7 +83,14 @@ private sealed interface Asking {
 }
 
 @Composable
-fun PlanScreen(state: Loaded<PlanPage>, logging: Logging, model: PlanViewModel, actions: PlanActions) {
+fun PlanScreen(
+    state: Loaded<PlanPage>,
+    logging: Logging,
+    model: PlanViewModel,
+    actions: PlanActions,
+    /** The date it opens at, when that is not today. */
+    opensAt: String? = null,
+) {
     var picked by rememberSaveable { mutableStateOf<Int?>(null) }
     var asking by remember { mutableStateOf<Asking?>(null) }
     val today = LocalDate.now()
@@ -96,7 +105,10 @@ fun PlanScreen(state: Loaded<PlanPage>, logging: Logging, model: PlanViewModel, 
         notice = state.value?.template?.let { stringResource(R.string.template_saved, it) },
     ) { page ->
         val plan = page.plan
-        val day = plan.days.find { it.dayIndex == picked } ?: plan.days.find { it.date == today.toString() } ?: plan.days.firstOrNull()
+        val day = plan.days.find { it.dayIndex == picked }
+            ?: plan.days.find { it.date == opensAt }
+            ?: plan.days.find { it.date == today.toString() }
+            ?: plan.days.firstOrNull()
         item("facts") { Facts(page) }
         item("money") { PlanMoney(plan) }
         if (plan.canEdit) swaps(page, enabled = !state.loading, model)
@@ -427,8 +439,9 @@ private fun LazyListScope.cooking(plan: MealPlan, day: Int, actions: PlanActions
                 )
                 session.notes?.takeIf { it.isNotBlank() }?.let { Text(it) }
             }
-            if (plan.canEdit) {
-                Options(session.title, Modifier.atEdge()) { option ->
+            Options(session.title, Modifier.atEdge()) { option ->
+                option(R.string.remind_me) { actions.onRemind(CookingSession(plan.id, session.id, session.title)) }
+                if (plan.canEdit) {
                     option(R.string.edit) { actions.onSession(plan, SessionForm.of(session)) }
                     option(R.string.remove) { onAsk(Asking.Session(session.id, session.title)) }
                 }

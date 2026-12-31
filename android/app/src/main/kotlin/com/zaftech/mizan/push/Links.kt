@@ -2,16 +2,52 @@ package com.zaftech.mizan.push
 
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
+/** What a notification is about: a page of the app, or of the website when the app has none for it. */
+sealed interface Place {
+    data object Today : Place
+    data object LogMeal : Place
+    data object Goal : Place
+    data object Achievements : Place
+    data class FoldGuide(val badge: String) : Place
+    data object Workouts : Place
+    data object Measurements : Place
+    data class Plan(val slug: String, val day: String?) : Place
+    data class Food(val slug: String) : Place
+    data class Recipe(val slug: String) : Place
+    data class Website(val address: String) : Place
+}
+
 /**
- * The web page a notification is about, or null when the app itself is the place for it. Other apps can
- * start the activity too, so an address outside Mizan is never opened.
+ * Null for no link, and for an address outside Mizan: other apps can start the activity too, so such an
+ * address is never opened.
  */
-fun webPageFor(link: String?, publicOrigin: String): String? {
+fun placeOf(link: String?, publicOrigin: String): Place? {
     if (link == null) return null
     val home = publicOrigin.toHttpUrl()
     val page = home.resolve(link) ?: return null
-    val isMizan = page.scheme == home.scheme && page.host == home.host && page.port == home.port
-    return page.toString().takeIf { isMizan && page.encodedPath !in IN_THE_APP }
+    if (page.scheme != home.scheme || page.host != home.host || page.port != home.port) return null
+    val path = page.pathSegments.filter { it.isNotEmpty() }
+    val slug = path.getOrNull(1)?.takeIf { path.size == 2 && it !in FORMS && SLUG.matches(it) }
+    return when (path.firstOrNull()) {
+        null -> Place.Today
+        "meal-plan" -> slug?.let { Place.Plan(it, page.queryParameter("day")) }
+        "ingredients" -> slug?.let(Place::Food)
+        "recipes" -> slug?.let(Place::Recipe)
+        "achievements" -> page.queryParameter("badge")?.takeIf { path.size == 1 && SLUG.matches(it) }?.let(Place::FoldGuide)
+            ?: PAGES[path.joinToString("/")]
+        else -> PAGES[path.joinToString("/")]
+    } ?: Place.Website(page.toString())
 }
 
-private val IN_THE_APP = setOf("/", "/today", "/meals/add")
+private val PAGES = mapOf(
+    "today" to Place.Today,
+    "meals/add" to Place.LogMeal,
+    "goal" to Place.Goal,
+    "achievements" to Place.Achievements,
+    "workouts" to Place.Workouts,
+    "body-measurements" to Place.Measurements,
+)
+
+/** Pages of the website next to those of a plan, a food and a recipe. */
+private val FORMS = setOf("new", "add", "favorites", "shopping-list")
+private val SLUG = Regex("[\\p{L}\\p{N}-]+")

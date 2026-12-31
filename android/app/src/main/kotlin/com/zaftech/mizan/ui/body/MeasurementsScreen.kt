@@ -22,6 +22,7 @@ import com.zaftech.mizan.R
 import com.zaftech.mizan.api.Measurement
 import com.zaftech.mizan.ui.ErrorNote
 import com.zaftech.mizan.ui.HairRule
+import com.zaftech.mizan.ui.IconAction
 import com.zaftech.mizan.ui.ListPage
 import com.zaftech.mizan.ui.LoadingRows
 import com.zaftech.mizan.ui.MutedText
@@ -41,6 +42,7 @@ fun MeasurementsScreen(
     onRefresh: () -> Unit,
     onOlder: () -> Unit,
     onRemove: (Measurement) -> Unit,
+    onRemind: () -> Unit,
 ) {
     var removing by remember { mutableStateOf<Measurement?>(null) }
 
@@ -48,6 +50,7 @@ fun MeasurementsScreen(
     ListPage(
         stringResource(R.string.measurements),
         onBack,
+        trailing = { IconAction(R.drawable.ic_bell_plus, stringResource(R.string.remind_me), onRemind) },
         bottom = { PrimaryButton(stringResource(R.string.add_measurement), onAdd, Modifier.fillMaxWidth()) },
         refreshing = state.loading && measurements != null,
         onRefresh = onRefresh,
