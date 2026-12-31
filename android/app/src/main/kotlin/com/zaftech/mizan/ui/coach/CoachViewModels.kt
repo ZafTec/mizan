@@ -90,15 +90,35 @@ data class MessagesState(
     }
 }
 
-class MessagesViewModel(private val api: MizanApi, private val relationship: String) : ViewModel() {
+/** Finds who [person] in the address of a conversation is: the coach, or a client. */
+class CorrespondentViewModel(private val api: MizanApi, private val person: String) : LoadingViewModel<Correspondent>() {
+    override suspend fun load(): Correspondent {
+        api.coach()?.takeIf { person == it.trainerSlug || person == it.trainerId }?.let {
+            return Correspondent(it.relationshipId, it.trainerId, it.name, it.canMessage)
+        }
+        val client = api.clients().find { person == it.clientSlug || person == it.clientId } ?: throw ApiException(404, null, null)
+        return Correspondent(client.relationshipId, client.clientId, client.name, client.canMessage)
+    }
+}
+
+/** [onSeen] runs when the person has seen messages that were new. */
+class MessagesViewModel(
+    private val api: MizanApi,
+    private val relationship: String,
+    private val onSeen: () -> Unit,
+) : ViewModel() {
     private val _state = MutableStateFlow(MessagesState())
     val state: StateFlow<MessagesState> = _state.asStateFlow()
     private val key = IdempotencyKey<String>()
+    private var seen: String? = null
 
     /** Asks for new messages for as long as someone looks at them. */
     suspend fun watch() {
         while (true) {
-            attempt { read() }
+            attempt {
+                read()
+                look()
+            }
             delay(ASK_AGAIN_AFTER)
         }
     }
@@ -146,6 +166,18 @@ class MessagesViewModel(private val api: MizanApi, private val relationship: Str
     private suspend fun read() {
         val page = api.conversation(relationship)
         _state.update { it.showing(page) }
+    }
+
+    private suspend fun look() {
+        val newest = _state.value.messages.lastOrNull()?.id
+        try {
+            api.lookAt(relationship)
+        } catch (_: IOException) {
+            // The next time says it again.
+            return
+        }
+        if (newest != seen) onSeen()
+        seen = newest
     }
 
     private suspend fun attempt(task: suspend () -> Unit) = try {

@@ -675,6 +675,11 @@ class MizanApi(
     suspend fun conversation(relationship: String, before: String? = null): Conversation =
         read(if (before == null) url("Chat/$relationship") else url("Chat/$relationship", "before" to before))
 
+    /** The person has the conversation on screen: its notice is read, and new messages send none meanwhile. */
+    suspend fun lookAt(relationship: String) {
+        send(post("Chat/$relationship/look", ""))
+    }
+
     suspend fun sendMessage(conversation: String, text: String, key: String) {
         send(post("Chat/send", MizanJson.encodeToString(SendMessage(conversation, text))).header(IDEMPOTENCY_KEY, key))
     }

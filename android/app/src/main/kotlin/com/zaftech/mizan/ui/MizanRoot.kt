@@ -80,6 +80,7 @@ import com.zaftech.mizan.ui.coach.CoachViewModel
 import com.zaftech.mizan.ui.coach.CoachesScreen
 import com.zaftech.mizan.ui.coach.CoachesViewModel
 import com.zaftech.mizan.ui.coach.Correspondent
+import com.zaftech.mizan.ui.coach.CorrespondentViewModel
 import com.zaftech.mizan.ui.coach.MessagesScreen
 import com.zaftech.mizan.ui.coach.MessagesViewModel
 import com.zaftech.mizan.ui.connections.Access
@@ -345,13 +346,11 @@ private data class CoachKey(val visit: String) : NavKey
 private data class CoachesKey(val visit: String) : NavKey
 
 @Serializable
-private data class MessagesKey(
-    val visit: String,
-    val relationship: String,
-    val userId: String,
-    val name: String,
-    val canMessage: Boolean,
-) : NavKey
+private data class MessagesKey(val visit: String, val other: Correspondent) : NavKey
+
+/** [person] is their id or the name in an address. */
+@Serializable
+private data class LinkedMessagesKey(val visit: String, val person: String) : NavKey
 
 @Serializable
 private data class ClientsKey(val visit: String) : NavKey
@@ -633,6 +632,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
             Place.Coach -> CoachKey(visit)
             Place.Clients -> ClientsKey(visit)
             is Place.Client -> ClientKey(visit, place.client)
+            is Place.Messages -> LinkedMessagesKey(visit, place.person)
             Place.Circle -> CircleKey(visit)
             Place.People -> PeopleKey(visit)
             is Place.Plan -> PlanKey(visit, place.slug, place.day)
@@ -836,7 +836,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                 CoachScreen(
                     loaded(model) { },
                     model,
-                    onMessages = { open(key, MessagesKey(visit, it.relationshipId, it.trainerId, it.name, it.canMessage)) },
+                    onMessages = { open(key, MessagesKey(visit, Correspondent(it.relationshipId, it.trainerId, it.name, it.canMessage))) },
                     onFind = { open(key, CoachesKey(visit)) },
                     onBack = { close(key) },
                 )
@@ -845,10 +845,16 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                 val model = viewModel { CoachesViewModel(services.api) }
                 CoachesScreen(loaded(model) { }, model, onBack = { close(key) })
             }
-            entry<MessagesKey> { key ->
-                val model = viewModel { MessagesViewModel(services.api, key.relationship) }
-                val state by model.state.collectAsStateWithLifecycle()
-                MessagesScreen(state, model, Correspondent(key.userId, key.name, key.canMessage), onBack = { close(key) })
+            entry<MessagesKey> { key -> Messages(services, key.other, onBack = { close(key) }) }
+            entry<LinkedMessagesKey> { key ->
+                val model = viewModel { CorrespondentViewModel(services.api, key.person) }
+                val state = loaded(model) { }
+                val other = state.value
+                if (other == null) {
+                    LoadedPage(stringResource(R.string.messages), state, { close(key) }, model::refresh) { }
+                } else {
+                    Messages(services, other, onBack = { close(key) })
+                }
             }
             entry<ClientsKey> { key ->
                 val model = viewModel { ClientsViewModel(services.api) }
@@ -866,7 +872,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                     },
                     ClientActions(
                         onBack = { close(key) },
-                        onMessages = { open(key, MessagesKey(visit, it.relationshipId, it.clientId, it.name, it.canMessage)) },
+                        onMessages = { open(key, MessagesKey(visit, Correspondent(it.relationshipId, it.clientId, it.name, it.canMessage))) },
                         onAsk = { open(key, AskClientKey(visit, it.clientId, it.name)) },
                         onDraft = { open(key, NewPlanKey(visit, it.clientId, it.name)) },
                     ),
@@ -1595,6 +1601,13 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
             }
         },
     )
+}
+
+@Composable
+private fun Messages(services: Services, other: Correspondent, onBack: () -> Unit) {
+    val model = viewModel { MessagesViewModel(services.api, other.relationship, onSeen = services.inbox::refresh) }
+    val state by model.state.collectAsStateWithLifecycle()
+    MessagesScreen(state, model, other, onBack)
 }
 
 private fun shareLink(context: Context, title: String, address: String) {

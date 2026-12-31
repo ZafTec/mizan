@@ -2,6 +2,7 @@ using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Mizan.Application.Interfaces;
+using Mizan.Application.Notifications;
 using Mizan.Domain.Entities;
 
 namespace Mizan.Application.Commands;
@@ -27,10 +28,14 @@ public class SendChatMessageCommandValidator : AbstractValidator<SendChatMessage
 public class SendChatMessageCommandHandler : IRequestHandler<SendChatMessageCommand, SendChatMessageResult>
 {
     private readonly IMizanDbContext _context;
+    private readonly INotificationWriter _notifications;
+    private readonly TimeProvider _time;
 
-    public SendChatMessageCommandHandler(IMizanDbContext context)
+    public SendChatMessageCommandHandler(IMizanDbContext context, INotificationWriter notifications, TimeProvider time)
     {
         _context = context;
+        _notifications = notifications;
+        _time = time;
     }
 
     public async Task<SendChatMessageResult> Handle(SendChatMessageCommand request, CancellationToken cancellationToken)
@@ -61,6 +66,7 @@ public class SendChatMessageCommandHandler : IRequestHandler<SendChatMessageComm
             ? relationship.ClientId
             : relationship.TrainerId;
 
+        var now = _time.GetUtcNow().UtcDateTime;
         var message = new ChatMessage
         {
             Id = Guid.NewGuid(),
@@ -68,12 +74,14 @@ public class SendChatMessageCommandHandler : IRequestHandler<SendChatMessageComm
             SenderId = request.UserId,
             Content = request.Content,
             MessageType = request.MessageType,
-            SentAt = DateTime.UtcNow
+            SentAt = now
         };
 
         _context.ChatMessages.Add(message);
 
-        conversation.UpdatedAt = DateTime.UtcNow;
+        conversation.UpdatedAt = now;
+
+        if (!conversation.IsOnScreenOf(recipientId, now)) await TellAsync(recipientId, message, cancellationToken);
 
         await _context.SaveChangesAsync(cancellationToken);
 
@@ -83,5 +91,19 @@ public class SendChatMessageCommandHandler : IRequestHandler<SendChatMessageComm
             SentAt = message.SentAt,
             RecipientId = recipientId
         };
+    }
+
+    /// <summary>One notice stands for every message since the person last looked.</summary>
+    private async Task TellAsync(Guid recipientId, ChatMessage message, CancellationToken cancellationToken)
+    {
+        var writer = await _context.Users.AsNoTracking().FirstAsync(u => u.Id == message.SenderId, cancellationToken);
+        var link = NotificationMessages.MessagesPath(writer);
+        var told = await _context.Notifications.AnyAsync(
+            n => n.UserId == recipientId && n.Type == NotificationMessages.MessageType && n.LinkUrl == link && n.ReadAt == null,
+            cancellationToken);
+        if (told) return;
+        await _notifications.SendAsync(
+            new NotificationSend(recipientId, NotificationMessages.MessageType, NotificationMessages.Message(writer, message), link),
+            cancellationToken);
     }
 }

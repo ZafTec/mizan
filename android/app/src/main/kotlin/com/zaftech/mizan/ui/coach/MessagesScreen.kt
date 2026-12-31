@@ -33,12 +33,14 @@ import com.zaftech.mizan.ui.dayName
 import com.zaftech.mizan.ui.pageWidth
 import com.zaftech.mizan.ui.settings.dayOf
 import com.zaftech.mizan.ui.timeText
+import kotlinx.serialization.Serializable
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
 /** Who the messages are with. */
-data class Correspondent(val userId: String, val name: String, val canMessage: Boolean)
+@Serializable
+data class Correspondent(val relationship: String, val userId: String, val name: String, val canMessage: Boolean)
 
 /** The messages between a coach and a client. */
 @Composable

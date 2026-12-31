@@ -75,6 +75,22 @@ const oats: Ingredient = {
   fiberPer100g: 11,
 };
 const foods = [food, oats];
+const coach = {
+  relationshipId: "f4300000-0000-4000-8000-000000000004",
+  trainerId: "f4300000-0000-4000-8000-000000000005",
+  trainerSlug: "hana",
+  trainerName: "Hana",
+  trainerEmail: null,
+  trainerImage: null,
+  status: "active",
+  canViewNutrition: true,
+  canViewWorkouts: true,
+  canViewMeasurements: false,
+  canMessage: true,
+  canPlanMeals: false,
+  startedAt: "2026-01-05T09:00:00Z",
+  endedAt: null,
+};
 const user = {
   id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   email: "alex@example.test",
@@ -267,6 +283,8 @@ type FixtureState = {
   hydration: HydrationState;
   /** The next photo holds a plate, a glass of water and a can (#88), not the usual plate. */
   photoWithDrinks: boolean;
+  /** The person has a coach, Hana, who wrote to them. */
+  coached: boolean;
 };
 type FixtureNotification = components["schemas"]["NotificationDto"];
 type FixtureReminder = components["schemas"]["ReminderDto"];
@@ -798,6 +816,7 @@ function initialState(empty = false): FixtureState {
     deletedPhotos: [],
     hydration: initialHydration(today, empty),
     photoWithDrinks: false,
+    coached: false,
     writes: [],
     recipeSearches: [],
     connections: empty
@@ -1204,6 +1223,8 @@ const server = Bun.serve({
         pro?: boolean;
         estimatesUsed?: number;
         photoWithDrinks?: boolean;
+        /** A coach, Hana, with one message that was not read yet. */
+        coached?: boolean;
         userId?: string;
         empty?: boolean;
         unread?: number;
@@ -1380,6 +1401,20 @@ const server = Bun.serve({
       state.pro = options.pro ?? false;
       state.estimatesUsed = options.estimatesUsed ?? 0;
       state.photoWithDrinks = options.photoWithDrinks ?? false;
+      state.coached = options.coached ?? false;
+      if (state.coached)
+        state.notifications.unshift({
+          id: "f4300000-0000-4000-8000-000000000001",
+          type: "coach_message",
+          kind: "coaching",
+          title: "Hana sent you a message",
+          body: "How was the long run?",
+          linkUrl: "/messaging?with=hana",
+          createdAt: `${today}T09:30:00Z`,
+          readAt: null,
+          actions: [],
+          facts: [],
+        });
       state.planning = initialPlanning(state.userId, today, {
         none: options.empty,
         ...options.planning,
@@ -2286,6 +2321,30 @@ const server = Bun.serve({
       };
       return json(ranked);
     }
+    // As LookAtConversationCommand: the person has the conversation on screen, so its notice is read.
+    if (state.coached && path === `/api/Chat/${coach.relationshipId}/look`) {
+      for (const item of state.notifications)
+        if (item.type === "coach_message")
+          item.readAt ??= new Date().toISOString();
+      state.writes.push({ path, body: {} });
+      return json(null, 204);
+    }
+    if (state.coached && path === `/api/Chat/${coach.relationshipId}`)
+      return json({
+        id: "f4300000-0000-4000-8000-000000000002",
+        relationshipId: coach.relationshipId,
+        messages: [
+          {
+            id: "f4300000-0000-4000-8000-000000000003",
+            senderId: coach.trainerId,
+            content: "How was the long run?",
+            sentAt: `${today}T09:30:00Z`,
+          },
+        ],
+        hasOlder: false,
+      });
+    if (state.coached && path === "/api/Trainers/my-trainer")
+      return json(coach);
     if (path === "/api/Trainers/my-trainer")
       return json({ error: "No active trainer relationship found" }, 404);
     if (path === "/api/Goals" && method === "GET")

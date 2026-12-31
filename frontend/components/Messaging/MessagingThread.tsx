@@ -69,6 +69,12 @@ export default function MessagingThread({
       const res = await clientApi<Conversation>(`/api/Chat/${relationshipId}`);
       setConversation(res);
       setError(null);
+      // A hidden tab keeps asking, but nobody sees the messages there. A lost one is said again by the next poll.
+      if (document.visibilityState === "visible") {
+        clientApi(`/api/Chat/${relationshipId}/look`, { method: "POST" }).catch(
+          () => {},
+        );
+      }
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : "Failed to load messages";
@@ -87,7 +93,14 @@ export default function MessagingThread({
     setOlderHasMore(null);
     loadConversation();
     const t = setInterval(loadConversation, POLL_INTERVAL_MS);
-    return () => clearInterval(t);
+    const visible = () => {
+      if (document.visibilityState === "visible") loadConversation();
+    };
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", visible);
+    };
   }, [loadConversation]);
 
   const latest = conversation?.messages ?? [];

@@ -17,6 +17,9 @@ sealed interface Place {
 
     /** [client] is their id or the name in the address. */
     data class Client(val client: String) : Place
+
+    /** The conversation with [person]: their id or the name in the address. */
+    data class Messages(val person: String) : Place
     data object Circle : Place
     data object People : Place
     data class Plan(val slug: String, val day: String?) : Place
@@ -43,6 +46,7 @@ fun placeOf(link: String?, publicOrigin: String): Place? {
         "recipes" -> slug?.let(Place::Recipe)
         "achievements" -> page.queryParameter("badge")?.takeIf { path.size == 1 && SLUG.matches(it) }?.let(Place::Badge)
             ?: PAGES[path.joinToString("/")]
+        "messaging" -> page.queryParameter("with")?.takeIf { path.size == 1 && SLUG.matches(it) }?.let(Place::Messages)
         "trainer" -> client(path) ?: PAGES[path.joinToString("/")]
         else -> PAGES[path.joinToString("/")]
     } ?: Place.Website(page.toString())
