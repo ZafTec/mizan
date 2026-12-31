@@ -1,6 +1,7 @@
 package com.zaftech.mizan
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -23,6 +24,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -48,6 +50,18 @@ class DiaryStoryTest {
         compose.onNodeWithText("80 of 150 g").assertExists()
         compose.onNodeWithText("Shiro").assertExists()
         compose.onNodeWithText("Chickpea flour").assertDoesNotExist()
+    }
+
+    @Test @Config(qualifiers = "w800dp-h1280dp") fun `on a tablet, a page keeps its bar, its content and its button in one column`() {
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Measurements"), WAIT)
+        compose.onNodeWithText("Measurements").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Add measurement"), WAIT)
+        val button = compose.onNodeWithText("Add measurement").getUnclippedBoundsInRoot()
+        val back = compose.onNodeWithContentDescription("Back").getUnclippedBoundsInRoot()
+        assertEquals(100f, button.left.value, 1f)
+        assertEquals(700f, button.right.value, 1f)
+        assertEquals(88f, back.left.value, 1f)
     }
 
     @Test fun `a person logs a food by weight, and trying again after a lost answer logs it once`() {

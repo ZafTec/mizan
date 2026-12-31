@@ -34,6 +34,7 @@ import com.zaftech.mizan.ui.Rule
 import com.zaftech.mizan.ui.ScreenPadding
 import com.zaftech.mizan.ui.SectionHeader
 import com.zaftech.mizan.ui.dayName
+import com.zaftech.mizan.ui.pageWidth
 import java.time.LocalDate
 
 @Composable
@@ -48,7 +49,7 @@ fun LogMeasurementScreen(
     LaunchedEffect(Unit) { focus.requestFocus() }
 
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { insets ->
-        Column(Modifier.fillMaxSize().padding(insets)) {
+        Column(Modifier.fillMaxSize().padding(insets).pageWidth()) {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconAction(R.drawable.ic_chevron_left, stringResource(R.string.back), onBack)
                 // The day it is written to, which is not always today.

@@ -49,6 +49,7 @@ import com.zaftech.mizan.ui.Rule
 import com.zaftech.mizan.ui.ScreenPadding
 import com.zaftech.mizan.ui.SecondaryButton
 import com.zaftech.mizan.ui.SectionHeader
+import com.zaftech.mizan.ui.pageWidth
 
 @Composable
 fun EmailSignInScreen(
@@ -160,7 +161,7 @@ private fun Page(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { insets ->
-        Column(Modifier.fillMaxSize().padding(insets)) {
+        Column(Modifier.fillMaxSize().padding(insets).pageWidth()) {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconAction(R.drawable.ic_chevron_left, stringResource(R.string.back), onBack)
                 SectionHeader(title, Modifier.weight(1f))

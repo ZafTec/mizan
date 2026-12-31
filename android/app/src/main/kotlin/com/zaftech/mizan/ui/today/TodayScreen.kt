@@ -9,14 +9,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -64,6 +62,7 @@ import com.zaftech.mizan.ui.dayName
 import com.zaftech.mizan.ui.figure
 import com.zaftech.mizan.ui.mealName
 import com.zaftech.mizan.ui.measured
+import com.zaftech.mizan.ui.pageWidth
 import com.zaftech.mizan.ui.theme.ledger
 import com.zaftech.mizan.ui.workouts.progressText
 import com.zaftech.mizan.ui.workouts.summaryText
@@ -99,7 +98,7 @@ fun TodayScreen(
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
         bottomBar = {
-            Column(Modifier.background(MaterialTheme.colorScheme.background)) {
+            Column(Modifier.background(MaterialTheme.colorScheme.background).pageWidth()) {
                 Rule()
                 Row(
                     Modifier.navigationBarsPadding().padding(horizontal = ScreenPadding, vertical = 12.dp),
@@ -116,10 +115,9 @@ fun TodayScreen(
             isRefreshing = state.loading && state.day != null,
             onRefresh = onRefresh,
             modifier = Modifier.fillMaxSize().padding(insets),
-            contentAlignment = Alignment.TopCenter,
         ) {
             LazyColumn(
-                Modifier.widthIn(max = 640.dp).fillMaxHeight(),
+                Modifier.fillMaxSize().pageWidth(),
                 contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 12.dp),
             ) {
                 item("date") { DateHeader(state.date, state.today, onMove) }

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
@@ -62,6 +61,7 @@ import com.zaftech.mizan.ui.atEdge
 import com.zaftech.mizan.ui.dateText
 import com.zaftech.mizan.ui.figure
 import com.zaftech.mizan.ui.measured
+import com.zaftech.mizan.ui.pageWidth
 import com.zaftech.mizan.ui.theme.ledger
 import java.time.Instant
 import java.time.LocalDate
@@ -71,7 +71,7 @@ import java.time.ZoneOffset
 fun GoalScreen(state: GoalState, model: GoalViewModel, onBack: () -> Unit) {
     var deleting by rememberSaveable { mutableStateOf(false) }
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { insets ->
-        Column(Modifier.fillMaxSize().padding(insets), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxSize().padding(insets).pageWidth()) {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconAction(R.drawable.ic_chevron_left, stringResource(R.string.back), onBack)
                 SectionHeader(stringResource(R.string.goal), Modifier.weight(1f)) {
@@ -81,10 +81,10 @@ fun GoalScreen(state: GoalState, model: GoalViewModel, onBack: () -> Unit) {
                 }
             }
             if (state.ready) {
-                Form(state, model, Modifier.weight(1f).widthIn(max = 640.dp))
+                Form(state, model, Modifier.weight(1f))
                 // Outside the scroll, so the button stays above the keyboard.
                 Rule()
-                Save(state, model, Modifier.widthIn(max = 640.dp).padding(horizontal = ScreenPadding, vertical = 12.dp))
+                Save(state, model, Modifier.padding(horizontal = ScreenPadding, vertical = 12.dp))
             } else {
                 Column(Modifier.fillMaxWidth().padding(ScreenPadding)) {
                     state.error?.let { ErrorNote(it, onRetry = model::load) }

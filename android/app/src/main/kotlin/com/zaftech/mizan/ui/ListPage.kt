@@ -2,6 +2,7 @@ package com.zaftech.mizan.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
@@ -28,6 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
+
+/** The one width of a page: its bar, its content and its button stay in line, in the middle of a wide screen. */
+fun Modifier.pageWidth(): Modifier = fillMaxWidth().wrapContentWidth().widthIn(max = 640.dp).fillMaxWidth()
 
 /** A screen that opens over another: a way back and a title, a list, and what to do next at the bottom. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -45,19 +50,18 @@ fun ListPage(
     BarPage(title, onBack, modifier, trailing, bottom) { insets ->
         val list = @Composable {
             LazyColumn(
-                Modifier.widthIn(max = 640.dp).fillMaxSize(),
+                Modifier.fillMaxSize().pageWidth(),
                 contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 12.dp),
                 content = content,
             )
         }
         if (onRefresh == null) {
-            Column(Modifier.fillMaxSize().padding(insets), horizontalAlignment = Alignment.CenterHorizontally) { list() }
+            Box(Modifier.fillMaxSize().padding(insets)) { list() }
         } else {
             PullToRefreshBox(
                 isRefreshing = refreshing,
                 onRefresh = onRefresh,
                 modifier = Modifier.fillMaxSize().padding(insets),
-                contentAlignment = Alignment.TopCenter,
             ) { list() }
         }
     }
@@ -78,7 +82,7 @@ fun BarPage(
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             Row(
-                Modifier.background(MaterialTheme.colorScheme.background).statusBarsPadding().padding(horizontal = 8.dp),
+                Modifier.background(MaterialTheme.colorScheme.background).statusBarsPadding().pageWidth().padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconAction(R.drawable.ic_chevron_left, stringResource(R.string.back), onBack)
@@ -87,7 +91,7 @@ fun BarPage(
         },
         bottomBar = {
             if (bottom != null) {
-                Column(Modifier.background(MaterialTheme.colorScheme.background)) {
+                Column(Modifier.background(MaterialTheme.colorScheme.background).pageWidth()) {
                     Rule()
                     Column(
                         Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = ScreenPadding, vertical = 12.dp),
@@ -109,20 +113,20 @@ fun FormPage(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { insets ->
-        Column(Modifier.fillMaxSize().padding(insets), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxSize().padding(insets).pageWidth()) {
             Row(Modifier.padding(start = 8.dp, end = ScreenPadding), verticalAlignment = Alignment.CenterVertically) {
                 IconAction(R.drawable.ic_chevron_left, stringResource(R.string.back), onBack)
                 SectionHeader(title, Modifier.weight(1f))
             }
             Column(
-                Modifier.weight(1f).widthIn(max = 640.dp).fillMaxWidth().verticalScroll(rememberScrollState())
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
                     .padding(horizontal = ScreenPadding, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 content = content,
             )
             if (bottom != null) {
                 Rule()
-                Column(Modifier.widthIn(max = 640.dp).padding(horizontal = ScreenPadding, vertical = 12.dp), content = bottom)
+                Column(Modifier.padding(horizontal = ScreenPadding, vertical = 12.dp), content = bottom)
             }
         }
     }
