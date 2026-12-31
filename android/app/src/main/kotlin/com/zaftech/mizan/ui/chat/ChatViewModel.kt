@@ -56,9 +56,6 @@ data class Question(val text: String, val photo: String? = null) {
     val isEmpty: Boolean get() = text.isBlank() && photo == null
 }
 
-/** A report about one answer, while the person writes and sends it. */
-data class Report(val answer: String, val reason: String = "", val busy: Boolean = false, val error: IOException? = null)
-
 data class ChatState(
     /** The guided setup: the assistant asks, and records the answers. */
     val setup: Boolean = false,
@@ -75,9 +72,6 @@ data class ChatState(
     /** The person chose to go on without allowing anything. */
     val notNow: Boolean = false,
     val savingConsent: Boolean = false,
-    val report: Report? = null,
-    /** The answers that were reported here. */
-    val reported: Set<String> = emptySet(),
     val error: IOException? = null,
 ) {
     /** It may not do what this conversation is for: see something, or in the setup record something. */
@@ -111,6 +105,7 @@ class ChatViewModel(
     private val opening: Opening,
     private val handle: SavedStateHandle,
 ) : ViewModel() {
+    val reports = AnswerReports(api, viewModelScope)
     private val _state = MutableStateFlow(
         ChatState(setup = opening == Opening.Setup, threadId = handle[THREAD], draft = Question(handle.get<String>(WORDS).orEmpty(), handle[PHOTO])),
     )
@@ -207,28 +202,6 @@ class ChatViewModel(
         val lines = _state.value.lines
         val question = lines.take(lines.indexOf(reply)).lastOrNull { it.message.fromUser } ?: return
         ask(Question(question.message.content))
-    }
-
-    fun startReport(answer: String) = _state.update { it.copy(report = Report(answer)) }
-
-    fun writeReport(reason: String) = _state.update { it.copy(report = it.report?.copy(reason = reason)) }
-
-    fun dropReport() = _state.update { it.copy(report = null) }
-
-    fun sendReport() {
-        val report = _state.value.report ?: return
-        if (report.busy) return
-        val sending = report.copy(busy = true, error = null)
-        _state.update { it.copy(report = sending) }
-        viewModelScope.launch {
-            try {
-                api.reportAnswer(report.answer, report.reason.trim().ifEmpty { null })
-                // The person may have closed this report meanwhile, and opened another.
-                _state.update { it.copy(report = it.report.takeIf { now -> now != sending }, reported = it.reported + report.answer) }
-            } catch (e: IOException) {
-                _state.update { if (it.report == sending) it.copy(report = report.copy(error = e)) else it }
-            }
-        }
     }
 
     fun allow(need: AiPermission) = saveConsent { it.allowing(need) }

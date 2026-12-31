@@ -49,7 +49,14 @@ private const val LONGEST_ENTRY_NOTE = 1000
 private const val LONGEST_SESSION_NOTE = 2000
 
 @Composable
-fun NewPlanScreen(model: NewPlanViewModel, templates: Loaded<PlanTemplates>, onDeleteTemplate: (PlanTemplate) -> Unit, onBack: () -> Unit) {
+fun NewPlanScreen(
+    model: NewPlanViewModel,
+    templates: Loaded<PlanTemplates>,
+    onDeleteTemplate: (PlanTemplate) -> Unit,
+    onBack: () -> Unit,
+    /** The name of the client that the plan is for. */
+    client: String? = null,
+) {
     val state by model.state.collectAsStateWithLifecycle()
     val check by model.budget.check.collectAsStateWithLifecycle()
     val household by model.household.collectAsStateWithLifecycle()
@@ -62,7 +69,7 @@ fun NewPlanScreen(model: NewPlanViewModel, templates: Loaded<PlanTemplates>, onD
     }
     val drafts = form.from == PlanFrom.Assistant
     EditPage(
-        stringResource(R.string.new_plan),
+        if (client == null) stringResource(R.string.new_plan) else stringResource(R.string.plan_for, client),
         state,
         form.missing,
         stringResource(if (drafts) R.string.draft_plan else R.string.create_plan),
@@ -70,8 +77,10 @@ fun NewPlanScreen(model: NewPlanViewModel, templates: Loaded<PlanTemplates>, onD
         model::save,
         busy = stringResource(if (drafts) R.string.assistant_writing else R.string.saving_food),
     ) {
+        if (client != null) MutedText(stringResource(R.string.client_plan_lead, client), Modifier.padding(bottom = 12.dp))
         Choices(
-            PlanFrom.entries,
+            // The assistant drafts from the person's own records, not a client's.
+            if (client == null) PlanFrom.entries else PlanFrom.entries - PlanFrom.Assistant,
             form.from,
             { stringResource(it.label) },
             { from -> model.change { it.copy(from = from) } },
@@ -92,7 +101,7 @@ fun NewPlanScreen(model: NewPlanViewModel, templates: Loaded<PlanTemplates>, onD
             )
         }
         PlanBasics(form.plan, change, days = form.from != PlanFrom.Template)
-        PlanBudgetFields(form.plan, change, check.takeIf { form.from != PlanFrom.Template })
+        PlanBudgetFields(form.plan, change, check.takeIf { client == null && form.from != PlanFrom.Template })
         val kept = form.template?.rules?.weeklyBudget?.takeIf { form.from == PlanFrom.Template && form.plan.weekly.isBlank() && form.plan.daily.isBlank() }
         if (kept != null) {
             val amount = form.template.rules.currency?.let { money(kept, it) } ?: kept.toString()

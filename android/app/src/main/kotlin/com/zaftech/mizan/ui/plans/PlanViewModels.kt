@@ -48,6 +48,9 @@ data class PlanPage(
 ) {
     val isFromCoach = plan.authoredByUserId != null && plan.authoredByUserId != viewer
 
+    /** The person drafted it as a coach. Only the client follows it. */
+    val isForClient = plan.authoredByUserId != null && plan.authoredByUserId == viewer
+
     /** A coach's draft and the assistant's are the person's to accept or decline. */
     val canAnswer = plan.status == "Draft" && (isFromCoach || plan.generatedFrom != null)
 }

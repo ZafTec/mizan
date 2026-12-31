@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.viewModelScope
 import com.zaftech.mizan.R
 import com.zaftech.mizan.api.ApplyPlanTemplate
+import com.zaftech.mizan.api.ApplyTemplateForClient
 import com.zaftech.mizan.api.DraftMealPlan
 import com.zaftech.mizan.api.HouseholdSummary
 import com.zaftech.mizan.api.IdempotencyKey
@@ -61,7 +62,8 @@ data class NewPlanForm(
         }
 }
 
-class NewPlanViewModel(private val api: MizanApi) : EditViewModel<NewPlanForm>(NewPlanForm()) {
+/** With a [client], the plan is a draft for them, from the person as their coach. */
+class NewPlanViewModel(private val api: MizanApi, private val client: String? = null) : EditViewModel<NewPlanForm>(NewPlanForm()) {
     private val key = IdempotencyKey<Any>()
     val finder = FoodFinder(api, viewModelScope)
     val budget = BudgetWatch(api, viewModelScope)
@@ -72,6 +74,10 @@ class NewPlanViewModel(private val api: MizanApi) : EditViewModel<NewPlanForm>(N
     val household: StateFlow<HouseholdSummary?> = _household.asStateFlow()
 
     init {
+        if (client == null) loadHousehold()
+    }
+
+    private fun loadHousehold() {
         viewModelScope.launch {
             try {
                 _household.value = api.households().active
@@ -99,13 +105,18 @@ class NewPlanViewModel(private val api: MizanApi) : EditViewModel<NewPlanForm>(N
                 PlanFrom.Empty -> {
                     // Its shopping list is made from the plan's page, once there is something to buy.
                     val new = NewMealPlan(household, name, start, plan.dayCount!!, people, plan.rules(), makeShoppingList = false)
-                    api.createPlan(new, key.of(new))
+                    if (client == null) api.createPlan(new, key.of(new)) else api.createClientPlan(client, new, key.of(new))
                 }
                 PlanFrom.Template -> {
                     val budget = NewPlanBudget(typedAmount(plan.weekly), typedAmount(plan.daily)).takeUnless { it.weekly == null && it.daily == null }
-                    val new = ApplyPlanTemplate(start, name, people, budget, makeShoppingList = false, household)
                     val template = form.template!!.id
-                    api.applyPlanTemplate(template, new, key.of(template to new))
+                    if (client == null) {
+                        val new = ApplyPlanTemplate(start, name, people, budget, makeShoppingList = false, household)
+                        api.applyPlanTemplate(template, new, key.of(template to new))
+                    } else {
+                        val new = ApplyTemplateForClient(template, start, name, people, budget)
+                        api.applyTemplateForClient(client, new, key.of(new))
+                    }
                 }
                 PlanFrom.Assistant -> {
                     val rules = plan.rules()
