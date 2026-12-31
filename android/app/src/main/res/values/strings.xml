@@ -511,6 +511,10 @@
     <string name="sending_report">Sending</string>
     <string name="report_sent">Thanks, an administrator will check it.</string>
 
+    <string name="report_answer">Report this answer</string>
+    <string name="report_answer_what">For an answer that is wrong, harmful or offensive. The answer, your name and your email address go to Mizan’s administrators. The rest of the conversation is not sent.</string>
+    <string name="report_answer_why">What is wrong with it? (optional)</string>
+
     <string name="ask">Ask</string>
     <string name="ask_mizan">Ask Mizan</string>
     <string name="ask_mizan_detail">Questions about your log, and things to log for you</string>

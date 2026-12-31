@@ -47,7 +47,7 @@ public static class MailTemplates
         string to, string fromName, string fromEmail, string subject, string message, string adminLink) =>
         EmailLayout.Build(to, $"Contact: {subject}", null,
             [
-                new EmailPart.Words($"{fromName} <{fromEmail}> wrote through the contact form."),
+                new EmailPart.Words($"{fromName} <{fromEmail}> wrote to Mizan."),
                 new EmailPart.Words($"Subject: {subject}\n\n{message}"),
                 new EmailPart.Action("Reply from the admin area", adminLink),
             ],
@@ -59,7 +59,7 @@ public static class MailTemplates
             originalSubject.StartsWith("Re:", StringComparison.OrdinalIgnoreCase) ? originalSubject : $"Re: {originalSubject}",
             name,
             [new EmailPart.Words(reply)],
-            "This is a reply to the message you sent through the Mizan contact form.");
+            "This is a reply to the message you sent to Mizan.");
 
     public static OutgoingEmail SettingsTest(string to, string sentAt) =>
         EmailLayout.Build(to, "Mizan test email", null,

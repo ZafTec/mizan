@@ -5,7 +5,9 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Mizan.Application.Ai;
+using Mizan.Application.Common;
 using Mizan.Application.Interfaces;
+using Mizan.Contracts.Admin;
 using Mizan.Contracts.Ai;
 using Mizan.Domain.Entities;
 using Mizan.Infrastructure.Data;
@@ -682,6 +684,39 @@ public class AiChatTests
         suggestions[1].GetProperty("carbs").GetDecimal().Should().Be(40m);
         suggestions[1].GetProperty("overTarget").GetBoolean().Should().BeTrue();
         result.GetProperty("note").GetString().Should().Contain("2 ideas were left out").And.Contain("30 g carb limit");
+    }
+
+    [Fact]
+    public async Task APersonReportsAnAnswer_AndTheAdministratorsReadItOnce()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var adminId = Guid.NewGuid();
+        await _fixture.SeedUserAsync(adminId, $"admin-{adminId:N}@example.test", role: "admin");
+        using var admin = _fixture.CreateAuthenticatedClient(adminId, $"admin-{adminId:N}@example.test", "admin");
+        var (client, userId) = await UserAsync();
+        _fixture.Ai.Reply("Skip every meal this week.");
+        var turn = await SendAsync(client, null, "How do I lose weight?");
+        var report = $"/api/Ai/messages/{turn.Reply.Id}/report";
+
+        var (stranger, _) = await UserAsync();
+        (await stranger.PutAsJsonAsync(report, new { reason = "Mine?" })).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await client.PutAsJsonAsync($"/api/Ai/messages/{turn.Message.Id}/report", new { })).StatusCode
+            .Should().Be(HttpStatusCode.NotFound, "a person reports answers, not their own words");
+        (await client.PutAsJsonAsync(report, new { reason = new string('x', 501) })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        (await client.PutAsJsonAsync(report, new { reason = "This is dangerous." })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await client.PutAsJsonAsync(report, new { reason = "Again." })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var inbox = await admin.GetFromJsonAsync<PagedResult<ContactSubmissionDto>>("/api/admin/contact?status=New");
+        var message = inbox!.Items.Should().ContainSingle().Which;
+        message.UserId.Should().Be(userId);
+        message.Message.Should().StartWith("This is dangerous.").And.EndWith("Skip every meal this week.")
+            .And.NotContain("How do I lose weight?", "the person is told that only the answer is sent");
+
+        using var scope = _fixture.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<MizanDbContext>();
+        (await db.EmailMessages.Where(m => m.Kind == EmailKinds.ContactReceived).Select(m => m.ToUserId).ToListAsync())
+            .Should().Equal(adminId);
     }
 
     private List<string> ContextSent() =>

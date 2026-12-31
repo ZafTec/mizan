@@ -75,6 +75,9 @@ data class AskChat(val threadId: String?, val message: String)
 data class RenameThread(val title: String)
 
 @Serializable
+data class AnswerReport(val reason: String?)
+
+@Serializable
 data class ChatTurn(
     val threadId: String,
     val message: ChatMessage,

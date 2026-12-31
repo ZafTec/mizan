@@ -9,6 +9,7 @@ import AiCardList from "@/components/ai/cards/AiCardView";
 import type { ToolActivity } from "./chat";
 import { timeLabel } from "./ConversationList";
 import { PictureImage } from "./cards";
+import ReportAnswerDialog from "./ReportAnswerDialog";
 
 export function MessageView({
   message,
@@ -20,7 +21,7 @@ export function MessageView({
   children,
 }: {
   message: AiChatMessage;
-  /** Still arriving: no copy button yet, and no empty bubble before the first words. */
+  /** Still arriving: nothing to copy or report yet, and no empty bubble before the first words. */
   streaming?: boolean;
   actions?: ToolActivity[];
   cards?: AiCard[];
@@ -91,18 +92,21 @@ export function MessageView({
         </div>
       )}
       {!mine && !streaming && message.content && (
-        <button
-          type="button"
-          onClick={copy}
-          className="tap flex items-center gap-1.5 px-1 text-xs text-muted-foreground hover:text-foreground"
-        >
-          {copied ? (
-            <Check aria-hidden="true" size={13} strokeWidth={1.9} />
-          ) : (
-            <Copy aria-hidden="true" size={13} strokeWidth={1.7} />
-          )}
-          {copied ? "Copied" : "Copy"}
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={copy}
+            className="tap flex items-center gap-1.5 px-1 text-xs text-muted-foreground hover:text-foreground"
+          >
+            {copied ? (
+              <Check aria-hidden="true" size={13} strokeWidth={1.9} />
+            ) : (
+              <Copy aria-hidden="true" size={13} strokeWidth={1.7} />
+            )}
+            {copied ? "Copied" : "Copy"}
+          </button>
+          <ReportAnswerDialog answerId={message.id} />
+        </div>
       )}
       {cards && cards.length > 0 && <AiCardList cards={cards} />}
       {actions && actions.length > 0 && (

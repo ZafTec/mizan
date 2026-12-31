@@ -53,6 +53,8 @@ Every email the system sends goes through `IEmailQueue`, which writes an `email_
 
 The public page `/contact`, linked from the footer, posts to `POST /api/Contact`. Signed out is fine; a signed-in sender is linked to their account from the session, never from the form. Fields are capped (name 120, email 320, subject 160, message 5,000 characters), one address may send five messages an hour (counted by a hash of the IP address, which is never stored), and a filled hidden `website` field is answered as usual and dropped. The submission and one `contact.received` email to every administrator are saved in one transaction.
 
+An answer of the assistant that a person [reported](AI.md#reporting-an-answer) arrives here too, under the subject "Reported answer of the assistant", with the same email to every administrator.
+
 `/admin/contact` lists messages with a status filter (`New`, `Handled`) and search (`GET /api/admin/contact`, `GET /api/admin/contact/{id}`). **Send reply** (`POST /api/admin/contact/{id}/reply`) queues a `contact.reply` email to the sender from the configured sender address and marks the message handled; a message takes one reply. **Mark handled** (`POST /api/admin/contact/{id}/handled`) closes it without one. A message is deleted 24 months after it was sent. MCP: `admin_list_contact`, `admin_reply_contact`, `admin_mark_contact_handled`.
 
 ### Someone asks to have their account deleted

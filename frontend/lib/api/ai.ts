@@ -114,6 +114,15 @@ export const renameAiChatThread = (id: string, title: string) =>
 export const deleteAiChatThread = (id: string) =>
   clientApi<void>(`/api/Ai/threads/${id}`, { method: "DELETE" });
 
+/** Sends one answer to the administrators. A second report of the same answer changes nothing. */
+export const reportAiAnswer = (id: string, reason: string | null) => {
+  const body: Schemas["ReportAiAnswerRequest"] = { reason };
+  return clientApi<void>(`/api/Ai/messages/${encodeURIComponent(id)}/report`, {
+    method: "PUT",
+    body,
+  });
+};
+
 export const sendOnboardingMessage = (
   threadId: string | null,
   message: string,

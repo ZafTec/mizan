@@ -151,6 +151,39 @@ test("the launcher opens a docked panel that leaves the page usable, and Escape 
   await expect(launcher(page)).toHaveAttribute("aria-expanded", "false");
 });
 
+test("a person reports an answer, says why, and reads that it was sent", async ({
+  context,
+  page,
+}) => {
+  await signIn(context, true);
+  await page.goto("/today");
+  await launcher(page).click();
+  const panel = page.getByRole("complementary", { name: "Mizan assistant" });
+  const box = panel.getByLabel("Message the assistant");
+  await box.fill("log two eggs");
+  await box.press("Enter");
+  const answer = panel
+    .getByRole("article", { name: "The assistant replied" })
+    .last();
+  await answer.getByRole("button", { name: "Report" }).press("Enter");
+
+  const dialog = page.getByRole("dialog", { name: "Report this answer" });
+  await expect(
+    dialog.getByText("The rest of the conversation is not sent."),
+  ).toBeVisible();
+  await dialog.getByLabel(/What is wrong with it/).fill("I asked for one egg");
+  await dialog.getByRole("button", { name: "Send report" }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(answer.getByRole("status")).toHaveText("Reported");
+  await expect(answer.getByRole("button", { name: "Report" })).toHaveCount(0);
+  const reports = (await state(context)).writes.filter((w) =>
+    w.path.endsWith("/report"),
+  );
+  expect(reports).toHaveLength(1);
+  expect(reports[0].body).toEqual({ reason: "I asked for one egg" });
+});
+
 test("the conversation stays open across pages", async ({ context, page }) => {
   await signIn(context, true);
   await page.goto("/today");
