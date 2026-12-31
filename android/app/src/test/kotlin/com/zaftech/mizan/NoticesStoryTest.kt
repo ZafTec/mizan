@@ -77,8 +77,8 @@ class NoticesStoryTest {
     }
 
     @Test fun `a page that the app lacks opens on the website`() {
-        compose.runOnIdle { services.placeAsked.value = services.placeOf("/trainers/my-trainer") }
-        await { opened == listOf("${mizan.origin}/trainers/my-trainer") }
+        compose.runOnIdle { services.placeAsked.value = services.placeOf("/social") }
+        await { opened == listOf("${mizan.origin}/social") }
     }
 
     @Test fun `a tapped notification opens the day of the plan`() {

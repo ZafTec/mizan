@@ -624,6 +624,34 @@ class MizanApi(
         send(Request.Builder().url(url("Households/$id")).delete(MizanJson.encodeToString(seen).toRequestBody(JSON_TYPE)))
     }
 
+    /** Null without a coach. */
+    suspend fun coach(): Coach? = try {
+        read<Coach>(url("Trainers/my-trainer"))
+    } catch (e: ApiException) {
+        if (e.status == 404) null else throw e
+    }
+
+    suspend fun coachRequests(): List<CoachRequest> = read<CoachRequests>(url("Trainers/my-requests", "PageSize" to COACHES)).items
+
+    suspend fun coaches(): List<CoachOnMizan> = read<CoachesOnMizan>(url("Trainers/available", "PageSize" to COACHES)).items
+
+    suspend fun askCoach(id: String) {
+        send(post("Trainers/request", MizanJson.encodeToString(AskCoach(id))))
+    }
+
+    suspend fun changeSharing(relationship: String, change: ChangeSharing) {
+        val body = MizanJson.encodeToString(change).toRequestBody(JSON_TYPE)
+        send(Request.Builder().url(url("Trainers/relationships/$relationship/grants")).patch(body))
+    }
+
+    /** The newest messages, or those from just before the message [before]. */
+    suspend fun conversation(relationship: String, before: String? = null): Conversation =
+        read(if (before == null) url("Chat/$relationship") else url("Chat/$relationship", "before" to before))
+
+    suspend fun sendMessage(conversation: String, text: String, key: String) {
+        send(post("Chat/send", MizanJson.encodeToString(SendMessage(conversation, text))).header(IDEMPOTENCY_KEY, key))
+    }
+
     suspend fun notices(page: Int): NoticePage = read(url("Notifications", "page" to page, "pageSize" to NOTICES))
 
     suspend fun unreadNotices(): Int = read<UnreadNotices>(url("Notifications/unread-count")).unreadCount
@@ -705,6 +733,7 @@ class MizanApi(
 
         /** On each page. */
         const val NOTICES = 30
+        const val COACHES = 100
 
         /** More than there are. */
         const val ALL_BADGES = 100

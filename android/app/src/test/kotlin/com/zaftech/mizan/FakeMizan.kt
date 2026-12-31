@@ -91,6 +91,7 @@ class FakeMizan : AutoCloseable {
 
     val notices = FakeNotices()
     val households = FakeHouseholds()
+    val coaching = FakeCoaching()
     val connections = FakeConnections()
     val foods = FakeFoods()
     val recipes = FakeRecipes()
@@ -185,6 +186,11 @@ class FakeMizan : AutoCloseable {
         }
 
         badges.answer(line)?.let { return json(it) }
+
+        coaching.answer(request.method, request.url, body, key)?.let { (status, answer) ->
+            val lost = coaching.losesAnswers && line == "POST /api/Chat/send"
+            return if (lost) MockResponse.Builder().onResponseStart(SocketEffect.ShutdownConnection).build() else json(answer, status)
+        }
 
         households.answer(line, body)?.let { (status, answer) -> return json(answer, status) }
         connections.answer(line, body)?.let { (status, answer) -> return json(answer, status) }

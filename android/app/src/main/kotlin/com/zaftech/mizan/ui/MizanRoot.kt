@@ -65,6 +65,13 @@ import com.zaftech.mizan.ui.chat.ChatsViewModel
 import com.zaftech.mizan.ui.chat.Opening
 import com.zaftech.mizan.ui.chat.PermissionsScreen
 import com.zaftech.mizan.ui.chat.PermissionsViewModel
+import com.zaftech.mizan.ui.coach.CoachScreen
+import com.zaftech.mizan.ui.coach.CoachViewModel
+import com.zaftech.mizan.ui.coach.CoachesScreen
+import com.zaftech.mizan.ui.coach.CoachesViewModel
+import com.zaftech.mizan.ui.coach.Correspondent
+import com.zaftech.mizan.ui.coach.MessagesScreen
+import com.zaftech.mizan.ui.coach.MessagesViewModel
 import com.zaftech.mizan.ui.connections.Access
 import com.zaftech.mizan.ui.connections.AddAppScreen
 import com.zaftech.mizan.ui.connections.AppUsageScreen
@@ -307,6 +314,21 @@ private data class HouseholdKey(val visit: String) : NavKey
 
 @Serializable
 private data class InviteKey(val visit: String, val household: String) : NavKey
+
+@Serializable
+private data class CoachKey(val visit: String) : NavKey
+
+@Serializable
+private data class CoachesKey(val visit: String) : NavKey
+
+@Serializable
+private data class MessagesKey(
+    val visit: String,
+    val relationship: String,
+    val userId: String,
+    val name: String,
+    val canMessage: Boolean,
+) : NavKey
 
 @Serializable
 private data class SettingsKey(val visit: String) : NavKey
@@ -560,6 +582,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
             Place.Workouts -> WorkoutsKey(visit)
             Place.Measurements -> MeasurementsKey(visit)
             Place.Household -> HouseholdKey(visit)
+            Place.Coach -> CoachKey(visit)
             is Place.Plan -> PlanKey(visit, place.slug, place.day)
             is Place.Food -> FoodKey(visit, place.slug)
             is Place.Recipe -> RecipeKey(visit, place.slug)
@@ -663,6 +686,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onWorkouts = { open(key, WorkoutsKey(visit)) },
                         onMeasurements = { open(key, MeasurementsKey(visit)) },
                         onHousehold = { open(key, HouseholdKey(visit)) },
+                        onCoach = { open(key, CoachKey(visit)) },
                         onSettings = { open(key, SettingsKey(visit)) },
                         onPrivacy = { openPage(PRIVACY_POLICY) },
                         onSignOut = { services.signOut() },
@@ -749,6 +773,25 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
             entry<HouseholdKey> { key ->
                 val model = viewModel { HouseholdViewModel(services.api) }
                 HouseholdScreen(loaded(model) { }, model, onInvite = { open(key, InviteKey(visit, it)) }, onBack = { close(key) })
+            }
+            entry<CoachKey> { key ->
+                val model = viewModel { CoachViewModel(services.api) }
+                CoachScreen(
+                    loaded(model) { },
+                    model,
+                    onMessages = { open(key, MessagesKey(visit, it.relationshipId, it.trainerId, it.name, it.canMessage)) },
+                    onFind = { open(key, CoachesKey(visit)) },
+                    onBack = { close(key) },
+                )
+            }
+            entry<CoachesKey> { key ->
+                val model = viewModel { CoachesViewModel(services.api) }
+                CoachesScreen(loaded(model) { }, model, onBack = { close(key) })
+            }
+            entry<MessagesKey> { key ->
+                val model = viewModel { MessagesViewModel(services.api, key.relationship) }
+                val state by model.state.collectAsStateWithLifecycle()
+                MessagesScreen(state, model, Correspondent(key.userId, key.name, key.canMessage), onBack = { close(key) })
             }
             entry<InviteKey> { key ->
                 val model = viewModel { InviteViewModel(services.api, key.household) }
