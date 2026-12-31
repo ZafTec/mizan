@@ -111,8 +111,9 @@ private fun App(app: ConnectedApp, groups: List<ScopeGroup>, onEdit: () -> Unit,
             Text(app.clientName, style = MaterialTheme.typography.labelLarge)
             originOf(app)?.let { MutedText(it) }
             groups.forEach { group -> accessTo(group, app)?.let { MutedText(it) } }
-            if (app.householdMode != HouseholdAccess.None) {
-                MutedText(app.households.joinToString { it.name }.ifEmpty { stringResource(app.householdMode.text) })
+            if (!app.isFirstParty) {
+                if (app.householdMode == HouseholdAccess.All) MutedText(stringResource(R.string.every_household))
+                if (app.households.isNotEmpty()) MutedText(app.households.joinToString { it.name })
             }
             MutedText(useOf(app), Modifier.padding(top = 4.dp))
         }

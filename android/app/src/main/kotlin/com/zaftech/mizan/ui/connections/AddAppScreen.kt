@@ -37,7 +37,9 @@ private enum class Assistant(val title: String, @param:StringRes val first: Int,
 private fun settings(name: String, address: String) = """
     {
       "mcpServers": {
-        "mizan": { "$name": "$address" }
+        "mizan": {
+          "$name": "$address"
+        }
       }
     }
 """.trimIndent()

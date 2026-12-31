@@ -116,9 +116,7 @@ fun TelegramScreen(state: Loaded<TelegramChat>, model: TelegramViewModel, onBack
         notice = if (missing) stringResource(R.string.no_app_for_it) else null,
     ) { chat ->
         item("lead") { MutedText(stringResource(R.string.telegram_lead), Modifier.padding(bottom = 12.dp)) }
-        if (!chat.link.botConfigured) {
-            item("none") { Text(stringResource(R.string.telegram_unavailable)) }
-        } else if (chat.link.linked) {
+        if (chat.link.linked) {
             item("chat") {
                 Text(
                     chat.link.telegramUsername?.let { stringResource(R.string.telegram_connected_as, it) } ?: stringResource(R.string.telegram_connected),
@@ -129,6 +127,8 @@ fun TelegramScreen(state: Loaded<TelegramChat>, model: TelegramViewModel, onBack
                 LinkRow(stringResource(R.string.disconnect), stringResource(R.string.disconnect_telegram_detail), { leaving = true }, opens = false)
                 HairRule()
             }
+        } else if (!chat.link.botConfigured) {
+            item("none") { Text(stringResource(R.string.telegram_unavailable)) }
         } else if (sent != null) {
             item("waiting") { Text(stringResource(R.string.telegram_waiting)) }
         }

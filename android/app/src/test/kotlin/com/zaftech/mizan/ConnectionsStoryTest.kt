@@ -79,7 +79,7 @@ class ConnectionsStoryTest {
         choose("Read", area = 0)
         choose("No access", area = 1)
         compose.onNode(isVertical).performTouchInput { swipeUp() }
-        compose.onNodeWithText("Some households").performClick()
+        compose.onNodeWithText("Some").performClick()
         await(hasText("Home"))
         compose.onNodeWithText("Home").performScrollTo().performClick()
         compose.onNodeWithText("Save").performClick()

@@ -1197,9 +1197,10 @@
     <string name="edit_access_lead">You can only take access away here. To give %1$s more, connect it again from the app.</string>
     <string name="keep_one_access">Keep at least one permission, or disconnect the app.</string>
     <string name="households">Households</string>
-    <string name="households_none">Personal data only</string>
-    <string name="households_selected">Some households</string>
-    <string name="households_all">All households</string>
+    <string name="every_household">All households</string>
+    <string name="households_none">None</string>
+    <string name="households_selected">Some</string>
+    <string name="households_all">All</string>
     <string name="disconnect">Disconnect</string>
     <string name="disconnect_named">Disconnect %1$s?</string>
     <string name="disconnect_app_body">It loses access at once. You can connect it again later.</string>

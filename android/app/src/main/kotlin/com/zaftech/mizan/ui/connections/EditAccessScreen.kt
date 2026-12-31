@@ -60,7 +60,7 @@ private fun ScopeGroup.nameOf(level: Level): Int = when (level) {
     Level.Change -> R.string.change_access
 }
 
-internal val HouseholdAccess.text
+private val HouseholdAccess.text
     get() = when (this) {
         HouseholdAccess.None -> R.string.households_none
         HouseholdAccess.Selected -> R.string.households_selected
