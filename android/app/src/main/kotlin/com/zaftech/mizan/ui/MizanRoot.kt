@@ -32,6 +32,7 @@ import com.zaftech.mizan.Alarms
 import com.zaftech.mizan.Photos
 import com.zaftech.mizan.R
 import com.zaftech.mizan.Services
+import com.zaftech.mizan.api.Achievement
 import com.zaftech.mizan.api.Food
 import com.zaftech.mizan.api.FoodPrice
 import com.zaftech.mizan.api.MealPlan
@@ -41,6 +42,13 @@ import com.zaftech.mizan.api.ShoppingItem
 import com.zaftech.mizan.auth.GooglePicker
 import com.zaftech.mizan.auth.Session
 import com.zaftech.mizan.cooking.CookAlert
+import com.zaftech.mizan.ui.achievements.AchievementsScreen
+import com.zaftech.mizan.ui.achievements.AchievementsViewModel
+import com.zaftech.mizan.ui.achievements.BadgeScreen
+import com.zaftech.mizan.ui.achievements.FoldScreen
+import com.zaftech.mizan.ui.achievements.FoldViewModel
+import com.zaftech.mizan.ui.achievements.HabitsScreen
+import com.zaftech.mizan.ui.achievements.HabitsViewModel
 import com.zaftech.mizan.ui.body.LogMeasurementScreen
 import com.zaftech.mizan.ui.body.LogMeasurementViewModel
 import com.zaftech.mizan.ui.body.MeasurementsScreen
@@ -196,6 +204,18 @@ private data class EstimateKey(
 /** A day of the diary, opened from the history. */
 @Serializable
 private data class DayKey(val visit: String, val date: String) : NavKey
+
+@Serializable
+private data class HabitsKey(val visit: String) : NavKey
+
+@Serializable
+private data class AchievementsKey(val visit: String) : NavKey
+
+@Serializable
+private data class BadgeKey(val visit: String, val badge: Achievement) : NavKey
+
+@Serializable
+private data class FoldKey(val visit: String, val slug: String) : NavKey
 
 @Serializable
 private data class HistoryKey(val visit: String) : NavKey
@@ -471,6 +491,8 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onAsk = { open(key, AskKey(visit)) },
                         onHistory = { open(key, HistoryKey(visit)) },
                         onProgress = { open(key, TrendsKey(visit)) },
+                        onHabits = { open(key, HabitsKey(visit)) },
+                        onAchievements = { open(key, AchievementsKey(visit)) },
                         onFoods = { open(key, FoodsKey(visit)) },
                         onRecipes = { open(key, RecipesKey(visit)) },
                         onPlans = { open(key, PlansKey(visit)) },
@@ -999,6 +1021,33 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onSave = model::save,
                     )
                 }
+            }
+            entry<HabitsKey> { key ->
+                val model = viewModel { HabitsViewModel(services.api) }
+                HabitsScreen(
+                    loaded(model) { },
+                    onBack = { close(key) },
+                    onRefresh = model::refresh,
+                    onMeal = { open(key, LogKey(visit, LocalDate.now().toString(), it)) },
+                    onGoal = { open(key, GoalKey(visit)) },
+                )
+            }
+            entry<AchievementsKey> { key ->
+                val model = viewModel { AchievementsViewModel(services.api) }
+                AchievementsScreen(
+                    loaded(model) { },
+                    services.badges,
+                    onBack = { close(key) },
+                    onRefresh = model::refresh,
+                    onBadge = { open(key, BadgeKey(visit, it)) },
+                )
+            }
+            entry<BadgeKey> { key ->
+                BadgeScreen(key.badge, services.badges, onBack = { close(key) }, onFold = { open(key, FoldKey(visit, key.badge.slug)) })
+            }
+            entry<FoldKey> { key ->
+                val model = viewModel { FoldViewModel(services.api, key.slug) }
+                FoldScreen(loaded(model) { }, onBack = { close(key) }, onRetry = model::refresh)
             }
             entry<HistoryKey> { key ->
                 val model = viewModel { HistoryViewModel(services.api) }

@@ -35,6 +35,17 @@ class MizanApi(
 
     suspend fun loggedDays(days: Int, end: LocalDate): LoggedDays = read(url("Meals/range", "days" to days, "endDate" to end))
 
+    suspend fun dailyHabits(date: LocalDate): DailyHabits = read(url("Nutrition/habits", "date" to date))
+
+    suspend fun streak(): Streak = read(url("Achievements/streak", "streakType" to "nutrition"))
+
+    suspend fun achievements(): AchievementPage = read(url("Achievements", "Page" to 1, "PageSize" to ALL_BADGES))
+
+    suspend fun foldGuide(slug: String): FoldGuide = read(url("Achievements/$slug/fold-guide"))
+
+    suspend fun foldVideo(slug: String): ByteArray =
+        sendForBytes(Request.Builder().url(url("Achievements/$slug/fold-guide/video")), patient)
+
     suspend fun hydration(date: LocalDate): Hydration = read(url("Hydration", "date" to date))
 
     suspend fun searchFoods(term: String): List<Food> =
@@ -547,6 +558,9 @@ class MizanApi(
     private companion object {
         /** Of each kind, so that foods stay within reach below the recipes. */
         const val RESULTS = 12
+
+        /** More than there are. */
+        const val ALL_BADGES = 100
         const val IDEMPOTENCY_KEY = "Idempotency-Key"
         val JSON_TYPE = "application/json".toMediaType()
         val JPEG_TYPE = "image/jpeg".toMediaType()

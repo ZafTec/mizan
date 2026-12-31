@@ -30,23 +30,11 @@ export async function getAchievements(
       achievements: result.items ?? [],
       totalCount: result.totalCount ?? 0,
       totalPages: result.totalPages ?? 0,
-      totalPoints:
-        (result as AchievementListResultDto & { totalPoints?: number })
-          .totalPoints ?? 0,
-      earnedCount:
-        (result as AchievementListResultDto & { earnedCount?: number })
-          .earnedCount ?? 0,
-      level:
-        (result as AchievementListResultDto & { level?: number }).level ?? 1,
-      levelName:
-        (result as AchievementListResultDto & { levelName?: string })
-          .levelName ?? "Rookie",
-      levelFloor:
-        (result as AchievementListResultDto & { levelFloor?: number })
-          .levelFloor ?? 0,
-      nextLevelAt:
-        (result as AchievementListResultDto & { nextLevelAt?: number | null })
-          .nextLevelAt ?? null,
+      totalPoints: result.totalPoints,
+      earnedCount: result.earnedCount,
+      levelName: result.levelName ?? "Rookie",
+      nextLevelName: result.nextLevelName,
+      pointsToNextLevel: result.pointsToNextLevel,
     };
   } catch (error) {
     achievementLogger.error("Failed to get achievements", { error });
@@ -56,10 +44,9 @@ export async function getAchievements(
       totalPages: 0,
       totalPoints: 0,
       earnedCount: 0,
-      level: 1,
       levelName: "Rookie",
-      levelFloor: 0,
-      nextLevelAt: null as number | null,
+      nextLevelName: null,
+      pointsToNextLevel: null,
     };
   }
 }

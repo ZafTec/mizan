@@ -378,6 +378,37 @@ public class AchievementsControllerTests
     // because the migration seeds 20 baseline achievements (referenced by the evaluator).
     // These tests need a clean slate to assert exact counts, so we clear both tables
     // explicitly. Order matters: user_achievements has an FK to achievements.
+    // ---------- level ----------
+
+    /// <summary>The level comes from everything earned, also when the list shows a part of the badges.</summary>
+    [Fact]
+    public async Task ALevelCountsEveryBadge_WhateverPartOfTheListIsAskedFor()
+    {
+        await _fixture.ResetDatabaseAsync();
+        await ResetAchievementsAsync();
+        var userId = Guid.NewGuid();
+        await _fixture.SeedUserAsync(userId, "ach-level@example.com");
+        using (var scope = _fixture.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MizanDbContext>();
+            foreach (var (name, category, points) in new[] { ("A", "fitness", 100), ("B", "nutrition", 250), ("C", "nutrition", 900) })
+            {
+                var badge = new Achievement { Id = Guid.NewGuid(), Name = name, Category = category, CriteriaType = "meals_logged", Threshold = 1, Points = points };
+                db.Achievements.Add(badge);
+                if (name != "C") db.UserAchievements.Add(new UserAchievement { UserId = userId, AchievementId = badge.Id, EarnedAt = DateTime.UtcNow });
+            }
+            await db.SaveChangesAsync();
+        }
+        using var client = _fixture.CreateAuthenticatedClient(userId, "ach-level@example.com");
+
+        foreach (var query in new[] { "", "?category=fitness", "?pageSize=1&page=3" })
+        {
+            var list = (await client.GetFromJsonAsync<AchievementListResponse>("/api/Achievements" + query))!;
+            (list.TotalPoints, list.EarnedCount, list.LevelName, list.NextLevelName, list.PointsToNextLevel)
+                .Should().Be((350, 2, "Bronze", "Silver", 150), query);
+        }
+    }
+
     // ---------- badges ----------
 
     [Fact]
@@ -529,6 +560,11 @@ public class AchievementsControllerTests
         public int Page { get; init; }
         public int PageSize { get; init; }
         public int TotalPages { get; init; }
+        public int TotalPoints { get; init; }
+        public int EarnedCount { get; init; }
+        public string LevelName { get; init; } = string.Empty;
+        public string? NextLevelName { get; init; }
+        public int? PointsToNextLevel { get; init; }
     }
 
     private record AchievementItem

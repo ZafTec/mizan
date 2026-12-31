@@ -56,6 +56,7 @@ class FakeMizan : AutoCloseable {
     private var issued = 0
 
     @Volatile var recipesFail = false
+    val badges = FakeBadges()
 
     /** What the person set, or null for someone who has no goal yet. */
     @Volatile var goal: JsonObject? = Json.parseToJsonElement(
@@ -175,6 +176,8 @@ class FakeMizan : AutoCloseable {
             val lost = chat.losesAnswers && line.startsWith("POST /api/Ai/chat")
             return if (lost) MockResponse.Builder().onResponseStart(SocketEffect.ShutdownConnection).build() else json(answer, status)
         }
+
+        badges.answer(line)?.let { return json(it) }
 
         assistant.answer(request.method, request.url)?.let { (status, answer) -> return json(answer, status) }
 
