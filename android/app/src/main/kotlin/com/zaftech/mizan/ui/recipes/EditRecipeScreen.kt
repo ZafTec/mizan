@@ -29,13 +29,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
 import com.zaftech.mizan.api.Food
 import com.zaftech.mizan.ui.ErrorNote
 import com.zaftech.mizan.ui.HairRule
+import com.zaftech.mizan.ui.Heading
 import com.zaftech.mizan.ui.IconAction
 import com.zaftech.mizan.ui.LinkRow
 import com.zaftech.mizan.ui.ListPage
@@ -44,13 +44,12 @@ import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.NumberField
 import com.zaftech.mizan.ui.PrimaryButton
 import com.zaftech.mizan.ui.RemoveDialog
-import com.zaftech.mizan.ui.Rule
 import com.zaftech.mizan.ui.SecondaryButton
-import com.zaftech.mizan.ui.SectionHeader
+import com.zaftech.mizan.ui.Words
 import com.zaftech.mizan.ui.atEdge
 import com.zaftech.mizan.ui.figure
 import com.zaftech.mizan.ui.foods.FoodsState
-import com.zaftech.mizan.ui.typedAmount
+import com.zaftech.mizan.ui.optional
 import com.zaftech.mizan.ui.typedFigure
 
 @Composable
@@ -151,31 +150,6 @@ fun EditRecipeScreen(
 }
 
 @Composable
-private fun Heading(@StringRes name: Int) = Column {
-    Rule(Modifier.padding(top = 24.dp))
-    SectionHeader(stringResource(name))
-}
-
-@Composable
-private fun Words(
-    text: String,
-    onChange: (String) -> Unit,
-    label: String,
-    modifier: Modifier = Modifier,
-    singleLine: Boolean = false,
-    hint: String? = null,
-    keyboard: KeyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences),
-) = OutlinedTextField(
-    text,
-    onChange,
-    modifier.fillMaxWidth(),
-    label = { Text(label) },
-    supportingText = hint?.let { { Text(it) } },
-    singleLine = singleLine,
-    keyboardOptions = keyboard,
-)
-
-@Composable
 private fun About(form: RecipeForm, onChange: ((RecipeForm) -> RecipeForm) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Words(form.title, { text -> onChange { it.copy(title = text.take(255)) } }, stringResource(R.string.name), singleLine = true)
@@ -189,9 +163,6 @@ private fun About(form: RecipeForm, onChange: ((RecipeForm) -> RecipeForm) -> Un
         }
     }
 }
-
-@Composable
-private fun optional(@StringRes label: Int) = stringResource(R.string.optional_field, stringResource(label))
 
 @Composable
 private fun IngredientLine(row: IngredientRow, onChange: ((RecipeForm) -> RecipeForm) -> Unit) {

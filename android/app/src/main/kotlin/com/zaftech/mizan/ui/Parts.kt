@@ -2,6 +2,7 @@ package com.zaftech.mizan.ui
 
 import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -21,8 +22,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -33,6 +37,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +55,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -65,7 +71,9 @@ import com.zaftech.mizan.ui.theme.ledger
 import java.io.IOException
 import java.math.RoundingMode
 import java.text.NumberFormat
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 val ScreenPadding = 20.dp
@@ -103,6 +111,9 @@ fun IconAction(
 
 /** Moves an [IconAction] at the end of a row, so that its drawing and not its empty edge lines up with the page. */
 fun Modifier.atEdge() = offset(x = 12.dp)
+
+/** Lines up the words of a quiet button with the text above it. */
+fun Modifier.atStart() = offset(x = (-12).dp)
 
 /** The shape of a list that is still loading, so that the page does not jump when it arrives. */
 @Composable
@@ -206,13 +217,70 @@ fun NumberField(text: String, onChange: (String) -> Unit, label: String, modifie
     )
 }
 
+@Composable
+fun Heading(@StringRes name: Int) = Column {
+    Rule(Modifier.padding(top = 24.dp))
+    SectionHeader(stringResource(name))
+}
+
+@Composable
+fun optional(@StringRes label: Int): String = stringResource(R.string.optional_field, stringResource(label))
+
+/** A field for words, as wide as the page. */
+@Composable
+fun Words(
+    text: String,
+    onChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    singleLine: Boolean = false,
+    hint: String? = null,
+    keyboard: KeyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences),
+) = OutlinedTextField(
+    text,
+    onChange,
+    modifier.fillMaxWidth(),
+    label = { Text(label) },
+    supportingText = hint?.let { { Text(it) } },
+    singleLine = singleLine,
+    keyboardOptions = keyboard,
+)
+
+/** Picks a day. The picker counts in days of UTC, whatever the phone's time zone. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DateDialog(date: LocalDate, onDismiss: () -> Unit, onDate: (LocalDate) -> Unit) {
+    val picker = rememberDatePickerState(date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            QuietButton(stringResource(R.string.choose), {
+                onDismiss()
+                picker.selectedDateMillis?.let { onDate(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
+            })
+        },
+        dismissButton = { QuietButton(stringResource(R.string.cancel), onDismiss) },
+    ) { DatePicker(picker) }
+}
+
 /** One choice of a few, in a row that scrolls when it is too long. */
 @Composable
-fun <T> Choices(options: List<T>, selected: T?, name: @Composable (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+fun <T> Choices(options: List<T>, selected: T?, name: @Composable (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) =
+    Chips(options, { it == selected }, name, onSelect, modifier)
+
+/** Options in a row that scrolls when it is too long, any number of which are [chosen]. */
+@Composable
+fun <T> Chips(
+    options: List<T>,
+    chosen: (T) -> Boolean,
+    name: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(Modifier.horizontalScroll(rememberScrollState()).then(modifier), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { option ->
             FilterChip(
-                selected = option == selected,
+                selected = chosen(option),
                 onClick = { onSelect(option) },
                 label = { Text(name(option)) },
                 shape = MaterialTheme.shapes.small,

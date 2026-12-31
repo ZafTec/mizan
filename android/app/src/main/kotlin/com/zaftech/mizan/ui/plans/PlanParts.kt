@@ -30,7 +30,7 @@ import com.zaftech.mizan.ui.measured
 import com.zaftech.mizan.ui.money
 import java.time.LocalDate
 
-private val SLOTS = listOf("BREAKFAST", "LUNCH", "DINNER", "SNACK")
+internal val SLOTS = listOf("BREAKFAST", "LUNCH", "DINNER", "SNACK")
 
 /** In the order of the day; one that this app does not know comes last. */
 internal fun List<PlanSlot>.inOrder(): List<PlanSlot> =
@@ -79,6 +79,7 @@ internal fun EntryRow(
     meal: String? = null,
     currency: String? = null,
     onOpen: (() -> Unit)? = null,
+    options: @Composable (name: String) -> Unit = {},
 ) {
     val haptics = LocalHapticFeedback.current
     val name = entryName(entry)
@@ -110,5 +111,6 @@ internal fun EntryRow(
                 onLog()
             }, Modifier.atEdge())
         }
+        options(name)
     }
 }

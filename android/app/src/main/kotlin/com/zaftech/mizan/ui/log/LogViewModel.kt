@@ -51,6 +51,21 @@ data class Results(val recipes: List<Recipe>, val foods: List<Food>) {
     val none: Boolean get() = recipes.isEmpty() && foods.isEmpty()
 }
 
+private suspend fun <T> answered(call: suspend () -> T): Result<T> = try {
+    Result.success(call())
+} catch (e: IOException) {
+    Result.failure(e)
+}
+
+/** One half that failed does not hide the other; an empty half is not called "no match". */
+internal suspend fun MizanApi.find(term: String): Pair<Results?, IOException?> = coroutineScope {
+    val recipes = async { answered { searchRecipes(term) } }
+    val foods = async { answered { searchFoods(term) } }
+    val results = Results(recipes.await().getOrDefault(emptyList()), foods.await().getOrDefault(emptyList()))
+    val failure = (recipes.await().exceptionOrNull() ?: foods.await().exceptionOrNull()) as IOException?
+    results.takeUnless { failure != null && it.none } to failure
+}
+
 data class LogState(
     val mealType: String,
     val query: String = "",
@@ -114,14 +129,8 @@ class LogViewModel(
         if (term.length < 2) return
         searching = attempt {
             delay(TYPING_PAUSE_MILLIS)
-            coroutineScope {
-                val recipes = async { answered { api.searchRecipes(term) } }
-                val foods = async { answered { api.searchFoods(term) } }
-                val results = Results(recipes.await().getOrDefault(emptyList()), foods.await().getOrDefault(emptyList()))
-                val failure = (recipes.await().exceptionOrNull() ?: foods.await().exceptionOrNull()) as IOException?
-                // One half that failed does not hide the other; an empty half is not called "no match".
-                _state.update { it.copy(results = results.takeUnless { failure != null && it.none }, error = failure) }
-            }
+            val (results, failure) = api.find(term)
+            _state.update { it.copy(results = results, error = failure) }
         }
     }
 
@@ -192,12 +201,6 @@ class LogViewModel(
         } catch (e: IOException) {
             _state.update { it.copy(error = e) }
         }
-    }
-
-    private suspend fun <T> answered(call: suspend () -> T): Result<T> = try {
-        Result.success(call())
-    } catch (e: IOException) {
-        Result.failure(e)
     }
 
     private companion object {

@@ -1,6 +1,7 @@
 package com.zaftech.mizan.ui.plans
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -15,13 +16,20 @@ import com.zaftech.mizan.ui.LinkRow
 import com.zaftech.mizan.ui.Loaded
 import com.zaftech.mizan.ui.LoadedPage
 import com.zaftech.mizan.ui.MutedText
+import com.zaftech.mizan.ui.PrimaryButton
 import com.zaftech.mizan.ui.SectionHeader
 import java.time.LocalDate
 
 @Composable
-fun PlansScreen(state: Loaded<Plans>, onBack: () -> Unit, onRefresh: () -> Unit, onPlan: (MealPlanSummary) -> Unit) {
+fun PlansScreen(state: Loaded<Plans>, onBack: () -> Unit, onRefresh: () -> Unit, onNew: () -> Unit, onPlan: (MealPlanSummary) -> Unit) {
     val today = LocalDate.now()
-    LoadedPage(stringResource(R.string.meal_plans), state, onBack, onRefresh) { plans ->
+    LoadedPage(
+        stringResource(R.string.meal_plans),
+        state,
+        onBack,
+        onRefresh,
+        bottom = { PrimaryButton(stringResource(R.string.new_plan), onNew, Modifier.fillMaxWidth()) },
+    ) { plans ->
         if (plans.items.isEmpty()) item("none") { MutedText(stringResource(R.string.no_plans)) }
         val byStatus = plans.items.groupBy { it.status }
         section(R.string.plans_active, byStatus["Active"].orEmpty().sortedByDescending { it.covers(today) }, plans.viewer, today, onPlan)

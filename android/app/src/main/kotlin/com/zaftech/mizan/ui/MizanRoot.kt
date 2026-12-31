@@ -34,6 +34,7 @@ import com.zaftech.mizan.R
 import com.zaftech.mizan.Services
 import com.zaftech.mizan.api.Food
 import com.zaftech.mizan.api.FoodPrice
+import com.zaftech.mizan.api.MealPlan
 import com.zaftech.mizan.api.Recipe
 import com.zaftech.mizan.api.RecipeDetails
 import com.zaftech.mizan.api.ShoppingItem
@@ -72,11 +73,23 @@ import com.zaftech.mizan.ui.log.MealSource
 import com.zaftech.mizan.ui.log.mealTypeAt
 import com.zaftech.mizan.ui.more.MoreActions
 import com.zaftech.mizan.ui.more.MoreScreen
+import com.zaftech.mizan.ui.plans.EditPlanScreen
+import com.zaftech.mizan.ui.plans.EditPlanViewModel
+import com.zaftech.mizan.ui.plans.EntryForm
+import com.zaftech.mizan.ui.plans.NewPlanScreen
+import com.zaftech.mizan.ui.plans.NewPlanViewModel
 import com.zaftech.mizan.ui.plans.PlanActions
+import com.zaftech.mizan.ui.plans.PlanEntryScreen
+import com.zaftech.mizan.ui.plans.PlanEntryViewModel
+import com.zaftech.mizan.ui.plans.PlanOutline
 import com.zaftech.mizan.ui.plans.PlanScreen
+import com.zaftech.mizan.ui.plans.PlanTemplatesViewModel
 import com.zaftech.mizan.ui.plans.PlanViewModel
 import com.zaftech.mizan.ui.plans.PlansScreen
 import com.zaftech.mizan.ui.plans.PlansViewModel
+import com.zaftech.mizan.ui.plans.PrepSessionScreen
+import com.zaftech.mizan.ui.plans.PrepSessionViewModel
+import com.zaftech.mizan.ui.plans.SessionForm
 import com.zaftech.mizan.ui.recipes.CookingScreen
 import com.zaftech.mizan.ui.recipes.EditRecipeScreen
 import com.zaftech.mizan.ui.recipes.EditRecipeViewModel
@@ -217,6 +230,19 @@ private data class PlansKey(val visit: String) : NavKey
 
 @Serializable
 private data class PlanKey(val visit: String, val id: String) : NavKey
+
+@Serializable
+private data class NewPlanKey(val visit: String) : NavKey
+
+/** The [plan] without its days, which the form does not change. */
+@Serializable
+private data class EditPlanKey(val visit: String, val plan: MealPlan) : NavKey
+
+@Serializable
+private data class PlanEntryKey(val visit: String, val plan: PlanOutline, val entry: EntryForm) : NavKey
+
+@Serializable
+private data class PrepSessionKey(val visit: String, val plan: PlanOutline, val session: SessionForm) : NavKey
 
 @Serializable
 private data class ShoppingListsKey(val visit: String) : NavKey
@@ -598,7 +624,43 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
             }
             entry<PlansKey> { key ->
                 val model = viewModel { PlansViewModel(services.api) }
-                PlansScreen(loaded(model) { }, onBack = { close(key) }, model::refresh, onPlan = { open(key, PlanKey(visit, it.id)) })
+                PlansScreen(
+                    loaded(model) { },
+                    onBack = { close(key) },
+                    model::refresh,
+                    onNew = { open(key, NewPlanKey(visit)) },
+                    onPlan = { open(key, PlanKey(visit, it.id)) },
+                )
+            }
+            entry<NewPlanKey> { key ->
+                val model = viewModel { NewPlanViewModel(services.api) }
+                val templates = viewModel { PlanTemplatesViewModel(services.api) }
+                val state by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(state.saved) {
+                    val saved = state.saved ?: return@LaunchedEffect
+                    if (backStack.lastOrNull() != key) return@LaunchedEffect
+                    backStack.removeLastOrNull()
+                    backStack.add(PlanKey(visit, saved))
+                }
+                NewPlanScreen(model, loaded(templates) { }, templates::delete, onBack = { close(key) })
+            }
+            entry<EditPlanKey> { key ->
+                val model = viewModel { EditPlanViewModel(services.api, key.plan) }
+                val state by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(state.saved) { if (state.saved != null) close(key) }
+                EditPlanScreen(model, onBack = { close(key) })
+            }
+            entry<PlanEntryKey> { key ->
+                val model = viewModel { PlanEntryViewModel(services.api, key.plan, key.entry) }
+                val state by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(state.saved) { if (state.saved != null) close(key) }
+                PlanEntryScreen(key.plan, model, onBack = { close(key) })
+            }
+            entry<PrepSessionKey> { key ->
+                val model = viewModel { PrepSessionViewModel(services.api, key.plan.id, key.session) }
+                val state by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(state.saved) { if (state.saved != null) close(key) }
+                PrepSessionScreen(key.plan, model, onBack = { close(key) })
             }
             entry<PlanKey> { key ->
                 val model = viewModel { PlanViewModel(services.api, key.id) }
@@ -618,6 +680,9 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onRecipe = { open(key, RecipeKey(visit, it)) },
                         onFood = { open(key, FoodKey(visit, it)) },
                         onList = { open(key, ShoppingListKey(visit, it)) },
+                        onChange = { open(key, EditPlanKey(visit, it.copy(days = emptyList()))) },
+                        onEntry = { plan, entry -> open(key, PlanEntryKey(visit, PlanOutline.of(plan), entry)) },
+                        onSession = { plan, session -> open(key, PrepSessionKey(visit, PlanOutline.of(plan), session)) },
                     ),
                 )
             }

@@ -18,13 +18,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +40,7 @@ import com.zaftech.mizan.R
 import com.zaftech.mizan.api.CheckIn
 import com.zaftech.mizan.api.MacroSplit
 import com.zaftech.mizan.ui.Choices
+import com.zaftech.mizan.ui.DateDialog
 import com.zaftech.mizan.ui.ErrorNote
 import com.zaftech.mizan.ui.HairRule
 import com.zaftech.mizan.ui.IconAction
@@ -51,7 +49,6 @@ import com.zaftech.mizan.ui.LoadingRows
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.NumberField
 import com.zaftech.mizan.ui.PrimaryButton
-import com.zaftech.mizan.ui.QuietButton
 import com.zaftech.mizan.ui.RemoveDialog
 import com.zaftech.mizan.ui.Rule
 import com.zaftech.mizan.ui.ScreenPadding
@@ -63,9 +60,7 @@ import com.zaftech.mizan.ui.figure
 import com.zaftech.mizan.ui.measured
 import com.zaftech.mizan.ui.pageWidth
 import com.zaftech.mizan.ui.theme.ledger
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 
 @Composable
 fun GoalScreen(state: GoalState, model: GoalViewModel, onBack: () -> Unit) {
@@ -298,20 +293,7 @@ private fun TargetDate(date: LocalDate?, onDate: (LocalDate?) -> Unit) {
         )
         if (date != null) IconAction(R.drawable.ic_x, stringResource(R.string.clear_date), { onDate(null) }, Modifier.atEdge())
     }
-    if (choosing) {
-        // The picker counts in days of UTC, whatever the phone's time zone.
-        val picker = rememberDatePickerState((date ?: LocalDate.now()).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
-        DatePickerDialog(
-            onDismissRequest = { choosing = false },
-            confirmButton = {
-                QuietButton(stringResource(R.string.choose), {
-                    choosing = false
-                    picker.selectedDateMillis?.let { onDate(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
-                })
-            },
-            dismissButton = { QuietButton(stringResource(R.string.cancel), { choosing = false }) },
-        ) { DatePicker(picker) }
-    }
+    if (choosing) DateDialog(date ?: LocalDate.now(), { choosing = false }, onDate)
 }
 
 /** The check-ins of the goal that is saved. */
