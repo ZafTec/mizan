@@ -43,7 +43,7 @@ class IdempotencyKey<T> {
 /** The API refused a request. [detail] is its own sentence for the person, when it sent one. */
 class ApiException(val status: Int, val code: String?, val detail: String?) : IOException("HTTP $status ${code.orEmpty()}") {
     companion object {
-        /** Reads both shapes: `errorCode`/`error` from the API, `error`/`error_description` from OAuth. */
+        /** Reads every shape: `errorCode`/`error` or `message` from the API, `error`/`error_description` from OAuth. */
         fun from(status: Int, body: String): ApiException {
             val parsed = try {
                 MizanJson.decodeFromString<ErrorBody>(body)
@@ -54,7 +54,7 @@ class ApiException(val status: Int, val code: String?, val detail: String?) : IO
             return if (parsed.errorCode != null) {
                 ApiException(status, parsed.errorCode, parsed.error)
             } else {
-                ApiException(status, parsed.error, parsed.description)
+                ApiException(status, parsed.error, parsed.description ?: parsed.message)
             }
         }
     }
@@ -63,6 +63,8 @@ class ApiException(val status: Int, val code: String?, val detail: String?) : IO
     private data class ErrorBody(
         val errorCode: String? = null,
         val error: String? = null,
+        /** The reason of a command that answers with its own result. */
+        val message: String? = null,
         @SerialName("error_description") val description: String? = null,
     )
 }

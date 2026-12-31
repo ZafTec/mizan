@@ -12,6 +12,7 @@ import {
 } from "react";
 import { useSearchParams } from "next/navigation";
 import { AiChat } from "@/components/Layout/onDemand";
+import { Icon } from "@/components/ui/icon";
 import { SidePanel, useSidePanel } from "@/components/panels/SidePanel";
 
 /**
@@ -191,9 +192,10 @@ export function AssistantLauncher() {
       onClick={toggle}
       aria-expanded={open}
       aria-controls={ASSISTANT_PANEL_ID}
-      className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-md border border-border px-3.5 text-[13px] font-medium text-foreground transition-[background-color,scale] duration-fast ease-out hover:bg-muted active:scale-[0.985] aria-expanded:bg-muted max-sm:px-3"
+      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-border px-3.5 text-[13px] font-medium text-foreground transition-[background-color,scale] duration-fast ease-out hover:bg-muted active:scale-[0.985] aria-expanded:bg-muted max-sm:px-0"
     >
-      Ask Mizan
+      <Icon name="messageCircle" size={18} className="sm:hidden" />
+      <span className="max-sm:sr-only">Ask Mizan</span>
     </button>
   );
 }

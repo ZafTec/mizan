@@ -90,6 +90,10 @@ class FakeMizan : AutoCloseable {
     val gym = FakeGym()
 
     val notices = FakeNotices()
+    val households = FakeHouseholds()
+    val coaching = FakeCoaching()
+    val social = FakeSocial()
+    val connections = FakeConnections()
     val foods = FakeFoods()
     val recipes = FakeRecipes()
     val shopping = FakeShopping()
@@ -101,7 +105,8 @@ class FakeMizan : AutoCloseable {
 
     /** The zone the server counts the account's days in, or null when it knows none. */
     @Volatile var roles = """["user"]"""
-    @Volatile var timeZone: String? = "Africa/Nairobi"
+    val account = FakeAccount { origin }
+    var timeZone by account::timeZone
 
     /** While true, nothing gets through, as in a gym without signal. */
     @Volatile var unreachable = false
@@ -137,6 +142,9 @@ class FakeMizan : AutoCloseable {
         slowed += wait
         slow.set(line to wait)
     }
+
+    /** Whether the request of [neverAnswers] is here. One that the app cancels sooner never arrives, and the next is held instead. */
+    val holds: Boolean get() = slow.get() == null
 
     fun requests(start: String) = sent.filter { it.line.startsWith(start) }
 
@@ -180,17 +188,25 @@ class FakeMizan : AutoCloseable {
 
         badges.answer(line)?.let { return json(it) }
 
+        social.answer(request.method, request.url, body, key)?.let { (status, answer) ->
+            val lost = social.losesAnswers && line.endsWith("/comments")
+            return if (lost) MockResponse.Builder().onResponseStart(SocketEffect.ShutdownConnection).build() else json(answer, status)
+        }
+        coaching.answer(request.method, request.url, body, key)?.let { (status, answer) ->
+            val lost = coaching.losesAnswers && line == "POST /api/Chat/send"
+            return if (lost) MockResponse.Builder().onResponseStart(SocketEffect.ShutdownConnection).build() else json(answer, status)
+        }
+
+        households.answer(line, body)?.let { (status, answer) -> return json(answer, status) }
+        connections.answer(line, body)?.let { (status, answer) -> return json(answer, status) }
+        account.answer(line, body)?.let { (status, answer) -> return json(answer, status) }
+
         notices.answer(request.method, request.url, body)?.let { (status, answer) -> return json(answer, status) }
 
         assistant.answer(request.method, request.url)?.let { (status, answer) -> return json(answer, status) }
 
         return when (line) {
             "GET /api/Auth/me" -> json("""{"id":"user-1","roles":$roles}""")
-            "GET /api/Users/me" -> json("""{"id":"user-1","timeZoneId":${timeZone?.let { "\"$it\"" }}}""")
-            "PUT /api/Users/me" -> {
-                timeZone = Json.parseToJsonElement(body).jsonObject["timeZoneId"]!!.jsonPrimitive.content
-                MockResponse.Builder().code(204).build()
-            }
             "GET /api/Goals" -> goal?.let { json(it.toString()) } ?: MockResponse.Builder().code(204).build()
             "POST /api/Goals" -> {
                 goal = JsonObject(Json.parseToJsonElement(body).jsonObject + ("id" to JsonPrimitive("goal-2")))

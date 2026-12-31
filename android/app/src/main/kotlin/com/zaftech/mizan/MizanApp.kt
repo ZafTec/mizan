@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import com.zaftech.mizan.ui.theme.ThemeChoice
 import okhttp3.OkHttpClient
 import java.io.File
 
@@ -49,6 +50,7 @@ class MizanApp : Application() {
             restAlert = RestAlert(this),
             cookAlert = CookAlert(this),
             cookingFile = File(noBackupFilesDir, "cooking"),
+            themeFile = File(noBackupFilesDir, "theme"),
         )
     }
     val updates by lazy { StoreUpdates(AppUpdateManagerFactory.create(this)) }
@@ -78,6 +80,7 @@ class Services(
     val restAlert: RestAlert? = null,
     val cookAlert: CookAlert? = null,
     cookingFile: File = File(workoutFile.path + "-cooking"),
+    themeFile: File = File(workoutFile.path + "-theme"),
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val http = OkHttpClient()
@@ -87,15 +90,22 @@ class Services(
     val inbox = Inbox(api, scope)
     val deleteAccountPage = "$publicOrigin/delete-account"
 
+    /** Where an assistant reaches the person's data. */
+    val assistantAddress = "$publicOrigin/mcp"
+
     /** Where a link of a notification goes; null when that is outside Mizan. */
     fun placeOf(link: String?): Place? = placeOf(link, publicOrigin)
 
     fun recipePage(slug: String) = "$publicOrigin/recipes/$slug"
 
+    /** Where somebody asks to follow the person whose private link has this [token]. */
+    fun followPage(token: String) = "$publicOrigin/u/share?t=$token"
+
     val push = pushSetup?.let { Push(it, api, auth, scope, io) }
 
     val workouts = WorkoutSession(api, workoutFile, scope, io)
     val kitchen = Kitchen(cookingFile, scope, io)
+    val themeChoice = ThemeChoice(themeFile, scope, io)
     val shoppingTicks = ShoppingTicks(api, scope)
 
     /** What a notification that the person tapped is about, until its page is open. */

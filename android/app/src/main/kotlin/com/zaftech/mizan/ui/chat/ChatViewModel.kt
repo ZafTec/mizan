@@ -39,6 +39,9 @@ sealed interface Opening {
     data object Current : Opening
     data object New : Opening
     data class Thread(val id: String) : Opening
+
+    /** The guided setup, which goes on where it stopped. */
+    data object Setup : Opening
 }
 
 data class ChatLine(
@@ -57,6 +60,8 @@ data class Question(val text: String, val photo: String? = null) {
 data class Report(val answer: String, val reason: String = "", val busy: Boolean = false, val error: IOException? = null)
 
 data class ChatState(
+    /** The guided setup: the assistant asks, and records the answers. */
+    val setup: Boolean = false,
     /** Null until the first answer. */
     val consent: AiConsent? = null,
     val threadId: String? = null,
@@ -75,8 +80,19 @@ data class ChatState(
     val reported: Set<String> = emptySet(),
     val error: IOException? = null,
 ) {
+    /** It may not do what this conversation is for: see something, or in the setup record something. */
+    val isPowerless: Boolean get() = consent != null && if (setup) !consent.allows(Recording) else consent.allOff
+
     /** Asked before the first question. Who chatted before without allowing anything has already said no. */
-    val asksPermission: Boolean get() = consent?.allOff == true && !notNow && lines.isEmpty() && asked == null
+    val asksPermission: Boolean get() = isPowerless && !notNow && lines.isEmpty() && asked == null
+
+    /** What to offer to a person who turns this on. Their earlier choices stay. */
+    val offer: AiChoice
+        get() = consent?.takeIf { setup && it.enabled }?.let { AiChoice.of(it).copy(act = true) } ?: AiChoice()
+
+    private companion object {
+        val Recording = AiPermission("nutrition", "write")
+    }
 }
 
 /** A picture in the conversation. */
@@ -96,7 +112,7 @@ class ChatViewModel(
     private val handle: SavedStateHandle,
 ) : ViewModel() {
     private val _state = MutableStateFlow(
-        ChatState(threadId = handle[THREAD], draft = Question(handle.get<String>(WORDS).orEmpty(), handle[PHOTO])),
+        ChatState(setup = opening == Opening.Setup, threadId = handle[THREAD], draft = Question(handle.get<String>(WORDS).orEmpty(), handle[PHOTO])),
     )
     val state: StateFlow<ChatState> = _state.asStateFlow()
 
@@ -121,6 +137,7 @@ class ChatViewModel(
                     Opening.Current -> api.currentConversation().threadId
                     Opening.New -> null
                     is Opening.Thread -> opening.id
+                    Opening.Setup -> api.setupConversation()
                 }
                 goOnWith(thread)
             }
@@ -249,6 +266,12 @@ class ChatViewModel(
 
     private suspend fun call(thread: String?, question: Question): ChatTurn {
         val key = key.of(thread to question)
+        if (opening == Opening.Setup) {
+            val turn = api.setUp(thread, question.text.trim(), key)
+            // Its own id and time come with the next look at the conversation.
+            val asked = ChatMessage("to-${turn.reply.id}", fromUser = true, question.text.trim(), turn.reply.createdAt)
+            return ChatTurn(turn.threadId, asked, turn.reply, turn.performed)
+        }
         return if (question.photo == null) {
             api.chat(thread, question.text.trim(), key)
         } else {
@@ -305,7 +328,7 @@ class ChatViewModel(
         attempt {
             // Saved as a whole, so it starts from what holds now.
             val saved = api.saveConsent(change(api.consent()))
-            _state.update { it.copy(consent = saved, notNow = saved.allOff) }
+            _state.update { it.copy(consent = saved, notNow = saved.allOff || it.setup) }
         }.invokeOnCompletion { _state.update { it.copy(savingConsent = false) } }
     }
 

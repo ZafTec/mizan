@@ -29,6 +29,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.zaftech.mizan.Alarms
+import com.zaftech.mizan.Documents
 import com.zaftech.mizan.Photos
 import com.zaftech.mizan.R
 import com.zaftech.mizan.Services
@@ -40,6 +41,8 @@ import com.zaftech.mizan.api.Recipe
 import com.zaftech.mizan.api.RecipeDetails
 import com.zaftech.mizan.api.Reminder
 import com.zaftech.mizan.api.ShoppingItem
+import com.zaftech.mizan.api.SocialProfile
+import com.zaftech.mizan.api.Suggestion
 import com.zaftech.mizan.auth.GooglePicker
 import com.zaftech.mizan.auth.Session
 import com.zaftech.mizan.cooking.CookAlert
@@ -63,6 +66,23 @@ import com.zaftech.mizan.ui.chat.ChatsViewModel
 import com.zaftech.mizan.ui.chat.Opening
 import com.zaftech.mizan.ui.chat.PermissionsScreen
 import com.zaftech.mizan.ui.chat.PermissionsViewModel
+import com.zaftech.mizan.ui.coach.CoachScreen
+import com.zaftech.mizan.ui.coach.CoachViewModel
+import com.zaftech.mizan.ui.coach.CoachesScreen
+import com.zaftech.mizan.ui.coach.CoachesViewModel
+import com.zaftech.mizan.ui.coach.Correspondent
+import com.zaftech.mizan.ui.coach.MessagesScreen
+import com.zaftech.mizan.ui.coach.MessagesViewModel
+import com.zaftech.mizan.ui.connections.Access
+import com.zaftech.mizan.ui.connections.AddAppScreen
+import com.zaftech.mizan.ui.connections.AppUsageScreen
+import com.zaftech.mizan.ui.connections.AppUsageViewModel
+import com.zaftech.mizan.ui.connections.ConnectedAppsScreen
+import com.zaftech.mizan.ui.connections.ConnectedAppsViewModel
+import com.zaftech.mizan.ui.connections.EditAccessScreen
+import com.zaftech.mizan.ui.connections.EditAccessViewModel
+import com.zaftech.mizan.ui.connections.TelegramScreen
+import com.zaftech.mizan.ui.connections.TelegramViewModel
 import com.zaftech.mizan.ui.foods.EditFoodScreen
 import com.zaftech.mizan.ui.foods.EditFoodViewModel
 import com.zaftech.mizan.ui.foods.FoodScreen
@@ -77,6 +97,12 @@ import com.zaftech.mizan.ui.history.HistoryScreen
 import com.zaftech.mizan.ui.history.HistoryViewModel
 import com.zaftech.mizan.ui.history.TrendsScreen
 import com.zaftech.mizan.ui.history.TrendsViewModel
+import com.zaftech.mizan.ui.household.HouseholdScreen
+import com.zaftech.mizan.ui.household.HouseholdViewModel
+import com.zaftech.mizan.ui.household.InviteScreen
+import com.zaftech.mizan.ui.household.InviteViewModel
+import com.zaftech.mizan.ui.ideas.IdeasScreen
+import com.zaftech.mizan.ui.ideas.IdeasViewModel
 import com.zaftech.mizan.ui.log.EstimateActions
 import com.zaftech.mizan.ui.log.EstimateScreen
 import com.zaftech.mizan.ui.log.EstimateViewModel
@@ -123,6 +149,19 @@ import com.zaftech.mizan.ui.recipes.RecipeScreen
 import com.zaftech.mizan.ui.recipes.RecipeViewModel
 import com.zaftech.mizan.ui.recipes.RecipesScreen
 import com.zaftech.mizan.ui.recipes.RecipesViewModel
+import com.zaftech.mizan.ui.settings.BrowsersScreen
+import com.zaftech.mizan.ui.settings.BrowsersViewModel
+import com.zaftech.mizan.ui.settings.DeleteAccountScreen
+import com.zaftech.mizan.ui.settings.DeleteAccountViewModel
+import com.zaftech.mizan.ui.settings.PasswordScreen
+import com.zaftech.mizan.ui.settings.PasswordViewModel
+import com.zaftech.mizan.ui.settings.PriceRegionScreen
+import com.zaftech.mizan.ui.settings.PriceRegionViewModel
+import com.zaftech.mizan.ui.settings.SettingsActions
+import com.zaftech.mizan.ui.settings.SettingsScreen
+import com.zaftech.mizan.ui.settings.SettingsViewModel
+import com.zaftech.mizan.ui.settings.TimeZoneScreen
+import com.zaftech.mizan.ui.settings.TimeZoneViewModel
 import com.zaftech.mizan.ui.shopping.PaidScreen
 import com.zaftech.mizan.ui.shopping.PaidViewModel
 import com.zaftech.mizan.ui.shopping.ShoppingActions
@@ -138,6 +177,17 @@ import com.zaftech.mizan.ui.signin.ForgotPasswordScreen
 import com.zaftech.mizan.ui.signin.RegisterScreen
 import com.zaftech.mizan.ui.signin.SignInScreen
 import com.zaftech.mizan.ui.signin.SignInViewModel
+import com.zaftech.mizan.ui.social.CircleScreen
+import com.zaftech.mizan.ui.social.CircleViewModel
+import com.zaftech.mizan.ui.social.EditProfileScreen
+import com.zaftech.mizan.ui.social.EditProfileViewModel
+import com.zaftech.mizan.ui.social.FollowScreen
+import com.zaftech.mizan.ui.social.FollowViewModel
+import com.zaftech.mizan.ui.social.PeopleActions
+import com.zaftech.mizan.ui.social.PeopleScreen
+import com.zaftech.mizan.ui.social.PeopleViewModel
+import com.zaftech.mizan.ui.social.PostScreen
+import com.zaftech.mizan.ui.social.PostViewModel
 import com.zaftech.mizan.ui.theme.MizanTheme
 import com.zaftech.mizan.ui.today.Notices
 import com.zaftech.mizan.ui.today.TodayScreen
@@ -202,6 +252,7 @@ private data class LogKey(
     val mealType: String,
     val food: Food? = null,
     val recipe: Recipe? = null,
+    val idea: Suggestion? = null,
 ) : NavKey
 
 /** A meal for the assistant to work out: what the person said it was, or the address of a [photo] of it. */
@@ -262,7 +313,82 @@ private data class MoreKey(val visit: String) : NavKey
 private data class AskKey(val visit: String, val thread: String? = null, val fresh: String? = null) : NavKey
 
 @Serializable
+private data class SetupKey(val visit: String) : NavKey
+
+@Serializable
+private data class IdeasKey(val visit: String) : NavKey
+
+@Serializable
 private data class ChatsKey(val visit: String) : NavKey
+
+@Serializable
+private data class HouseholdKey(val visit: String) : NavKey
+
+@Serializable
+private data class InviteKey(val visit: String, val household: String) : NavKey
+
+@Serializable
+private data class CoachKey(val visit: String) : NavKey
+
+@Serializable
+private data class CoachesKey(val visit: String) : NavKey
+
+@Serializable
+private data class MessagesKey(
+    val visit: String,
+    val relationship: String,
+    val userId: String,
+    val name: String,
+    val canMessage: Boolean,
+) : NavKey
+
+@Serializable
+private data class CircleKey(val visit: String) : NavKey
+
+@Serializable
+private data class PostKey(val visit: String, val post: String) : NavKey
+
+@Serializable
+private data class PeopleKey(val visit: String) : NavKey
+
+@Serializable
+private data class EditProfileKey(val visit: String, val profile: SocialProfile?) : NavKey
+
+@Serializable
+private data class FollowKey(val visit: String) : NavKey
+
+@Serializable
+private data class SettingsKey(val visit: String) : NavKey
+
+@Serializable
+private data class TimeZoneKey(val visit: String) : NavKey
+
+@Serializable
+private data class PriceRegionKey(val visit: String) : NavKey
+
+@Serializable
+private data class BrowsersKey(val visit: String) : NavKey
+
+@Serializable
+private data class PasswordKey(val visit: String, val hasPassword: Boolean) : NavKey
+
+@Serializable
+private data class DeleteAccountKey(val visit: String) : NavKey
+
+@Serializable
+private data class ConnectedAppsKey(val visit: String) : NavKey
+
+@Serializable
+private data class EditAccessKey(val visit: String, val access: Access) : NavKey
+
+@Serializable
+private data class AppUsageKey(val visit: String) : NavKey
+
+@Serializable
+private data class AddAppKey(val visit: String) : NavKey
+
+@Serializable
+private data class TelegramKey(val visit: String) : NavKey
 
 @Serializable
 private data class PermissionsKey(val visit: String) : NavKey
@@ -368,7 +494,8 @@ fun MizanRoot(
 ) {
     val openPage: (String) -> Unit = { val _ = openBrowser(it) }
     val session by services.auth.session.collectAsStateWithLifecycle()
-    MizanTheme {
+    val theme by services.themeChoice.theme.collectAsStateWithLifecycle()
+    MizanTheme(theme.isDark()) {
         Surface(Modifier) {
             when (session) {
                 Session.Loading -> Unit
@@ -481,6 +608,10 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
             is Place.FoldGuide -> FoldKey(visit, place.badge)
             Place.Workouts -> WorkoutsKey(visit)
             Place.Measurements -> MeasurementsKey(visit)
+            Place.Household -> HouseholdKey(visit)
+            Place.Coach -> CoachKey(visit)
+            Place.Circle -> CircleKey(visit)
+            Place.People -> PeopleKey(visit)
             is Place.Plan -> PlanKey(visit, place.slug, place.day)
             is Place.Food -> FoodKey(visit, place.slug)
             is Place.Recipe -> RecipeKey(visit, place.slug)
@@ -519,6 +650,8 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                 open(key, LogKey(visit, state.date.toString(), meal ?: mealTypeAt(LocalTime.now().hour)))
             },
             onGoal = { open(key, GoalKey(visit)) },
+            onSetup = { open(key, SetupKey(visit)) },
+            onIdeas = { open(key, IdeasKey(visit)) },
             onAddWater = model::addWater,
             onRemove = model::remove,
             onAddMeasurement = { open(key, LogMeasurementKey(visit, state.date.toString())) },
@@ -538,6 +671,19 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
         )
     }
 
+    @Composable
+    fun ChatPage(opening: Opening, onBack: () -> Unit, onChats: (() -> Unit)?) {
+        val context = LocalContext.current
+        val photos = remember(context) { Photos(context) }
+        val model = viewModel { ChatViewModel(services.api, photos, opening, createSavedStateHandle()) }
+        val state by model.state.collectAsStateWithLifecycle()
+        LifecycleResumeEffect(model) {
+            model.refresh()
+            onPauseOrDispose { }
+        }
+        ChatScreen(state, model, photos::picture, onBack, onChats)
+    }
+
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
@@ -554,6 +700,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                     MoreActions(
                         onBack = { close(key) },
                         onAsk = { open(key, AskKey(visit)) },
+                        onIdeas = { open(key, IdeasKey(visit)) },
                         onHistory = { open(key, HistoryKey(visit)) },
                         onProgress = { open(key, TrendsKey(visit)) },
                         onHabits = { open(key, HabitsKey(visit)) },
@@ -567,29 +714,41 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onGoal = { open(key, GoalKey(visit)) },
                         onWorkouts = { open(key, WorkoutsKey(visit)) },
                         onMeasurements = { open(key, MeasurementsKey(visit)) },
+                        onHousehold = { open(key, HouseholdKey(visit)) },
+                        onCircle = { open(key, CircleKey(visit)) },
+                        onCoach = { open(key, CoachKey(visit)) },
+                        onSettings = { open(key, SettingsKey(visit)) },
                         onPrivacy = { openPage(PRIVACY_POLICY) },
-                        onDeleteAccount = { openPage(services.deleteAccountPage) },
                         onSignOut = { services.signOut() },
                     ),
                 )
             }
             entry<AskKey> { key ->
-                val context = LocalContext.current
-                val photos = remember(context) { Photos(context) }
-                val model = viewModel {
-                    val opening = when {
-                        key.thread != null -> Opening.Thread(key.thread)
-                        key.fresh != null -> Opening.New
-                        else -> Opening.Current
-                    }
-                    ChatViewModel(services.api, photos, opening, createSavedStateHandle())
+                val opening = when {
+                    key.thread != null -> Opening.Thread(key.thread)
+                    key.fresh != null -> Opening.New
+                    else -> Opening.Current
                 }
+                ChatPage(opening, onBack = { close(key) }, onChats = { open(key, ChatsKey(visit)) })
+            }
+            entry<SetupKey> { key -> ChatPage(Opening.Setup, onBack = { close(key) }, onChats = null) }
+            entry<IdeasKey> { key ->
+                val model = viewModel { IdeasViewModel(services.api) }
                 val state by model.state.collectAsStateWithLifecycle()
-                LifecycleResumeEffect(model) {
-                    model.refresh()
-                    onPauseOrDispose { }
-                }
-                ChatScreen(state, model, photos::picture, onBack = { close(key) }, onChats = { open(key, ChatsKey(visit)) })
+                IdeasScreen(
+                    state,
+                    onBack = { close(key) },
+                    onAsk = model::ask,
+                    onAllow = model::allow,
+                    onLog = { idea ->
+                        if (idea.isPlanned) {
+                            model.log(idea)
+                        } else {
+                            val meal = mealTypeAt(LocalTime.now().hour)
+                            open(key, LogKey(visit, LocalDate.now().toString(), meal, idea = idea.toLog()))
+                        }
+                    },
+                )
             }
             entry<ChatsKey> { key ->
                 val model = viewModel { ChatsViewModel(services.api) }
@@ -612,6 +771,157 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onPermissions = { open(key, PermissionsKey(visit)) },
                     ),
                 )
+            }
+            entry<SettingsKey> { key ->
+                val context = LocalContext.current
+                val model = viewModel { SettingsViewModel(services.api, Photos(context), Documents(context)) }
+                val picture by model.picture.collectAsStateWithLifecycle()
+                val downloaded by model.downloaded.collectAsStateWithLifecycle()
+                val theme by services.themeChoice.theme.collectAsStateWithLifecycle()
+                SettingsScreen(
+                    loaded(model) { },
+                    picture,
+                    theme,
+                    downloaded,
+                    model,
+                    SettingsActions(
+                        onBack = { close(key) },
+                        onTimeZone = { open(key, TimeZoneKey(visit)) },
+                        onPriceRegion = { open(key, PriceRegionKey(visit)) },
+                        onPermissions = { open(key, PermissionsKey(visit)) },
+                        onNotices = { open(key, NoticeSettingsKey(visit)) },
+                        onReminders = { open(key, RemindersKey(visit)) },
+                        onApps = { open(key, ConnectedAppsKey(visit)) },
+                        onTelegram = { open(key, TelegramKey(visit)) },
+                        onTheme = services.themeChoice::choose,
+                        onBrowsers = { open(key, BrowsersKey(visit)) },
+                        onPassword = { open(key, PasswordKey(visit, it)) },
+                        onDelete = { open(key, DeleteAccountKey(visit)) },
+                    ),
+                )
+            }
+            entry<HouseholdKey> { key ->
+                val model = viewModel { HouseholdViewModel(services.api) }
+                HouseholdScreen(loaded(model) { }, model, onInvite = { open(key, InviteKey(visit, it)) }, onBack = { close(key) })
+            }
+            entry<CoachKey> { key ->
+                val model = viewModel { CoachViewModel(services.api) }
+                CoachScreen(
+                    loaded(model) { },
+                    model,
+                    onMessages = { open(key, MessagesKey(visit, it.relationshipId, it.trainerId, it.name, it.canMessage)) },
+                    onFind = { open(key, CoachesKey(visit)) },
+                    onBack = { close(key) },
+                )
+            }
+            entry<CoachesKey> { key ->
+                val model = viewModel { CoachesViewModel(services.api) }
+                CoachesScreen(loaded(model) { }, model, onBack = { close(key) })
+            }
+            entry<MessagesKey> { key ->
+                val model = viewModel { MessagesViewModel(services.api, key.relationship) }
+                val state by model.state.collectAsStateWithLifecycle()
+                MessagesScreen(state, model, Correspondent(key.userId, key.name, key.canMessage), onBack = { close(key) })
+            }
+            entry<CircleKey> { key ->
+                val model = viewModel { CircleViewModel(services.api) }
+                CircleScreen(
+                    loaded(model) { },
+                    model,
+                    onJoin = { open(key, EditProfileKey(visit, profile = null)) },
+                    onPeople = { open(key, PeopleKey(visit)) },
+                    onPost = { open(key, PostKey(visit, it.id)) },
+                    onBack = { close(key) },
+                )
+            }
+            entry<PostKey> { key ->
+                val model = viewModel { PostViewModel(services.api, key.post) }
+                PostScreen(loaded(model) { close(key) }, model, onBack = { close(key) })
+            }
+            entry<PeopleKey> { key ->
+                val model = viewModel { PeopleViewModel(services.api) }
+                val context = LocalContext.current
+                val title = stringResource(R.string.follow_me)
+                PeopleScreen(
+                    loaded(model) { },
+                    model,
+                    PeopleActions(
+                        onBack = { close(key) },
+                        onEdit = { open(key, EditProfileKey(visit, it)) },
+                        onFollow = { open(key, FollowKey(visit)) },
+                        onShare = { shareLink(context, title, it) },
+                        linkOf = services::followPage,
+                    ),
+                )
+            }
+            entry<EditProfileKey> { key ->
+                val model = viewModel { EditProfileViewModel(services.api, key.profile) }
+                val state by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(state.saved) { if (state.saved != null) close(key) }
+                EditProfileScreen(state, model, new = key.profile == null, onBack = { close(key) })
+            }
+            entry<FollowKey> { key ->
+                val model = viewModel { FollowViewModel(services.api) }
+                val state by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(state.saved) { if (state.saved != null) close(key) }
+                FollowScreen(state, model, onBack = { close(key) })
+            }
+            entry<InviteKey> { key ->
+                val model = viewModel { InviteViewModel(services.api, key.household) }
+                val state by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(state.saved) { if (state.saved != null) close(key) }
+                InviteScreen(state, model, onBack = { close(key) })
+            }
+            entry<TimeZoneKey> { key ->
+                val model = viewModel { TimeZoneViewModel(services.api) }
+                TimeZoneScreen(loaded(model) { close(key) }, onBack = { close(key) }, model::refresh, model::choose)
+            }
+            entry<PriceRegionKey> { key ->
+                val model = viewModel { PriceRegionViewModel(services.api) }
+                PriceRegionScreen(loaded(model) { close(key) }, onBack = { close(key) }, model::refresh, model::choose)
+            }
+            entry<BrowsersKey> { key ->
+                val model = viewModel { BrowsersViewModel(services.api) }
+                BrowsersScreen(loaded(model) { }, onBack = { close(key) }, model::refresh, model::signOut)
+            }
+            entry<PasswordKey> { key ->
+                // A workout in progress goes to the server while this phone may still send it.
+                val model = viewModel { PasswordViewModel(services.api, key.hasPassword, services.workouts::push) }
+                val state by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(state.saved) { if (state.saved != null) services.signOut() }
+                PasswordScreen(model, onBack = { close(key) })
+            }
+            entry<DeleteAccountKey> { key ->
+                val model = viewModel { DeleteAccountViewModel(services.api) }
+                val state by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(state.saved) { if (state.saved != null) services.signOut() }
+                DeleteAccountScreen(model, onBack = { close(key) }, onDetails = { openPage(services.deleteAccountPage) })
+            }
+            entry<ConnectedAppsKey> { key ->
+                val model = viewModel { ConnectedAppsViewModel(services.api) }
+                ConnectedAppsScreen(
+                    loaded(model) { },
+                    model,
+                    onEdit = { open(key, EditAccessKey(visit, it)) },
+                    onUsage = { open(key, AppUsageKey(visit)) },
+                    onAdd = { open(key, AddAppKey(visit)) },
+                    onBack = { close(key) },
+                )
+            }
+            entry<EditAccessKey> { key ->
+                val model = viewModel { EditAccessViewModel(services.api, key.access) }
+                val state by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(state.saved) { if (state.saved != null) close(key) }
+                EditAccessScreen(key.access, state, model, onBack = { close(key) })
+            }
+            entry<AppUsageKey> { key ->
+                val model = viewModel { AppUsageViewModel(services.api) }
+                AppUsageScreen(loaded(model) { }, onBack = { close(key) }, model::refresh)
+            }
+            entry<AddAppKey> { key -> AddAppScreen(services.assistantAddress, onBack = { close(key) }) }
+            entry<TelegramKey> { key ->
+                val model = viewModel { TelegramViewModel(services.api) }
+                TelegramScreen(loaded(model) { }, model, onBack = { close(key) })
             }
             entry<PermissionsKey> { key ->
                 val model = viewModel { PermissionsViewModel(services.api) }
@@ -851,7 +1161,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
             }
             entry<LogKey> { key ->
                 val context = LocalContext.current
-                val model = viewModel { LogViewModel(services.api, LocalDate.parse(key.date), key.mealType, key.food, key.recipe) }
+                val model = viewModel { LogViewModel(services.api, LocalDate.parse(key.date), key.mealType, key.food, key.recipe, key.idea) }
                 val state by model.state.collectAsStateWithLifecycle()
                 val actions = remember(model) {
                     LogActions(
@@ -864,7 +1174,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onSuggestion = model::choose,
                         onAmount = model::setAmount,
                         // Opened for one food or recipe, there is no search to go back to.
-                        onClearChoice = { if (key.food == null && key.recipe == null) model.clearChoice() else close(key) },
+                        onClearChoice = { if (key.food == null && key.recipe == null && key.idea == null) model.clearChoice() else close(key) },
                         onSave = model::save,
                         onAddFood = { name ->
                             open(key, EditFoodKey(visit, name = name, log = key.copy(mealType = model.state.value.mealType)))
@@ -931,7 +1241,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                 val model = viewModel { GoalViewModel(services.api) }
                 val state by model.state.collectAsStateWithLifecycle()
                 LaunchedEffect(state.finished) { if (state.finished) close(key) }
-                GoalScreen(state, model, onBack = { close(key) })
+                GoalScreen(state, model, onBack = { close(key) }, onSetup = { open(key, SetupKey(visit)) })
             }
             entry<WorkoutsKey> { key ->
                 val model = viewModel { WorkoutsViewModel(services.api, services.workouts) }

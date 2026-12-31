@@ -309,12 +309,61 @@ class MizanApi(
 
     suspend fun signedIn(): SignedIn = read(url("Auth/me"))
 
+    suspend fun account(): MyAccount = read(url("Users/me"))
+
+    suspend fun changeAccount(change: ChangeAccount) {
+        send(put("Users/me", MizanJson.encodeToString(change)))
+    }
+
+    /** Stores the photo, whose address is the answer. */
+    suspend fun uploadAvatar(jpeg: ByteArray): String {
+        val form = MultipartBody.Builder().setType(MultipartBody.FORM)
+            .addFormDataPart("file", "photo.jpg", jpeg.toRequestBody(JPEG_TYPE))
+            .build()
+        val request = Request.Builder().url(url("Uploads/image", "folder" to "avatars")).post(form)
+        return decodeAnswer<UploadedPhoto>(send(request)).url
+    }
+
+    suspend fun priceRegions(): List<PriceRegion> = read(url("Prices/regions"))
+
+    suspend fun assistantUsage(): AssistantUsage = read(url("Ai/usage"))
+
+    /** The browsers that are signed in to the website, the newest first. */
+    suspend fun browsers(): List<BrowserSession> = read(url("Auth/sessions"))
+
+    suspend fun signOutBrowser(id: String) {
+        send(Request.Builder().url(url("Auth/sessions/$id")).delete())
+    }
+
+    /** Signs out every browser and app of the person, this one too. */
+    suspend fun changePassword(change: ChangePassword) {
+        send(post("Auth/change-password", MizanJson.encodeToString(change)))
+    }
+
+    suspend fun deleteAccount() {
+        send(Request.Builder().url(url("Auth/account")).delete())
+    }
+
+    /** Everything the person logged, as JSON. */
+    suspend fun everythingLogged(): ByteArray = sendForBytes(Request.Builder().url(url("Profile/export")), patient)
+
     suspend fun consent(): AiConsent = read(url("Ai/consent"))
 
     suspend fun saveConsent(consent: AiConsent): AiConsent =
         decodeAnswer(send(put("Ai/consent", MizanJson.encodeToString(consent))))
 
     suspend fun currentConversation(): CurrentConversation = read(url("Ai/conversation"))
+
+    /** The conversation of the guided setup, or null before the first word. There is one for each person. */
+    suspend fun setupConversation(): String? =
+        send(Request.Builder().url(url("Ai/onboarding"))).takeIf { it.isNotEmpty() }?.let { decodeAnswer<CreatedId>(it).id }
+
+    suspend fun setUp(threadId: String?, message: String, key: String): SetupTurn = decodeAnswer(
+        send(post("Ai/onboarding", MizanJson.encodeToString(AskChat(threadId, message))).header(IDEMPOTENCY_KEY, key), conversing),
+    )
+
+    suspend fun mealIdeas(key: String): MealIdeas =
+        decodeAnswer(send(post("Ai/suggestions", "{}").header(IDEMPOTENCY_KEY, key), patient))
 
     /** The one that was used last comes first. */
     suspend fun chatThreads(): List<ChatThread> = read(url("Ai/threads", "take" to 100))
@@ -510,6 +559,164 @@ class MizanApi(
         send(Request.Builder().url(url("WorkoutTemplates/$id")).delete())
     }
 
+    suspend fun connectedApps(): List<ConnectedApp> = read(url("McpConnections"))
+
+    suspend fun scopeGroups(): List<ScopeGroup> = read(url("McpConnections/scopes"))
+
+    suspend fun changeAccess(app: String, access: ChangeAccess) {
+        send(Request.Builder().url(url("McpConnections/$app")).patch(MizanJson.encodeToString(access).toRequestBody(JSON_TYPE)))
+    }
+
+    suspend fun disconnect(app: String) {
+        send(Request.Builder().url(url("McpConnections/$app")).delete())
+    }
+
+    suspend fun appUsage(): AppUsage = read(url("McpConnections/analytics"))
+
+    suspend fun telegram(): TelegramLink = read(url("Telegram/link"))
+
+    /** An earlier invite then stops working. */
+    suspend fun inviteTelegram(): TelegramInvite = decodeAnswer(send(post("Telegram/link", "{}")))
+
+    suspend fun disconnectTelegram() {
+        send(Request.Builder().url(url("Telegram/link")).delete())
+    }
+
+    suspend fun households(): MyHouseholds = read(url("Households/mine"))
+
+    suspend fun household(id: String): Household = read(url("Households/$id"))
+
+    suspend fun createHousehold(name: String, key: String): String =
+        decodeAnswer(send(post("Households", MizanJson.encodeToString(NewHousehold(name))).header(IDEMPOTENCY_KEY, key)))
+
+    suspend fun setActiveHousehold(id: String) {
+        send(put("Households/active", MizanJson.encodeToString(ActiveHousehold(id))))
+    }
+
+    suspend fun invitedTo(household: String): List<Invited> = read(url("Households/$household/invitations"))
+
+    /** The answer is the id of the invitation. */
+    suspend fun invite(household: String, member: InviteMember, key: String): String =
+        decodeAnswer<SentInvitation>(
+            send(post("Households/$household/invitations", MizanJson.encodeToString(member)).header(IDEMPOTENCY_KEY, key)),
+        ).invitationId
+
+    suspend fun answerInvitation(id: String, answer: InvitationAnswer) {
+        send(post("Households/invitations/$id/respond", MizanJson.encodeToString(AnswerInvitation(answer))))
+    }
+
+    suspend fun removeMember(household: String, userId: String) {
+        send(Request.Builder().url(url("Households/$household/members/$userId")).delete())
+    }
+
+    suspend fun leaveHousehold(id: String) {
+        send(post("Households/$id/leave", "{}"))
+    }
+
+    /** Null for someone who does not own the household. */
+    suspend fun householdDeletion(id: String): HouseholdDeletion? = try {
+        read<HouseholdDeletion>(url("Households/$id/deletion"))
+    } catch (e: ApiException) {
+        if (e.status == 403) null else throw e
+    }
+
+    suspend fun deleteHousehold(id: String, seen: DeleteHousehold) {
+        send(Request.Builder().url(url("Households/$id")).delete(MizanJson.encodeToString(seen).toRequestBody(JSON_TYPE)))
+    }
+
+    /** Null without a coach. */
+    suspend fun coach(): Coach? = try {
+        read<Coach>(url("Trainers/my-trainer"))
+    } catch (e: ApiException) {
+        if (e.status == 404) null else throw e
+    }
+
+    suspend fun coachRequests(): List<CoachRequest> = read<CoachRequests>(url("Trainers/my-requests", "PageSize" to COACHES)).items
+
+    suspend fun coaches(): List<CoachOnMizan> = read<CoachesOnMizan>(url("Trainers/available", "PageSize" to COACHES)).items
+
+    suspend fun askCoach(id: String) {
+        send(post("Trainers/request", MizanJson.encodeToString(AskCoach(id))))
+    }
+
+    suspend fun changeSharing(relationship: String, change: ChangeSharing) {
+        val body = MizanJson.encodeToString(change).toRequestBody(JSON_TYPE)
+        send(Request.Builder().url(url("Trainers/relationships/$relationship/grants")).patch(body))
+    }
+
+    /** The newest messages, or those from just before the message [before]. */
+    suspend fun conversation(relationship: String, before: String? = null): Conversation =
+        read(if (before == null) url("Chat/$relationship") else url("Chat/$relationship", "before" to before))
+
+    suspend fun sendMessage(conversation: String, text: String, key: String) {
+        send(post("Chat/send", MizanJson.encodeToString(SendMessage(conversation, text))).header(IDEMPOTENCY_KEY, key))
+    }
+
+    /** Null for someone who has not joined. */
+    suspend fun socialProfile(): SocialProfile? = try {
+        read<SocialProfile>(url("Social/profile"))
+    } catch (e: ApiException) {
+        if (e.status == 404) null else throw e
+    }
+
+    suspend fun saveSocialProfile(profile: SaveSocialProfile) {
+        send(post("Social/profile", MizanJson.encodeToString(profile)))
+    }
+
+    suspend fun deleteSocialProfile() {
+        send(Request.Builder().url(url("Social/profile")).delete())
+    }
+
+    /** The old private link stops working. */
+    suspend fun newShareLink() {
+        send(post("Social/profile/rotate-token", "{}"))
+    }
+
+    /** Those who follow the person, and those who ask to. */
+    suspend fun followers(): List<Follow> = read(url("Social/follows", "direction" to "in"))
+
+    suspend fun following(): List<Follow> = read(url("Social/follows", "direction" to "out"))
+
+    suspend fun askToFollow(token: String) {
+        send(post("Social/follows", MizanJson.encodeToString(AskToFollow(token))))
+    }
+
+    suspend fun answerFollow(id: String, accept: Boolean) {
+        send(post("Social/follows/$id/respond", MizanJson.encodeToString(AnswerFollow(accept))))
+    }
+
+    /** Ends it from either side. */
+    suspend fun endFollow(id: String) {
+        send(Request.Builder().url(url("Social/follows/$id")).delete())
+    }
+
+    /** The newest posts of the person and those they follow. */
+    suspend fun feed(page: Int): Feed = read(url("Social/feed", "page" to page, "pageSize" to POSTS))
+
+    suspend fun deletePost(id: String) {
+        send(Request.Builder().url(url("Social/feed/$id")).delete())
+    }
+
+    suspend fun react(post: String, emoji: String) {
+        send(post("Social/feed/$post/reactions", MizanJson.encodeToString(React(emoji))))
+    }
+
+    suspend fun takeReactionBack(post: String, emoji: String) {
+        send(Request.Builder().url(url("Social/feed/$post/reactions", "emoji" to emoji)).delete())
+    }
+
+    suspend fun comment(post: String, text: String, key: String) {
+        send(post("Social/feed/$post/comments", MizanJson.encodeToString(WriteComment(text))).header(IDEMPOTENCY_KEY, key))
+    }
+
+    suspend fun deleteComment(id: String) {
+        send(Request.Builder().url(url("Social/comments/$id")).delete())
+    }
+
+    suspend fun report(report: ReportContent, key: String) {
+        send(post("Social/reports", MizanJson.encodeToString(report)).header(IDEMPOTENCY_KEY, key))
+    }
+
     suspend fun notices(page: Int): NoticePage = read(url("Notifications", "page" to page, "pageSize" to NOTICES))
 
     suspend fun unreadNotices(): Int = read<UnreadNotices>(url("Notifications/unread-count")).unreadCount
@@ -591,6 +798,8 @@ class MizanApi(
 
         /** On each page. */
         const val NOTICES = 30
+        const val COACHES = 100
+        const val POSTS = 30
 
         /** More than there are. */
         const val ALL_BADGES = 100

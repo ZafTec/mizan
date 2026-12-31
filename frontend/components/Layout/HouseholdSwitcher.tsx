@@ -87,19 +87,19 @@ export default function HouseholdSwitcher() {
   const active = households.find((h) => h.id === activeId) ?? households[0];
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative min-w-0">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         disabled={switching}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex min-h-11 items-center gap-2 rounded-[3px] border border-border bg-card px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-muted disabled:opacity-60"
+        className="flex min-h-11 w-full min-w-11 items-center gap-2 rounded-[3px] border border-border bg-card px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-muted disabled:opacity-60"
       >
         <span className="max-w-32 truncate font-medium">{active.name}</span>
         <ChevronDown
           className={cn(
-            "h-4 w-4 text-muted-foreground transition-transform",
+            "h-4 w-4 shrink-0 text-muted-foreground transition-transform",
             open && "rotate-180",
           )}
         />

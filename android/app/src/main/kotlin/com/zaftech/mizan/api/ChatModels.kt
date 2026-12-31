@@ -11,7 +11,7 @@ data class Account(val timeZoneId: String? = null, val id: String? = null)
 
 /** Who is signed in, and as what: a person, a trainer or an administrator, or several of them. */
 @Serializable
-data class SignedIn(val id: String, val roles: List<String>? = null) {
+data class SignedIn(val id: String, val roles: List<String>? = null, val hasPassword: Boolean = true) {
     /** The API keeps templates for these alone. */
     val keepsTemplates get() = roles.orEmpty().any { it == "trainer" || it == "admin" }
 }
@@ -93,6 +93,10 @@ data class ChatTurn(
     val cards: List<CardData> = emptyList(),
     val consentRequired: List<AiPermission> = emptyList(),
 )
+
+/** A turn of the guided setup. The question comes back only with the conversation. */
+@Serializable
+data class SetupTurn(val threadId: String, val reply: ChatMessage, val performed: List<PerformedAction> = emptyList())
 
 @Serializable
 data class PerformedAction(val summary: String, val succeeded: Boolean, val error: String? = null)

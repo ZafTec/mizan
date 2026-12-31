@@ -55,6 +55,7 @@ import com.zaftech.mizan.ui.Macro
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.PageBar
 import com.zaftech.mizan.ui.PrimaryButton
+import com.zaftech.mizan.ui.QuietButton
 import com.zaftech.mizan.ui.RemoveDialog
 import com.zaftech.mizan.ui.Rule
 import com.zaftech.mizan.ui.ScreenPadding
@@ -88,6 +89,8 @@ fun TodayScreen(
     onRefresh: () -> Unit,
     onLog: (mealType: String?) -> Unit,
     onGoal: () -> Unit,
+    onSetup: () -> Unit,
+    onIdeas: () -> Unit,
     onAddWater: (Int) -> Unit,
     onRemove: (MealLine) -> Unit,
     onAddMeasurement: () -> Unit,
@@ -143,7 +146,7 @@ fun TodayScreen(
                 }
                 val day = state.day
                 if (day != null) {
-                    item("nutrition") { NutritionSummary(day.nutrition, onGoal) }
+                    item("nutrition") { NutritionSummary(day.nutrition, onGoal, onSetup, onIdeas.takeIf { state.date == state.today }) }
                     day.plan?.takeIf { it.day.entryCount > 0 }?.let { plan -> dayPlan(plan, logging, { onPlan(plan.planId) }, onLogPlanned) }
                     day.meals.forEach { meal -> meal(meal, onAdd = { onLog(meal.type) }, onSelect = { removing = it }) }
                     item("water") { Water(day.hydration, enabled = !state.busy, onAddWater) }
@@ -198,7 +201,7 @@ private fun DateHeader(date: LocalDate, today: LocalDate, unread: Int, onNotices
 }
 
 @Composable
-private fun NutritionSummary(day: DailyNutrition, onGoal: () -> Unit) {
+private fun NutritionSummary(day: DailyNutrition, onGoal: () -> Unit, onSetup: () -> Unit, onIdeas: (() -> Unit)?) {
     val target = day.targetCalories
     Column(Modifier.padding(top = 16.dp, bottom = 12.dp)) {
         // Beside both lines, so the button adds no height of its own.
@@ -217,6 +220,7 @@ private fun NutritionSummary(day: DailyNutrition, onGoal: () -> Unit) {
                     )
                 }
             }
+            if (target != null && onIdeas != null) IconAction(R.drawable.ic_lightbulb, stringResource(R.string.meal_ideas), onIdeas)
             if (target != null) IconAction(R.drawable.ic_target, stringResource(R.string.goal), onGoal, Modifier.atEdge())
         }
         if (target != null) Bar(day.totalCalories, target, MaterialTheme.ledger.teal, Modifier.padding(top = 8.dp))
@@ -227,7 +231,10 @@ private fun NutritionSummary(day: DailyNutrition, onGoal: () -> Unit) {
         }
         if (target == null) {
             MutedText(stringResource(R.string.set_targets_why), Modifier.padding(top = 16.dp, bottom = 12.dp))
-            SecondaryButton(stringResource(R.string.set_targets), onGoal)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton(stringResource(R.string.set_targets), onGoal)
+                QuietButton(stringResource(R.string.talk_it_through), onSetup)
+            }
         }
     }
 }

@@ -31,7 +31,7 @@ import com.zaftech.mizan.R
 fun PhoneInputs(
     prompt: String,
     onHeard: (String) -> Unit,
-    onPhoto: (Uri) -> Unit,
+    onPhoto: ((Uri) -> Unit)?,
     picture: () -> Uri,
     modifier: Modifier = Modifier,
 ) {
@@ -41,8 +41,8 @@ fun PhoneInputs(
         // Shown first: words that were misheard would cost an answer.
         if (result.resultCode == Activity.RESULT_OK && !heard.isNullOrBlank()) onHeard(heard)
     }
-    val camera = rememberLauncherForActivityResult(TakePicture()) { taken -> if (taken) onPhoto(picture()) }
-    val gallery = rememberLauncherForActivityResult(PickVisualMedia()) { photo -> photo?.let(onPhoto) }
+    val camera = rememberLauncherForActivityResult(TakePicture()) { taken -> if (taken) onPhoto?.invoke(picture()) }
+    val gallery = rememberLauncherForActivityResult(PickVisualMedia()) { photo -> photo?.let { onPhoto?.invoke(it) } }
     val start = { launch: () -> Unit ->
         missing = try {
             launch()
@@ -64,12 +64,14 @@ fun PhoneInputs(
                     )
                 }
             })
-            IconAction(R.drawable.ic_camera, stringResource(R.string.take_photo), { start { camera.launch(picture()) } })
-            IconAction(
-                R.drawable.ic_image,
-                stringResource(R.string.choose_photo),
-                { start { gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) } },
-            )
+            if (onPhoto != null) {
+                IconAction(R.drawable.ic_camera, stringResource(R.string.take_photo), { start { camera.launch(picture()) } })
+                IconAction(
+                    R.drawable.ic_image,
+                    stringResource(R.string.choose_photo),
+                    { start { gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) } },
+                )
+            }
         }
         if (missing) MutedText(stringResource(R.string.no_app_for_it))
     }

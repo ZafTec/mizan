@@ -37,6 +37,8 @@ abstract class LoadingViewModel<T> : ViewModel() {
     private var working: Job? = null
     private var changing = false
     private var reloading: Job? = null
+    private var asked = 0
+    private var shown = 0
 
     protected abstract suspend fun load(): T
 
@@ -51,8 +53,16 @@ abstract class LoadingViewModel<T> : ViewModel() {
     private suspend fun loadAgain() {
         // What it asked for is older.
         reloading?.cancel()
+        show { copy(value = it) }
+    }
+
+    /** Loads the answer and shows it, unless one that was asked for later is there already. */
+    private suspend fun show(with: Loaded<T>.(T) -> Loaded<T>) {
+        val turn = ++asked
         val value = load()
-        _state.update { it.copy(value = value) }
+        if (turn < shown) return
+        shown = turn
+        _state.update { it.with(value) }
     }
 
     /** Loads the answer again behind the one that shows, and tries until there is a connection. */
@@ -61,9 +71,8 @@ abstract class LoadingViewModel<T> : ViewModel() {
         reloading = viewModelScope.launch {
             while (true) {
                 try {
-                    val value = load()
                     // What the API refused stays to be read; a lost connection is over.
-                    _state.update { it.copy(value = value, error = it.error as? ApiException) }
+                    show { copy(value = it, error = error as? ApiException) }
                     return@launch
                 } catch (e: IOException) {
                     // The page's own requests say what is wrong with the answer or the sign-in.

@@ -129,16 +129,25 @@ class DiaryStoryTest {
 
     @Test fun `a person finds the privacy policy and account deletion, signed in and signed out`() {
         compose.onNodeWithContentDescription("More").performClick()
-        for (link in listOf("Delete account", "Privacy policy", "Sign out")) {
-            compose.waitUntilAtLeastOneExists(hasScrollToNodeAction(), WAIT)
-            compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(link))
-            compose.onNodeWithText(link).performClick()
-        }
+        press("Settings")
+        compose.waitUntilAtLeastOneExists(hasText("sara@example.test"), WAIT)
+        press("Delete account")
+        compose.waitUntilAtLeastOneExists(hasText("What is erased and what is kept"), WAIT)
+        compose.onNodeWithText("What is erased and what is kept").performClick()
+        repeat(2) { compose.onNodeWithContentDescription("Back").performClick() }
+        press("Privacy policy")
+        press("Sign out")
         compose.waitUntilAtLeastOneExists(hasText("Continue with Google"), WAIT)
         compose.onNodeWithText("Privacy policy").performScrollTo().performClick()
 
         val policy = "https://zaftech.co/privacy"
         assertEquals(listOf("${mizan.origin}/delete-account", policy, policy), opened)
+    }
+
+    private fun press(link: String) {
+        compose.waitUntilAtLeastOneExists(hasScrollToNodeAction(), WAIT)
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(link))
+        compose.onNodeWithText(link).performClick()
     }
 
     private companion object {

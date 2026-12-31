@@ -1,18 +1,9 @@
 package com.zaftech.mizan.ui.chat
 
-import android.content.ClipData
 import android.net.Uri
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
+import androidx.annotation.StringRes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -29,13 +20,10 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -44,31 +32,29 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
 import com.zaftech.mizan.api.AiConsent
 import com.zaftech.mizan.api.AiPermission
 import com.zaftech.mizan.api.AssistantUnavailableException
+import com.zaftech.mizan.ui.Bubble
+import com.zaftech.mizan.ui.CopyAction
 import com.zaftech.mizan.ui.ErrorNote
 import com.zaftech.mizan.ui.IconAction
 import com.zaftech.mizan.ui.LoadingRows
+import com.zaftech.mizan.ui.MessageField
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.PhoneInputs
 import com.zaftech.mizan.ui.PrimaryButton
@@ -78,20 +64,17 @@ import com.zaftech.mizan.ui.SecondaryButton
 import com.zaftech.mizan.ui.SectionHeader
 import com.zaftech.mizan.ui.errorText
 import com.zaftech.mizan.ui.pageWidth
-import com.zaftech.mizan.ui.theme.ledger
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /** Questions to the assistant, its answers, and what it did. */
 @Composable
-fun ChatScreen(state: ChatState, model: ChatViewModel, picture: () -> Uri, onBack: () -> Unit, onChats: () -> Unit) {
+fun ChatScreen(state: ChatState, model: ChatViewModel, picture: () -> Uri, onBack: () -> Unit, onChats: (() -> Unit)?) {
     state.report?.let { ReportDialog(it, model) }
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { insets ->
         Column(Modifier.fillMaxSize().padding(insets).pageWidth()) {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconAction(R.drawable.ic_chevron_left, stringResource(R.string.back), onBack)
-                SectionHeader(stringResource(R.string.ask_mizan), Modifier.weight(1f)) {
-                    IconAction(R.drawable.ic_messages_square, stringResource(R.string.chats), onChats)
+                SectionHeader(stringResource(if (state.setup) R.string.guided_setup else R.string.ask_mizan), Modifier.weight(1f)) {
+                    if (onChats != null) IconAction(R.drawable.ic_messages_square, stringResource(R.string.chats), onChats)
                 }
             }
             val consent = state.consent
@@ -126,7 +109,7 @@ private fun chatError(state: ChatState): String = when (val error = checkNotNull
 
 @Composable
 private fun PermissionStep(state: ChatState, model: ChatViewModel, modifier: Modifier) {
-    var choice by remember { mutableStateOf(AiChoice()) }
+    var choice by remember { mutableStateOf(state.offer) }
     Column(modifier) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding, vertical = 8.dp)) {
             Text(
@@ -159,7 +142,7 @@ private fun Transcript(state: ChatState, consent: AiConsent, model: ChatViewMode
     // An answer is read from its beginning. Earlier messages, added above, leave the place as it is.
     val newest = state.lines.lastOrNull()?.message?.id
     LaunchedEffect(newest, state.asked) {
-        val above = (if (consent.allOff) 1 else 0) + (if (state.hasOlder) 1 else 0)
+        val above = (if (state.isPowerless) 1 else 0) + (if (state.hasOlder) 1 else 0)
         val last = above + state.lines.size - (if (state.asked == null) 1 else 0)
         if (last >= above) list.scrollToItem(last)
     }
@@ -169,13 +152,13 @@ private fun Transcript(state: ChatState, consent: AiConsent, model: ChatViewMode
         contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        if (consent.allOff) {
+        if (state.isPowerless) {
             item("blind") {
                 Column {
-                    MutedText(stringResource(R.string.cannot_see_your_log))
+                    MutedText(stringResource(if (state.setup) R.string.cannot_record_yet else R.string.cannot_see_your_log))
                     SecondaryButton(
                         stringResource(R.string.allow_access),
-                        { model.start(AiChoice()) },
+                        { model.start(state.offer) },
                         Modifier.padding(top = 8.dp),
                         enabled = !state.savingConsent,
                     )
@@ -208,58 +191,60 @@ private fun Transcript(state: ChatState, consent: AiConsent, model: ChatViewMode
             }
         }
         if (state.lines.isEmpty() && state.asked == null) {
-            if (state.loading) item("loading") { LoadingRows() } else ideas(model)
+            if (state.loading) item("loading") { LoadingRows() } else if (state.setup) welcome(model, Setup) else welcome(model, Chat)
         }
     }
 }
 
-private val Ideas = listOf(
-    R.string.idea_macros to R.string.idea_macros_question,
-    R.string.idea_week to R.string.idea_week_question,
-    R.string.idea_snacks to R.string.idea_snacks_question,
-    R.string.idea_workout to R.string.idea_workout_question,
+/** What an empty conversation shows, with [starts] to tap instead of typing. */
+private class Welcome(
+    @param:StringRes val title: Int,
+    @param:StringRes val about: Int,
+    @param:StringRes val hint: Int,
+    val starts: List<Pair<Int, Int>>,
 )
 
-private fun LazyListScope.ideas(model: ChatViewModel) {
+private val Chat = Welcome(
+    R.string.what_would_you_like,
+    R.string.ask_about,
+    R.string.try_asking,
+    listOf(
+        R.string.idea_macros to R.string.idea_macros_question,
+        R.string.idea_week to R.string.idea_week_question,
+        R.string.idea_snacks to R.string.idea_snacks_question,
+        R.string.idea_workout to R.string.idea_workout_question,
+    ),
+)
+
+private val Setup = Welcome(
+    R.string.what_do_you_want,
+    R.string.setup_about,
+    R.string.setup_start_with,
+    listOf(
+        R.string.lose_weight to R.string.lose_weight_words,
+        R.string.gain_muscle to R.string.gain_muscle_words,
+        R.string.eat_better to R.string.eat_better_words,
+    ),
+)
+
+private fun LazyListScope.welcome(model: ChatViewModel, welcome: Welcome) {
     item("welcome") {
         Column {
             Text(
-                stringResource(R.string.what_would_you_like),
+                stringResource(welcome.title),
                 Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleLarge,
             )
-            MutedText(stringResource(R.string.ask_about), Modifier.padding(top = 4.dp))
+            MutedText(stringResource(welcome.about), Modifier.padding(top = 4.dp))
         }
     }
     item("ideas") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            MutedText(stringResource(R.string.try_asking))
-            Ideas.forEach { (name, question) ->
+            MutedText(stringResource(welcome.hint))
+            welcome.starts.forEach { (name, question) ->
                 val words = stringResource(question)
                 SecondaryButton(stringResource(name), { model.ask(Question(words)) }, Modifier.fillMaxWidth())
             }
-        }
-    }
-}
-
-/** What the person said. */
-@Composable
-private fun Bubble(text: String, picture: @Composable () -> Unit) {
-    val you = stringResource(R.string.you)
-    Column(
-        Modifier.fillMaxWidth().padding(start = 48.dp),
-        horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        picture()
-        if (text.isNotBlank()) {
-            Text(
-                text,
-                Modifier.semantics { stateDescription = you }
-                    .background(MaterialTheme.ledger.teal, MaterialTheme.shapes.small)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                color = MaterialTheme.colorScheme.background,
-            )
         }
     }
 }
@@ -296,7 +281,8 @@ private fun Reply(line: ChatLine, consent: AiConsent, state: ChatState, model: C
         }
         if (line.needs.isNotEmpty()) Needs(line, consent, state, model)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            CopyAction(line.message.content)
+            // Its drawing lines up with the reply's text.
+            CopyAction(line.message.content, Modifier.offset(x = (-14).dp))
             if (line.message.id in state.reported) {
                 MutedText(stringResource(R.string.report_sent), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             } else {
@@ -344,47 +330,6 @@ private fun ReportDialog(report: Report, model: ChatViewModel) {
 
 private const val LONGEST_REASON = 500
 
-/** Copies [text], and shows a tick for a moment once that is done. */
-@Composable
-private fun CopyAction(text: String) {
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
-    val label = stringResource(R.string.ask_mizan)
-    var copied by remember { mutableIntStateOf(0) }
-    LaunchedEffect(copied) {
-        if (copied > 0) {
-            delay(COPIED_MS)
-            copied = 0
-        }
-    }
-    val swap = tween<Float>(180, easing = LinearOutSlowInEasing)
-    IconButton(
-        {
-            scope.launch {
-                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(label, text)))
-                copied++
-            }
-        },
-        // Its drawing lines up with the reply's text.
-        Modifier.offset(x = (-14).dp).size(48.dp),
-    ) {
-        AnimatedContent(
-            copied > 0,
-            transitionSpec = { fadeIn(swap) + scaleIn(swap, 0.95f) togetherWith fadeOut(swap) },
-            label = "copy",
-        ) { done ->
-            Icon(
-                painterResource(if (done) R.drawable.ic_check else R.drawable.ic_copy),
-                stringResource(if (done) R.string.copied else R.string.copy),
-                Modifier.size(20.dp).semantics { if (done) liveRegion = LiveRegionMode.Polite },
-                tint = if (done) MaterialTheme.ledger.teal else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-private const val COPIED_MS = 2_000L
-
 /** Permissions that the answer went without, each with a button that gives just that one. */
 @Composable
 private fun Needs(line: ChatLine, consent: AiConsent, state: ChatState, model: ChatViewModel) {
@@ -423,7 +368,7 @@ private fun AiPermission.words(): Pair<Int, Int> = when (axis to isWrite) {
 
 @Composable
 private fun Composer(state: ChatState, model: ChatViewModel, picture: () -> Uri) {
-    val send = stringResource(R.string.send)
+    val prompt = stringResource(if (state.setup) R.string.write_an_answer else R.string.ask_a_question)
     state.draft.photo?.let { photo ->
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LoadedPicture(
@@ -436,31 +381,18 @@ private fun Composer(state: ChatState, model: ChatViewModel, picture: () -> Uri)
             IconAction(R.drawable.ic_x, stringResource(R.string.remove_photo), model::detach)
         }
     }
-    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-            state.draft.text,
-            model::write,
-            Modifier.weight(1f),
-            placeholder = { Text(stringResource(R.string.ask_a_question)) },
-            maxLines = 5,
-        )
-        Box(Modifier.heightIn(min = 56.dp), contentAlignment = Alignment.Center) {
-            FilledIconButton(
-                model::send,
-                Modifier.size(48.dp),
-                enabled = !state.draft.isEmpty && state.asked == null && !state.loading,
-                shape = CircleShape,
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.ledger.teal,
-                    contentColor = MaterialTheme.colorScheme.background,
-                ),
-            ) { Icon(painterResource(R.drawable.ic_arrow_up), send, Modifier.size(24.dp)) }
-        }
-    }
+    MessageField(
+        state.draft.text,
+        model::write,
+        prompt,
+        canSend = !state.draft.isEmpty && state.asked == null && !state.loading,
+        onSend = model::send,
+    )
     PhoneInputs(
-        stringResource(R.string.ask_a_question),
+        prompt,
         onHeard = { heard -> model.write(listOf(state.draft.text, heard).filter { it.isNotBlank() }.joinToString(" ")) },
-        onPhoto = { model.attach(it.toString()) },
+        // The setup takes words alone.
+        onPhoto = if (state.setup) null else { photo -> model.attach(photo.toString()) },
         picture = picture,
     )
 }

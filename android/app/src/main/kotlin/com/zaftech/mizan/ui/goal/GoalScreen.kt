@@ -63,13 +63,14 @@ import com.zaftech.mizan.ui.theme.ledger
 import java.time.LocalDate
 
 @Composable
-fun GoalScreen(state: GoalState, model: GoalViewModel, onBack: () -> Unit) {
+fun GoalScreen(state: GoalState, model: GoalViewModel, onBack: () -> Unit, onSetup: () -> Unit) {
     var deleting by rememberSaveable { mutableStateOf(false) }
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { insets ->
         Column(Modifier.fillMaxSize().padding(insets).pageWidth()) {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconAction(R.drawable.ic_chevron_left, stringResource(R.string.back), onBack)
                 SectionHeader(stringResource(R.string.goal), Modifier.weight(1f)) {
+                    IconAction(R.drawable.ic_messages_square, stringResource(R.string.guided_setup), onSetup)
                     if (state.goalId != null) {
                         IconAction(R.drawable.ic_trash, stringResource(R.string.delete_goal), { deleting = true })
                     }

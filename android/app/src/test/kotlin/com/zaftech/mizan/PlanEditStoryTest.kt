@@ -64,6 +64,16 @@ class PlanEditStoryTest {
     }
 
     @Test
+    fun `a person shares a new plan with their household`() {
+        mizan.households.home()
+        newPlan()
+        press("Share with Home")
+        press("Create plan")
+        await("Add to this day")
+        assertEquals("home", sent<NewMealPlan>("POST /api/MealPlans").householdId)
+    }
+
+    @Test
     fun `a person starts a plan from a template and deletes one of their own`() {
         newPlan()
         press("From a template")

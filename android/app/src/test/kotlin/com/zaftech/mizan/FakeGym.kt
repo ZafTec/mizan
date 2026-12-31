@@ -75,7 +75,6 @@ class FakeGym {
                 exercises["new"] = exercise("new", new.text("name"), new.text("category"), "Back", "Reps")
                 200 to """{"id":"new","name":"${new.text("name")}","success":true}"""
             }
-            "Social" -> 200 to """{"id":"post"}"""
             else -> null
         }
     }
