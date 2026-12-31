@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -338,6 +339,9 @@ fun Bar(value: Double, target: Double, color: Color, modifier: Modifier = Modifi
     }
 }
 
+/** Whether the page saves a change. A menu waits for it: what it offers would be lost. */
+val LocalChanging = compositionLocalOf { false }
+
 /** The rest of what can be done with [name], behind three dots. */
 @Composable
 fun Options(
@@ -347,7 +351,7 @@ fun Options(
 ) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        IconAction(R.drawable.ic_ellipsis_vertical, stringResource(R.string.options_for, name), { open = true })
+        IconAction(R.drawable.ic_ellipsis_vertical, stringResource(R.string.options_for, name), { open = true }, enabled = !LocalChanging.current)
         DropdownMenu(open, { open = false }) {
             content { text, onClick ->
                 DropdownMenuItem({ Text(stringResource(text)) }, {

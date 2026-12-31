@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,9 +53,10 @@ fun ListPage(
     refreshing: Boolean = false,
     onRefresh: (() -> Unit)? = null,
     list: LazyListState = rememberLazyListState(),
+    tabs: @Composable () -> Unit = {},
     content: LazyListScope.() -> Unit,
 ) {
-    BarPage(title, onBack, modifier, trailing, bottom) { insets ->
+    BarPage(title, onBack, modifier, trailing, bottom, tabs) { insets ->
         val rows = @Composable {
             LazyColumn(
                 Modifier.fillMaxSize().pageWidth(),
@@ -83,13 +85,18 @@ fun BarPage(
     modifier: Modifier = Modifier,
     trailing: @Composable () -> Unit = {},
     bottom: @Composable (ColumnScope.() -> Unit)? = null,
+    /** [Tabs] under the title, which stay while the page scrolls. */
+    tabs: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Scaffold(
         modifier,
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
-            PageBar(title, onBack, trailing)
+            Column {
+                PageBar(title, onBack, trailing)
+                Box(Modifier.pageWidth()) { tabs() }
+            }
         },
         bottomBar = {
             if (bottom != null) {
@@ -155,6 +162,7 @@ fun <T> LoadedPage(
     modifier: Modifier = Modifier,
     bottom: @Composable (ColumnScope.() -> Unit)? = null,
     trailing: @Composable (T) -> Unit = {},
+    tabs: @Composable () -> Unit = {},
     /** What the page has to say about what was just done. */
     notice: String? = null,
     list: LazyListState = rememberLazyListState(),
@@ -162,23 +170,26 @@ fun <T> LoadedPage(
 ) {
     // They come in above what the person was looking at.
     LaunchedEffect(state.error, notice) { if (state.error != null || notice != null) list.animateScrollToItem(0) }
-    ListPage(
-        title,
-        onBack,
-        modifier,
-        trailing = { state.value?.let { trailing(it) } },
-        bottom = bottom,
-        refreshing = state.loading && state.value != null,
-        onRefresh = onRefresh,
-        list = list,
-    ) {
-        state.error?.let { error -> item("error") { ErrorNote(error, onRetry = onRefresh) } }
-        if (notice != null) item("notice") { MutedText(notice, Modifier.padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
-        val value = state.value
-        if (value != null) {
-            content(value)
-        } else if (state.loading) {
-            item("loading") { LoadingRows() }
+    CompositionLocalProvider(LocalChanging provides state.changing) {
+        ListPage(
+            title,
+            onBack,
+            modifier,
+            trailing = { state.value?.let { trailing(it) } },
+            bottom = bottom,
+            refreshing = state.loading && state.value != null,
+            onRefresh = onRefresh,
+            list = list,
+            tabs = tabs,
+        ) {
+            state.error?.let { error -> item("error") { ErrorNote(error, onRetry = onRefresh) } }
+            if (notice != null) item("notice") { MutedText(notice, Modifier.padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
+            val value = state.value
+            if (value != null) {
+                content(value)
+            } else if (state.loading) {
+                item("loading") { LoadingRows() }
+            }
         }
     }
 }

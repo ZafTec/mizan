@@ -59,7 +59,7 @@ fun TrendsScreen(
     onPeriod: (Int) -> Unit,
     onTraining: () -> Unit,
 ) {
-    LoadedPage(stringResource(R.string.progress), state, onBack, onRefresh) { trends ->
+    LoadedPage(stringResource(R.string.trends), state, onBack, onRefresh) { trends ->
         val food = trends.food
         item("period") {
             Choices(Periods, trends.days, { pluralStringResource(R.plurals.days, it, it) }, onPeriod, Modifier.padding(bottom = 8.dp))

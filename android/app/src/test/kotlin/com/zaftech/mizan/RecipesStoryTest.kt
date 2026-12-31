@@ -226,9 +226,7 @@ class RecipesStoryTest {
         val services = services()
         compose.setContent { MizanRoot(services, google = { _, _ -> null }, openBrowser = { true }) }
         await("1,240")
-        compose.onNodeWithContentDescription("More").performClick()
-        await("Recipes")
-        compose.onNodeWithText("Recipes").performScrollTo().performClick()
+        compose.openFromMore("Food", "Recipes")
         await("My stew")
         return services
     }

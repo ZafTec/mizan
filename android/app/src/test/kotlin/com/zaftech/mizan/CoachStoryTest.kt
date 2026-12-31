@@ -128,10 +128,7 @@ class CoachStoryTest {
     }
 
     private fun openCoach() {
-        compose.onNodeWithContentDescription("More").performClick()
-        await(hasScrollToNodeAction())
-        scrollTo(hasText("Coach"))
-        compose.onNodeWithText("Coach").performClick()
+        compose.openFromMore("Training", "Coach")
     }
 
     private fun openMessages() {

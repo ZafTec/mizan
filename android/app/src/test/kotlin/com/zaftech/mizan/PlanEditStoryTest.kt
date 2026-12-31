@@ -221,10 +221,7 @@ class PlanEditStoryTest {
         )
         compose.setContent { MizanRoot(services, google = { _, _ -> null }, openBrowser = { true }) }
         await("1,240")
-        compose.onNodeWithContentDescription("More").performClick()
-        await("Recipes")
-        scrollTo("Meal plans")
-        compose.onNodeWithText("Meal plans").performClick()
+        compose.openFromMore("Food", "Meal plans")
         await("Cutting week")
     }
 

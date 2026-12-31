@@ -174,17 +174,13 @@ class SocialStoryTest {
         choose("New private link")
         answer("Make a new link")
         await { mizan.requests("POST /api/Social/profile/rotate-token").size == 1 }
-        await(hasContentDescription("Options for Sam"))
         choose("Delete profile")
         answer("Delete")
         await(hasText("Create a profile"))
     }
 
     private fun openCircle() {
-        compose.onNodeWithContentDescription("More").performClick()
-        await(hasScrollToNodeAction())
-        scrollTo(hasText("Training circle"))
-        compose.onNodeWithText("Training circle").performClick()
+        compose.openFromMore("Training", "Training circle")
     }
 
     /** As a notification about a follower does. */
@@ -194,7 +190,7 @@ class SocialStoryTest {
     }
 
     private fun choose(option: String) {
-        await(hasContentDescription("Options for Sam"))
+        await(hasContentDescription("Options for Sam") and isEnabled())
         compose.onNodeWithContentDescription("Options for Sam").performClick()
         compose.onNodeWithText(option).performClick()
     }

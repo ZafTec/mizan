@@ -54,9 +54,7 @@ class DiaryStoryTest {
     }
 
     @Test @Config(qualifiers = "w800dp-h1280dp") fun `on a tablet, a page keeps its bar, its content and its button in one column`() {
-        compose.onNodeWithContentDescription("More").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("Measurements"), WAIT)
-        compose.onNodeWithText("Measurements").performScrollTo().performClick()
+        compose.openFromMore("Progress", "Measurements")
         compose.waitUntilAtLeastOneExists(hasText("Add measurement"), WAIT)
         val button = compose.onNodeWithText("Add measurement").getUnclippedBoundsInRoot()
         val back = compose.onNodeWithContentDescription("Back").getUnclippedBoundsInRoot()
@@ -128,8 +126,7 @@ class DiaryStoryTest {
     }
 
     @Test fun `a person finds the privacy policy and account deletion, signed in and signed out`() {
-        compose.onNodeWithContentDescription("More").performClick()
-        press("Settings")
+        compose.openFromMore("Account", "Settings")
         compose.waitUntilAtLeastOneExists(hasText("sara@example.test"), WAIT)
         press("Delete account")
         compose.waitUntilAtLeastOneExists(hasText("What is erased and what is kept"), WAIT)

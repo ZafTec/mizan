@@ -159,9 +159,7 @@ class ConnectionsStoryTest {
     }
 
     private fun open(page: String) {
-        compose.onNodeWithContentDescription("More").performClick()
-        scrollTo(hasText("Settings"))
-        compose.onNodeWithText("Settings").performClick()
+        compose.openFromMore("Account", "Settings")
         await(hasText("sara@example.test"))
         scrollTo(hasText(page))
         compose.onNodeWithText(page).performClick()

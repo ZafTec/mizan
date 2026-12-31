@@ -12,7 +12,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import com.zaftech.mizan.auth.AuthRecord
 import com.zaftech.mizan.auth.Tokens
@@ -41,7 +40,6 @@ class AchievementsStoryTest {
         )
         compose.setContent { MizanRoot(services, google = { _, _ -> null }, openBrowser = { true }) }
         compose.waitUntilAtLeastOneExists(hasText("1,240"), WAIT)
-        compose.onNodeWithContentDescription("More").performClick()
     }
 
     @After fun close() = mizan.close()
@@ -99,10 +97,7 @@ class AchievementsStoryTest {
         assertTrue(mizan.requests("GET /pictures/gold-badge/folding").isEmpty())
     }
 
-    private fun open(page: String) {
-        compose.waitUntilAtLeastOneExists(hasText(page), WAIT)
-        compose.onNodeWithText(page).performScrollTo().performClick()
-    }
+    private fun open(page: String) = compose.openFromMore("Progress", page)
 
     private fun scrollTo(node: SemanticsMatcher) =
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(node)

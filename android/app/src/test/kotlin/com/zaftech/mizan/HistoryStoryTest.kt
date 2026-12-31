@@ -11,7 +11,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import com.zaftech.mizan.auth.AuthRecord
 import com.zaftech.mizan.auth.Tokens
@@ -47,7 +46,6 @@ class HistoryStoryTest {
         )
         compose.setContent { MizanRoot(services, google = { _, _ -> null }, openBrowser = { true }) }
         compose.waitUntilAtLeastOneExists(hasText("1,240"), WAIT)
-        compose.onNodeWithContentDescription("More").performClick()
     }
 
     @After fun close() = mizan.close()
@@ -86,7 +84,7 @@ class HistoryStoryTest {
     }
 
     @Test fun `a person sees how a week and a month went, and goes on to their training`() {
-        open("Progress")
+        open("Trends")
         compose.waitUntilAtLeastOneExists(hasText("3 of 30"), WAIT)
         scrollTo(hasContentDescription("Protein by day, average 123 g, target 150 g"))
         scrollTo(hasContentDescription("Weight from 80 kg", substring = true))
@@ -102,10 +100,7 @@ class HistoryStoryTest {
         assertEquals(1, mizan.requests("GET /api/Workouts/stats").size)
     }
 
-    private fun open(page: String) {
-        compose.waitUntilAtLeastOneExists(hasText(page), WAIT)
-        compose.onNodeWithText(page).performScrollTo().performClick()
-    }
+    private fun open(page: String) = compose.openFromMore("Progress", page)
 
     private fun scrollTo(node: SemanticsMatcher) =
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(node)

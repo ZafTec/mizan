@@ -6,7 +6,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -46,9 +45,7 @@ class SettingsStoryTest {
             }
         }
         await(hasText("1,240"))
-        compose.onNodeWithContentDescription("More").performClick()
-        await(hasScrollToNodeAction())
-        press("Settings")
+        compose.openFromMore("Account", "Settings")
         await(hasText("sara@example.test"))
     }
 
