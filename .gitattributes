@@ -8,3 +8,4 @@ frontend/bun.lock linguist-generated=true
 android/gradlew text eol=lf
 android/gradlew.bat text eol=crlf
 android/gradle/wrapper/gradle-wrapper.jar binary
+android/play/*.sh text eol=lf
