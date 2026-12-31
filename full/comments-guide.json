@@ -1,0 +1,37 @@
+{
+ "key": "comments",
+ "title": "Speech bubble",
+ "paper": "one 15 cm square, and a 6 cm square for the tail",
+ "origin": "Original, made for Mizan",
+ "seconds": 43.4,
+ "steps": [
+  {
+   "text": "The bubble: coloured side down, fold the top and bottom edges of the big square to the middle.",
+   "start": 3.4
+  },
+  {
+   "text": "Fold in the four corners.",
+   "start": 9.55
+  },
+  {
+   "text": "The tail: coloured side down, fold two edges of the small square to the middle line. It is a kite.",
+   "start": 16.05
+  },
+  {
+   "text": "Lay the kite on the bubble with its long point sticking out below.",
+   "start": 22.75
+  },
+  {
+   "text": "Fold the top of the kite down into the slot. It hooks over the edge and holds.",
+   "start": 27.55
+  },
+  {
+   "text": "Turn over.",
+   "start": 33.4
+  },
+  {
+   "text": "Draw three dots, and bow the bubble a little.",
+   "start": 36.1
+  }
+ ]
+}
