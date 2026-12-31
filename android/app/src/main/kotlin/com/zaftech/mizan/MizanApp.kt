@@ -89,6 +89,7 @@ class Services(
 
     val workouts = WorkoutSession(api, workoutFile, scope, io)
     val kitchen = Kitchen(cookingFile, scope, io)
+    val shoppingTicks = ShoppingTicks(api, scope)
 
     /** The recipe whose timer the person tapped outside of the app, until its page is open. */
     val cookAsked = MutableStateFlow<String?>(null)
@@ -100,6 +101,7 @@ class Services(
                 if (it == Session.SignedOut) {
                     workouts.forget()
                     kitchen.forget()
+                    shoppingTicks.forget()
                 }
             }
         }

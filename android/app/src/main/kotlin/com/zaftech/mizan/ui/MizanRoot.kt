@@ -36,6 +36,7 @@ import com.zaftech.mizan.api.Food
 import com.zaftech.mizan.api.FoodPrice
 import com.zaftech.mizan.api.Recipe
 import com.zaftech.mizan.api.RecipeDetails
+import com.zaftech.mizan.api.ShoppingItem
 import com.zaftech.mizan.auth.GooglePicker
 import com.zaftech.mizan.auth.Session
 import com.zaftech.mizan.cooking.CookAlert
@@ -79,6 +80,15 @@ import com.zaftech.mizan.ui.recipes.RecipeScreen
 import com.zaftech.mizan.ui.recipes.RecipeViewModel
 import com.zaftech.mizan.ui.recipes.RecipesScreen
 import com.zaftech.mizan.ui.recipes.RecipesViewModel
+import com.zaftech.mizan.ui.shopping.PaidScreen
+import com.zaftech.mizan.ui.shopping.PaidViewModel
+import com.zaftech.mizan.ui.shopping.ShoppingActions
+import com.zaftech.mizan.ui.shopping.ShoppingItemScreen
+import com.zaftech.mizan.ui.shopping.ShoppingItemViewModel
+import com.zaftech.mizan.ui.shopping.ShoppingListScreen
+import com.zaftech.mizan.ui.shopping.ShoppingListViewModel
+import com.zaftech.mizan.ui.shopping.ShoppingListsScreen
+import com.zaftech.mizan.ui.shopping.ShoppingListsViewModel
 import com.zaftech.mizan.ui.signin.ConfirmEmailScreen
 import com.zaftech.mizan.ui.signin.EmailSignInScreen
 import com.zaftech.mizan.ui.signin.ForgotPasswordScreen
@@ -196,6 +206,19 @@ private data class EditRecipeKey(val visit: String, val recipe: RecipeDetails? =
 
 @Serializable
 private data class CookKey(val visit: String, val id: String) : NavKey
+
+@Serializable
+private data class ShoppingListsKey(val visit: String) : NavKey
+
+@Serializable
+private data class ShoppingListKey(val visit: String, val id: String) : NavKey
+
+/** Without an [item] it adds to the list. */
+@Serializable
+private data class ShoppingItemKey(val visit: String, val list: String, val item: ShoppingItem? = null) : NavKey
+
+@Serializable
+private data class PaidKey(val visit: String, val item: ShoppingItem, val currency: String) : NavKey
 
 @Serializable
 private data class ReportPriceKey(val visit: String, val food: Food, val price: FoodPrice) : NavKey
@@ -388,6 +411,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onAsk = { open(key, AskKey(visit)) },
                         onFoods = { open(key, FoodsKey(visit)) },
                         onRecipes = { open(key, RecipesKey(visit)) },
+                        onShoppingLists = { open(key, ShoppingListsKey(visit)) },
                         onGoal = { open(key, GoalKey(visit)) },
                         onWorkouts = { open(key, WorkoutsKey(visit)) },
                         onMeasurements = { open(key, MeasurementsKey(visit)) },
@@ -555,6 +579,52 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                 if (cooking != null) {
                     CookingScreen(cooking, alert, onBack = { close(key) }, onChange = { services.kitchen.update(key.id, it) })
                 }
+            }
+            entry<ShoppingListsKey> { key ->
+                val model = viewModel { ShoppingListsViewModel(services.api, services.shoppingTicks) }
+                val made by model.made.collectAsStateWithLifecycle()
+                LaunchedEffect(made) {
+                    val list = made ?: return@LaunchedEffect
+                    model.opened()
+                    if (backStack.lastOrNull() != key) return@LaunchedEffect
+                    // A new list is empty, so what comes next is its first item.
+                    backStack.add(ShoppingListKey(visit, list))
+                    backStack.add(ShoppingItemKey(visit, list))
+                }
+                ShoppingListsScreen(
+                    loaded(model) { },
+                    onBack = { close(key) },
+                    onRefresh = model::refresh,
+                    onList = { open(key, ShoppingListKey(visit, it.id)) },
+                    onCreate = model::create,
+                )
+            }
+            entry<ShoppingListKey> { key ->
+                val model = viewModel { ShoppingListViewModel(services.api, services.shoppingTicks, key.id) }
+                val ticks by services.shoppingTicks.state.collectAsStateWithLifecycle()
+                ShoppingListScreen(
+                    loaded(model) { close(key) },
+                    ticks,
+                    model,
+                    ShoppingActions(
+                        onBack = { close(key) },
+                        onAdd = { open(key, ShoppingItemKey(visit, key.id)) },
+                        onEdit = { open(key, ShoppingItemKey(visit, key.id, it)) },
+                        onPaid = { item, currency -> open(key, PaidKey(visit, item, currency)) },
+                    ),
+                )
+            }
+            entry<ShoppingItemKey> { key ->
+                val model = viewModel { ShoppingItemViewModel(services.api, key.list, key.item) }
+                val form by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(form.saved) { if (form.saved) close(key) }
+                ShoppingItemScreen(form, isNew = key.item == null, onBack = { close(key) }, model::change, model::save)
+            }
+            entry<PaidKey> { key ->
+                val model = viewModel { PaidViewModel(services.api, key.item) }
+                val form by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(form.saved) { if (form.saved) close(key) }
+                PaidScreen(key.item, key.currency, form, onBack = { close(key) }, model::change, model::save, model::clear)
             }
             entry<ReportPriceKey> { key ->
                 val model = viewModel { ReportPriceViewModel(services.api, key.food.id, key.price.quantity, key.price.unit) }

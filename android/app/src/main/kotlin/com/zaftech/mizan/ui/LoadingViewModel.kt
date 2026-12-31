@@ -2,13 +2,17 @@ package com.zaftech.mizan.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zaftech.mizan.api.ApiException
+import com.zaftech.mizan.auth.SignedOutException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.IOException
+import kotlin.time.Duration.Companion.seconds
 
 /** Where a screen goes once its task is done. */
 enum class Next { Close, Session }
@@ -27,6 +31,7 @@ abstract class LoadingViewModel<T> : ViewModel() {
     val state: StateFlow<Loaded<T>> = _state.asStateFlow()
 
     private var working: Job? = null
+    private var reloading: Job? = null
 
     protected abstract suspend fun load(): T
 
@@ -35,8 +40,29 @@ abstract class LoadingViewModel<T> : ViewModel() {
     /** Runs [task], then loads the answer again. */
     protected fun change(task: suspend () -> Unit) = work {
         task()
+        // What it asked for is older than the change.
+        reloading?.cancel()
         val value = load()
         _state.update { it.copy(value = value) }
+    }
+
+    /** Loads the answer again behind the one that shows, and tries until there is a connection. */
+    protected fun reload() {
+        reloading?.cancel()
+        reloading = viewModelScope.launch {
+            while (true) {
+                try {
+                    val value = load()
+                    // What the API refused stays to be read; a lost connection is over.
+                    _state.update { it.copy(value = value, error = it.error as? ApiException) }
+                    return@launch
+                } catch (e: IOException) {
+                    // The page's own requests say what is wrong with the answer or the sign-in.
+                    if (e is SignedOutException || (e is ApiException && e.status in 400..499)) return@launch
+                    delay(RELOAD_AFTER)
+                }
+            }
+        }
     }
 
     /** Runs [task], after which the screen goes to [next]. */
@@ -62,3 +88,5 @@ abstract class LoadingViewModel<T> : ViewModel() {
         }
     }
 }
+
+private val RELOAD_AFTER = 5.seconds
