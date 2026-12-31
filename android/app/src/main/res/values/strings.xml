@@ -1123,4 +1123,56 @@
     <string name="change_photo">Change photo</string>
     <string name="your_photo">Your photo</string>
     <string name="save">Save</string>
+    <string name="household_detail">Who you share plans, recipes and lists with</string>
+    <string name="no_household">You are in no household yet. Create one, or ask someone to invite you, to share recipes, meal plans and shopping lists.</string>
+    <string name="new_household">New household</string>
+    <string name="create_household">Create household</string>
+    <string name="active_household_detail">The active household. You can share a new plan with it.</string>
+    <string name="join_household">Join %1$s?</string>
+    <string name="join">Join</string>
+    <string name="invited_by">Invited by %1$s. Your role: %2$s</string>
+    <string name="invitation_ends">Until %1$s</string>
+    <string name="invited">Invited</string>
+    <string name="invite_someone">Invite someone</string>
+    <string name="invite_email_hint">The email they use for Mizan.</string>
+    <string name="invite_needs_email">Enter an email address.</string>
+    <string name="send_invitation">Send invitation</string>
+    <string name="revoke_invitation_to">Revoke the invitation to %1$s</string>
+    <string name="revoke_named">Revoke the invitation to %1$s?</string>
+    <string name="revoke_invitation_body">The invitation stops working. You can invite them again later.</string>
+    <string name="revoke">Revoke</string>
+    <string name="remove_from">Remove %1$s from %2$s?</string>
+    <string name="remove_member_body">They no longer see its shared recipes, meal plans and shopping lists. Their own log stays as it is.</string>
+    <string name="leave_household">Leave</string>
+    <string name="leave_named">Leave %1$s?</string>
+    <string name="leave_household_body">You no longer see its shared recipes, meal plans and shopping lists. Your own log stays as it is.</string>
+    <string name="leave">Leave</string>
+    <string name="delete_household">Delete</string>
+    <string name="delete_named">Delete %1$s?</string>
+    <string name="delete_household_body">This cannot be undone. Recipes stay with the people who own them.</string>
+    <string name="close">Close</string>
+    <string name="name_you">%1$s (you)</string>
+    <string name="role_owner">Owner</string>
+    <string name="role_admin">Admin</string>
+    <string name="role_member">Member</string>
+    <string name="role_admin_detail">Can invite and remove people too.</string>
+    <string name="role_member_detail">Shares recipes, meal plans and shopping lists.</string>
+    <string name="share_with">Share with %1$s</string>
+    <string name="share_with_detail">Everyone in the household sees this plan.</string>
+    <plurals name="members">
+        <item quantity="one">%1$d member</item>
+        <item quantity="other">%1$d members</item>
+    </plurals>
+    <plurals name="deleted_lists">
+        <item quantity="one">%1$d shared shopping list is deleted.</item>
+        <item quantity="other">%1$d shared shopping lists are deleted.</item>
+    </plurals>
+    <plurals name="deleted_plans">
+        <item quantity="one">%1$d shared meal plan is deleted.</item>
+        <item quantity="other">%1$d shared meal plans are deleted.</item>
+    </plurals>
+    <plurals name="deleted_invitations">
+        <item quantity="one">%1$d invitation stops working.</item>
+        <item quantity="other">%1$d invitations stop working.</item>
+    </plurals>
 </resources>

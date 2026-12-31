@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.zaftech.mizan.R
 import com.zaftech.mizan.api.ApplyPlanTemplate
 import com.zaftech.mizan.api.DraftMealPlan
+import com.zaftech.mizan.api.HouseholdSummary
 import com.zaftech.mizan.api.IdempotencyKey
 import com.zaftech.mizan.api.MealPlan
 import com.zaftech.mizan.api.MizanApi
@@ -17,6 +18,8 @@ import com.zaftech.mizan.api.SavePrepSession
 import com.zaftech.mizan.ui.EditViewModel
 import com.zaftech.mizan.ui.LoadingViewModel
 import com.zaftech.mizan.ui.typedAmount
+import java.io.IOException
+import java.time.LocalDate
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,8 +28,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import java.io.IOException
-import java.time.LocalDate
 
 /** The longest plan that the assistant writes at once. */
 private const val LONGEST_DRAFT = 14
@@ -42,6 +43,8 @@ data class NewPlanForm(
     val plan: PlanForm = PlanForm(start = LocalDate.now()),
     val template: PlanTemplate? = null,
     val wishes: String = "",
+    /** Whether the active household sees it too. */
+    val shared: Boolean = false,
 ) {
     val missing: PlanMissing?
         get() = when (from) {
@@ -63,6 +66,21 @@ class NewPlanViewModel(private val api: MizanApi) : EditViewModel<NewPlanForm>(N
     val finder = FoodFinder(api, viewModelScope)
     val budget = BudgetWatch(api, viewModelScope)
 
+    private val _household = MutableStateFlow<HouseholdSummary?>(null)
+
+    /** The active household, once it is known. */
+    val household: StateFlow<HouseholdSummary?> = _household.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            try {
+                _household.value = api.households().active
+            } catch (_: IOException) {
+                // The plan is then the person's own, as it is without the switch.
+            }
+        }
+    }
+
     override fun change(edit: (NewPlanForm) -> NewPlanForm) {
         super.change(edit)
         budget.see(state.value.form.plan)
@@ -75,16 +93,17 @@ class NewPlanViewModel(private val api: MizanApi) : EditViewModel<NewPlanForm>(N
         val name = plan.name.trim().ifEmpty { null }
         val start = (plan.start ?: LocalDate.now()).toString()
         val people = plan.peopleCount ?: return
+        val household = household.value?.id?.takeIf { form.shared }
         save {
             when (form.from) {
                 PlanFrom.Empty -> {
                     // Its shopping list is made from the plan's page, once there is something to buy.
-                    val new = NewMealPlan(name, start, plan.dayCount!!, people, plan.rules(), makeShoppingList = false)
+                    val new = NewMealPlan(household, name, start, plan.dayCount!!, people, plan.rules(), makeShoppingList = false)
                     api.createPlan(new, key.of(new))
                 }
                 PlanFrom.Template -> {
                     val budget = NewPlanBudget(typedAmount(plan.weekly), typedAmount(plan.daily)).takeUnless { it.weekly == null && it.daily == null }
-                    val new = ApplyPlanTemplate(start, name, people, budget, makeShoppingList = false)
+                    val new = ApplyPlanTemplate(start, name, people, budget, makeShoppingList = false, household)
                     val template = form.template!!.id
                     api.applyPlanTemplate(template, new, key.of(template to new))
                 }

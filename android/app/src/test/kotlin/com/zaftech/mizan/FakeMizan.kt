@@ -90,6 +90,7 @@ class FakeMizan : AutoCloseable {
     val gym = FakeGym()
 
     val notices = FakeNotices()
+    val households = FakeHouseholds()
     val foods = FakeFoods()
     val recipes = FakeRecipes()
     val shopping = FakeShopping()
@@ -184,6 +185,7 @@ class FakeMizan : AutoCloseable {
 
         badges.answer(line)?.let { return json(it) }
 
+        households.answer(line, body)?.let { (status, answer) -> return json(answer, status) }
         account.answer(line, body)?.let { (status, answer) -> return json(answer, status) }
 
         notices.answer(request.method, request.url, body)?.let { (status, answer) -> return json(answer, status) }

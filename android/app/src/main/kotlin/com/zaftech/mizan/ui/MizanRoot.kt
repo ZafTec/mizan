@@ -78,6 +78,10 @@ import com.zaftech.mizan.ui.history.HistoryScreen
 import com.zaftech.mizan.ui.history.HistoryViewModel
 import com.zaftech.mizan.ui.history.TrendsScreen
 import com.zaftech.mizan.ui.history.TrendsViewModel
+import com.zaftech.mizan.ui.household.HouseholdScreen
+import com.zaftech.mizan.ui.household.HouseholdViewModel
+import com.zaftech.mizan.ui.household.InviteScreen
+import com.zaftech.mizan.ui.household.InviteViewModel
 import com.zaftech.mizan.ui.log.EstimateActions
 import com.zaftech.mizan.ui.log.EstimateScreen
 import com.zaftech.mizan.ui.log.EstimateViewModel
@@ -277,6 +281,12 @@ private data class AskKey(val visit: String, val thread: String? = null, val fre
 
 @Serializable
 private data class ChatsKey(val visit: String) : NavKey
+
+@Serializable
+private data class HouseholdKey(val visit: String) : NavKey
+
+@Serializable
+private data class InviteKey(val visit: String, val household: String) : NavKey
 
 @Serializable
 private data class SettingsKey(val visit: String) : NavKey
@@ -514,6 +524,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
             is Place.FoldGuide -> FoldKey(visit, place.badge)
             Place.Workouts -> WorkoutsKey(visit)
             Place.Measurements -> MeasurementsKey(visit)
+            Place.Household -> HouseholdKey(visit)
             is Place.Plan -> PlanKey(visit, place.slug, place.day)
             is Place.Food -> FoodKey(visit, place.slug)
             is Place.Recipe -> RecipeKey(visit, place.slug)
@@ -600,6 +611,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onGoal = { open(key, GoalKey(visit)) },
                         onWorkouts = { open(key, WorkoutsKey(visit)) },
                         onMeasurements = { open(key, MeasurementsKey(visit)) },
+                        onHousehold = { open(key, HouseholdKey(visit)) },
                         onSettings = { open(key, SettingsKey(visit)) },
                         onPrivacy = { openPage(PRIVACY_POLICY) },
                         onSignOut = { services.signOut() },
@@ -671,6 +683,16 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onDelete = { open(key, DeleteAccountKey(visit)) },
                     ),
                 )
+            }
+            entry<HouseholdKey> { key ->
+                val model = viewModel { HouseholdViewModel(services.api) }
+                HouseholdScreen(loaded(model) { }, model, onInvite = { open(key, InviteKey(visit, it)) }, onBack = { close(key) })
+            }
+            entry<InviteKey> { key ->
+                val model = viewModel { InviteViewModel(services.api, key.household) }
+                val state by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(state.saved) { if (state.saved != null) close(key) }
+                InviteScreen(state, model, onBack = { close(key) })
             }
             entry<TimeZoneKey> { key ->
                 val model = viewModel { TimeZoneViewModel(services.api) }

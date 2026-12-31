@@ -175,6 +175,8 @@ data class MadeShoppingList(val listId: String)
 /** What has no default here is always sent: the API's own default is another. */
 @Serializable
 data class NewMealPlan(
+    /** With whom it is shared. */
+    val householdId: String?,
     val name: String?,
     val startDate: String,
     val durationDays: Int,
@@ -285,6 +287,7 @@ data class ApplyPlanTemplate(
     val people: Int,
     val budget: NewPlanBudget?,
     val makeShoppingList: Boolean,
+    val householdId: String?,
 )
 
 @Serializable

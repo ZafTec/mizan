@@ -11,6 +11,7 @@ sealed interface Place {
     data class FoldGuide(val badge: String) : Place
     data object Workouts : Place
     data object Measurements : Place
+    data object Household : Place
     data class Plan(val slug: String, val day: String?) : Place
     data class Food(val slug: String) : Place
     data class Recipe(val slug: String) : Place
@@ -46,6 +47,7 @@ private val PAGES = mapOf(
     "achievements" to Place.Achievements,
     "workouts" to Place.Workouts,
     "body-measurements" to Place.Measurements,
+    "profile/household" to Place.Household,
 )
 
 /** Pages of the website next to those of a plan, a food and a recipe. */
