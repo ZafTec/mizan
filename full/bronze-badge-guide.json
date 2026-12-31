@@ -1,0 +1,25 @@
+{
+ "key": "bronze-badge",
+ "title": "Bronze rosette",
+ "paper": "one square sheet, 15 cm, bronze on both sides",
+ "origin": "Traditional",
+ "seconds": 31.3,
+ "steps": [
+  {
+   "text": "Fold all four corners to the middle.",
+   "start": 3.4
+  },
+  {
+   "text": "Fold each tip back out to the edge.",
+   "start": 9.9
+  },
+  {
+   "text": "Fold the four corners of the square behind.",
+   "start": 16.4
+  },
+  {
+   "text": "Crease the rosette from its middle: eight ridges, and eight valleys between them.",
+   "start": 22.9
+  }
+ ]
+}

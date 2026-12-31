@@ -1,0 +1,49 @@
+{
+ "key": "first-pr",
+ "title": "Jumping frog",
+ "paper": "half a square sheet, 15 by 7.5 cm",
+ "origin": "Traditional",
+ "seconds": 62.5,
+ "steps": [
+  {
+   "text": "Coloured side down, fold each top corner over to the opposite edge and unfold.",
+   "start": 3.4
+  },
+  {
+   "text": "Fold the top edge behind, along a level line where the two creases cross. Unfold.",
+   "start": 8.45
+  },
+  {
+   "text": "Push the two sides in along these creases and bring the top edge down. The top half lies flat as a triangle.",
+   "start": 13.8
+  },
+  {
+   "text": "Fold the two loose points up to the top.",
+   "start": 21.0
+  },
+  {
+   "text": "Fold both long edges to the middle.",
+   "start": 24.7
+  },
+  {
+   "text": "Fold the two points at the top out to the sides. These are the front legs.",
+   "start": 28.4
+  },
+  {
+   "text": "Fold the bottom edge up to where the two legs begin and unfold. Then fold along the two slanted lines and unfold.",
+   "start": 34.0
+  },
+  {
+   "text": "Fold the bottom edge up again. This time pull its loose corners out to the sides as you flatten it.",
+   "start": 41.2
+  },
+  {
+   "text": "Fold those two points down. These are the back legs.",
+   "start": 47.9
+  },
+  {
+   "text": "Turn over. Pleat the back: away from you in the middle, then towards you. That is the spring. Draw two eyes.",
+   "start": 51.9
+  }
+ ]
+}

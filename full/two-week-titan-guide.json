@@ -1,0 +1,33 @@
+{
+ "key": "two-week-titan",
+ "title": "Whale",
+ "paper": "one square sheet, 15 cm",
+ "origin": "Traditional",
+ "seconds": 35.8,
+ "steps": [
+  {
+   "text": "Coloured side down, with a corner at the right. Fold the two edges at that corner to the middle line.",
+   "start": 3.4
+  },
+  {
+   "text": "Fold the left corner in until it touches the flaps.",
+   "start": 10.1
+  },
+  {
+   "text": "Fold in half, the lower half behind.",
+   "start": 14.1
+  },
+  {
+   "text": "Fold the point up at a slant and unfold.",
+   "start": 17.25
+  },
+  {
+   "text": "Open the point a little and push it up between its two sides, along that crease. This is the tail.",
+   "start": 20.95
+  },
+  {
+   "text": "Draw an eye. Bend the head and the tail back a little.",
+   "start": 27.65
+  }
+ ]
+}
