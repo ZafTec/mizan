@@ -42,7 +42,7 @@ const MEMBER = [
   "/profile/household",
   "/profile/sessions",
 ];
-const COACH = ["/trainer", "/trainer/clients/sam-rivera"];
+const COACH = ["/trainer", "/trainer/clients/sam-rivera", "/messaging"];
 const ADMIN = [
   "/admin",
   "/admin/users",

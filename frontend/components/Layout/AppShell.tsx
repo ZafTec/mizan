@@ -380,7 +380,10 @@ export default function AppShell({ user, children }: AppShellProps) {
             tabIndex={-1}
             className="relative min-h-0 flex-1 scroll-pt-6 overflow-auto px-10 pt-[38px] pb-12 max-xl:px-7 max-xl:pt-8 max-xl:pb-11 max-lg:pb-[calc(100px+env(safe-area-inset-bottom,0px))] max-sm:px-5 max-sm:pt-7"
           >
-            <div className="mx-auto w-full max-w-[1240px]">{children}</div>
+            {/* A page marked data-fill is as tall as the room it has, and scrolls inside itself. */}
+            <div className="mx-auto w-full max-w-[1240px] has-[>[data-fill]]:h-full">
+              {children}
+            </div>
           </div>
           {/* The bottom bar belongs to the page, so a docked panel keeps it off its composer. */}
           <nav

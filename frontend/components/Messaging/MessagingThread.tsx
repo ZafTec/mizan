@@ -1,6 +1,8 @@
 "use client";
 
 import { Initial } from "@/components/ui/initial";
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
 import {
   useCallback,
   useEffect,
@@ -24,6 +26,9 @@ interface MessagingThreadProps {
   otherPartyName: string;
   otherPartyRoleLabel: string;
   canMessage: boolean;
+  /** The list of conversations, for a screen that shows one thing at a time. */
+  backHref?: string;
+  className?: string;
 }
 
 const POLL_INTERVAL_MS = 15000;
@@ -51,6 +56,8 @@ export default function MessagingThread({
   otherPartyName,
   otherPartyRoleLabel,
   canMessage,
+  backHref,
+  className,
 }: MessagingThreadProps) {
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [input, setInput] = useState("");
@@ -63,14 +70,19 @@ export default function MessagingThread({
   const [loadingOlder, setLoadingOlder] = useState(false);
   const threadRef = useRef<HTMLDivElement>(null);
   const heightBeforeOlder = useRef<number | null>(null);
+  const atEnd = useRef(true);
 
   const loadConversation = useCallback(async () => {
     try {
       const res = await clientApi<Conversation>(`/api/Chat/${relationshipId}`);
       setConversation(res);
       setError(null);
-      // A hidden tab keeps asking, but nobody sees the messages there. A lost one is said again by the next poll.
-      if (document.visibilityState === "visible") {
+      // A hidden tab keeps asking, and a phone's list hides the thread, but nobody sees the messages there.
+      // A lost one is said again by the next poll.
+      if (
+        document.visibilityState === "visible" &&
+        threadRef.current?.offsetParent
+      ) {
         clientApi(`/api/Chat/${relationshipId}/look`, { method: "POST" }).catch(
           () => {},
         );
@@ -113,6 +125,17 @@ export default function MessagingThread({
       });
     }
   }, [newestId]);
+
+  // The keyboard takes room from the thread, and the last message stays in sight.
+  useEffect(() => {
+    const thread = threadRef.current;
+    if (!thread) return;
+    const resized = new ResizeObserver(() => {
+      if (atEnd.current) thread.scrollTop = thread.scrollHeight;
+    });
+    resized.observe(thread);
+    return () => resized.disconnect();
+  }, []);
 
   // Earlier messages go above what the person is reading, so it stays in place.
   useLayoutEffect(() => {
@@ -170,8 +193,24 @@ export default function MessagingThread({
   }
 
   return (
-    <section className="card overflow-visible flex min-h-[600px] flex-col overflow-hidden p-0">
-      <header className="flex items-center gap-3 border-b border-border p-4">
+    <section
+      aria-label={`Conversation with ${otherPartyName}`}
+      className={cn(
+        "card flex min-h-0 flex-col max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent",
+        className,
+      )}
+    >
+      <header className="flex items-center gap-3 border-b border-border pb-3 lg:p-4">
+        {backHref && (
+          <Link
+            href={backHref}
+            aria-label="All conversations"
+            title="All conversations"
+            className="-ml-3 -mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-sm hover:bg-muted lg:hidden"
+          >
+            <ArrowLeft aria-hidden="true" size={19} strokeWidth={1.7} />
+          </Link>
+        )}
         <Initial name={otherPartyName} />
         <div className="flex-1">
           <p className="text-sm font-semibold text-foreground">
@@ -188,7 +227,18 @@ export default function MessagingThread({
         )}
       </header>
 
-      <div ref={threadRef} className="flex-1 space-y-3 overflow-y-auto p-4">
+      <div
+        ref={threadRef}
+        role="log"
+        aria-label="Messages"
+        // So the arrow keys can scroll it.
+        tabIndex={0}
+        onScroll={({ currentTarget: thread }) => {
+          atEnd.current =
+            thread.scrollHeight - thread.scrollTop - thread.clientHeight < 40;
+        }}
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto py-4 lg:px-4"
+      >
         {loading ? (
           <RowsSkeleton />
         ) : messages.length === 0 ? (
@@ -236,7 +286,7 @@ export default function MessagingThread({
                         "max-w-[72%] rounded-md px-4 py-2.5 text-sm",
                         isMine
                           ? "bg-teal text-background"
-                          : "bg-card text-foreground ring-1 ring-border",
+                          : "bg-card text-foreground ring-1 ring-inset ring-border",
                       )}
                     >
                       <p className="whitespace-pre-wrap">{m.content}</p>
@@ -266,12 +316,14 @@ export default function MessagingThread({
 
       <form
         onSubmit={onSubmit}
-        className="flex items-center gap-2 border-t border-border p-4"
+        className="flex items-center gap-2 border-t border-border pt-3 lg:p-4"
       >
         <input
+          aria-label="Message"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          disabled={!canMessage || pending || !conversation}
+          // Not while one is sent: that would take the focus and close a phone's keyboard.
+          disabled={!canMessage || !conversation}
           placeholder={
             canMessage
               ? "Type a message…"
