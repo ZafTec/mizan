@@ -60,7 +60,7 @@ data class Hydration(val totalMl: Int, val targetMl: Int, val percent: Double, v
 data class Drink(val id: String, val name: String, val volumeMl: Int, val diaryEntryId: String? = null)
 
 @Serializable
-data class LogDrink(val volumeMl: Int, val date: String)
+data class LogDrink(val volumeMl: Int, val date: String, val name: String? = null)
 
 @Serializable
 data class LoggedDrink(val day: Hydration)
@@ -167,15 +167,71 @@ data class PreviewLine(
     val recipeId: String? = null,
     val grams: Double? = null,
     val servings: Double? = null,
+    val per100g: Per100g? = null,
 )
 
 @Serializable
+data class PreviewedLine(val key: String, val calories: Double? = null)
+
+@Serializable
 data class Preview(
+    val lines: List<PreviewedLine> = emptyList(),
     val calories: Double,
     val proteinGrams: Double,
     val carbsGrams: Double,
     val fatGrams: Double,
     val complete: Boolean,
+)
+
+/** What the assistant makes of a meal in words or on a photo. Nothing is logged until the person confirms it. */
+@Serializable
+data class Estimate(
+    val foods: List<EstimatedFood> = emptyList(),
+    /** From 0 to 1. */
+    val confidence: Double = 0.0,
+    val note: String? = null,
+    /** The photo that was sent, kept for 30 days unless the person deletes it. */
+    val imageUrl: String? = null,
+)
+
+@Serializable
+data class EstimatedFood(
+    val name: String,
+    /** One of the person's recipes, eaten in [servings]. */
+    val recipeId: String? = null,
+    val servings: Double? = null,
+    /** "estimate", "catalogue" or "recipe". */
+    val source: String = "estimate",
+    val portionGrams: Double = 0.0,
+    val isDrink: Boolean = false,
+    /** Null for a drink whose size nobody said. */
+    val volumeMl: Int? = null,
+    /** Water, or a drink without nutrition: it counts in hydration alone. */
+    val hydrationOnly: Boolean = false,
+    val per100g: Per100g? = null,
+)
+
+@Serializable
+data class Per100g(
+    val calories: Double,
+    val proteinGrams: Double,
+    val carbsGrams: Double,
+    val fatGrams: Double,
+    val fiberGrams: Double? = null,
+)
+
+@Serializable
+data class DescribeMeal(val description: String)
+
+/** A food by its nutrition in 100 g, from which Mizan works out what was eaten. */
+@Serializable
+data class LogMeal(
+    val name: String,
+    val entryDate: String,
+    val mealType: String,
+    val amountGrams: Double,
+    val volumeMl: Int?,
+    val per100g: Per100g,
 )
 
 /** One day's body measurement. A person has one a day: logging again that day changes what is sent and keeps the rest. */

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -69,7 +68,7 @@ fun ListPage(
     ) { insets ->
         val list = @Composable {
             LazyColumn(
-                Modifier.widthIn(max = 640.dp).fillMaxHeight(),
+                Modifier.widthIn(max = 640.dp).fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 12.dp),
                 content = content,
             )

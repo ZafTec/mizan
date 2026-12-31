@@ -43,6 +43,7 @@
     <string name="retry">Try again</string>
     <string name="cancel">Cancel</string>
     <string name="remove">Remove</string>
+    <string name="remove_named">Remove %1$s</string>
     <string name="loading">Loading</string>
 
     <string name="calories">Calories</string>
@@ -120,6 +121,35 @@
     <string name="amount_servings">Servings</string>
     <string name="log_food">Log</string>
     <string name="logging">Logging</string>
+    <string name="speak">Speak</string>
+    <string name="take_photo">Camera</string>
+    <string name="choose_photo">Photos</string>
+    <string name="say_what_you_ate">Say what you ate</string>
+    <string name="no_app_for_it">This phone has no app for that.</string>
+    <string name="work_it_out">Work it out for me</string>
+    <string name="check_meal">Check your meal</string>
+    <string name="working_it_out">Working it out. This can take a moment.</string>
+    <string name="search_instead">Search instead</string>
+    <string name="no_food_in_it">Mizan found no food in that.</string>
+    <string name="nothing_left">Nothing is left to log.</string>
+    <string name="estimated_from_words">Estimated from your words, %1$s%% sure. Check the amounts.</string>
+    <string name="estimated_from_photo">Estimated from your photo, %1$s%% sure. Check the amounts.</string>
+    <string name="photo_kept">The photo is kept for 30 days.</string>
+    <string name="delete_photo">Delete it now</string>
+    <string name="photo_deleted">Photo deleted.</string>
+    <string name="estimated">Estimate</string>
+    <string name="your_recipe">Your recipe</string>
+    <string name="counts_as_water">Hydration only</string>
+    <string name="amount_of">%1$s, amount in %2$s</string>
+    <string name="unit_grams">g</string>
+    <string name="unit_ml">ml</string>
+    <string name="unit_servings">servings</string>
+    <string name="how_much_drunk">How much was it?</string>
+    <string name="glass">Glass, %1$s ml</string>
+    <string name="bottle">Bottle, %1$s ml</string>
+    <string name="partly_logged">Part of the meal is logged. Only what is still here will be sent again.</string>
+    <string name="error_assistant">The assistant is not answering right now. You can still search for what you ate.</string>
+    <string name="error_photo">This photo could not be read. Try another one.</string>
 
     <string name="notification_channel" translatable="false">mizan</string>
     <string name="notifications">Notifications</string>

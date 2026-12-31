@@ -72,6 +72,8 @@ class FakeMizan : AutoCloseable {
 
     val foods = FakeFoods()
 
+    val assistant = FakeAssistant()
+
     /** While true, nothing gets through, as in a gym without signal. */
     @Volatile var unreachable = false
 
@@ -119,6 +121,8 @@ class FakeMizan : AutoCloseable {
 
         foods.answer(request.method, request.url, body)?.let { (status, answer) -> return json(answer, status) }
 
+        assistant.answer(request.method, request.url)?.let { (status, answer) -> return json(answer, status) }
+
         return when (line) {
             "GET /api/Goals" -> goal?.let { json(it.toString()) } ?: MockResponse.Builder().code(204).build()
             "POST /api/Goals" -> {
@@ -157,7 +161,7 @@ class FakeMizan : AutoCloseable {
                 """{"items":[{"id":"mujaddara","slug":"mujaddara","title":"Mujaddara","servings":4,"nutrition":{"caloriesPerServing":420.4}}],"totalCount":1}""",
             )
             "POST /api/Meals/preview" -> json("""{"lines":[],"calories":195,"proteinGrams":4,"carbsGrams":42,"fatGrams":0,"complete":true}""")
-            "POST /api/Nutrition/log" -> {
+            "POST /api/Nutrition/log", "POST /api/Meals" -> {
                 loggedByKey.putIfAbsent(checkNotNull(key), body)
                 if (losesLogAnswers) {
                     MockResponse.Builder().onResponseStart(SocketEffect.ShutdownConnection).build()
