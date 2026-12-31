@@ -17,7 +17,7 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230220409_SetKindsAndExerciseGuides";
+    public override string LastMigrationId => "20261231203049_ConversationLookedAt";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1134,6 +1134,10 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("id")
                     .HasDefaultValueSql("gen_random_uuid()");
 
+                b.Property<DateTime?>("ClientLookedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("client_looked_at");
+
                 b.Property<DateTime>("CreatedAt")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("timestamp with time zone")
@@ -1143,6 +1147,10 @@ partial class MizanDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("TrainerClientRelationshipId")
                     .HasColumnType("uuid")
                     .HasColumnName("trainer_client_relationship_id");
+
+                b.Property<DateTime?>("TrainerLookedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("trainer_looked_at");
 
                 b.Property<DateTime>("UpdatedAt")
                     .ValueGeneratedOnAdd()

@@ -114,6 +114,22 @@ class CoachStoryTest {
         await(hasText("See you on Monday"))
     }
 
+    @Test fun `a notice about a message opens the conversation, which is then read`() {
+        mizan.coaching.hana(count = 1)
+        compose.runOnIdle { services.placeAsked.value = services.placeOf("/messaging?with=hana-of-addis") }
+        await(hasText("Note 1"))
+        compose.onNodeWithText("Hana").assertExists()
+        await { mizan.requests(LOOKING).size == 1 }
+        compose.mainClock.advanceTimeBy(ASKS_AGAIN)
+        await { mizan.requests(LOOKING).size == 2 }
+
+        compose.onNodeWithContentDescription("Back").performClick()
+        await(hasText("1,240"))
+        compose.mainClock.advanceTimeBy(2 * ASKS_AGAIN)
+        compose.waitForIdle()
+        assertEquals(2, mizan.requests(LOOKING).size)
+    }
+
     @Test fun `with messages off a person only reads them`() {
         mizan.coaching.hana(count = 1)
         openCoach()
@@ -160,6 +176,7 @@ class CoachStoryTest {
         const val WAIT = 30_000L
         const val ASKS_AGAIN = 16_000L
         const val SHARING = "PATCH /api/Trainers/relationships/with-hana/grants"
+        const val LOOKING = "POST /api/Chat/with-hana/look"
         const val SENDING = "POST /api/Chat/send"
     }
 }
