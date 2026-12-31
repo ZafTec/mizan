@@ -214,7 +214,7 @@ class PlanEditStoryTest {
         compose.onNodeWithContentDescription("More").performClick()
         await("Recipes")
         scrollTo("Meal plans")
-        compose.onNodeWithText("Meal plans").performClick()
+        compose.onNodeWithText("Meal plans").performScrollTo().performClick()
         await("Cutting week")
     }
 

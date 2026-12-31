@@ -142,7 +142,7 @@
   {
     "name": "get_nutrition",
     "kind": "client",
-    "description": "What the person ate and drank against their targets: one day's totals with its water and other drinks (and its diary entries and the goal on request), daily totals over a range, a week's report, or the goal with its history and check-ins. The day view renders the nutrition-day view in hosts that show apps.",
+    "description": "What the person ate and drank against their targets: one day's totals with its water and other drinks (and its diary entries and the goal on request), the day's habits, daily totals over a range, a week's report, or the goal with its history and check-ins. The day view renders the nutrition-day view in hosts that show apps.",
     "changes_data": false,
     "input_schema": {
       "type": "object",
@@ -154,10 +154,11 @@
           ],
           "enum": [
             "day",
+            "habits",
             "week",
             null
           ],
-          "description": "day: One day's totals against the targets, by meal; include entries and/or goal for more. The default.\nweek: A report on the seven days that end on to: each day, the averages against the targets, training and weight. In Mizan's own chats it also shows the person a picture, so use it when they ask for a report, a chart or a summary of their week.",
+          "description": "day: One day's totals against the targets, by meal; include entries and/or goal for more. The default.\nhabits: The day's check-in: breakfast, lunch and dinner logged, and the calorie and protein targets met, each done or not.\nweek: A report on the seven days that end on to: each day, the averages against the targets, training and weight. In Mizan's own chats it also shows the person a picture, so use it when they ask for a report, a chart or a summary of their week.",
           "default": "day"
         },
         "date": {
@@ -166,7 +167,7 @@
             "null"
           ],
           "format": "date",
-          "description": "day: YYYY-MM-DD, today by default."
+          "description": "day, habits: YYYY-MM-DD, today by default."
         },
         "include": {
           "type": [

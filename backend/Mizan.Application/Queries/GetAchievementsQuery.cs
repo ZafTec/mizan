@@ -29,6 +29,10 @@ public record GetAchievementsResult
     public string LevelName { get; init; } = "Rookie";
     public int LevelFloor { get; init; }
     public int? NextLevelAt { get; init; }
+
+    /// <summary>Null at the top level, with <see cref="PointsToNextLevel"/>.</summary>
+    public string? NextLevelName { get; init; }
+    public int? PointsToNextLevel { get; init; }
 }
 
 public record AchievementDto
@@ -148,8 +152,13 @@ public class GetAchievementsQueryHandler : IRequestHandler<GetAchievementsQuery,
             EarnedAt = userAchievementDict.TryGetValue(a.Id, out var earnedAt) ? earnedAt : null
         }).ToList();
 
-        var earnedPoints = items.Where(a => a.IsEarned).Sum(a => a.Points);
-        var (level, levelName, levelFloor, nextLevelAt) = ComputeLevel(earnedPoints);
+        // Over everything earned, not over the page or the filter.
+        var earnedIds = userAchievementDict.Keys.ToList();
+        var earnedPoints = await _context.Achievements
+            .Where(a => earnedIds.Contains(a.Id))
+            .SumAsync(a => a.Points, cancellationToken);
+        var level = Array.FindLastIndex(Levels, l => earnedPoints >= l.Floor);
+        var next = level + 1 < Levels.Length ? Levels[level + 1] : default;
 
         return new GetAchievementsResult
         {
@@ -158,20 +167,16 @@ public class GetAchievementsQueryHandler : IRequestHandler<GetAchievementsQuery,
             Page = request.Page,
             PageSize = request.PageSize,
             TotalPoints = earnedPoints,
-            EarnedCount = items.Count(a => a.IsEarned),
-            Level = level,
-            LevelName = levelName,
-            LevelFloor = levelFloor,
-            NextLevelAt = nextLevelAt
+            EarnedCount = earnedIds.Count,
+            Level = level + 1,
+            LevelName = Levels[level].Name,
+            LevelFloor = Levels[level].Floor,
+            NextLevelAt = next.Name is null ? null : next.Floor,
+            NextLevelName = next.Name,
+            PointsToNextLevel = next.Name is null ? null : next.Floor - earnedPoints,
         };
     }
 
-    private static (int Level, string Name, int Floor, int? NextAt) ComputeLevel(int points) => points switch
-    {
-        < 100 => (1, "Rookie", 0, 100),
-        < 500 => (2, "Bronze", 100, 500),
-        < 1500 => (3, "Silver", 500, 1500),
-        < 5000 => (4, "Gold", 1500, 5000),
-        _ => (5, "Platinum", 5000, null)
-    };
+    private static readonly (string Name, int Floor)[] Levels =
+        [("Rookie", 0), ("Bronze", 100), ("Silver", 500), ("Gold", 1500), ("Platinum", 5000)];
 }

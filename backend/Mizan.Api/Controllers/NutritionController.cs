@@ -54,6 +54,11 @@ public class NutritionController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>The day's check-in (today by default): the meals logged and the targets met.</summary>
+    [HttpGet("habits")]
+    public async Task<ActionResult<DailyHabitsDto>> GetHabits([FromQuery] DateOnly? date) =>
+        Ok(await _mediator.Send(new GetDailyHabitsQuery(date)));
+
     /// <summary>The seven days that end on <paramref name="to"/> (today by default): food against the targets, training and weight.</summary>
     [HttpGet("week-report")]
     public async Task<ActionResult<WeekReportDto>> GetWeekReport([FromQuery] DateOnly? to) =>

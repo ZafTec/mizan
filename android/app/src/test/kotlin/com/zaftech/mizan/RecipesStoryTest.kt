@@ -228,7 +228,7 @@ class RecipesStoryTest {
         await("1,240")
         compose.onNodeWithContentDescription("More").performClick()
         await("Recipes")
-        compose.onNodeWithText("Recipes").performClick()
+        compose.onNodeWithText("Recipes").performScrollTo().performClick()
         await("My stew")
         return services
     }

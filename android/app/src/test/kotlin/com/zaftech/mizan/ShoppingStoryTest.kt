@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import com.zaftech.mizan.auth.AuthRecord
@@ -117,7 +118,7 @@ class ShoppingStoryTest {
         compose.onNodeWithContentDescription("More").performClick()
         await("Recipes")
         scrollTo("Shopping lists")
-        compose.onNodeWithText("Shopping lists").performClick()
+        compose.onNodeWithText("Shopping lists").performScrollTo().performClick()
         await("This week")
     }
 

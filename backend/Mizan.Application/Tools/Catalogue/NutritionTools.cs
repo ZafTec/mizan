@@ -147,7 +147,7 @@ public static class NutritionTools
         {
             Name = "get_nutrition",
             Title = "Nutrition for a day, a range, or the goal",
-            Description = "What the person ate and drank against their targets: one day's totals with its water and other drinks (and its diary entries and the goal on request), daily totals over a range, a week's report, "
+            Description = "What the person ate and drank against their targets: one day's totals with its water and other drinks (and its diary entries and the goal on request), the day's habits, daily totals over a range, a week's report, "
                 + "or the goal with its history and check-ins. The day view renders the nutrition-day view in hosts that show apps.",
             Kind = ToolKind.Read,
             ModeArgument = "view",
@@ -155,7 +155,7 @@ public static class NutritionTools
             App = "ui://mizan/nutrition-day.html",
             Properties = new JsonObject
             {
-                ["date"] = ToolSchema.Date("day: YYYY-MM-DD, today by default."),
+                ["date"] = ToolSchema.Date("day, habits: YYYY-MM-DD, today by default."),
                 ["include"] = ToolSchema.Array("day: also return \"entries\" (the diary rows, by meal and logged recipe) and/or \"goal\" (the active goal).",
                     ToolSchema.Enum("A part to add.", ["entries", "goal"])),
                 ["from"] = ToolSchema.Date("range, goals: the first day, YYYY-MM-DD. range: 7 days back by default; goals: 30."),
@@ -187,6 +187,16 @@ public static class NutritionTools
                             day.TargetCalories, day.TargetProtein, day.TargetCarbs, day.TargetFat))
                             + (result is NutritionDayResult { Hydration: { } drunk } ? $". Drunk: {Hydration.Text(drunk.TotalMl, drunk.TargetMl)}" : string.Empty)
                         : "No totals for that day.",
+                },
+                new ToolMode
+                {
+                    Name = "habits",
+                    Summary = "The day's check-in: breakfast, lunch and dinner logged, and the calorie and protein targets met, each done or not.",
+                    Area = McpScopes.NutritionRead,
+                    Surfaces = ToolSurface.Both,
+                    Requests = [typeof(GetDailyHabitsQuery)],
+                    Replaces = [],
+                    Build = (args, _) => new GetDailyHabitsQuery(args.OptionalDate("date")),
                 },
                 new ToolMode
                 {

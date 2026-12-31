@@ -138,7 +138,7 @@ class FoodsStoryTest {
         openToday()
         compose.onNodeWithContentDescription("More").performClick()
         await("Foods")
-        compose.onNodeWithText("Foods").performClick()
+        compose.onNodeWithText("Foods").performScrollTo().performClick()
         await("White rice, cooked")
     }
 

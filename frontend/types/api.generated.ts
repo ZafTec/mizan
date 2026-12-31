@@ -9945,6 +9945,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Nutrition/habits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    date?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DailyHabitsDto"];
+                        "application/json": components["schemas"]["DailyHabitsDto"];
+                        "text/json": components["schemas"]["DailyHabitsDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Nutrition/week-report": {
         parameters: {
             query?: never;
@@ -16089,6 +16128,21 @@ export interface components {
             message?: string | null;
             warnings: string[];
         };
+        DailyHabitDto: {
+            key: string;
+            done: boolean;
+            /** Format: double */
+            amount?: number | null;
+            /** Format: double */
+            target?: number | null;
+        };
+        DailyHabitsDto: {
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            done: number;
+            habits: components["schemas"]["DailyHabitDto"][];
+        };
         DailyNutritionRangeResult: {
             days: components["schemas"]["DailyNutritionSummaryDto"][];
             /** Format: double */
@@ -16785,6 +16839,9 @@ export interface components {
             levelFloor: number;
             /** Format: int32 */
             nextLevelAt?: number | null;
+            nextLevelName?: string | null;
+            /** Format: int32 */
+            pointsToNextLevel?: number | null;
         };
         GetExercisesResult: {
             items: components["schemas"]["ExerciseDto"][];
