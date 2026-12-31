@@ -29,6 +29,7 @@ class MoreActions(
     val onWorkouts: () -> Unit,
     val onMeasurements: () -> Unit,
     val onHousehold: () -> Unit,
+    val onCoach: () -> Unit,
     val onSettings: () -> Unit,
     val onPrivacy: () -> Unit,
     val onSignOut: () -> Unit,
@@ -63,6 +64,7 @@ fun MoreScreen(unread: Int, actions: MoreActions) {
         item("account") {
             SectionHeader(stringResource(R.string.account), Modifier.padding(top = 24.dp))
             LinkRow(stringResource(R.string.household), stringResource(R.string.household_detail), actions.onHousehold)
+            LinkRow(stringResource(R.string.coach), stringResource(R.string.coach_detail), actions.onCoach)
             LinkRow(stringResource(R.string.settings), stringResource(R.string.settings_detail), actions.onSettings)
             LinkRow(stringResource(R.string.privacy_policy), "", actions.onPrivacy)
             LinkRow(stringResource(R.string.sign_out), "", actions.onSignOut, opens = false)

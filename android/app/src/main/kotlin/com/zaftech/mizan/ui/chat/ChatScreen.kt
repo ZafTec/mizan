@@ -2,10 +2,8 @@ package com.zaftech.mizan.ui.chat
 
 import android.net.Uri
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,13 +20,10 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -49,16 +44,17 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
 import com.zaftech.mizan.api.AiConsent
 import com.zaftech.mizan.api.AiPermission
 import com.zaftech.mizan.api.AssistantUnavailableException
+import com.zaftech.mizan.ui.Bubble
 import com.zaftech.mizan.ui.CopyAction
 import com.zaftech.mizan.ui.ErrorNote
 import com.zaftech.mizan.ui.IconAction
 import com.zaftech.mizan.ui.LoadingRows
+import com.zaftech.mizan.ui.MessageField
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.PhoneInputs
 import com.zaftech.mizan.ui.PrimaryButton
@@ -68,7 +64,6 @@ import com.zaftech.mizan.ui.SecondaryButton
 import com.zaftech.mizan.ui.SectionHeader
 import com.zaftech.mizan.ui.errorText
 import com.zaftech.mizan.ui.pageWidth
-import com.zaftech.mizan.ui.theme.ledger
 
 /** Questions to the assistant, its answers, and what it did. */
 @Composable
@@ -254,28 +249,6 @@ private fun LazyListScope.welcome(model: ChatViewModel, welcome: Welcome) {
     }
 }
 
-/** What the person said. */
-@Composable
-private fun Bubble(text: String, picture: @Composable () -> Unit) {
-    val you = stringResource(R.string.you)
-    Column(
-        Modifier.fillMaxWidth().padding(start = 48.dp),
-        horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        picture()
-        if (text.isNotBlank()) {
-            Text(
-                text,
-                Modifier.semantics { stateDescription = you }
-                    .background(MaterialTheme.ledger.teal, MaterialTheme.shapes.small)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                color = MaterialTheme.colorScheme.background,
-            )
-        }
-    }
-}
-
 @Composable
 private fun Photo(picture: Picture, load: suspend (Picture) -> ImageBitmap) = LoadedPicture(
     picture,
@@ -395,7 +368,6 @@ private fun AiPermission.words(): Pair<Int, Int> = when (axis to isWrite) {
 
 @Composable
 private fun Composer(state: ChatState, model: ChatViewModel, picture: () -> Uri) {
-    val send = stringResource(R.string.send)
     val prompt = stringResource(if (state.setup) R.string.write_an_answer else R.string.ask_a_question)
     state.draft.photo?.let { photo ->
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -409,27 +381,13 @@ private fun Composer(state: ChatState, model: ChatViewModel, picture: () -> Uri)
             IconAction(R.drawable.ic_x, stringResource(R.string.remove_photo), model::detach)
         }
     }
-    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-            state.draft.text,
-            model::write,
-            Modifier.weight(1f),
-            placeholder = { Text(prompt) },
-            maxLines = 5,
-        )
-        Box(Modifier.heightIn(min = 56.dp), contentAlignment = Alignment.Center) {
-            FilledIconButton(
-                model::send,
-                Modifier.size(48.dp),
-                enabled = !state.draft.isEmpty && state.asked == null && !state.loading,
-                shape = CircleShape,
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.ledger.teal,
-                    contentColor = MaterialTheme.colorScheme.background,
-                ),
-            ) { Icon(painterResource(R.drawable.ic_arrow_up), send, Modifier.size(24.dp)) }
-        }
-    }
+    MessageField(
+        state.draft.text,
+        model::write,
+        prompt,
+        canSend = !state.draft.isEmpty && state.asked == null && !state.loading,
+        onSend = model::send,
+    )
     PhoneInputs(
         prompt,
         onHeard = { heard -> model.write(listOf(state.draft.text, heard).filter { it.isNotBlank() }.joinToString(" ")) },
