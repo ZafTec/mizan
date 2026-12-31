@@ -18,6 +18,8 @@ class LoadingViewModelTest {
 
         fun follow() = reload()
 
+        fun send(change: CompletableDeferred<Unit>) = change { change.await() }
+
         fun answer(request: Int, value: String) {
             asked[request].complete(value)
             settle()
@@ -49,6 +51,39 @@ class LoadingViewModelTest {
         assertEquals("without the tick", page.state.value.value)
         page.answer(1, "with the tick")
         assertEquals("with the tick", page.state.value.value)
+    }
+
+    @Test fun `coming back loads the page again, whatever still loads`() {
+        val page = Page()
+        page.refresh()
+        settle()
+        page.refresh()
+        settle()
+
+        page.answer(0, "before the change")
+        assertEquals(null, page.state.value.value)
+        assertEquals(true, page.state.value.loading)
+        page.answer(1, "after the change")
+        assertEquals("after the change", page.state.value.value)
+        assertEquals(false, page.state.value.loading)
+    }
+
+    @Test fun `a refresh does not interrupt a change, and takes the place of the load after it`() {
+        val page = Page()
+        val sent = CompletableDeferred<Unit>()
+        page.send(sent)
+        settle()
+        page.refresh()
+        settle()
+        assertEquals(true, page.state.value.changing)
+
+        sent.complete(Unit)
+        settle()
+        page.refresh()
+        settle()
+        assertEquals(2, page.asked.size)
+        page.answer(1, "changed")
+        assertEquals("changed", page.state.value.value)
     }
 
     private companion object {

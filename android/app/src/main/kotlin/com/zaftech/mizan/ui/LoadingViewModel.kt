@@ -30,7 +30,7 @@ data class Loaded<T>(
 
 /**
  * One answer from the API, and changes to it. One change at a time: a second tap meanwhile does nothing.
- * A change does not wait for a refresh, it takes its place.
+ * A change or a refresh does not wait for a refresh, it takes its place: what the older one asked for can be old.
  */
 abstract class LoadingViewModel<T> : ViewModel() {
     private val _state = MutableStateFlow(Loaded<T>())
@@ -98,7 +98,7 @@ abstract class LoadingViewModel<T> : ViewModel() {
 
     private fun work(changes: Boolean = true, task: suspend () -> Unit) {
         val before = working?.takeIf(Job::isActive)
-        if (before != null && (changing || !changes)) return
+        if (before != null && changing) return
         changing = changes
         working = viewModelScope.launch {
             before?.cancelAndJoin()
