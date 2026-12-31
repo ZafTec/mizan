@@ -185,6 +185,7 @@ public class NutritionAiService : INutritionAiService
         var performed = new List<AiToolInvocation>();
         var cards = new List<AiCardDto>();
         var consentRequired = new List<AiConsentRequirement>();
+        var sources = new List<AiSourceDto>();
         var toolContext = new AiToolContext(userId);
 
         for (var round = 0; round <= MaxToolRounds; round++)
@@ -207,7 +208,10 @@ public class NutritionAiService : INutritionAiService
 
             if (response.ToolCalls.Count == 0)
             {
-                return new AiChatTurn(response.Content, prompt.VersionId, performed, cards, consentRequired);
+                // A source the reply already links is not shown twice.
+                var unlinked = sources.Distinct()
+                    .Where(s => !response.Content.Contains(s.Url, StringComparison.OrdinalIgnoreCase)).ToList();
+                return new AiChatTurn(response.Content, prompt.VersionId, performed, cards, consentRequired, unlinked);
             }
 
             messages.Add(new AiMessage(AiRole.Assistant, response.Content)
@@ -219,7 +223,9 @@ public class NutritionAiService : INutritionAiService
             {
                 var run = await _tools.RunAssistantAsync(call, toolContext, cancellationToken);
                 var invocation = run.Invocation;
-                performed.Add(invocation);
+                // A successful read changed nothing, so the person is not told about it.
+                if (!invocation.Succeeded || !run.ReadOnly) performed.Add(invocation);
+                sources.AddRange(run.Sources);
                 cards.AddRange(run.Cards);
                 // One requirement per switch, however many calls it refused.
                 if (run.ConsentRequired is { } required && !consentRequired.Contains(required))

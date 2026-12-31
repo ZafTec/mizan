@@ -53,7 +53,8 @@ export default function AdminShell({
       >
         Skip to content
       </a>
-      <aside className="hidden w-[264px] shrink-0 flex-col overflow-y-auto border-r border-border px-3 pt-5 pb-8 lg:flex">
+      {/* Both areas that scroll are positioned: a hidden label inside one then scrolls with it, instead of making the page taller than the screen. */}
+      <aside className="relative hidden w-[264px] shrink-0 flex-col overflow-y-auto border-r border-border px-3 pt-5 pb-8 lg:flex">
         <ConsoleHeader />
         <GoTo className="mx-2 mt-5" />
         <SectionList
@@ -86,7 +87,7 @@ export default function AdminShell({
         <main
           id="admin-content"
           tabIndex={-1}
-          className="min-w-0 flex-1 overflow-y-auto px-5 pt-6 pb-16 outline-none sm:px-8 lg:px-10 lg:pt-8"
+          className="relative min-w-0 flex-1 overflow-y-auto px-5 pt-6 pb-16 outline-none sm:px-8 lg:px-10 lg:pt-8"
         >
           <div className="mx-auto max-w-[1060px]">{children}</div>
         </main>

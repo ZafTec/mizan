@@ -123,7 +123,7 @@ The stored update is the person's message: its content is removed when the updat
 
 ## Conversation and photos
 
-Free text goes to the conversation `GET /api/Ai/conversation` names, with any waiting app context; after a quiet gap that is a new thread. Chat replays the last ten turns and a rolling summary stored on the shared thread. Summary refresh happens after a saved reply; a failed refresh preserves the previous summary without failing the turn. The reply ends with one line per performed action (`✓` or `✗` with the error), so a request to create a list shows that it happened.
+Free text goes to the conversation `GET /api/Ai/conversation` names, with any waiting app context; after a quiet gap that is a new thread. Chat replays the last ten turns and a rolling summary stored on the shared thread. Summary refresh happens after a saved reply; a failed refresh preserves the previous summary without failing the turn. The reply ends with one line per performed action (`✓` or `✗` with the error), so a request to create a list shows that it happened, and with a link to each source of the health notes it read.
 
 A photo card has one button for each drink on it (`dr:{ml}|{name}`), and two amounts, 250 and 500 ml, when the volume is not known. A button logs the volume with `POST /api/Hydration/drinks` and leaves the card, so a drink is counted once. **Log it** logs the food and the nutrition of a drink with calories; a card with only water has no **Log it**.
 

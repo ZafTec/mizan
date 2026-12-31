@@ -3,6 +3,9 @@ namespace Mizan.Contracts.Ai;
 /// <summary>What a tool call did, echoed back so the UI can say "I set X".</summary>
 public record AiToolInvocation(string Tool, string Summary, bool Succeeded, string? Error = null);
 
+/// <summary>A page a reply rests on, for a surface to link under it.</summary>
+public record AiSourceDto(string Title, string Publisher, int Year, string Url);
+
 /// <summary>One message of a thread, as GET /api/Ai/threads/{id} and POST /api/Ai/chat return it.</summary>
 public record AiChatMessageDto(
     Guid Id, bool FromUser, string Content, DateTime CreatedAt, string? ImageUrl = null);
@@ -31,9 +34,10 @@ public record AiChatTurnDto(
     AiChatMessageDto Message,
     AiChatMessageDto Reply,
     /// <summary>
-    /// What the turn actually did. Echoed for the same reason onboarding
-    /// echoes it: an assistant that writes to someone's log without saying so
-    /// is indistinguishable from one making things up.
+    /// What the turn changed, and any call that failed. Echoed for the same
+    /// reason onboarding echoes it: an assistant that writes to someone's log
+    /// without saying so is indistinguishable from one making things up. A
+    /// call that only read something is left out.
     /// </summary>
     IReadOnlyList<AiToolInvocation> Performed,
     /// <summary>
@@ -47,7 +51,11 @@ public record AiChatTurnDto(
     /// surface can offer to grant exactly that. Empty when nothing was refused. The reply still
     /// carries the model's own explanation.
     /// </summary>
-    IReadOnlyList<AiConsentRequirement> ConsentRequired);
+    IReadOnlyList<AiConsentRequirement> ConsentRequired,
+    /// <summary>
+    /// The sources of the health notes the turn read, each once, without those the reply links itself.
+    /// </summary>
+    IReadOnlyList<AiSourceDto> Sources);
 
 /// <summary>
 /// A tool call the person's AI consent did not allow. <c>ErrorCode</c> is always

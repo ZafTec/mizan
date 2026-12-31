@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using MediatR;
 using Mizan.Application.Ai;
 using Mizan.Application.Interfaces;
+using Mizan.Contracts.Ai;
 using Mizan.Domain.Ai;
 
 namespace Mizan.Application.Tools;
@@ -102,6 +103,9 @@ public sealed class ToolMode
 
     /// <summary>Typed cards built by code from the result, for the assistant's surfaces.</summary>
     public Func<object?, IReadOnlyList<AiCardDraft>>? Cards { get; init; }
+
+    /// <summary>The pages the result rests on, for the assistant's surfaces to link.</summary>
+    public Func<object?, IReadOnlyList<AiSourceDto>>? Sources { get; init; }
 
     /// <summary>The legacy MCP tools this mode replaces. A grant made before the areas reaches the mode through their scopes.</summary>
     public IReadOnlyList<string> Replaces { get; init; } = [];

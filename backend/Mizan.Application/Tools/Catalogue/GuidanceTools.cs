@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Mizan.Application.Queries;
+using Mizan.Contracts.Ai;
 using Mizan.Domain.Guidance;
 
 namespace Mizan.Application.Tools.Catalogue;
@@ -38,6 +39,10 @@ public static class GuidanceTools
                     Describe = result => result is IReadOnlyList<HealthNote> notes
                         ? "Read the health notes.\n" + string.Join("\n\n", notes.Select(Text))
                         : TaskToolRunner.Serialize(result),
+                    // Reading every topic at once does not say which one the answer rests on.
+                    Sources = result => result is IReadOnlyList<HealthNote> notes && notes.Select(n => n.Topic).Distinct().Count() == 1
+                        ? notes.Select(n => n.Source).Distinct().Select(s => new AiSourceDto(s.Title, s.Publisher, s.Year, s.Url)).ToList()
+                        : [],
                 },
             ],
         },
