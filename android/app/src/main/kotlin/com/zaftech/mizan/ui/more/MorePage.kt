@@ -43,6 +43,7 @@ enum class MorePage(
     Achievements(MoreTab.Progress, R.string.achievements, R.string.achievements_detail, R.string.achievements_words),
 
     Settings(MoreTab.Account, R.string.settings, R.string.settings_detail, R.string.settings_words),
+    Subscription(MoreTab.Account, R.string.subscription, R.string.subscription_detail, R.string.subscription_words),
     Household(MoreTab.Account, R.string.household, R.string.household_detail, R.string.household_words),
     Privacy(MoreTab.Account, R.string.privacy_policy, null, R.string.privacy_policy_words),
     SignOut(MoreTab.Account, R.string.sign_out, null, R.string.sign_out_words),

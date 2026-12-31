@@ -328,6 +328,24 @@ class MizanApi(
 
     suspend fun assistantUsage(): AssistantUsage = read(url("Ai/usage"))
 
+    suspend fun subscription(): MySubscription = read(url("Subscriptions/me"))
+
+    /** Nothing more is charged; Pro stays until the end of what is paid. */
+    suspend fun cancelSubscription() {
+        send(post("Subscriptions/cancel", "{}"))
+    }
+
+    /** Takes a cancellation back that still waits. */
+    suspend fun keepSubscription() {
+        send(post("Subscriptions/resume", "{}"))
+    }
+
+    /** The newest first. */
+    suspend fun payments(): List<Payment> = read(url("Subscriptions/transactions"))
+
+    /** Where the invoice of this payment is, for a short time. */
+    suspend fun invoice(paymentId: String): String = read<InvoiceLink>(url("Subscriptions/transactions/$paymentId/invoice")).url
+
     /** The browsers that are signed in to the website, the newest first. */
     suspend fun browsers(): List<BrowserSession> = read(url("Auth/sessions"))
 
