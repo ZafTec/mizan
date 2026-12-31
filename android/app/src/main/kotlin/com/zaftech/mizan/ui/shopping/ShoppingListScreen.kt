@@ -1,8 +1,6 @@
 package com.zaftech.mizan.ui.shopping
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,8 +13,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,7 +32,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
@@ -44,14 +39,15 @@ import com.zaftech.mizan.Ticks
 import com.zaftech.mizan.api.ShoppingBudget
 import com.zaftech.mizan.api.ShoppingItem
 import com.zaftech.mizan.api.ShoppingList
-import com.zaftech.mizan.ui.Bar
+import com.zaftech.mizan.ui.BudgetBar
 import com.zaftech.mizan.ui.ErrorNote
 import com.zaftech.mizan.ui.HairRule
-import com.zaftech.mizan.ui.IconAction
 import com.zaftech.mizan.ui.Loaded
 import com.zaftech.mizan.ui.LoadedPage
+import com.zaftech.mizan.ui.MoneyFact
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.NumberField
+import com.zaftech.mizan.ui.Options
 import com.zaftech.mizan.ui.PrimaryButton
 import com.zaftech.mizan.ui.QuietButton
 import com.zaftech.mizan.ui.RemoveDialog
@@ -263,75 +259,33 @@ private fun ListOptions(list: ShoppingList, onAsk: (Asking) -> Unit, onAtHome: (
 private fun canClear(item: ShoppingItem) = item.isChecked && item.paidPrice == null
 
 @Composable
-private fun Options(
-    name: String,
-    modifier: Modifier = Modifier,
-    content: @Composable (option: @Composable (Int, () -> Unit) -> Unit) -> Unit,
-) {
-    var open by remember { mutableStateOf(false) }
-    Box(modifier) {
-        IconAction(R.drawable.ic_ellipsis_vertical, stringResource(R.string.options_for, name), { open = true })
-        DropdownMenu(open, { open = false }) {
-            content { text, onClick ->
-                DropdownMenuItem({ Text(stringResource(text)) }, {
-                    open = false
-                    onClick()
-                })
-            }
-        }
-    }
-}
-
-@Composable
 private fun Money(list: ShoppingList) {
     val priced = list.totalCost != null || list.paidTotal > 0
     if (!priced && list.budget == null) return
     Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (priced) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Fact(R.string.to_buy, list.remainingCostToBuy ?: list.remainingCost, list.currency, Modifier.weight(1f))
-                Fact(R.string.paid, list.paidTotal, list.currency, Modifier.weight(1f))
-                Fact(R.string.in_all, list.expectedTotal, list.currency, Modifier.weight(1f))
+                MoneyFact(R.string.to_buy, list.remainingCostToBuy ?: list.remainingCost, list.currency, Modifier.weight(1f))
+                MoneyFact(R.string.paid, list.paidTotal, list.currency, Modifier.weight(1f))
+                MoneyFact(R.string.in_all, list.expectedTotal, list.currency, Modifier.weight(1f))
             }
         }
-        list.budget?.let { Budget(it, list) }
+        list.budget?.let { budget ->
+            val currency = list.budgetCurrency ?: list.currency
+            BudgetBar(
+                stringResource(if (list.budgetFromPlan) R.string.budget_from_plan else R.string.budget_of, money(budget, currency)),
+                list.budgetLeft,
+                list.budgetShare,
+                list.overBudget,
+                currency,
+                note = if (currency != list.currency) stringResource(R.string.prices_in, list.currency) else null,
+            )
+        }
         val notes = listOfNotNull(
             list.costConfidence?.let { confidenceName(it) },
             if (list.unpricedCount > 0) pluralStringResource(R.plurals.without_price, list.unpricedCount, list.unpricedCount) else null,
         )
         if (notes.isNotEmpty()) MutedText(notes.joinToString(" · "))
-    }
-}
-
-@Composable
-private fun Fact(@StringRes name: Int, amount: Double?, currency: String, modifier: Modifier) {
-    Column(modifier) {
-        MutedText(stringResource(name))
-        Text(amount?.let { money(it, currency) } ?: stringResource(R.string.not_priced), style = MaterialTheme.typography.titleMedium)
-    }
-}
-
-@Composable
-private fun Budget(budget: Double, list: ShoppingList) {
-    val currency = list.budgetCurrency ?: list.currency
-    val left = list.budgetLeft
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            MutedText(
-                stringResource(if (list.budgetFromPlan) R.string.budget_from_plan else R.string.budget_of, money(budget, currency)),
-                Modifier.weight(1f),
-            )
-            val color = if (list.overBudget) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onBackground
-            val text = when {
-                left != null -> stringResource(if (list.overBudget) R.string.over_budget else R.string.budget_left, money(kotlin.math.abs(left), currency))
-                currency != list.currency -> stringResource(R.string.prices_in, list.currency)
-                else -> null
-            }
-            text?.let { Text(it, color = color, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.End) }
-        }
-        if (left != null) {
-            Bar(list.budgetShare ?: 0.0, 1.0, if (list.overBudget) MaterialTheme.colorScheme.error else MaterialTheme.ledger.teal)
-        }
     }
 }
 

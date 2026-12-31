@@ -783,4 +783,41 @@
     <string name="delete_list">Delete list</string>
     <string name="delete_list_title">Delete %1$s?</string>
     <string name="delete_list_body">The list and every item on it are removed. This cannot be undone.</string>
+
+    <string name="meal_plans">Meal plans</string>
+    <string name="meal_plans_detail">What you plan to eat, and what it costs</string>
+    <string name="no_plans">No plans yet. Ask Mizan to plan your week.</string>
+    <string name="plans_active">Active</string>
+    <string name="plans_drafts">Drafts</string>
+    <string name="plans_past">Past plans</string>
+    <string name="plan_now">now</string>
+    <string name="plan_from_coach">from %1$s</string>
+    <string name="your_coach">your coach</string>
+    <string name="plan_for_client">for a client</string>
+    <string name="drafted_by_assistant">drafted by the assistant</string>
+    <plurals name="for_people">
+        <item quantity="one">for %1$d person</item>
+        <item quantity="other">for %1$d people</item>
+    </plurals>
+    <string name="plan_draft_lead">Accept this draft to follow it. It takes the place of your active plan.</string>
+    <string name="accept_plan">Accept</string>
+    <string name="decline_plan">Decline</string>
+    <string name="archive_plan">Archive</string>
+    <string name="activate_plan">Activate</string>
+    <string name="delete_plan">Delete plan</string>
+    <string name="delete_plan_body">The plan and every meal planned in it are removed. This cannot be undone.</string>
+    <string name="make_shopping_list">Make the shopping list</string>
+    <string name="open_shopping_list">Open the shopping list</string>
+    <string name="plan_list_name">%1$s shopping</string>
+    <string name="plan_goal_missing">This plan takes its targets from your goal, and you have none.</string>
+    <string name="plan_unpriced">Without a price</string>
+    <string name="not_on_target">Not on target</string>
+    <string name="cooking_sessions">Cooking sessions</string>
+    <string name="planned">Planned</string>
+    <string name="open_plan">Open the plan</string>
+    <string name="log_all">Log all</string>
+    <string name="log_planned">Log %1$s</string>
+    <string name="logged">Logged</string>
+    <string name="planned_logged">Logged %1$d of %2$d</string>
+    <string name="eat_by">Eat by %1$s</string>
 </resources>

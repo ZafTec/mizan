@@ -30,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -41,6 +40,7 @@ import com.zaftech.mizan.R
 import com.zaftech.mizan.api.DailyNutrition
 import com.zaftech.mizan.api.Hydration
 import com.zaftech.mizan.api.Measurement
+import com.zaftech.mizan.api.PlanEntry
 import com.zaftech.mizan.api.Totals
 import com.zaftech.mizan.api.Workout
 import com.zaftech.mizan.ui.Bar
@@ -49,6 +49,7 @@ import com.zaftech.mizan.ui.HairRule
 import com.zaftech.mizan.ui.IconAction
 import com.zaftech.mizan.ui.LinkRow
 import com.zaftech.mizan.ui.LoadingRows
+import com.zaftech.mizan.ui.Macro
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.PrimaryButton
 import com.zaftech.mizan.ui.RemoveDialog
@@ -63,6 +64,7 @@ import com.zaftech.mizan.ui.figure
 import com.zaftech.mizan.ui.mealName
 import com.zaftech.mizan.ui.measured
 import com.zaftech.mizan.ui.pageWidth
+import com.zaftech.mizan.ui.plans.Logging
 import com.zaftech.mizan.ui.theme.ledger
 import com.zaftech.mizan.ui.workouts.progressText
 import com.zaftech.mizan.ui.workouts.summaryText
@@ -90,6 +92,9 @@ fun TodayScreen(
     onWorkout: (Workout) -> Unit,
     onResumeWorkout: () -> Unit,
     onWorkouts: () -> Unit,
+    logging: Logging,
+    onPlan: (String) -> Unit,
+    onLogPlanned: (List<PlanEntry>) -> Unit,
     onAsk: () -> Unit,
     onMore: () -> Unit,
 ) {
@@ -130,6 +135,7 @@ fun TodayScreen(
                 val day = state.day
                 if (day != null) {
                     item("nutrition") { NutritionSummary(day.nutrition, onGoal) }
+                    day.plan?.takeIf { it.day.entryCount > 0 }?.let { plan -> dayPlan(plan, logging, { onPlan(plan.planId) }, onLogPlanned) }
                     day.meals.forEach { meal -> meal(meal, onAdd = { onLog(meal.type) }, onSelect = { removing = it }) }
                     item("water") { Water(day.hydration, enabled = !state.busy, onAddWater) }
                     item("workouts") { DayWorkouts(day.workouts, unfinished, onWorkout, onResumeWorkout, onWorkouts) }
@@ -206,22 +212,6 @@ private fun NutritionSummary(day: DailyNutrition, onGoal: () -> Unit) {
             MutedText(stringResource(R.string.set_targets_why), Modifier.padding(top = 16.dp, bottom = 12.dp))
             SecondaryButton(stringResource(R.string.set_targets), onGoal)
         }
-    }
-}
-
-@Composable
-private fun Macro(name: String, grams: Double, target: Double?, color: Color, modifier: Modifier) {
-    Column(modifier.semantics(mergeDescendants = true) {}) {
-        MutedText(name)
-        Text(
-            if (target != null) {
-                stringResource(R.string.grams_of_target, figure(grams), figure(target))
-            } else {
-                stringResource(R.string.grams, figure(grams))
-            },
-            style = MaterialTheme.typography.labelLarge,
-        )
-        if (target != null) Bar(grams, target, color, Modifier.padding(top = 6.dp))
     }
 }
 

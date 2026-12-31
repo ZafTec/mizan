@@ -21,6 +21,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -32,7 +34,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -260,6 +265,44 @@ fun Bar(value: Double, target: Double, color: Color, modifier: Modifier = Modifi
     val share = if (target > 0) (value / target).coerceIn(0.0, 1.0).toFloat() else 0f
     Box(modifier.fillMaxWidth().height(height).background(MaterialTheme.ledger.track)) {
         Box(Modifier.fillMaxWidth(share).fillMaxHeight().background(color))
+    }
+}
+
+/** The rest of what can be done with [name], behind three dots. */
+@Composable
+fun Options(
+    name: String,
+    modifier: Modifier = Modifier,
+    content: @Composable (option: @Composable (Int, () -> Unit) -> Unit) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier) {
+        IconAction(R.drawable.ic_ellipsis_vertical, stringResource(R.string.options_for, name), { open = true })
+        DropdownMenu(open, { open = false }) {
+            content { text, onClick ->
+                DropdownMenuItem({ Text(stringResource(text)) }, {
+                    open = false
+                    onClick()
+                })
+            }
+        }
+    }
+}
+
+/** Grams of one macro, against its target when it has one. */
+@Composable
+fun Macro(name: String, grams: Double, target: Double?, color: Color, modifier: Modifier) {
+    Column(modifier.semantics(mergeDescendants = true) {}) {
+        MutedText(name)
+        Text(
+            if (target != null) {
+                stringResource(R.string.grams_of_target, figure(grams), figure(target))
+            } else {
+                stringResource(R.string.grams, figure(grams))
+            },
+            style = MaterialTheme.typography.labelLarge,
+        )
+        if (target != null) Bar(grams, target, color, Modifier.padding(top = 6.dp))
     }
 }
 
