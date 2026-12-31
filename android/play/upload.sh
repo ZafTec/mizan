@@ -31,5 +31,5 @@ track=$(call GET "$app/edits/$edit/tracks" | jq -er '[.tracks[].track | select(.
 release=$(jq -n --arg track "$track" --arg name "$name" --arg version "$version" --arg status "${PLAY_RELEASE_STATUS:-completed}" \
   '{track: $track, releases: [{name: $name, versionCodes: [$version], status: $status}]}')
 call PUT "$app/edits/$edit/tracks/$track" "${json[@]}" --data "$release" > /dev/null
-call POST "$app/edits/$edit:commit" > /dev/null
+call POST "$app/edits/$edit:commit" "${json[@]}" --data '' > /dev/null
 echo "$name (version code $version) is on the track \"$track\" as ${PLAY_RELEASE_STATUS:-completed}."

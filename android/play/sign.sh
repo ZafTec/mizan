@@ -12,8 +12,11 @@ keystore=$(mktemp)
 trap 'rm -f "$keystore"' EXIT
 base64 --decode <<< "$MIZAN_KEYSTORE_BASE64" > "$keystore"
 
-jarsigner -keystore "$keystore" -storepass:env MIZAN_KEYSTORE_PASSWORD -keypass:env MIZAN_KEYSTORE_PASSWORD \
-  -sigalg SHA256withRSA -digestalg SHA-256 "$bundle" "$MIZAN_KEY_ALIAS" > /dev/null
+if ! said=$(jarsigner -keystore "$keystore" -storepass:env MIZAN_KEYSTORE_PASSWORD -keypass:env MIZAN_KEYSTORE_PASSWORD \
+  -sigalg SHA256withRSA -digestalg SHA-256 "$bundle" "$MIZAN_KEY_ALIAS" 2>&1); then
+  echo "::error::Signing failed. Check the keystore, its password and the key name. $(tail -n 1 <<< "$said")"
+  exit 1
+fi
 
 # jarsigner also succeeds for a bundle with no signature, so its words count.
 [[ $(jarsigner -verify "$bundle") == *"jar verified"* ]] || { echo "::error::The bundle is not signed."; exit 1; }
