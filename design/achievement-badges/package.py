@@ -17,7 +17,7 @@ SRC = Path(os.environ.get("BADGE_FRAMES", HERE / ".build/frames")); CUT = Path(o
 BADGES = REPO / "frontend/public/badges"; GUIDES = REPO / "backend/Mizan.Infrastructure/FoldGuides"
 REVISIONS = REPO / "backend/Mizan.Application/Achievements/badges.json"
 FONT = REPO / "backend/Mizan.Infrastructure/Reports/Fonts/Archivo-400.ttf"
-LIMIT = 120_000
+LIMIT = 125_000
 AS_LEVEL = {"level-bronze": "bronze-badge", "level-silver": "silver-badge", "level-gold": "gold-badge"}
 
 
@@ -32,7 +32,7 @@ def shrink(im, size):
 def save(im, path):
     """The smallest loss that fits: whole, then coarser colour steps, then a palette."""
     a = np.asarray(im)
-    for step in (1, 2, 3, 4, 5, 6):
+    for step in range(1, 9):
         b = a.copy(); b[..., :3] = (np.round(a[..., :3] / step) * step).clip(0, 255); b[a[..., 3] == 0] = 0
         f = io.BytesIO(); Image.fromarray(b).save(f, "PNG", optimize=True, compress_level=9)
         if f.tell() <= LIMIT: break

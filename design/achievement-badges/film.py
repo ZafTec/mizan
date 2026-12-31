@@ -28,7 +28,7 @@ class Set:
         self.m = m; self.st = Studio(samples=samples, size=size, threads=threads); self.aspect = size[0] / size[1]
 
     def put(self, clip, marks, ink=False):
-        sk = Skin(clip.mesh, clip.D, clip.X)
+        sk = Skin(clip.mesh, clip.D, clip.X, self.m.spring)
         o = self.st.paper("paper", clip.mesh.A.outlines, self.m.colours, marks, self.m.ink if ink else ())
         self.sk, self.o, self.new = sk, o, True
         return sk
@@ -61,7 +61,7 @@ def project(st, p, size):
 
 
 def finished(m):
-    c = final_clip(m); sk = Skin(c.mesh, c.D, c.X); return c, sk.pose(c.X[0], c.D[0], c.flex[0]), sk
+    c = final_clip(m); sk = Skin(c.mesh, c.D, c.X, m.spring); return c, sk.pose(c.X[0], c.D[0], c.flex[0]), sk
 
 
 def guide(m, threads=1, only=None):
@@ -78,7 +78,7 @@ def guide(m, threads=1, only=None):
         for mo in step.motions:
             if mo.quiet is True: continue
             k = 13 if mo.back else COUNT[mo.kind]
-            c = frames(mo, [ease(t) for t in np.linspace(0, 1, k)]); sk = Skin(c.mesh, c.D, c.X)
+            c = frames(mo, [ease(t) for t in np.linspace(0, 1, k)]); sk = Skin(c.mesh, c.D, c.X, m.spring)
             clips.append((mo, c, [sk.pose(c.X[i], c.D[i], c.flex[i]) for i in range(k)], sk))
         box = [S.extent(view, Ps[:: max(1, len(Ps) // 6)] + [Ps[-1]], sk) for _, _, Ps, sk in clips]
         S_box = (np.min([b[0] for b in box], 0), np.max([b[1] for b in box], 0))
@@ -121,7 +121,7 @@ def fold(m, threads=1):
     seq = []
     for (view, mo), k in zip(mos, cnt):
         c = frames(mo, [ease(t) for t in np.linspace(0, 1, k + 1)[1:]] if seq else [0] + [ease(t) for t in np.linspace(0, 1, k + 1)[1:]])
-        sk = Skin(c.mesh, c.D, c.X); Ps = [sk.pose(X, D, f) for X, D, f in zip(c.X, c.D, c.flex)]
+        sk = Skin(c.mesh, c.D, c.X, m.spring); Ps = [sk.pose(X, D, f) for X, D, f in zip(c.X, c.D, c.flex)]
         for i, P in enumerate(Ps): seq.append((c, mo.A.marks, P, np.array(view, float), sk))
     c, P, last_sk = finished(m); stand = np.array(m.stand or (0, 0, 0), float); v0, v1 = seq[-1][3], np.array(m.badge, float)
     if m.stand is not None and mos[-1][1].kind == "shape":      # it stands up while its last part takes shape, not after it

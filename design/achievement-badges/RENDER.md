@@ -1,12 +1,12 @@
 # Render the badges on a computer with a graphics card
 
-FULL SET READY, SECOND RUN (issue #386). The first run showed a fault in `studio.py`: creases and ink that come after the first fold were not drawn in the films, so the house had no door and "the middle line" could not be seen. It is mended. Stop the first run, pull this commit, and draw all 29 again into a new folder:
+ONE BADGE MORE (issue #386). The second run is right, apart from a bright speck on the ninja star, where a tucked tip showed through. It is mended in `models.py`. Finish the second run, pull this commit, and draw that badge again:
 
 ```powershell
-uv run --python 3.13 --with-requirements requirements.txt python render.py all --guide --jobs 10 --resume --out .build/full2
+uv run --python 3.13 --with-requirements requirements.txt python render.py monthly-master --guide --out .build/full2
 ```
 
-Push the badges of `.build/full2` to the folder `full` on `render/badge-fidelity` as they come in, over the first ones, and begin the commit message with "second run". Leave out the `-frames.zip` files. (This paragraph goes before the merge.)
+Push it to the folder `full` on `render/badge-fidelity`, over the old one, with the commit message "third run, ninja star". (This paragraph goes before the merge.)
 
 The whole set takes a processor most of a day and a graphics card about an hour. `package.py` then puts the pictures into the app and the API.
 

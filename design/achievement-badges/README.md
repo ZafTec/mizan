@@ -42,7 +42,7 @@ What the check does not know is how paper feels: whether a thick stack is hard t
 
 | File | Where | What |
 | --- | --- | --- |
-| `achievement-<key>.png` | `frontend/public/badges/512` and `128` | The finished badge, clear background, at most 120 KB |
+| `achievement-<key>.png` | `frontend/public/badges/512` and `128` | The finished badge, clear background, at most 125 KB |
 | `achievement-<key>.webp` | `frontend/public/badges/fold` | The fold, 420 px, two to three seconds, at most 400 KB, plays once |
 | `achievement-<key>.webp`, `.webm` | `frontend/public/badges/sticker` | Telegram stickers: still, and folding (at most 256 KB) |
 | `<key>.mp4`, `<key>.json` | `backend/Mizan.Infrastructure/FoldGuides` | The guide: 720 by 900 px, and its steps with the second each starts |

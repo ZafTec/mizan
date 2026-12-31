@@ -831,6 +831,7 @@ def monthly_master():
     m.step("Turn over. Fold the two light tips over and tuck them under the dark flaps.")
     m.flip(); ax = m.steps[-1].motions[-1].args["axis"]
     m.tuck_tips(1, 0, np.array([2 * ax - c[0], c[1]]), True)
+    m.spring = 1.0
     m.step("Bow the star a little along two points, so that it flies.", view=(62, -8))
     c, lo, hi = m.middle(); P = np.vstack([f.folded for f in m.state.faces]); t = P[np.argmax(np.hypot(*(P - c).T))]
     m.relief(("bow", c, t, 1, 26))

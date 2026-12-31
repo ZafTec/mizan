@@ -44,6 +44,7 @@ class Model:
         self.start = self.state
         self.steps, self._open = [], None
         self.ink = []                      # drawn marks: (sheet, side 0 front | 1 back, paper point, radius)
+        self.spring = None                 # how far layers stand apart (Skin.SPRING); less for a model whose tucked tips show through
         self.pose = None                   # (mesh, X, D) after a shaping step
 
     # ---- grouping
