@@ -1,7 +1,9 @@
 "use client";
 
 import { ArrowLeft } from "lucide-react";
-import { addIngredientData } from "@/data/ingredient";
+import { addIngredient } from "@/data/ingredient";
+import { EMPTY_FORM_STATE } from "@/helper/FormErrorHandler";
+import { FoodNutrition } from "@/components/foods/FoodNutrition";
 import Loading from "@/components/Loading";
 import Link from "next/link";
 import { useState } from "react";
@@ -20,47 +22,19 @@ export default function AddIngredientForm() {
     setError(null);
     setSuccess(false);
 
-    const formData = new FormData(e.currentTarget);
-    const name = formData.get("name") as string;
-    const brand = formData.get("brand") as string;
-    const barcode = formData.get("barcode") as string;
-    const servingSize =
-      parseFloat(formData.get("servingSize") as string) || 100;
-    const calories = parseInt(formData.get("calories") as string) || 0;
-    const protein = parseFloat(formData.get("protein") as string) || 0;
-    const carbs = parseFloat(formData.get("carbs") as string) || 0;
-    const fat = parseFloat(formData.get("fat") as string) || 0;
-    const fiber = parseFloat(formData.get("fiber") as string) || 0;
-
-    if (!name || isNaN(calories)) {
-      setError("Name and calories are required");
-      setIsPending(false);
-      return;
-    }
-
-    try {
-      await addIngredientData({
-        name,
-        brand,
-        barcode,
-        servingSize,
-        calories,
-        protein,
-        carbs,
-        fat,
-        fiber,
-      });
-
+    const result = await addIngredient(
+      EMPTY_FORM_STATE,
+      new FormData(e.currentTarget),
+    );
+    setIsPending(false);
+    if (result.status === "success") {
       setSuccess(true);
       setTimeout(() => {
         router.refresh();
         router.push("/ingredients");
       }, 1500);
-    } catch (err: any) {
-      console.error("Failed to add ingredient:", err);
-      setError(err.message || "Failed to add ingredient");
-    } finally {
-      setIsPending(false);
+    } else {
+      setError(result.message ?? "The food was not saved");
     }
   };
 
@@ -127,72 +101,15 @@ export default function AddIngredientForm() {
           </h2>
 
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            <Field label="Calories (kcal)">
-              <input
-                type="number"
-                inputMode="decimal"
-                id="calories"
-                name="calories"
-                min={0}
-                defaultValue={0}
-                className="input"
-              />
-            </Field>
-            <Field label="Protein (g)">
-              <input
-                type="number"
-                inputMode="decimal"
-                id="protein"
-                name="protein"
-                min={0}
-                step="0.1"
-                defaultValue={0}
-                className="input"
-              />
-            </Field>
-            <Field label="Carbs (g)">
-              <input
-                type="number"
-                inputMode="decimal"
-                id="carbs"
-                name="carbs"
-                min={0}
-                step="0.1"
-                defaultValue={0}
-                className="input"
-              />
-            </Field>
-            <Field label="Fat (g)">
-              <input
-                type="number"
-                inputMode="decimal"
-                id="fat"
-                name="fat"
-                min={0}
-                step="0.1"
-                defaultValue={0}
-                className="input"
-              />
-            </Field>
-            <Field label="Fiber (g)">
-              <input
-                type="number"
-                inputMode="decimal"
-                id="fiber"
-                name="fiber"
-                min={0}
-                step="0.1"
-                defaultValue={0}
-                className="input"
-              />
-            </Field>
+            <FoodNutrition />
             <Field label="Serving Size (g)">
               <input
                 type="number"
                 inputMode="decimal"
                 id="servingSize"
                 name="servingSize"
-                min={1}
+                min={0}
+                step="any"
                 defaultValue={100}
                 className="input"
               />

@@ -3,7 +3,9 @@
 import { useState } from "react";
 import Loading from "@/components/Loading";
 import { useRouter } from "next/navigation";
-import { updateIngredientData, type Ingredient } from "@/data/ingredient";
+import { updateIngredient, type Ingredient } from "@/data/ingredient";
+import { EMPTY_FORM_STATE } from "@/helper/FormErrorHandler";
+import { FoodNutrition } from "@/components/foods/FoodNutrition";
 import { slugOf } from "@/lib/slug";
 import { Field } from "@/components/ui/field";
 
@@ -23,53 +25,26 @@ export default function EditIngredientForm({
     setError(null);
     setSuccess(false);
 
-    const formData = new FormData(e.currentTarget);
-    const name = formData.get("name") as string;
-    const brand = formData.get("brand") as string;
-    const barcode = formData.get("barcode") as string;
-    const servingSize =
-      parseFloat(formData.get("servingSize") as string) || 100;
-    const calories = parseInt(formData.get("calories") as string) || 0;
-    const protein = parseFloat(formData.get("protein") as string) || 0;
-    const carbs = parseFloat(formData.get("carbs") as string) || 0;
-    const fat = parseFloat(formData.get("fat") as string) || 0;
-    const fiber = parseFloat(formData.get("fiber") as string) || 0;
-    const isVerified = (formData.get("isVerified") as string) === "on";
-
-    if (!name || isNaN(calories)) {
-      setError("Name and calories are required");
-      setIsPending(false);
-      return;
-    }
-
-    try {
-      await updateIngredientData(ingredient.id, {
-        name,
-        brand,
-        barcode,
-        servingSize,
-        calories,
-        protein,
-        carbs,
-        fat,
-        fiber,
-        isVerified,
-      });
-
+    const result = await updateIngredient(
+      EMPTY_FORM_STATE,
+      new FormData(e.currentTarget),
+    );
+    setIsPending(false);
+    if (result.status === "success") {
       setSuccess(true);
       setTimeout(() => {
         router.refresh();
         router.push(`/ingredients/${slugOf(ingredient)}`);
       }, 1000);
-    } catch (err: any) {
-      setError(err.message || "Failed to update ingredient");
-    } finally {
-      setIsPending(false);
+    } else {
+      setError(result.message ?? "The food was not saved");
     }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      <input type="hidden" name="id" value={ingredient.id} />
+      <input type="hidden" name="servingUnit" value={ingredient.servingUnit} />
       <div className="card p-6 space-y-5">
         <h2 className="font-semibold text-foreground flex items-center gap-2">
           Basic Information
@@ -112,72 +87,15 @@ export default function EditIngredientForm({
         </h2>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-          <Field label="Calories (kcal)">
-            <input
-              type="number"
-              inputMode="decimal"
-              id="calories"
-              name="calories"
-              min={0}
-              defaultValue={ingredient.caloriesPer100g}
-              className="input"
-            />
-          </Field>
-          <Field label="Protein (g)">
-            <input
-              type="number"
-              inputMode="decimal"
-              id="protein"
-              name="protein"
-              min={0}
-              step="0.1"
-              defaultValue={ingredient.proteinPer100g}
-              className="input"
-            />
-          </Field>
-          <Field label="Carbs (g)">
-            <input
-              type="number"
-              inputMode="decimal"
-              id="carbs"
-              name="carbs"
-              min={0}
-              step="0.1"
-              defaultValue={ingredient.carbsPer100g}
-              className="input"
-            />
-          </Field>
-          <Field label="Fat (g)">
-            <input
-              type="number"
-              inputMode="decimal"
-              id="fat"
-              name="fat"
-              min={0}
-              step="0.1"
-              defaultValue={ingredient.fatPer100g}
-              className="input"
-            />
-          </Field>
-          <Field label="Fiber (g)">
-            <input
-              type="number"
-              inputMode="decimal"
-              id="fiber"
-              name="fiber"
-              min={0}
-              step="0.1"
-              defaultValue={ingredient.fiberPer100g ?? 0}
-              className="input"
-            />
-          </Field>
-          <Field label="Serving Size (g)">
+          <FoodNutrition food={ingredient} />
+          <Field label={`Serving Size (${ingredient.servingUnit})`}>
             <input
               type="number"
               inputMode="decimal"
               id="servingSize"
               name="servingSize"
-              min={1}
+              min={0}
+              step="any"
               defaultValue={ingredient.servingSize}
               className="input"
             />

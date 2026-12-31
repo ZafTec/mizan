@@ -9,6 +9,7 @@ import {
 } from "@/helper/FormErrorHandler";
 import { Ingredient } from "@/data/ingredient";
 import Loading from "@/components/Loading";
+import { FoodNutrition } from "@/components/foods/FoodNutrition";
 import { Field } from "@/components/ui/field";
 
 interface IngredientFormProps {
@@ -62,6 +63,22 @@ export default function IngredientForm({
               required
             />
           </Field>
+          <Field label="Brand (optional)">
+            <input
+              type="text"
+              name="brand"
+              defaultValue={initialData?.brand ?? ""}
+              className="input"
+            />
+          </Field>
+          <Field label="Barcode (optional)">
+            <input
+              type="text"
+              name="barcode"
+              defaultValue={initialData?.barcode ?? ""}
+              className="input"
+            />
+          </Field>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
@@ -76,7 +93,7 @@ export default function IngredientForm({
               name="servingSize"
               defaultValue={initialData?.servingSize || 100}
               className="input"
-              step="0.1"
+              step="any"
               required
             />
           </Field>
@@ -112,70 +129,8 @@ export default function IngredientForm({
           Nutrition (per 100g)
         </h2>
 
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-          <Field label="Calories">
-            <input
-              type="number"
-              inputMode="decimal"
-              id="calories"
-              name="calories"
-              defaultValue={initialData?.caloriesPer100g}
-              className="input"
-              placeholder="0"
-              required
-            />
-          </Field>
-          <Field label="Protein (g)" labelClassName="text-protein">
-            <input
-              type="number"
-              inputMode="decimal"
-              id="protein"
-              name="protein"
-              defaultValue={initialData?.proteinPer100g}
-              className="input"
-              step="0.1"
-              placeholder="0"
-              required
-            />
-          </Field>
-          <Field label="Carbs (g)" labelClassName="text-carbs">
-            <input
-              type="number"
-              inputMode="decimal"
-              id="carbs"
-              name="carbs"
-              defaultValue={initialData?.carbsPer100g}
-              className="input"
-              step="0.1"
-              placeholder="0"
-              required
-            />
-          </Field>
-          <Field label="Fat (g)" labelClassName="text-fat">
-            <input
-              type="number"
-              inputMode="decimal"
-              id="fat"
-              name="fat"
-              defaultValue={initialData?.fatPer100g}
-              className="input"
-              step="0.1"
-              placeholder="0"
-              required
-            />
-          </Field>
-          <Field label="Fiber (g)">
-            <input
-              type="number"
-              inputMode="decimal"
-              id="fiber"
-              name="fiber"
-              defaultValue={initialData?.fiberPer100g}
-              className="input"
-              step="0.1"
-              placeholder="0"
-            />
-          </Field>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <FoodNutrition food={initialData} />
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
           Important: All nutrition values must be provided{" "}

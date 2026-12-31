@@ -75,6 +75,24 @@ const oats: Ingredient = {
   fiberPer100g: 11,
 };
 const foods = [food, oats];
+/** A food with every value set. No list shows it. */
+const soyMilk: Ingredient = {
+  ...food,
+  id: "33333333-3333-4333-8333-333333333334",
+  slug: "soy-milk",
+  name: "Soy milk",
+  brand: "Alem",
+  barcode: "6291000000017",
+  servingSize: 200,
+  servingUnit: "ml",
+  caloriesPer100g: 42.5,
+  proteinPer100g: 3.25,
+  carbsPer100g: 1.75,
+  fatPer100g: 1.8,
+  fiberPer100g: 0,
+  sugarPer100g: 0.75,
+  sodiumPer100g: 38,
+};
 const user = {
   id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   email: "alex@example.test",
@@ -2363,9 +2381,18 @@ const server = Bun.serve({
         ),
       );
     }
+    if (path === `/api/Foods/${soyMilk.id}` && method === "PUT") {
+      state.writes.push({
+        path,
+        body: (await request.json()) as Record<string, unknown>,
+      });
+      return json({ success: true });
+    }
     if (path.startsWith("/api/Foods/"))
       return json(
-        foods.find((item) => item.id === path.split("/").at(-1)) ?? null,
+        [...foods, soyMilk].find((item) =>
+          [item.id, item.slug].includes(path.split("/").at(-1)!),
+        ) ?? null,
       );
     if (path === "/api/Recipes" && method === "POST") {
       // CreateRecipeCommand: nutrition is summed from the lines that name a
