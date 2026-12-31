@@ -82,6 +82,7 @@ fun TodayScreen(
     onMove: (Long) -> Unit,
     onRefresh: () -> Unit,
     onLog: (mealType: String?) -> Unit,
+    onGoal: () -> Unit,
     onAddWater: (Int) -> Unit,
     onRemove: (MealLine) -> Unit,
     onAddMeasurement: () -> Unit,
@@ -128,7 +129,7 @@ fun TodayScreen(
                 }
                 val day = state.day
                 if (day != null) {
-                    item("nutrition") { NutritionSummary(day.nutrition) }
+                    item("nutrition") { NutritionSummary(day.nutrition, onGoal) }
                     day.meals.forEach { meal -> meal(meal, onAdd = { onLog(meal.type) }, onSelect = { removing = it }) }
                     item("water") { Water(day.hydration, enabled = !state.busy, onAddWater) }
                     item("workouts") { DayWorkouts(day.workouts, unfinished, onWorkout, onResumeWorkout, onWorkouts) }
@@ -183,26 +184,36 @@ private fun DateHeader(date: LocalDate, today: LocalDate, onMove: (Long) -> Unit
 }
 
 @Composable
-private fun NutritionSummary(day: DailyNutrition) {
+private fun NutritionSummary(day: DailyNutrition, onGoal: () -> Unit) {
     val target = day.targetCalories
     Column(Modifier.padding(top = 16.dp, bottom = 12.dp)) {
-        MutedText(stringResource(R.string.calories))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(figure(day.totalCalories), Modifier.alignByBaseline(), style = MaterialTheme.typography.headlineLarge)
-            MutedText(
-                if (target != null) {
-                    stringResource(R.string.kcal_of_target, figure(target))
-                } else {
-                    stringResource(R.string.kcal, "").trim()
-                },
-                Modifier.alignByBaseline(),
-            )
+        // Beside both lines, so the button adds no height of its own.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                MutedText(stringResource(R.string.calories))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(figure(day.totalCalories), Modifier.alignByBaseline(), style = MaterialTheme.typography.headlineLarge)
+                    MutedText(
+                        if (target != null) {
+                            stringResource(R.string.kcal_of_target, figure(target))
+                        } else {
+                            stringResource(R.string.kcal, "").trim()
+                        },
+                        Modifier.alignByBaseline(),
+                    )
+                }
+            }
+            if (target != null) QuietButton(stringResource(R.string.goal), onGoal)
         }
         if (target != null) Bar(day.totalCalories, target, MaterialTheme.ledger.teal, Modifier.padding(top = 8.dp))
         Row(Modifier.padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Macro(stringResource(R.string.protein), day.totalProtein, day.targetProtein, MaterialTheme.ledger.teal, Modifier.weight(1f))
             Macro(stringResource(R.string.carbs), day.totalCarbs, day.targetCarbs, MaterialTheme.ledger.carbs, Modifier.weight(1f))
             Macro(stringResource(R.string.fat), day.totalFat, day.targetFat, MaterialTheme.ledger.fat, Modifier.weight(1f))
+        }
+        if (target == null) {
+            MutedText(stringResource(R.string.set_targets_why), Modifier.padding(top = 16.dp, bottom = 12.dp))
+            SecondaryButton(stringResource(R.string.set_targets), onGoal)
         }
     }
 }

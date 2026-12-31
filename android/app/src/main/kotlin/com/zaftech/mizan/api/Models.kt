@@ -161,3 +161,83 @@ data class RegisterDevice(val token: String, val platform: String, val deviceNam
 
 @Serializable
 data class Device(val id: String)
+
+/** What a person aims for: the targets of a day, and those of the body. */
+@Serializable
+data class Goal(
+    /** Null while it is being set. */
+    val id: String? = null,
+    val goalType: String? = null,
+    val targetCalories: Double? = null,
+    val targetProteinGrams: Double? = null,
+    val targetCarbsGrams: Double? = null,
+    val targetFatGrams: Double? = null,
+    val targetFiberGrams: Double? = null,
+    val targetProteinCalorieRatio: Double? = null,
+    val targetWeight: Double? = null,
+    val weightUnit: String? = null,
+    val targetBodyFatPercentage: Double? = null,
+    val targetMuscleMassKg: Double? = null,
+    val targetDate: String? = null,
+)
+
+/** The same targets as they are sent: Mizan takes whole calories only. */
+@Serializable
+data class SetGoal(
+    val goalType: String,
+    val targetCalories: Int,
+    val targetProteinGrams: Double? = null,
+    val targetCarbsGrams: Double? = null,
+    val targetFatGrams: Double? = null,
+    val targetFiberGrams: Double? = null,
+    val targetProteinCalorieRatio: Double? = null,
+    val targetWeight: Double? = null,
+    val weightUnit: String? = null,
+    val targetBodyFatPercentage: Double? = null,
+    val targetMuscleMassKg: Double? = null,
+    val targetDate: String? = null,
+)
+
+/** The goal is saved whatever [warnings] say. */
+@Serializable
+data class GoalSaved(val warnings: List<String> = emptyList())
+
+/** The share of the calories each target takes, in percent; null without that target. */
+@Serializable
+data class MacroSplit(
+    val proteinPercent: Double? = null,
+    val carbsPercent: Double? = null,
+    val fatPercent: Double? = null,
+    /** The targets hold more energy than the calories. */
+    val over: Boolean = false,
+)
+
+@Serializable
+data class EstimateInput(
+    val sex: String,
+    val age: Double,
+    val weight: Double,
+    val weightUnit: String,
+    val heightCm: Double? = null,
+    val heightFeet: Double? = null,
+    val heightInches: Double? = null,
+    val activity: String,
+)
+
+/** Null when Mizan cannot estimate from such numbers. */
+@Serializable
+data class CalorieEstimate(val caloriesPerDay: Int? = null)
+
+@Serializable
+data class GoalHistory(val progressEntries: List<CheckIn> = emptyList())
+
+@Serializable
+data class CheckIn(
+    val id: String,
+    val date: String,
+    val actualCalories: Double,
+    val actualWeight: Double? = null,
+    val notes: String? = null,
+) {
+    val day: LocalDate get() = LocalDate.parse(date.take(10))
+}

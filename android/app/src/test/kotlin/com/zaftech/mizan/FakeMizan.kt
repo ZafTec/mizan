@@ -45,6 +45,13 @@ class FakeMizan : AutoCloseable {
 
     @Volatile var recipesFail = false
 
+    /** What the person set, or null for someone who has no goal yet. */
+    @Volatile var goal: JsonObject? = Json.parseToJsonElement(
+        """{"id":"goal-1","goalType":"weight_loss","targetCalories":2100,"targetProteinGrams":150,"targetCarbsGrams":210,
+           "targetFatGrams":70.5,"targetWeight":72.00,"weightUnit":"kg"}""",
+    ).jsonObject
+    @Volatile var goalWarnings = "[]"
+
     /** Null is Google sign-in switched off in the admin area. */
     @Volatile var googleClientId: String? = "web-client"
 
@@ -109,6 +116,21 @@ class FakeMizan : AutoCloseable {
         gym.answer(request.method, request.url, body, key)?.let { (status, answer) -> return json(answer, status) }
 
         return when (line) {
+            "GET /api/Goals" -> goal?.let { json(it.toString()) } ?: MockResponse.Builder().code(204).build()
+            "POST /api/Goals" -> {
+                goal = JsonObject(Json.parseToJsonElement(body).jsonObject + ("id" to JsonPrimitive("goal-2")))
+                json("""{"id":"goal-2","success":true,"warnings":$goalWarnings}""", 201)
+            }
+            "DELETE /api/Goals/goal-1" -> {
+                goal = null
+                MockResponse.Builder().code(204).build()
+            }
+            "GET /api/Goals/split" -> json("""{"proteinPercent":28.57,"carbsPercent":40,"fatPercent":30.21,"over":false}""")
+            "POST /api/Goals/estimate" -> json("""{"caloriesPerDay":2556}""")
+            "GET /api/Goals/progress" -> json(
+                """{"progressEntries":[{"id":"check-1","date":"2026-01-15","actualCalories":2040,"actualWeight":78.5,"notes":null}]}""",
+            )
+            "DELETE /api/Goals/progress/check-1" -> MockResponse.Builder().code(204).build()
             "GET /api/BodyMeasurements" -> json(measurements(request.url.queryParameter("from"), request.url.queryParameter("page")?.toInt() ?: 1))
             "POST /api/BodyMeasurements" -> {
                 val values = Json.parseToJsonElement(body).jsonObject
@@ -119,7 +141,7 @@ class FakeMizan : AutoCloseable {
             "GET /api/Meals" -> json(diary())
             "GET /api/Nutrition/daily" -> json(
                 """{"totalCalories":${1240 + 130 * loggedByKey.size},"totalProtein":80.4,"totalCarbs":120,"totalFat":40,
-                   "targetCalories":2100,"targetProtein":150,"targetCarbs":210,"targetFat":70,"date":"2026-12-28","mealBreakdown":[]}""",
+                   ${goal?.let { """"targetCalories":${it["targetCalories"]},"targetProtein":${it["targetProteinGrams"]},""" }.orEmpty()}"date":"2026-12-28","mealBreakdown":[]}""",
             )
             "GET /api/Hydration" -> json(hydration())
             "POST /api/Hydration/drinks" -> {

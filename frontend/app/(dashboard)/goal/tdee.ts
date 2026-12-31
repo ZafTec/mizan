@@ -1,58 +1,70 @@
-/**
- * The TDEE estimate the Goals page has always made in the browser
- * (Mifflin-St Jeor times an activity factor). Moved here unchanged from the
- * old single-file page; it only suggests a number for the calories field.
- */
-export const ACTIVITY_FACTORS = {
-  sedentary: { label: "Sedentary (desk job, little/no exercise)", value: 1.2 },
-  light: { label: "Light (exercise 1–3 days/week)", value: 1.375 },
-  moderate: { label: "Moderate (exercise 3–5 days/week)", value: 1.55 },
-  active: { label: "Active (hard exercise 6–7 days/week)", value: 1.725 },
-  extra: {
-    label: "Extra active (very hard exercise + physical job)",
-    value: 1.9,
-  },
+"use client";
+
+import { useEffect, useState } from "react";
+import { clientApi } from "@/lib/api.client";
+import type { components } from "@/types/api.generated";
+
+/** The activity levels the API knows, as the form names them. */
+export const ACTIVITY_LABELS = {
+  sedentary: "Sedentary (desk job, little/no exercise)",
+  light: "Light (exercise 1–3 days/week)",
+  moderate: "Moderate (exercise 3–5 days/week)",
+  active: "Active (hard exercise 6–7 days/week)",
+  extra: "Extra active (very hard exercise + physical job)",
 } as const;
 
-export type ActivityKey = keyof typeof ACTIVITY_FACTORS;
+export type ActivityKey = keyof typeof ACTIVITY_LABELS;
 
-export function calcTDEE(
-  sex: "male" | "female",
-  age: number,
-  weightKg: number,
-  heightCm: number,
-  activity: ActivityKey,
-): number {
-  const bmr =
-    sex === "male"
-      ? 10 * weightKg + 6.25 * heightCm - 5 * age + 5
-      : 10 * weightKg + 6.25 * heightCm - 5 * age - 161;
-  return Math.round(bmr * ACTIVITY_FACTORS[activity].value);
-}
+type EstimateInput = components["schemas"]["EnergyEstimateInput"];
+type EstimateResult = components["schemas"]["EnergyEstimateResult"];
 
-export interface TdeeInput {
-  sex: "male" | "female";
-  age: number | null;
-  weight: number | null;
-  weightUnit: "kg" | "lb";
-  heightCm: number | null;
-  heightFt: number | null;
-  heightIn: number | null;
-  heightUnit: "cm" | "ft";
-  activity: ActivityKey;
-}
+export type CalorieEstimate =
+  | { state: "incomplete" | "pending" | "impossible" | "failed" }
+  | { state: "ready"; calories: number };
 
-/** The estimate for what was typed, or null until age, weight and height are there. */
-export function estimateTdee(input: TdeeInput): number | null {
-  const a = input.age === null ? NaN : Math.trunc(input.age);
-  const w = input.weight ?? NaN;
-  const hCm =
-    input.heightUnit === "cm"
-      ? (input.heightCm ?? NaN)
-      : Math.trunc(input.heightFt ?? 0) * 30.48 + (input.heightIn ?? 0) * 2.54;
-  const wKg = input.weightUnit === "lb" ? w * 0.453592 : w;
-  if (!isNaN(a) && a > 0 && !isNaN(wKg) && wKg > 0 && hCm > 0) {
-    return calcTDEE(input.sex, a, wKg, hCm, input.activity);
-  }
-  return null;
+/**
+ * The calorie estimate for what was typed, from POST /api/Goals/estimate. The
+ * formula lives in the backend (EnergyEstimate). An answer counts only for the
+ * input it was asked with, so the page never offers a number that belongs to an
+ * earlier entry.
+ */
+export function useCalorieEstimate(input: EstimateInput): CalorieEstimate {
+  const [answer, setAnswer] = useState<{
+    body: string;
+    estimate: CalorieEstimate;
+  } | null>(null);
+  const body = JSON.stringify(input);
+  const complete =
+    input.age !== null &&
+    input.weight !== null &&
+    (input.heightCm !== null || input.heightFeet !== null);
+
+  useEffect(() => {
+    if (!complete) return;
+    let current = true;
+    const settle = (estimate: CalorieEstimate) => {
+      if (current) setAnswer({ body, estimate });
+    };
+    const timer = setTimeout(() => {
+      clientApi<EstimateResult>("/api/Goals/estimate", {
+        method: "POST",
+        body: JSON.parse(body) as EstimateInput,
+      })
+        .then(({ caloriesPerDay }) =>
+          settle(
+            caloriesPerDay == null
+              ? { state: "impossible" }
+              : { state: "ready", calories: caloriesPerDay },
+          ),
+        )
+        .catch(() => settle({ state: "failed" }));
+    }, 150);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [body, complete]);
+
+  if (!complete) return { state: "incomplete" };
+  return answer?.body === body ? answer.estimate : { state: "pending" };
 }

@@ -72,6 +72,32 @@ class MizanApi(
         send(Request.Builder().url(url("BodyMeasurements/$id")).delete())
     }
 
+    /** Null while the person has none, which Mizan answers with nothing at all. */
+    suspend fun goal(): Goal? =
+        send(Request.Builder().url(url("Goals"))).takeIf { it.isNotBlank() }?.let { decodeAnswer<Goal?>(it) }
+
+    suspend fun setGoal(goal: SetGoal, key: String): GoalSaved =
+        decodeAnswer(send(post("Goals", MizanJson.encodeToString(goal)).header(IDEMPOTENCY_KEY, key)))
+
+    suspend fun deleteGoal(id: String) {
+        send(Request.Builder().url(url("Goals/$id")).delete())
+    }
+
+    suspend fun macroSplit(calories: Int, protein: Double?, carbs: Double?, fat: Double?): MacroSplit {
+        val grams = listOf("protein" to protein, "carbs" to carbs, "fat" to fat)
+        val typed = grams.mapNotNull { (name, value) -> value?.let { name to it } }
+        return read(url("Goals/split", "calories" to calories, *typed.toTypedArray()))
+    }
+
+    suspend fun estimateCalories(input: EstimateInput): Int? =
+        decodeAnswer<CalorieEstimate>(send(post("Goals/estimate", MizanJson.encodeToString(input)))).caloriesPerDay
+
+    suspend fun checkIns(): List<CheckIn> = read<GoalHistory>(url("Goals/progress", "days" to 90)).progressEntries
+
+    suspend fun deleteCheckIn(id: String) {
+        send(Request.Builder().url(url("Goals/progress/$id")).delete())
+    }
+
     /** Newest first. */
     suspend fun workouts(page: Int, pageSize: Int): WorkoutPage =
         read(url("Workouts", "page" to page, "pageSize" to pageSize))

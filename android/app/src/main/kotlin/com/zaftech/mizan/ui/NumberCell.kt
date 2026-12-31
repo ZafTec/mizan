@@ -109,5 +109,5 @@ private fun number(text: String): Double? =
     text.trim().takeIf { it.all { char -> char.isDigit() || char in ".," } }?.replace(',', '.')?.toDoubleOrNull()?.takeIf { it >= 0 && it.isFinite() }
 
 /** As a person would type it, to two places. */
-private fun typed(value: Double?): String =
+internal fun typed(value: Double?): String =
     value?.let { BigDecimal(it).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString() }.orEmpty()
