@@ -152,18 +152,20 @@ fun <T> LoadedPage(
     state: Loaded<T>,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
     bottom: @Composable (ColumnScope.() -> Unit)? = null,
     trailing: @Composable (T) -> Unit = {},
     /** What the page has to say about what was just done. */
     notice: String? = null,
+    list: LazyListState = rememberLazyListState(),
     content: LazyListScope.(T) -> Unit,
 ) {
-    val list = rememberLazyListState()
     // They come in above what the person was looking at.
     LaunchedEffect(state.error, notice) { if (state.error != null || notice != null) list.animateScrollToItem(0) }
     ListPage(
         title,
         onBack,
+        modifier,
         trailing = { state.value?.let { trailing(it) } },
         bottom = bottom,
         refreshing = state.loading && state.value != null,

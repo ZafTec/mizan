@@ -652,6 +652,71 @@ class MizanApi(
         send(post("Chat/send", MizanJson.encodeToString(SendMessage(conversation, text))).header(IDEMPOTENCY_KEY, key))
     }
 
+    /** Null for someone who has not joined. */
+    suspend fun socialProfile(): SocialProfile? = try {
+        read<SocialProfile>(url("Social/profile"))
+    } catch (e: ApiException) {
+        if (e.status == 404) null else throw e
+    }
+
+    suspend fun saveSocialProfile(profile: SaveSocialProfile) {
+        send(post("Social/profile", MizanJson.encodeToString(profile)))
+    }
+
+    suspend fun deleteSocialProfile() {
+        send(Request.Builder().url(url("Social/profile")).delete())
+    }
+
+    /** The old private link stops working. */
+    suspend fun newShareLink() {
+        send(post("Social/profile/rotate-token", "{}"))
+    }
+
+    /** Those who follow the person, and those who ask to. */
+    suspend fun followers(): List<Follow> = read(url("Social/follows", "direction" to "in"))
+
+    suspend fun following(): List<Follow> = read(url("Social/follows", "direction" to "out"))
+
+    suspend fun askToFollow(token: String) {
+        send(post("Social/follows", MizanJson.encodeToString(AskToFollow(token))))
+    }
+
+    suspend fun answerFollow(id: String, accept: Boolean) {
+        send(post("Social/follows/$id/respond", MizanJson.encodeToString(AnswerFollow(accept))))
+    }
+
+    /** Ends it from either side. */
+    suspend fun endFollow(id: String) {
+        send(Request.Builder().url(url("Social/follows/$id")).delete())
+    }
+
+    /** The newest posts of the person and those they follow. */
+    suspend fun feed(page: Int): Feed = read(url("Social/feed", "page" to page, "pageSize" to POSTS))
+
+    suspend fun deletePost(id: String) {
+        send(Request.Builder().url(url("Social/feed/$id")).delete())
+    }
+
+    suspend fun react(post: String, emoji: String) {
+        send(post("Social/feed/$post/reactions", MizanJson.encodeToString(React(emoji))))
+    }
+
+    suspend fun takeReactionBack(post: String, emoji: String) {
+        send(Request.Builder().url(url("Social/feed/$post/reactions", "emoji" to emoji)).delete())
+    }
+
+    suspend fun comment(post: String, text: String, key: String) {
+        send(post("Social/feed/$post/comments", MizanJson.encodeToString(WriteComment(text))).header(IDEMPOTENCY_KEY, key))
+    }
+
+    suspend fun deleteComment(id: String) {
+        send(Request.Builder().url(url("Social/comments/$id")).delete())
+    }
+
+    suspend fun report(report: ReportContent, key: String) {
+        send(post("Social/reports", MizanJson.encodeToString(report)).header(IDEMPOTENCY_KEY, key))
+    }
+
     suspend fun notices(page: Int): NoticePage = read(url("Notifications", "page" to page, "pageSize" to NOTICES))
 
     suspend fun unreadNotices(): Int = read<UnreadNotices>(url("Notifications/unread-count")).unreadCount
@@ -734,6 +799,7 @@ class MizanApi(
         /** On each page. */
         const val NOTICES = 30
         const val COACHES = 100
+        const val POSTS = 30
 
         /** More than there are. */
         const val ALL_BADGES = 100

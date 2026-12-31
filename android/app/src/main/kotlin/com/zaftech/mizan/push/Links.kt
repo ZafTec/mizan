@@ -13,6 +13,8 @@ sealed interface Place {
     data object Measurements : Place
     data object Household : Place
     data object Coach : Place
+    data object Circle : Place
+    data object People : Place
     data class Plan(val slug: String, val day: String?) : Place
     data class Food(val slug: String) : Place
     data class Recipe(val slug: String) : Place
@@ -50,6 +52,8 @@ private val PAGES = mapOf(
     "body-measurements" to Place.Measurements,
     "profile/household" to Place.Household,
     "trainers/my-trainer" to Place.Coach,
+    "social" to Place.Circle,
+    "social/profile" to Place.People,
 )
 
 /** Pages of the website next to those of a plan, a food and a recipe. */

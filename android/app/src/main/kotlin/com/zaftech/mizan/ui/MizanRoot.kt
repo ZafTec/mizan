@@ -41,6 +41,7 @@ import com.zaftech.mizan.api.Recipe
 import com.zaftech.mizan.api.RecipeDetails
 import com.zaftech.mizan.api.Reminder
 import com.zaftech.mizan.api.ShoppingItem
+import com.zaftech.mizan.api.SocialProfile
 import com.zaftech.mizan.api.Suggestion
 import com.zaftech.mizan.auth.GooglePicker
 import com.zaftech.mizan.auth.Session
@@ -176,6 +177,17 @@ import com.zaftech.mizan.ui.signin.ForgotPasswordScreen
 import com.zaftech.mizan.ui.signin.RegisterScreen
 import com.zaftech.mizan.ui.signin.SignInScreen
 import com.zaftech.mizan.ui.signin.SignInViewModel
+import com.zaftech.mizan.ui.social.CircleScreen
+import com.zaftech.mizan.ui.social.CircleViewModel
+import com.zaftech.mizan.ui.social.EditProfileScreen
+import com.zaftech.mizan.ui.social.EditProfileViewModel
+import com.zaftech.mizan.ui.social.FollowScreen
+import com.zaftech.mizan.ui.social.FollowViewModel
+import com.zaftech.mizan.ui.social.PeopleActions
+import com.zaftech.mizan.ui.social.PeopleScreen
+import com.zaftech.mizan.ui.social.PeopleViewModel
+import com.zaftech.mizan.ui.social.PostScreen
+import com.zaftech.mizan.ui.social.PostViewModel
 import com.zaftech.mizan.ui.theme.MizanTheme
 import com.zaftech.mizan.ui.today.Notices
 import com.zaftech.mizan.ui.today.TodayScreen
@@ -329,6 +341,21 @@ private data class MessagesKey(
     val name: String,
     val canMessage: Boolean,
 ) : NavKey
+
+@Serializable
+private data class CircleKey(val visit: String) : NavKey
+
+@Serializable
+private data class PostKey(val visit: String, val post: String) : NavKey
+
+@Serializable
+private data class PeopleKey(val visit: String) : NavKey
+
+@Serializable
+private data class EditProfileKey(val visit: String, val profile: SocialProfile?) : NavKey
+
+@Serializable
+private data class FollowKey(val visit: String) : NavKey
 
 @Serializable
 private data class SettingsKey(val visit: String) : NavKey
@@ -583,6 +610,8 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
             Place.Measurements -> MeasurementsKey(visit)
             Place.Household -> HouseholdKey(visit)
             Place.Coach -> CoachKey(visit)
+            Place.Circle -> CircleKey(visit)
+            Place.People -> PeopleKey(visit)
             is Place.Plan -> PlanKey(visit, place.slug, place.day)
             is Place.Food -> FoodKey(visit, place.slug)
             is Place.Recipe -> RecipeKey(visit, place.slug)
@@ -686,6 +715,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onWorkouts = { open(key, WorkoutsKey(visit)) },
                         onMeasurements = { open(key, MeasurementsKey(visit)) },
                         onHousehold = { open(key, HouseholdKey(visit)) },
+                        onCircle = { open(key, CircleKey(visit)) },
                         onCoach = { open(key, CoachKey(visit)) },
                         onSettings = { open(key, SettingsKey(visit)) },
                         onPrivacy = { openPage(PRIVACY_POLICY) },
@@ -792,6 +822,49 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                 val model = viewModel { MessagesViewModel(services.api, key.relationship) }
                 val state by model.state.collectAsStateWithLifecycle()
                 MessagesScreen(state, model, Correspondent(key.userId, key.name, key.canMessage), onBack = { close(key) })
+            }
+            entry<CircleKey> { key ->
+                val model = viewModel { CircleViewModel(services.api) }
+                CircleScreen(
+                    loaded(model) { },
+                    model,
+                    onJoin = { open(key, EditProfileKey(visit, profile = null)) },
+                    onPeople = { open(key, PeopleKey(visit)) },
+                    onPost = { open(key, PostKey(visit, it.id)) },
+                    onBack = { close(key) },
+                )
+            }
+            entry<PostKey> { key ->
+                val model = viewModel { PostViewModel(services.api, key.post) }
+                PostScreen(loaded(model) { close(key) }, model, onBack = { close(key) })
+            }
+            entry<PeopleKey> { key ->
+                val model = viewModel { PeopleViewModel(services.api) }
+                val context = LocalContext.current
+                val title = stringResource(R.string.follow_me)
+                PeopleScreen(
+                    loaded(model) { },
+                    model,
+                    PeopleActions(
+                        onBack = { close(key) },
+                        onEdit = { open(key, EditProfileKey(visit, it)) },
+                        onFollow = { open(key, FollowKey(visit)) },
+                        onShare = { shareLink(context, title, it) },
+                        linkOf = services::followPage,
+                    ),
+                )
+            }
+            entry<EditProfileKey> { key ->
+                val model = viewModel { EditProfileViewModel(services.api, key.profile) }
+                val state by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(state.saved) { if (state.saved != null) close(key) }
+                EditProfileScreen(state, model, new = key.profile == null, onBack = { close(key) })
+            }
+            entry<FollowKey> { key ->
+                val model = viewModel { FollowViewModel(services.api) }
+                val state by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(state.saved) { if (state.saved != null) close(key) }
+                FollowScreen(state, model, onBack = { close(key) })
             }
             entry<InviteKey> { key ->
                 val model = viewModel { InviteViewModel(services.api, key.household) }

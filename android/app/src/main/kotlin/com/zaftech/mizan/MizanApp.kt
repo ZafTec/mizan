@@ -98,6 +98,9 @@ class Services(
 
     fun recipePage(slug: String) = "$publicOrigin/recipes/$slug"
 
+    /** Where somebody asks to follow the person whose private link has this [token]. */
+    fun followPage(token: String) = "$publicOrigin/u/share?t=$token"
+
     val push = pushSetup?.let { Push(it, api, auth, scope, io) }
 
     val workouts = WorkoutSession(api, workoutFile, scope, io)
