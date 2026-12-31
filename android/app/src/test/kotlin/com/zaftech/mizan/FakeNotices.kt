@@ -21,6 +21,18 @@ class FakeNotices {
         Notice("offer", "A year for the price of ten months", SENT, "marketing", "Until Sunday.", "/pricing"),
         Notice("old", "Welcome to Mizan", SENT, "account", readAt = SENT),
     )
+    /** The badges are earned a day apart from the other notices; each [slugs] comes above the one before it. */
+    fun earns(at: String, vararg slugs: Pair<String, String>) = synchronized(this) {
+        for ((slug, name) in slugs) {
+            notices = listOf(
+                Notice(
+                    slug, "Achievement unlocked: $name", at, "achievements", "Do what $name asks.", "/achievements?badge=$slug",
+                    facts = listOf(NoticeFact("Points", "+10"), NoticeFact("Category", "Nutrition")), type = "achievement_unlocked",
+                ),
+            ) + notices
+        }
+    }
+
     private var choices = NoticeChoices(
         listOf(
             NoticeKind("reminders", "Reminders", "The ones you set.", inApp = true, telegram = true, push = true, email = false),

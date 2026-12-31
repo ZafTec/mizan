@@ -383,6 +383,10 @@
     <string name="grams_of">%1$s of %2$s g</string>
     <string name="progress_of">%1$s of %2$s</string>
     <string name="badge">Badge</string>
+    <plurals name="badges_in_a_day">
+        <item quantity="one">%d badge earned</item>
+        <item quantity="other">%d badges earned</item>
+    </plurals>
     <string name="badges_earned">Badges earned</string>
     <string name="streak">Streak</string>
     <string name="longest_streak">Longest streak</string>

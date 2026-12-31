@@ -76,6 +76,25 @@ class NoticesStoryTest {
         await(hasContentDescription("Notifications"))
     }
 
+    @Test fun `a badge takes two lines, and those of one day share a row`() {
+        mizan.notices.earns("2026-12-01T10:00:00Z", "first-meal" to "First Meal")
+        mizan.notices.earns("2026-12-03T10:00:00Z", "century-club" to "Century Club", "gold-badge" to "Gold Badge")
+        compose.onNodeWithContentDescription("Notifications", substring = true).performClick()
+        val day = hasText("2 badges earned")
+        await(day)
+        compose.onNodeWithText("Gold Badge, Century Club", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Do what First Meal asks. · +10", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Nutrition", substring = true, useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("First Meal").performClick()
+        await(hasText("Fold it in paper"))
+        compose.onNodeWithContentDescription("Back").performClick()
+
+        await(day)
+        compose.onNode(day).performClick()
+        await(hasText("Badges earned"))
+        await { listOf("first-meal", "century-club", "gold-badge").all { mizan.requests("POST /api/Notifications/$it/read").size == 1 } }
+    }
+
     @Test fun `a page that the app lacks opens on the website`() {
         compose.runOnIdle { services.placeAsked.value = services.placeOf("/pricing") }
         await { opened == listOf("${mizan.origin}/pricing") }
