@@ -139,6 +139,9 @@ class FakeMizan : AutoCloseable {
         slow.set(line to wait)
     }
 
+    /** Whether the request of [neverAnswers] is here. One that the app cancels sooner never arrives, and the next is held instead. */
+    val holds: Boolean get() = slow.get() == null
+
     fun requests(start: String) = sent.filter { it.line.startsWith(start) }
 
     @Synchronized
