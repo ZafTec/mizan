@@ -29,13 +29,21 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.zaftech.mizan.Badges
 import com.zaftech.mizan.R
 import com.zaftech.mizan.api.Achievement
+import com.zaftech.mizan.api.ApiException
+import com.zaftech.mizan.api.MizanApi
 import com.zaftech.mizan.ui.LinkRow
 import com.zaftech.mizan.ui.ListPage
+import com.zaftech.mizan.ui.LoadingViewModel
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.dateText
 import com.zaftech.mizan.ui.figure
 import java.time.Instant
 import java.time.ZoneId
+
+/** The badge that a link names. */
+class BadgeViewModel(private val api: MizanApi, private val slug: String) : LoadingViewModel<Achievement>() {
+    override suspend fun load() = api.achievements().items.find { it.slug == slug } ?: throw ApiException(404, null, null)
+}
 
 /** One badge. An earned one folds itself out of a flat sheet when the page opens, and again when it is tapped. */
 @Composable

@@ -91,7 +91,7 @@ class PushStoryTest {
             "/meals/add" to Place.LogMeal,
             "$home/goal" to Place.Goal,
             "/achievements" to Place.Achievements,
-            "/achievements?badge=first-meal" to Place.FoldGuide("first-meal"),
+            "/achievements?badge=first-meal" to Place.Badge("first-meal"),
             "/workouts" to Place.Workouts,
             "/body-measurements" to Place.Measurements,
             "/meal-plan/week-1?day=2026-12-29" to Place.Plan("week-1", "2026-12-29"),

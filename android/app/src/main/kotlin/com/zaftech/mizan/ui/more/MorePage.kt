@@ -32,6 +32,9 @@ enum class MorePage(
     Circle(MoreTab.Training, R.string.training_circle, R.string.training_circle_detail, R.string.training_circle_words),
     Coach(MoreTab.Training, R.string.coach, R.string.coach_detail, R.string.coach_words),
 
+    /** Only for a trainer. */
+    Clients(MoreTab.Training, R.string.your_clients, R.string.your_clients_detail, R.string.your_clients_words),
+
     Goal(MoreTab.Progress, R.string.goal, R.string.goal_detail, R.string.goal_words),
     Trends(MoreTab.Progress, R.string.trends, R.string.progress_detail, R.string.trends_words),
     History(MoreTab.Progress, R.string.history, R.string.history_detail, R.string.history_words),

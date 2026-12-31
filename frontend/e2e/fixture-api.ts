@@ -1308,25 +1308,89 @@ const server = Bun.serve({
           },
         ];
       if (options.card)
-        state.notifications.unshift({
-          id: "f4200000-0000-4000-8000-000000000001",
-          type: "achievement",
-          kind: "achievements",
-          title: "Achievement unlocked: First Meal",
-          body: "Log your first meal",
-          linkUrl: "/achievements",
-          imageUrl: "/badges/128/achievement-gold-badge.png",
-          createdAt: `${today}T09:00:00Z`,
-          readAt: null,
-          actions: [
-            { label: "See achievements", path: "/achievements" },
-            { label: "Log a meal", path: "/log" },
-          ],
-          facts: [
-            { label: "Points", value: "+10" },
-            { label: "Category", value: "Nutrition" },
-          ],
-        });
+        state.notifications.unshift(
+          {
+            id: "f4200000-0000-4000-8000-000000000001",
+            type: "achievement_unlocked",
+            kind: "achievements",
+            title: "Achievement unlocked: First Meal",
+            body: "Log your first meal",
+            linkUrl: "/achievements?badge=first-meal",
+            imageUrl: "/badges/128/achievement-first-meal.png",
+            createdAt: `${today}T09:00:00Z`,
+            readAt: null,
+            actions: [
+              {
+                label: "See how to fold it",
+                path: "/achievements?badge=first-meal",
+              },
+              { label: "See achievements", path: "/achievements" },
+            ],
+            facts: [
+              { label: "Points", value: "+10" },
+              { label: "Category", value: "Nutrition" },
+            ],
+          },
+          {
+            id: "f4200000-0000-4000-8000-000000000002",
+            type: "achievement_unlocked",
+            kind: "achievements",
+            title: "Achievement unlocked: Gold Badge",
+            body: "Reach a 100-day streak",
+            linkUrl: "/achievements?badge=gold-badge",
+            imageUrl: "/badges/128/achievement-gold-badge.png",
+            createdAt: `2026-01-05T09:00:00Z`,
+            readAt: null,
+            actions: [
+              {
+                label: "See how to fold it",
+                path: "/achievements?badge=gold-badge",
+              },
+              { label: "See achievements", path: "/achievements" },
+            ],
+            facts: [
+              { label: "Points", value: "+50" },
+              { label: "Category", value: "Nutrition" },
+            ],
+          },
+          {
+            id: "f4200000-0000-4000-8000-000000000003",
+            type: "achievement_unlocked",
+            kind: "achievements",
+            title: "Achievement unlocked: Century Club",
+            body: "Log 100 meals",
+            linkUrl: "/achievements?badge=century-club",
+            imageUrl: "/badges/128/achievement-century-club.png",
+            createdAt: `2026-01-05T08:00:00Z`,
+            readAt: null,
+            actions: [
+              {
+                label: "See how to fold it",
+                path: "/achievements?badge=century-club",
+              },
+              { label: "See achievements", path: "/achievements" },
+            ],
+            facts: [
+              { label: "Points", value: "+20" },
+              { label: "Category", value: "Nutrition" },
+            ],
+          },
+          {
+            id: "f4200000-0000-4000-8000-000000000004",
+            type: "goal_reached",
+            kind: "achievements",
+            title: "You reached your target weight",
+            body: "You logged 74.8 kg, which meets your target weight of 75 kg.",
+            linkUrl: "/goal",
+            createdAt: "2026-01-04T08:00:00Z",
+            readAt: null,
+            actions: [{ label: "Open goal", path: "/goal" }],
+            facts: [
+              { label: "Target", value: "75 kg" },
+              { label: "Logged", value: "74.8 kg" },
+            ],
+          },
+        );
       state.failures = options.failures ?? [];
       state.writeFailures = options.writeFailures ?? {};
       state.userId = options.userId ?? user.id;

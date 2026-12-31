@@ -73,9 +73,9 @@ public class GetClientNutritionQueryHandler : IRequestHandler<GetClientNutrition
             .OrderBy(fl => fl.LoggedAt)
             .Select(fl => new FoodLogEntryDto(
                 fl.Id,
-                fl.Food != null ? fl.Food.Name : fl.Recipe != null ? fl.Recipe.Title : "Unknown",
-                fl.Servings,
-                fl.Food != null ? fl.Food.ServingUnit : "serving",
+                !string.IsNullOrEmpty(fl.Name) ? fl.Name : fl.Food != null ? fl.Food.Name : fl.Recipe != null ? fl.Recipe.Title : "Unknown",
+                fl.AmountGrams ?? fl.Servings,
+                fl.AmountGrams == null ? "serving" : fl.Food != null ? fl.Food.ServingUnit : "g",
                 fl.Calories ?? 0,
                 fl.ProteinGrams ?? 0,
                 fl.CarbsGrams ?? 0,

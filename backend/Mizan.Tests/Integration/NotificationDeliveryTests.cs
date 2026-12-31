@@ -69,6 +69,7 @@ public class NotificationDeliveryTests
         var row = list!.Items.Should().ContainSingle(n => n.Title == "Achievement unlocked: Card badge").Subject;
         row.Kind.Should().Be(NotificationKinds.Achievements);
         row.ImageUrl.Should().Be(sent.Card.ImageUrl);
+        row.LinkUrl.Should().Be("/achievements?badge=card-badge");
         row.Actions!.Select(action => (action.Label, action.Path)).Should().Equal(("See how to fold it", "/achievements?badge=card-badge"), ("See achievements", "/achievements"));
         _ = userId;
     }

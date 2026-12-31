@@ -228,7 +228,7 @@ test("on a tablet the notifications are a drawer over the page, which keeps its 
   await expect(bell(page)).toBeFocused();
 });
 
-test("a notification shows its badge, facts and actions, and an action opens its page", async ({
+test("a badge takes two lines, those of one day share a row, and other notices keep their facts and actions", async ({
   context,
   page,
 }) => {
@@ -240,20 +240,29 @@ test("a notification shows its badge, facts and actions, and an action opens its
   await bell(page).click();
 
   const panel = page.getByRole("complementary", { name: "Notifications" });
-  const card = panel.getByRole("listitem").filter({
-    hasText: "Achievement unlocked: First Meal",
-  });
-  await expect(card.locator("img")).toHaveAttribute(
-    "src",
-    "/badges/128/achievement-gold-badge.png",
-  );
-  await expect(card).toContainText("Points +10");
-  await expect(card).toContainText("Category Nutrition");
-  await expect(card.getByRole("button", { name: "Log a meal" })).toBeVisible();
+  const row = (text: string) =>
+    panel.getByRole("listitem").filter({ hasText: text });
+  const goal = row("You reached your target weight");
+  await expect(goal).toContainText("Target 75 kg");
+  await expect(goal.getByRole("button", { name: "Open goal" })).toBeVisible();
 
-  await card.getByRole("button", { name: "See achievements" }).click();
+  const badge = row("First Meal");
+  await expect(badge.locator("img")).toHaveAttribute(
+    "src",
+    "/badges/128/achievement-first-meal.png",
+  );
+  await expect(badge).toContainText("Log your first meal · +10");
+  await expect(badge).not.toContainText("Nutrition");
+  await expect(badge.getByRole("button")).toHaveCount(1);
+
+  const day = row("2 badges earned");
+  await expect(day).toContainText("Gold Badge, Century Club");
+  await day.getByRole("button").click();
   await expect(page).toHaveURL(/\/achievements$/);
   expect(
     writesTo(await state(context), /^\/api\/Notifications\/[^/]+\/read$/),
-  ).toHaveLength(1);
+  ).toHaveLength(2);
+
+  await badge.getByRole("button").click();
+  await expect(page).toHaveURL(/\/achievements\?badge=first-meal$/);
 });

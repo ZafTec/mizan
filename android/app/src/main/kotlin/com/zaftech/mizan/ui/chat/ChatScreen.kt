@@ -68,7 +68,7 @@ import com.zaftech.mizan.ui.pageWidth
 /** Questions to the assistant, its answers, and what it did. */
 @Composable
 fun ChatScreen(state: ChatState, model: ChatViewModel, picture: () -> Uri, onBack: () -> Unit, onChats: (() -> Unit)?) {
-    state.report?.let { ReportDialog(it, model) }
+    ReportDialog(model.reports)
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { insets ->
         Column(Modifier.fillMaxSize().padding(insets).pageWidth()) {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -280,55 +280,9 @@ private fun Reply(line: ChatLine, consent: AiConsent, state: ChatState, model: C
             }
         }
         if (line.needs.isNotEmpty()) Needs(line, consent, state, model)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // Its drawing lines up with the reply's text.
-            CopyAction(line.message.content, Modifier.offset(x = (-14).dp))
-            if (line.message.id in state.reported) {
-                MutedText(stringResource(R.string.report_sent), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            } else {
-                IconButton({ model.startReport(line.message.id) }, Modifier.offset(x = (-14).dp).size(48.dp)) {
-                    Icon(
-                        painterResource(R.drawable.ic_flag),
-                        stringResource(R.string.report_answer),
-                        Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
+        AnswerActions(line.message, model.reports)
     }
 }
-
-/** For an answer that is wrong, harmful or offensive. It says what is sent before anything is. */
-@Composable
-private fun ReportDialog(report: Report, model: ChatViewModel) {
-    AlertDialog(
-        onDismissRequest = model::dropReport,
-        title = { Text(stringResource(R.string.report_answer), style = MaterialTheme.typography.titleLarge) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.report_answer_what))
-                OutlinedTextField(
-                    report.reason,
-                    { model.writeReport(it.take(LONGEST_REASON)) },
-                    Modifier.fillMaxWidth(),
-                    enabled = !report.busy,
-                    label = { Text(stringResource(R.string.report_answer_why)) },
-                    maxLines = 4,
-                )
-                report.error?.let { ErrorNote(it) }
-            }
-        },
-        confirmButton = {
-            TextButton(model::sendReport, enabled = !report.busy) {
-                Text(stringResource(if (report.busy) R.string.sending_report else R.string.send_report))
-            }
-        },
-        dismissButton = { TextButton(model::dropReport) { Text(stringResource(R.string.cancel)) } },
-    )
-}
-
-private const val LONGEST_REASON = 500
 
 /** Permissions that the answer went without, each with a button that gives just that one. */
 @Composable

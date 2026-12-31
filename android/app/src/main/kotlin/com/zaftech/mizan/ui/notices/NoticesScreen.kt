@@ -43,13 +43,14 @@ import com.zaftech.mizan.ui.achievements.BadgePicture
 import com.zaftech.mizan.ui.atEdge
 import com.zaftech.mizan.ui.atStart
 import com.zaftech.mizan.ui.dateText
+import com.zaftech.mizan.ui.settings.dayOf
 import com.zaftech.mizan.ui.timeText
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
 /** [newsOff] once the person turned news and offers off from here. */
-data class NoticeList(val items: List<Notice>, val unread: Int, val hasOlder: Boolean, val newsOff: Boolean)
+data class NoticeList(val rows: List<List<Notice>>, val unread: Int, val hasOlder: Boolean, val newsOff: Boolean)
 
 class NoticesViewModel(private val api: MizanApi, private val inbox: Inbox) : LoadingViewModel<NoticeList>() {
     private var pages = 1
@@ -60,7 +61,7 @@ class NoticesViewModel(private val api: MizanApi, private val inbox: Inbox) : Lo
         // One that arrives meanwhile moves the others a page on.
         val items = read.flatMap { it.items }.distinctBy(Notice::id)
         inbox.counted(read.last().unreadCount)
-        return NoticeList(items, read.last().unreadCount, items.size < read.last().totalCount, newsOff)
+        return NoticeList(inRows(items), read.last().unreadCount, items.size < read.last().totalCount, newsOff)
     }
 
     fun older() = change { pages++ }
@@ -84,7 +85,7 @@ fun NoticesScreen(
     onBack: () -> Unit,
     onSettings: () -> Unit,
     /** Opens [link], which is the notice's own or that of one of its buttons. */
-    onOpen: (Notice, link: String) -> Unit,
+    onOpen: (List<Notice>, link: String) -> Unit,
     tabs: @Composable () -> Unit,
 ) {
     LoadedPage(
@@ -101,16 +102,21 @@ fun NoticesScreen(
         tabs = tabs,
         notice = if (state.value?.newsOff == true) stringResource(R.string.news_is_off) else null,
     ) { list ->
-        if (list.items.isEmpty()) item("none") { MutedText(stringResource(R.string.no_notifications)) }
-        items(list.items, key = Notice::id) { notice ->
+        if (list.rows.isEmpty()) item("none") { MutedText(stringResource(R.string.no_notifications)) }
+        items(list.rows, key = { it.first().id }) { row ->
+            val notice = row.first()
+            if (notice.type == BADGE) {
+                BadgesRow(row, badges) { onOpen(row, if (row.size > 1) ACHIEVEMENTS else notice.linkUrl ?: ACHIEVEMENTS) }
+                return@items
+            }
             NoticeRow(
                 notice,
                 badges,
                 onClick = {
                     val link = notice.linkUrl
-                    if (link != null) onOpen(notice, link) else if (notice.readAt == null) model.read(notice)
+                    if (link != null) onOpen(row, link) else if (notice.readAt == null) model.read(notice)
                 },
-                onAction = { onOpen(notice, it) },
+                onAction = { onOpen(row, it) },
                 onNewsOff = if (notice.kind == NEWS && !list.newsOff) model::turnOffNews else null,
             )
         }
@@ -131,26 +137,12 @@ private fun NoticeRow(
     onAction: (String) -> Unit,
     onNewsOff: (() -> Unit)?,
 ) {
-    val unread = notice.readAt == null
-    val said = stringResource(if (unread) R.string.unread else R.string.read)
     Column {
         HairRule()
         Row(verticalAlignment = Alignment.Top) {
-            Row(
-                Modifier.weight(1f).clickable(onClick = onClick).semantics { stateDescription = said }.padding(vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (notice.imageUrl != null) BadgePicture(notice.imageUrl, badges, 40.dp)
-                Column(Modifier.weight(1f)) {
-                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-                        // On the first line of a title that takes more than one.
-                        if (unread) UnreadDot(Modifier.alignBy { it.measuredHeight })
-                        Text(notice.title, Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.labelLarge)
-                        MutedText(sentAt(notice.createdAt), Modifier.alignByBaseline())
-                    }
-                    notice.body?.takeIf { it.isNotBlank() }?.let { Text(it, Modifier.padding(top = 2.dp)) }
-                    notice.facts.forEach { MutedText(stringResource(R.string.fact, it.label, it.value)) }
-                }
+            Said(notice.title, notice.createdAt, notice.readAt == null, notice.imageUrl, badges, onClick, Modifier.weight(1f)) {
+                notice.body?.takeIf { it.isNotBlank() }?.let { Text(it, Modifier.padding(top = 2.dp)) }
+                notice.facts.forEach { MutedText(stringResource(R.string.fact, it.label, it.value)) }
             }
             if (onNewsOff != null) {
                 Options(notice.title, Modifier.atEdge()) { option -> option(R.string.turn_off_news, onNewsOff) }
@@ -162,6 +154,51 @@ private fun NoticeRow(
             FlowRow(Modifier.atStart(), Arrangement.spacedBy(4.dp)) {
                 more.forEach { action -> QuietButton(action.label, { onAction(action.path) }) }
             }
+        }
+    }
+}
+
+/** A badge in two lines, or all of one day's. */
+@Composable
+private fun BadgesRow(earned: List<Notice>, badges: Badges, onClick: () -> Unit) {
+    val names = earned.map { it.title.removePrefix(BADGE_TITLE) }
+    val first = earned.first()
+    val title = if (earned.size > 1) pluralStringResource(R.plurals.badges_in_a_day, earned.size, earned.size) else names.single()
+    val points = first.facts.find { it.label == POINTS }?.value
+    val detail = if (earned.size > 1) names.joinToString() else listOfNotNull(first.body?.ifBlank { null }, points).joinToString(" · ")
+    Column {
+        HairRule()
+        Said(title, first.createdAt, earned.any { it.readAt == null }, first.imageUrl, badges, onClick) {
+            MutedText(detail, Modifier.padding(top = 2.dp))
+        }
+    }
+}
+
+@Composable
+private fun Said(
+    title: String,
+    createdAt: String,
+    unread: Boolean,
+    picture: String?,
+    badges: Badges,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    detail: @Composable () -> Unit,
+) {
+    val said = stringResource(if (unread) R.string.unread else R.string.read)
+    Row(
+        modifier.clickable(onClick = onClick).semantics { stateDescription = said }.padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (picture != null) BadgePicture(picture, badges, 40.dp)
+        Column(Modifier.weight(1f)) {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+                // On the first line of a title that takes more than one.
+                if (unread) UnreadDot(Modifier.alignBy { it.measuredHeight })
+                Text(title, Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.labelLarge)
+                MutedText(sentAt(createdAt), Modifier.alignByBaseline())
+            }
+            detail()
         }
     }
 }
@@ -188,4 +225,12 @@ private fun sentAt(createdAt: String): String {
     return if (sent.toLocalDate() == LocalDate.now()) timeText(sent.toLocalTime()) else dateText(sent.toLocalDate(), "dMMM")
 }
 
+/** The badges of one day share the row of the newest. */
+private fun inRows(items: List<Notice>): List<List<Notice>> =
+    items.groupBy { if (it.type == BADGE) "badges ${dayOf(it.createdAt)}" else it.id }.values.toList()
+
 private const val NEWS = "marketing"
+private const val BADGE = "achievement_unlocked"
+private const val BADGE_TITLE = "Achievement unlocked: "
+private const val POINTS = "Points"
+private const val ACHIEVEMENTS = "/achievements"

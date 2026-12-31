@@ -8,11 +8,15 @@ sealed interface Place {
     data object LogMeal : Place
     data object Goal : Place
     data object Achievements : Place
-    data class FoldGuide(val badge: String) : Place
+    data class Badge(val slug: String) : Place
     data object Workouts : Place
     data object Measurements : Place
     data object Household : Place
     data object Coach : Place
+    data object Clients : Place
+
+    /** [client] is their id or the name in the address. */
+    data class Client(val client: String) : Place
     data object Circle : Place
     data object People : Place
     data class Plan(val slug: String, val day: String?) : Place
@@ -37,11 +41,16 @@ fun placeOf(link: String?, publicOrigin: String): Place? {
         "meal-plan" -> slug?.let { Place.Plan(it, page.queryParameter("day")) }
         "ingredients" -> slug?.let(Place::Food)
         "recipes" -> slug?.let(Place::Recipe)
-        "achievements" -> page.queryParameter("badge")?.takeIf { path.size == 1 && SLUG.matches(it) }?.let(Place::FoldGuide)
+        "achievements" -> page.queryParameter("badge")?.takeIf { path.size == 1 && SLUG.matches(it) }?.let(Place::Badge)
             ?: PAGES[path.joinToString("/")]
+        "trainer" -> client(path) ?: PAGES[path.joinToString("/")]
         else -> PAGES[path.joinToString("/")]
     } ?: Place.Website(page.toString())
 }
+
+/** A client's own page, and that of a plan for them, which starts from it. */
+private fun client(path: List<String>): Place? =
+    path.getOrNull(2)?.takeIf { path[1] == "clients" && SLUG.matches(it) && (path.size == 3 || path.drop(3) == listOf("plan")) }?.let(Place::Client)
 
 private val PAGES = mapOf(
     "today" to Place.Today,
@@ -52,6 +61,7 @@ private val PAGES = mapOf(
     "body-measurements" to Place.Measurements,
     "profile/household" to Place.Household,
     "trainers/my-trainer" to Place.Coach,
+    "trainer" to Place.Clients,
     "social" to Place.Circle,
     "social/profile" to Place.People,
 )
