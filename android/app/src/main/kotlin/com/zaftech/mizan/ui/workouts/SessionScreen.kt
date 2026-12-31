@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.AlertDialog
@@ -46,6 +45,7 @@ import com.zaftech.mizan.ui.IconAction
 import com.zaftech.mizan.ui.PrimaryButton
 import com.zaftech.mizan.ui.QuietButton
 import com.zaftech.mizan.ui.ScreenPadding
+import com.zaftech.mizan.ui.pageWidth
 import com.zaftech.mizan.ui.theme.ledger
 import com.zaftech.mizan.workouts.DraftExercise
 import com.zaftech.mizan.workouts.DraftSet
@@ -154,7 +154,7 @@ fun SessionScreen(draft: WorkoutDraft, note: String?, performance: Performance, 
             }
         },
     ) { insets ->
-        Column(Modifier.fillMaxSize().padding(insets), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxSize().padding(insets)) {
             end.error?.let { ErrorNote(it, Modifier.padding(horizontal = ScreenPadding)) }
             if (list) {
                 SessionOverview(draft, note, actions, onOpen = { goTo(it.uid) }, onDiscard = { discarding = true })
@@ -206,7 +206,7 @@ private fun DraftExercise.focus(chosen: String?): DraftSet? =
 private fun Steps(draft: WorkoutDraft, current: Int) {
     val description = stringResource(R.string.exercise_of, current + 1, draft.exercises.size, progressText(draft))
     Row(
-        Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = ScreenPadding, vertical = 4.dp)
+        Modifier.pageWidth().padding(horizontal = ScreenPadding, vertical = 4.dp)
             .clearAndSetSemantics { contentDescription = description },
         Arrangement.spacedBy(4.dp),
         Alignment.CenterVertically,

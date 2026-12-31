@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -78,6 +77,7 @@ import com.zaftech.mizan.ui.ScreenPadding
 import com.zaftech.mizan.ui.SecondaryButton
 import com.zaftech.mizan.ui.SectionHeader
 import com.zaftech.mizan.ui.errorText
+import com.zaftech.mizan.ui.pageWidth
 import com.zaftech.mizan.ui.theme.ledger
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -87,7 +87,7 @@ import kotlinx.coroutines.launch
 fun ChatScreen(state: ChatState, model: ChatViewModel, picture: () -> Uri, onBack: () -> Unit, onChats: () -> Unit) {
     state.report?.let { ReportDialog(it, model) }
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { insets ->
-        Column(Modifier.fillMaxSize().padding(insets), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxSize().padding(insets).pageWidth()) {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconAction(R.drawable.ic_chevron_left, stringResource(R.string.back), onBack)
                 SectionHeader(stringResource(R.string.ask_mizan), Modifier.weight(1f)) {
@@ -95,7 +95,7 @@ fun ChatScreen(state: ChatState, model: ChatViewModel, picture: () -> Uri, onBac
                 }
             }
             val consent = state.consent
-            val body = Modifier.weight(1f).widthIn(max = 640.dp).fillMaxWidth()
+            val body = Modifier.weight(1f).fillMaxWidth()
             when {
                 consent == null -> Column(body.padding(horizontal = ScreenPadding)) {
                     if (state.error == null) {
@@ -108,7 +108,7 @@ fun ChatScreen(state: ChatState, model: ChatViewModel, picture: () -> Uri, onBac
                 else -> {
                     Transcript(state, consent, model, body)
                     Rule()
-                    Column(Modifier.widthIn(max = 640.dp).padding(horizontal = ScreenPadding, vertical = 8.dp)) {
+                    Column(Modifier.padding(horizontal = ScreenPadding, vertical = 8.dp)) {
                         if (state.error != null) ErrorNote(state.error, text = chatError(state))
                         Composer(state, model, picture)
                     }

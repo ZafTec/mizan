@@ -52,6 +52,7 @@ import com.zaftech.mizan.ui.SecondaryButton
 import com.zaftech.mizan.ui.SectionHeader
 import com.zaftech.mizan.ui.figure
 import com.zaftech.mizan.ui.mealName
+import com.zaftech.mizan.ui.pageWidth
 
 class LogActions(
     val onBack: () -> Unit,
@@ -78,7 +79,7 @@ fun LogScreen(state: LogState, actions: LogActions) {
     BackHandler(enabled = choice != null, onBack = actions.onClearChoice)
 
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { insets ->
-        Column(Modifier.fillMaxSize().padding(insets)) {
+        Column(Modifier.fillMaxSize().padding(insets).pageWidth()) {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconAction(R.drawable.ic_chevron_left, stringResource(R.string.back), if (choice != null) actions.onClearChoice else actions.onBack)
                 SectionHeader(choice?.name ?: stringResource(R.string.log_entry), Modifier.weight(1f))
