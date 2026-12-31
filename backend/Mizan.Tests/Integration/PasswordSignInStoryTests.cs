@@ -27,7 +27,9 @@ public class PasswordSignInStoryTests(ApiTestFixture fixture)
         var tokens = await TokensAsync(await SignInAsync(" Sam@Example.test "));
 
         using var app = App(tokens.Access);
-        (await app.GetFromJsonAsync<JsonElement>("/api/Users/me")).GetProperty("email").GetString().Should().Be(Email);
+        var me = await app.GetFromJsonAsync<JsonElement>("/api/Users/me");
+        me.GetProperty("email").GetString().Should().Be(Email);
+        me.GetProperty("timeZoneId").GetString().Should().Be("Africa/Addis_Ababa");
         using var scope = fixture.Services.CreateScope();
         var audit = await scope.ServiceProvider.GetRequiredService<MizanDbContext>().AuditLogs
             .Where(a => a.Action == "SignInWithPasswordCommand").Select(a => a.Details ?? "").ToListAsync();

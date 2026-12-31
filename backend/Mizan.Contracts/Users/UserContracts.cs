@@ -5,6 +5,7 @@ namespace Mizan.Contracts.Users;
 /// targets, the streak, and the preferences the web, MCP and the bot read.
 /// </summary>
 /// <param name="NotifyByTelegram">Whether notifications also go to the linked Telegram chat.</param>
+/// <param name="TimeZoneId">The zone the person's days are counted in; null counts them in UTC.</param>
 public record UserDto(
     Guid Id,
     string Email,
@@ -14,7 +15,8 @@ public record UserDto(
     UserGoalSummaryDto? CurrentGoal,
     int StreakCount,
     string? PriceRegionCode = null,
-    bool NotifyByTelegram = false
+    bool NotifyByTelegram = false,
+    string? TimeZoneId = null
 );
 
 public record UserGoalSummaryDto(

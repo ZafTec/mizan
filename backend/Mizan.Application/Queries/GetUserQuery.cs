@@ -65,7 +65,8 @@ public class GetUserQueryHandler : IRequestHandler<GetUserQuery, UserDto?>
             ) : null,
             currentStreak,
             user.PriceRegionCode ?? Domain.Pricing.PriceRegionDefaults.Code,
-            user.NotifyByTelegram
+            user.NotifyByTelegram,
+            user.TimeZoneId
         );
     }
 }

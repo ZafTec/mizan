@@ -44,6 +44,7 @@ import com.zaftech.mizan.ui.Choices
 import com.zaftech.mizan.ui.ErrorNote
 import com.zaftech.mizan.ui.HairRule
 import com.zaftech.mizan.ui.MutedText
+import com.zaftech.mizan.ui.PhoneInputs
 import com.zaftech.mizan.ui.PrimaryButton
 import com.zaftech.mizan.ui.ScreenPadding
 import com.zaftech.mizan.ui.SecondaryButton
@@ -100,7 +101,13 @@ private fun Find(state: LogState, actions: LogActions) {
             if (readsAsSentence(state.query)) actions.onDescribe(state.query.trim()) else defaultKeyboardAction(ImeAction.Search)
         }),
     )
-    MealInputs(actions, Modifier.padding(horizontal = ScreenPadding - 12.dp))
+    PhoneInputs(
+        stringResource(R.string.say_what_you_ate),
+        onHeard = actions.onSearch,
+        onPhoto = actions.onPhoto,
+        picture = actions.picture,
+        Modifier.padding(horizontal = ScreenPadding - 12.dp),
+    )
     val results = state.results
     val sentence = readsAsSentence(state.query)
     LazyColumn(contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 8.dp)) {

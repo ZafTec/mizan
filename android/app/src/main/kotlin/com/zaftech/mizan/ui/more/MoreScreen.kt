@@ -12,6 +12,7 @@ import com.zaftech.mizan.ui.SectionHeader
 
 class MoreActions(
     val onBack: () -> Unit,
+    val onAsk: () -> Unit,
     val onFoods: () -> Unit,
     val onGoal: () -> Unit,
     val onWorkouts: () -> Unit,
@@ -26,6 +27,7 @@ class MoreActions(
 fun MoreScreen(actions: MoreActions) {
     ListPage(stringResource(R.string.more), actions.onBack) {
         item("pages") {
+            LinkRow(stringResource(R.string.ask_mizan), stringResource(R.string.ask_mizan_detail), actions.onAsk)
             LinkRow(stringResource(R.string.foods), stringResource(R.string.foods_detail), actions.onFoods)
             LinkRow(stringResource(R.string.goal), stringResource(R.string.goal_detail), actions.onGoal)
             LinkRow(stringResource(R.string.workouts), stringResource(R.string.workouts_detail), actions.onWorkouts)

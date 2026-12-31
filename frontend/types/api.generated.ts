@@ -19717,6 +19717,7 @@ export interface components {
             streakCount: number;
             priceRegionCode?: string | null;
             notifyByTelegram: boolean;
+            timeZoneId?: string | null;
         };
         UserGoalDto: {
             /** Format: uuid */
