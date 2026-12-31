@@ -102,6 +102,7 @@ class PushStoryTest {
             "/recipes/shiro/edit" to Place.Website("$home/recipes/shiro/edit"),
             "/meal-plan/shopping-list" to Place.Website("$home/meal-plan/shopping-list"),
             "/profile/household" to Place.Household,
+            "/billing" to Place.Subscription,
             null to null,
             "https://evil.example/goal" to null,
             "//evil.example/goal" to null,

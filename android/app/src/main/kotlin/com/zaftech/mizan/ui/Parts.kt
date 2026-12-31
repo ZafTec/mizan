@@ -193,6 +193,7 @@ fun RemoveDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     confirm: String = stringResource(R.string.remove),
+    dismiss: String = stringResource(R.string.cancel),
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -201,7 +202,7 @@ fun RemoveDialog(
         confirmButton = {
             TextButton(onConfirm) { Text(confirm, color = MaterialTheme.colorScheme.error) }
         },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { TextButton(onDismiss) { Text(dismiss) } },
     )
 }
 
