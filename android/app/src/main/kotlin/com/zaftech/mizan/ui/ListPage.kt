@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -25,9 +27,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
 
@@ -45,24 +51,26 @@ fun ListPage(
     bottom: @Composable (ColumnScope.() -> Unit)? = null,
     refreshing: Boolean = false,
     onRefresh: (() -> Unit)? = null,
+    list: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
     BarPage(title, onBack, modifier, trailing, bottom) { insets ->
-        val list = @Composable {
+        val rows = @Composable {
             LazyColumn(
                 Modifier.fillMaxSize().pageWidth(),
+                list,
                 contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 12.dp),
                 content = content,
             )
         }
         if (onRefresh == null) {
-            Box(Modifier.fillMaxSize().padding(insets)) { list() }
+            Box(Modifier.fillMaxSize().padding(insets)) { rows() }
         } else {
             PullToRefreshBox(
                 isRefreshing = refreshing,
                 onRefresh = onRefresh,
                 modifier = Modifier.fillMaxSize().padding(insets),
-            ) { list() }
+            ) { rows() }
         }
     }
 }
@@ -141,8 +149,13 @@ fun <T> LoadedPage(
     onRefresh: () -> Unit,
     bottom: @Composable (ColumnScope.() -> Unit)? = null,
     trailing: @Composable (T) -> Unit = {},
+    /** What the page has to say about what was just done. */
+    notice: String? = null,
     content: LazyListScope.(T) -> Unit,
 ) {
+    val list = rememberLazyListState()
+    // They come in above what the person was looking at.
+    LaunchedEffect(state.error, notice) { if (state.error != null || notice != null) list.animateScrollToItem(0) }
     ListPage(
         title,
         onBack,
@@ -150,8 +163,10 @@ fun <T> LoadedPage(
         bottom = bottom,
         refreshing = state.loading && state.value != null,
         onRefresh = onRefresh,
+        list = list,
     ) {
         state.error?.let { error -> item("error") { ErrorNote(error, onRetry = onRefresh) } }
+        if (notice != null) item("notice") { MutedText(notice, Modifier.padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
         val value = state.value
         if (value != null) {
             content(value)

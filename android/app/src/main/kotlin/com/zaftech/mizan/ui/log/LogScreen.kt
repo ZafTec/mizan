@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -130,20 +131,7 @@ private fun Find(state: LogState, actions: LogActions) {
 
             results != null -> {
                 item("results") { SectionHeader(stringResource(R.string.results)) }
-                items(results.recipes, key = { "recipe-${it.id}" }) { recipe ->
-                    val calories = recipe.nutrition?.caloriesPerServing
-                    Option(
-                        recipe.title,
-                        stringResource(R.string.recipe),
-                        if (calories == null) stringResource(R.string.nutrition_unknown) else stringResource(R.string.per_serving, figure(calories)),
-                    ) { actions.onRecipe(recipe) }
-                }
-                items(results.foods, key = { "food-${it.id}" }) { food ->
-                    Option(
-                        food.name,
-                        stringResource(R.string.food), food.brand, stringResource(R.string.per_100g, figure(food.caloriesPer100g)),
-                    ) { actions.onFood(food) }
-                }
+                found(results, actions.onRecipe, actions.onFood)
             }
 
             state.query.trim().length >= 2 && state.error == null ->
@@ -174,6 +162,23 @@ private fun Find(state: LogState, actions: LogActions) {
                 }
             }
         }
+    }
+}
+
+internal fun LazyListScope.found(results: Results, onRecipe: (Recipe) -> Unit, onFood: (Food) -> Unit) {
+    items(results.recipes, key = { "recipe-${it.id}" }) { recipe ->
+        val calories = recipe.nutrition?.caloriesPerServing
+        Option(
+            recipe.title,
+            stringResource(R.string.recipe),
+            if (calories == null) stringResource(R.string.nutrition_unknown) else stringResource(R.string.per_serving, figure(calories)),
+        ) { onRecipe(recipe) }
+    }
+    items(results.foods, key = { "food-${it.id}" }) { food ->
+        Option(
+            food.name,
+            stringResource(R.string.food), food.brand, stringResource(R.string.per_100g, figure(food.caloriesPer100g)),
+        ) { onFood(food) }
     }
 }
 

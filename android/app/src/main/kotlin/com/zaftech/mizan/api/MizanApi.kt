@@ -153,6 +153,72 @@ class MizanApi(
         send(post("MealPlans/$id/${if (accept) "accept" else "decline"}", "{}"))
     }
 
+    suspend fun createPlan(plan: NewMealPlan, key: String): String = create("MealPlans", MizanJson.encodeToString(plan), key)
+
+    suspend fun changePlan(id: String, plan: ChangeMealPlan) {
+        send(put("MealPlans/$id", MizanJson.encodeToString(plan)))
+    }
+
+    /** The assistant writes a plan and saves it as a draft, whose id is the answer. */
+    suspend fun draftPlan(plan: DraftMealPlan, key: String): String {
+        val request = post("MealPlans/generate", MizanJson.encodeToString(plan)).header(IDEMPOTENCY_KEY, key)
+        val answer = decodeAnswer<MealPlanDrafts>(send(request, patient))
+        return answer.drafts.firstOrNull()?.plan?.id
+            ?: throw ApiException(422, "plan_not_drafted", answer.skipped.firstOrNull()?.reason)
+    }
+
+    /** Whether the budget reaches the targets of [rules], before anything is planned. */
+    suspend fun checkBudget(rules: PlanRules, people: Int): BudgetCheck {
+        val query = listOfNotNull(
+            "People" to people,
+            "MacroMode" to rules.macroMode,
+            rules.weeklyBudget?.let { "WeeklyBudget" to it },
+            rules.dailyBudget?.let { "DailyBudget" to it },
+            rules.currency?.let { "Currency" to it },
+            rules.targetCalories?.let { "TargetCalories" to it },
+            rules.targetProtein?.let { "TargetProtein" to it },
+            rules.maxCarbs?.let { "MaxCarbs" to it },
+            rules.targetFat?.let { "TargetFat" to it },
+        )
+        return read(url("MealPlans/budget-check", *query.toTypedArray()))
+    }
+
+    suspend fun addPlanEntry(planId: String, entry: SavePlanEntry, key: String): String =
+        create("MealPlans/$planId/entries", MizanJson.encodeToString(entry), key)
+
+    suspend fun changePlanEntry(planId: String, entryId: String, entry: SavePlanEntry) {
+        send(put("MealPlans/$planId/entries/$entryId", MizanJson.encodeToString(entry)))
+    }
+
+    suspend fun removePlanEntry(planId: String, entryId: String) {
+        send(Request.Builder().url(url("MealPlans/$planId/entries/$entryId")).delete())
+    }
+
+    suspend fun addPrepSession(planId: String, session: SavePrepSession, key: String): String =
+        create("MealPlans/$planId/prep-sessions", MizanJson.encodeToString(session), key)
+
+    suspend fun changePrepSession(planId: String, sessionId: String, session: SavePrepSession) {
+        send(put("MealPlans/$planId/prep-sessions/$sessionId", MizanJson.encodeToString(session)))
+    }
+
+    suspend fun removePrepSession(planId: String, sessionId: String) {
+        send(Request.Builder().url(url("MealPlans/$planId/prep-sessions/$sessionId")).delete())
+    }
+
+    suspend fun planSwaps(planId: String): PlanSwaps = read(url("MealPlans/$planId/swaps"))
+
+    suspend fun planTemplates(): List<PlanTemplate> = read(url("MealPlans/templates"))
+
+    suspend fun createPlanTemplate(template: NewPlanTemplate, key: String): String =
+        create("MealPlans/templates", MizanJson.encodeToString(template), key)
+
+    suspend fun applyPlanTemplate(id: String, plan: ApplyPlanTemplate, key: String): String =
+        create("MealPlans/templates/$id/apply", MizanJson.encodeToString(plan), key)
+
+    suspend fun deletePlanTemplate(id: String) {
+        send(Request.Builder().url(url("MealPlans/templates/$id")).delete())
+    }
+
     suspend fun deletePlan(id: String) {
         send(Request.Builder().url(url("MealPlans/$id")).delete())
     }
@@ -227,6 +293,8 @@ class MizanApi(
 
     /** Who is signed in, as the API names them. */
     suspend fun viewer(): String? = read<Account>(url("Users/me")).id
+
+    suspend fun signedIn(): SignedIn = read(url("Auth/me"))
 
     suspend fun consent(): AiConsent = read(url("Ai/consent"))
 
@@ -435,6 +503,10 @@ class MizanApi(
 
     private fun post(path: String, json: String) =
         Request.Builder().url(url(path)).post(json.toRequestBody(JSON_TYPE))
+
+    /** Makes one thing, whose id is the answer. */
+    private suspend fun create(path: String, json: String, key: String): String =
+        decodeAnswer<CreatedId>(send(post(path, json).header(IDEMPOTENCY_KEY, key))).id
 
     private fun put(path: String, json: String) =
         Request.Builder().url(url(path)).put(json.toRequestBody(JSON_TYPE))

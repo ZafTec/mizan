@@ -9,6 +9,13 @@ import kotlinx.serialization.json.decodeFromJsonElement
 @Serializable
 data class Account(val timeZoneId: String? = null, val id: String? = null)
 
+/** Who is signed in, and as what: a person, a trainer or an administrator, or several of them. */
+@Serializable
+data class SignedIn(val id: String, val roles: List<String>? = null) {
+    /** The API keeps templates for these alone. */
+    val keepsTemplates get() = roles.orEmpty().any { it == "trainer" || it == "admin" }
+}
+
 /** What the person lets the assistant see and do. Saved as a whole. */
 @Serializable
 data class AiConsent(
