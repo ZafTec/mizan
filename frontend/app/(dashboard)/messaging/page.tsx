@@ -1,8 +1,10 @@
 import { Initial } from "@/components/ui/initial";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUserServer } from "@/helper/session";
 import { serverApi } from "@/lib/api.server";
+import { cn } from "@/lib/utils";
 import MessagingThread from "@/components/Messaging/MessagingThread";
 import type { MyTrainerDto, TrainerClientDto } from "@/types/api-contracts";
 import { EmptyState } from "@/components/ui/states";
@@ -17,7 +19,6 @@ interface ConversationSummary {
   otherPartyName: string;
   otherPartyImage: string | null;
   otherPartyRoleLabel: string;
-  status: string;
   canMessage: boolean;
 }
 
@@ -34,7 +35,6 @@ async function loadMyTrainer(): Promise<ConversationSummary | null> {
       otherPartyName: data.trainerName || data.trainerEmail || "Your coach",
       otherPartyImage: data.trainerImage ?? null,
       otherPartyRoleLabel: "Coach",
-      status: data.status,
       canMessage: data.canMessage,
     };
   } catch {
@@ -54,7 +54,6 @@ async function loadTrainerClients(): Promise<ConversationSummary[]> {
       otherPartyName: c.clientName || c.clientEmail || "Client",
       otherPartyImage: null,
       otherPartyRoleLabel: "Client",
-      status: c.status,
       canMessage: c.canMessage,
     }));
   } catch {
@@ -103,24 +102,12 @@ export default async function MessagingPage({
     redirect(`/messaging?with=${encodeURIComponent(named.otherPartySlug)}`);
   }
   const active = named ?? conversations[0] ?? null;
+  const several = conversations.length > 1;
 
-  return (
-    <div className="space-y-6 lg:space-y-8">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-2">
-          <p className="eyebrow">Direct</p>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-            Messaging
-          </h1>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            {isTrainer
-              ? "Conversations with your clients."
-              : "Messages to and from your coach."}
-          </p>
-        </div>
-      </header>
-
-      {conversations.length === 0 ? (
+  if (!active) {
+    return (
+      <div className="space-y-6 lg:space-y-8">
+        <Title isTrainer={isTrainer} />
         <EmptyState
           className="border-t border-foreground"
           title="No conversations yet"
@@ -136,64 +123,99 @@ export default async function MessagingPage({
             ? "Conversations appear here when clients message you."
             : "Connect with a coach to start messaging."}
         </EmptyState>
-      ) : (
-        <div className="grid min-h-[calc(100vh-260px)] gap-4 lg:grid-cols-[320px_1fr]">
-          <aside className="card overflow-visible flex flex-col overflow-hidden p-0">
-            <header className="border-b border-border p-4">
-              <div className="flex items-center gap-2">
-                <div>
-                  <p className="text-sm font-semibold text-foreground">
-                    Conversations
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {conversations.length} active
-                  </p>
-                </div>
-              </div>
-            </header>
-            <div className="flex-1 space-y-1 overflow-y-auto p-2">
+      </div>
+    );
+  }
+
+  // Beside each other on a wide screen. A narrow one shows the list until a person is named.
+  return (
+    <div data-fill className="flex h-full flex-col gap-6 lg:gap-8">
+      <Title
+        isTrainer={isTrainer}
+        className={cn((named || !several) && "max-lg:sr-only")}
+      />
+      <div
+        className={cn(
+          "grid min-h-0 flex-1 gap-4",
+          several && "lg:grid-cols-[320px_1fr]",
+        )}
+      >
+        {several && (
+          <nav
+            aria-label="Conversations"
+            className={cn(
+              "min-h-0 overflow-y-auto border-t border-foreground",
+              named && "max-lg:hidden",
+            )}
+          >
+            <ul className="divide-y divide-border">
               {conversations.map((c) => {
-                const isActive = active?.relationshipId === c.relationshipId;
+                const isActive = active.relationshipId === c.relationshipId;
                 return (
-                  <Link
-                    key={c.relationshipId}
-                    href={`/messaging?with=${c.otherPartySlug}`}
-                    className={`flex items-center gap-3 rounded-md px-3 py-3 text-sm transition-colors ${
-                      isActive
-                        ? "bg-teal-soft text-foreground"
-                        : "text-muted-foreground hover:bg-card"
-                    }`}
-                  >
-                    <Initial name={c.otherPartyName} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium">{c.otherPartyName}</p>
-                      <p className="truncate text-[11px] text-muted-foreground">
-                        {c.otherPartyRoleLabel} · {c.status}
-                      </p>
-                    </div>
-                  </Link>
+                  <li key={c.relationshipId}>
+                    <Link
+                      href={`/messaging?with=${encodeURIComponent(c.otherPartySlug)}`}
+                      aria-current={isActive ? "true" : undefined}
+                      className={cn(
+                        "flex items-center gap-3 px-1 py-3 text-sm transition-colors duration-fast hover:bg-muted lg:px-3",
+                        isActive && "lg:bg-muted",
+                      )}
+                    >
+                      <Initial name={c.otherPartyName} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium text-foreground">
+                          {c.otherPartyName}
+                        </span>
+                        {!c.canMessage && (
+                          <span className="block text-xs text-muted-foreground">
+                            Read-only
+                          </span>
+                        )}
+                      </span>
+                      <ChevronRight
+                        aria-hidden="true"
+                        size={18}
+                        className="text-muted-foreground lg:hidden"
+                      />
+                    </Link>
+                  </li>
                 );
               })}
-            </div>
-          </aside>
-
-          {active ? (
-            <MessagingThread
-              relationshipId={active.relationshipId}
-              currentUserId={user.id}
-              otherPartyName={active.otherPartyName}
-              otherPartyRoleLabel={active.otherPartyRoleLabel}
-              canMessage={active.canMessage}
-            />
-          ) : (
-            <section className="card overflow-visible flex items-center justify-center p-12 text-center">
-              <p className="text-sm text-muted-foreground">
-                Pick a conversation to start messaging.
-              </p>
-            </section>
-          )}
-        </div>
-      )}
+            </ul>
+          </nav>
+        )}
+        <MessagingThread
+          key={active.relationshipId}
+          relationshipId={active.relationshipId}
+          currentUserId={user.id}
+          otherPartyName={active.otherPartyName}
+          otherPartyRoleLabel={active.otherPartyRoleLabel}
+          canMessage={active.canMessage}
+          backHref={several ? "/messaging" : undefined}
+          className={cn(several && !named && "max-lg:hidden")}
+        />
+      </div>
     </div>
+  );
+}
+
+function Title({
+  isTrainer,
+  className,
+}: {
+  isTrainer: boolean;
+  className?: string;
+}) {
+  return (
+    <header className={cn("space-y-2", className)}>
+      <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+        Messaging
+      </h1>
+      <p className="max-w-2xl text-sm text-muted-foreground">
+        {isTrainer
+          ? "Conversations with your clients."
+          : "Messages to and from your coach."}
+      </p>
+    </header>
   );
 }

@@ -12,6 +12,7 @@ sealed interface Place {
     data object Workouts : Place
     data object Measurements : Place
     data object Household : Place
+    data object Subscription : Place
     data object Coach : Place
     data object Clients : Place
 
@@ -64,6 +65,7 @@ private val PAGES = mapOf(
     "workouts" to Place.Workouts,
     "body-measurements" to Place.Measurements,
     "profile/household" to Place.Household,
+    "billing" to Place.Subscription,
     "trainers/my-trainer" to Place.Coach,
     "trainer" to Place.Clients,
     "social" to Place.Circle,

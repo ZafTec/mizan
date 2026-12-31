@@ -200,6 +200,8 @@ import com.zaftech.mizan.ui.social.PeopleScreen
 import com.zaftech.mizan.ui.social.PeopleViewModel
 import com.zaftech.mizan.ui.social.PostScreen
 import com.zaftech.mizan.ui.social.PostViewModel
+import com.zaftech.mizan.ui.subscription.SubscriptionScreen
+import com.zaftech.mizan.ui.subscription.SubscriptionViewModel
 import com.zaftech.mizan.ui.theme.MizanTheme
 import com.zaftech.mizan.ui.today.Notices
 import com.zaftech.mizan.ui.today.TodayScreen
@@ -335,6 +337,9 @@ private data class ChatsKey(val visit: String) : NavKey
 
 @Serializable
 private data class HouseholdKey(val visit: String) : NavKey
+
+@Serializable
+private data class SubscriptionKey(val visit: String) : NavKey
 
 @Serializable
 private data class InviteKey(val visit: String, val household: String) : NavKey
@@ -629,6 +634,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
             Place.Workouts -> WorkoutsKey(visit)
             Place.Measurements -> MeasurementsKey(visit)
             Place.Household -> HouseholdKey(visit)
+            Place.Subscription -> SubscriptionKey(visit)
             Place.Coach -> CoachKey(visit)
             Place.Clients -> ClientsKey(visit)
             is Place.Client -> ClientKey(visit, place.client)
@@ -738,6 +744,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         MorePage.Habits -> open(key, HabitsKey(visit))
                         MorePage.Achievements -> open(key, AchievementsKey(visit))
                         MorePage.Settings -> open(key, SettingsKey(visit))
+                        MorePage.Subscription -> open(key, SubscriptionKey(visit))
                         MorePage.Household -> open(key, HouseholdKey(visit))
                         MorePage.Privacy -> openPage(PRIVACY_POLICY)
                         MorePage.SignOut -> services.signOut()
@@ -826,6 +833,15 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onDelete = { open(key, DeleteAccountKey(visit)) },
                     ),
                 )
+            }
+            entry<SubscriptionKey> { key ->
+                val model = viewModel { SubscriptionViewModel(services.api) }
+                val invoice by model.invoice.collectAsStateWithLifecycle()
+                LaunchedEffect(invoice) {
+                    openPage(invoice ?: return@LaunchedEffect)
+                    model.invoiceOpened()
+                }
+                SubscriptionScreen(loaded(model) { }, model, onBack = { close(key) })
             }
             entry<HouseholdKey> { key ->
                 val model = viewModel { HouseholdViewModel(services.api) }
