@@ -120,6 +120,20 @@ class PlanStoryTest {
         await("Archived", substring = true)
     }
 
+    @Test
+    fun `a person archives a plan while the page still loads what the last change did`() {
+        openPlan("Cutting week")
+        mizan.neverAnswers("GET /api/MealPlans/week")
+        compose.onNodeWithText("Make the shopping list").performClick()
+        await("Add item")
+        eventually { mizan.holds }
+        compose.onNodeWithContentDescription("Back").performClick()
+
+        option("Archive")
+
+        await("Archived", substring = true)
+    }
+
     private fun open() {
         val services = Services(
             mizan.origin, mizan.origin,

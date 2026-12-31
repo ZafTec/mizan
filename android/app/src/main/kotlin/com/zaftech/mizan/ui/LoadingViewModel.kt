@@ -46,9 +46,11 @@ abstract class LoadingViewModel<T> : ViewModel() {
 
     fun refresh() = work(changes = false) { loadAgain() }
 
-    /** Runs [task], then loads the answer again. */
+    /** Runs [task], then loads the answer again. The next change need not wait for that: it is a refresh like any other. */
     protected fun change(task: suspend () -> Unit) = work {
         task()
+        changing = false
+        _state.update { it.copy(changing = false) }
         loadAgain()
     }
 
