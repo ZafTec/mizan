@@ -266,3 +266,29 @@ test("a badge takes two lines, those of one day share a row, and other notices k
   await badge.getByRole("button").click();
   await expect(page).toHaveURL(/\/achievements\?badge=first-meal$/);
 });
+
+test("a coach's message leads to the conversation, and is read there", async ({
+  context,
+  page,
+}) => {
+  await context.request.post(`${apiURL}/__fixture/session`, {
+    data: { coached: true, aiPlanning: { consented: true } },
+  });
+  await page.goto("/today");
+  await expect(bell(page)).toHaveAccessibleName("Notifications, 1 unread");
+  await bell(page).click();
+  const panel = page.getByRole("complementary", { name: "Notifications" });
+  const notice = panel.getByRole("listitem").filter({
+    hasText: "Hana sent you a message",
+  });
+  await expect(notice).toContainText("How was the long run?");
+  await notice.getByRole("button", { name: /^Hana sent/ }).click();
+
+  await expect(page).toHaveURL(/\/messaging\?with=hana$/);
+  await expect(page.getByText("How was the long run?").first()).toBeVisible();
+  await expect
+    .poll(async () => writesTo(await state(context), /\/look$/).length)
+    .toBeGreaterThan(0);
+  await page.reload();
+  await expect(bell(page)).toHaveAccessibleName("Notifications");
+});

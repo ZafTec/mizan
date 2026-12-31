@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
 data class Coach(
     val relationshipId: String,
     val trainerId: String,
+    val trainerSlug: String = "",
     val trainerName: String? = null,
     val trainerEmail: String? = null,
     val canViewNutrition: Boolean = false,

@@ -1289,6 +1289,8 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.Property(e => e.TrainerClientRelationshipId).HasColumnName("trainer_client_relationship_id");
             entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("NOW()");
             entity.Property(e => e.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("NOW()");
+            entity.Property(e => e.TrainerLookedAt).HasColumnName("trainer_looked_at");
+            entity.Property(e => e.ClientLookedAt).HasColumnName("client_looked_at");
             entity.HasOne(e => e.Relationship).WithMany().HasForeignKey(e => e.TrainerClientRelationshipId).OnDelete(DeleteBehavior.Cascade);
         });
 

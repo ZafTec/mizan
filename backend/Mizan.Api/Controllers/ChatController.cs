@@ -39,6 +39,14 @@ public class ChatController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>The person has this conversation on screen: its notice is read, and new messages send none for as long as they look.</summary>
+    [HttpPost("{relationshipId}/look")]
+    public async Task<IActionResult> Look(Guid relationshipId)
+    {
+        await _mediator.Send(new LookAtConversationCommand(relationshipId));
+        return NoContent();
+    }
+
     [HttpPost("send")]
     public async Task<IActionResult> SendMessage([FromBody] SendMessageRequest request)
     {

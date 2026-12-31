@@ -67,6 +67,28 @@ public static class NotificationMessages
             [new NotificationAction("See achievements", AchievementsPath)],
             [new NotificationFact("Streak", $"{days} days")]);
 
+    public const string MessageType = "coach_message";
+    private const int MessageStart = 140;
+
+    /// <summary>The conversation with this person, on the web and in the app.</summary>
+    public static string MessagesPath(User other) => $"/messaging?with={(other.Slug.Length > 0 ? other.Slug : other.Id)}";
+
+    /// <summary>A message from a coach or a client, with the start of its text.</summary>
+    public static NotificationMessage Message(User writer, ChatMessage message)
+    {
+        var text = message.MessageType == "text" ? string.Join(' ', message.Content.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) : null;
+        if (text?.Length > MessageStart)
+        {
+            // Never half of an emoji.
+            var end = char.IsHighSurrogate(text[MessageStart - 1]) ? MessageStart - 1 : MessageStart;
+            text = $"{text[..end].TrimEnd()}…";
+        }
+        return new NotificationMessage(
+            NotificationKinds.Coaching,
+            string.IsNullOrWhiteSpace(writer.Name) ? "You have a new message" : $"{writer.Name} sent you a message",
+            text);
+    }
+
     /// <summary>The shipped badge for a streak milestone, as a site-relative path.</summary>
     public static string StreakBadge(int days) => ShippedBadge.Achievement(days switch
     {

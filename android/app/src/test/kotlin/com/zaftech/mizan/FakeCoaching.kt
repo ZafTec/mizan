@@ -26,7 +26,7 @@ class FakeCoaching {
     /** Hana coaches the person, and wrote [count] messages. */
     @Synchronized
     fun hana(count: Int) {
-        coach = Coach("with-hana", HANA.id, HANA.name, "hana@example.test", canMessage = true, startedAt = "2026-01-05T09:00:00Z")
+        coach = Coach("with-hana", HANA.id, "hana-of-addis", HANA.name, "hana@example.test", canMessage = true, startedAt = "2026-01-05T09:00:00Z")
         messages = (1..count).map { Message("m$it", HANA.id, "Note $it", "2026-01-05T09:%02d:00Z".format(it)) }
     }
 
@@ -52,6 +52,7 @@ class FakeCoaching {
                 204 to ""
             }
             "GET Chat/with-hana" -> 200 to MizanJson.encodeToString(page(url.queryParameter("before")))
+            "POST Chat/with-hana/look" -> 204 to ""
             "POST Chat/send" -> {
                 if (sent.add(key.orEmpty())) {
                     val text = MizanJson.decodeFromString<SendMessage>(body).content
