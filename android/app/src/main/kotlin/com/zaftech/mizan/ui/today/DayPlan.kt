@@ -3,10 +3,7 @@ package com.zaftech.mizan.ui.today
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
@@ -20,12 +17,11 @@ import com.zaftech.mizan.ui.Rule
 import com.zaftech.mizan.ui.SectionHeader
 import com.zaftech.mizan.ui.atEdge
 import com.zaftech.mizan.ui.mealName
+import com.zaftech.mizan.ui.timeText
 import com.zaftech.mizan.ui.plans.EntryRow
 import com.zaftech.mizan.ui.plans.Logging
 import com.zaftech.mizan.ui.plans.inOrder
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /** What is still planned for the day. What was logged from it is in the diary below. */
 internal fun LazyListScope.dayPlan(view: PlanDayView, logging: Logging, onPlan: () -> Unit, onLog: (List<PlanEntry>) -> Unit) {
@@ -41,7 +37,7 @@ internal fun LazyListScope.dayPlan(view: PlanDayView, logging: Logging, onPlan: 
         }
         val notes = listOfNotNull(
             if (logged > 0) stringResource(R.string.planned_logged, logged, logged + loggable.size) else null,
-            view.rules.eatingWindowEnd?.let { stringResource(R.string.eat_by, timeText(it)) },
+            view.rules.eatingWindowEnd?.let { stringResource(R.string.eat_by, timeText(LocalTime.parse(it))) },
         )
         if (notes.isNotEmpty()) MutedText(notes.joinToString(" · "), Modifier.padding(bottom = 8.dp))
         logging.error?.let { ErrorNote(it) }
@@ -49,11 +45,4 @@ internal fun LazyListScope.dayPlan(view: PlanDayView, logging: Logging, onPlan: 
     items(left, key = { (_, entry) -> "planned-${entry.id}" }) { (slot, entry) ->
         EntryRow(entry, logged = false, { onLog(listOf(entry)) }, meal = mealName(slot))
     }
-}
-
-/** "20:00:00" as the person's phone writes it. */
-@Composable
-private fun timeText(time: String): String {
-    val locale = LocalConfiguration.current.locales[0]
-    return remember(time, locale) { LocalTime.parse(time).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)) }
 }

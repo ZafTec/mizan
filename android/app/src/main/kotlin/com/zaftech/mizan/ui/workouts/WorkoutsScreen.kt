@@ -46,6 +46,7 @@ class WorkoutsActions(
     val onProgress: () -> Unit,
     val onWorkout: (Workout) -> Unit,
     val onOlder: () -> Unit,
+    val onRemind: () -> Unit,
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -69,6 +70,7 @@ fun WorkoutsScreen(state: Loaded<Training>, session: SessionState, actions: Work
                 enabled = session.ready || draft != null,
             )
         },
+        trailing = { IconAction(R.drawable.ic_bell_plus, stringResource(R.string.remind_me), actions.onRemind) },
     ) { training ->
         if (draft != null) item("unfinished") { Unfinished(draft) { discarding = true } }
         training.next?.let { next ->

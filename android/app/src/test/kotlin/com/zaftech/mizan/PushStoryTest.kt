@@ -2,9 +2,10 @@ package com.zaftech.mizan
 
 import com.zaftech.mizan.auth.AuthRecord
 import com.zaftech.mizan.auth.Tokens
+import com.zaftech.mizan.push.Place
 import com.zaftech.mizan.push.PushSetup
 import com.zaftech.mizan.push.PushTokens
-import com.zaftech.mizan.push.webPageFor
+import com.zaftech.mizan.push.placeOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -85,10 +86,22 @@ class PushStoryTest {
     @Test fun `a notification opens its page of Mizan and nothing else`() {
         val home = "https://mizan.example"
         val cases = mapOf(
-            "/meal-plan/week-1?day=2026-12-29" to "$home/meal-plan/week-1?day=2026-12-29",
-            "$home/goal" to "$home/goal",
-            "/today" to null,
-            "/meals/add" to null,
+            "/today" to Place.Today,
+            "/" to Place.Today,
+            "/meals/add" to Place.LogMeal,
+            "$home/goal" to Place.Goal,
+            "/achievements" to Place.Achievements,
+            "/achievements?badge=first-meal" to Place.FoldGuide("first-meal"),
+            "/workouts" to Place.Workouts,
+            "/body-measurements" to Place.Measurements,
+            "/meal-plan/week-1?day=2026-12-29" to Place.Plan("week-1", "2026-12-29"),
+            "/meal-plan/week-1" to Place.Plan("week-1", null),
+            "/ingredients/teff" to Place.Food("teff"),
+            "/recipes/shiro" to Place.Recipe("shiro"),
+            "/recipes/add" to Place.Website("$home/recipes/add"),
+            "/recipes/shiro/edit" to Place.Website("$home/recipes/shiro/edit"),
+            "/meal-plan/shopping-list" to Place.Website("$home/meal-plan/shopping-list"),
+            "/profile/household" to Place.Website("$home/profile/household"),
             null to null,
             "https://evil.example/goal" to null,
             "//evil.example/goal" to null,
@@ -97,7 +110,7 @@ class PushStoryTest {
             "javascript:alert(1)" to null,
             "intent://goal#Intent;end" to null,
         )
-        cases.forEach { (link, page) -> assertEquals(link, page, webPageFor(link, home)) }
+        cases.forEach { (link, place) -> assertEquals(link, place, placeOf(link, home)) }
     }
 
     private fun registered() = mizan.requests("POST /api/Devices")

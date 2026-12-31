@@ -9,6 +9,7 @@ import com.zaftech.mizan.R
 import com.zaftech.mizan.ui.LinkRow
 import com.zaftech.mizan.ui.ListPage
 import com.zaftech.mizan.ui.SectionHeader
+import com.zaftech.mizan.ui.figure
 
 class MoreActions(
     val onBack: () -> Unit,
@@ -17,6 +18,8 @@ class MoreActions(
     val onProgress: () -> Unit,
     val onHabits: () -> Unit,
     val onAchievements: () -> Unit,
+    val onNotices: () -> Unit,
+    val onReminders: () -> Unit,
     val onFoods: () -> Unit,
     val onRecipes: () -> Unit,
     val onPlans: () -> Unit,
@@ -31,7 +34,7 @@ class MoreActions(
 
 /** Everything that Today does not open by itself. */
 @Composable
-fun MoreScreen(actions: MoreActions) {
+fun MoreScreen(unread: Int, actions: MoreActions) {
     ListPage(stringResource(R.string.more), actions.onBack) {
         item("pages") {
             LinkRow(stringResource(R.string.ask_mizan), stringResource(R.string.ask_mizan_detail), actions.onAsk)
@@ -39,6 +42,13 @@ fun MoreScreen(actions: MoreActions) {
             LinkRow(stringResource(R.string.progress), stringResource(R.string.progress_detail), actions.onProgress)
             LinkRow(stringResource(R.string.habits), stringResource(R.string.habits_detail), actions.onHabits)
             LinkRow(stringResource(R.string.achievements), stringResource(R.string.achievements_detail), actions.onAchievements)
+            LinkRow(
+                stringResource(R.string.notifications),
+                stringResource(R.string.notifications_detail),
+                actions.onNotices,
+                trailing = if (unread > 0) figure(unread) else null,
+            )
+            LinkRow(stringResource(R.string.reminders), stringResource(R.string.reminders_detail), actions.onReminders)
             LinkRow(stringResource(R.string.foods), stringResource(R.string.foods_detail), actions.onFoods)
             LinkRow(stringResource(R.string.recipes), stringResource(R.string.recipes_detail), actions.onRecipes)
             LinkRow(stringResource(R.string.meal_plans), stringResource(R.string.meal_plans_detail), actions.onPlans)

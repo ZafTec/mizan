@@ -89,6 +89,7 @@ class FakeMizan : AutoCloseable {
     /** Workouts, templates and the session in progress. */
     val gym = FakeGym()
 
+    val notices = FakeNotices()
     val foods = FakeFoods()
     val recipes = FakeRecipes()
     val shopping = FakeShopping()
@@ -178,6 +179,8 @@ class FakeMizan : AutoCloseable {
         }
 
         badges.answer(line)?.let { return json(it) }
+
+        notices.answer(request.method, request.url, body)?.let { (status, answer) -> return json(answer, status) }
 
         assistant.answer(request.method, request.url)?.let { (status, answer) -> return json(answer, status) }
 
