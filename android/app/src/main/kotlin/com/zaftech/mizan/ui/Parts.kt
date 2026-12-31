@@ -235,7 +235,7 @@ fun LinkRow(name: String, detail: String, onClick: () -> Unit, modifier: Modifie
 @Composable
 fun Bar(value: Double, target: Double, color: Color, modifier: Modifier = Modifier, height: Dp = 4.dp) {
     val share = if (target > 0) (value / target).coerceIn(0.0, 1.0).toFloat() else 0f
-    Box(modifier.fillMaxWidth().height(height).background(MaterialTheme.ledger.hair)) {
+    Box(modifier.fillMaxWidth().height(height).background(MaterialTheme.ledger.track)) {
         Box(Modifier.fillMaxWidth(share).fillMaxHeight().background(color))
     }
 }

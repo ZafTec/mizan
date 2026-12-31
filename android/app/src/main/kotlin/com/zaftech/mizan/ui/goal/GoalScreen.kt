@@ -177,7 +177,7 @@ private fun Split(split: MacroSplit) {
     val drawn = parts.mapNotNull { (_, percent, color) -> percent?.takeIf { it > 0 }?.let { it.toFloat() to color } }
     val rest = 100f - drawn.map { it.first }.sum()
     Column(Modifier.padding(vertical = 8.dp).semantics(mergeDescendants = true) {}) {
-        Row(Modifier.fillMaxWidth().height(8.dp).background(MaterialTheme.ledger.hair)) {
+        Row(Modifier.fillMaxWidth().height(8.dp).background(MaterialTheme.ledger.track)) {
             drawn.forEach { (percent, color) -> Share(percent, color) }
             if (rest > 0) Share(rest, Color.Transparent)
         }

@@ -113,7 +113,7 @@ private const val WINDOW_TOP = 12f
 @Composable
 private fun BodySide(shapes: List<Shape>, worked: Set<Part>, top: Float, height: Float, modifier: Modifier) {
     val lit = MaterialTheme.ledger.teal
-    val rest = MaterialTheme.ledger.hair
+    val rest = MaterialTheme.ledger.track
     Canvas(modifier) {
         val unit = size.height / height
         clipRect {

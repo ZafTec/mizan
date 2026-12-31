@@ -20,7 +20,14 @@ import androidx.compose.ui.unit.sp
 
 /** Roles of DESIGN.md that Material has no name for. */
 @Immutable
-data class LedgerColors(val teal: Color, val carbs: Color, val fat: Color, val hair: Color)
+data class LedgerColors(
+    val teal: Color,
+    val carbs: Color,
+    val fat: Color,
+    val hair: Color,
+    /** The part of a bar or a body drawing that is not filled. */
+    val track: Color,
+)
 
 private val LocalLedgerColors = staticCompositionLocalOf<LedgerColors> { error("MizanTheme is missing") }
 
@@ -71,6 +78,7 @@ private val LightLedger = LedgerColors(
     carbs = Color(0xFF8A5E17),
     fat = Color(0xFFAA5132),
     hair = Color(0xFFEDE9E0),
+    track = Color(0xFFEDE9E0),
 )
 
 private val DarkLedger = LedgerColors(
@@ -78,6 +86,7 @@ private val DarkLedger = LedgerColors(
     carbs = Color(0xFFD6A253),
     fat = Color(0xFFDE8960),
     hair = Color(0xFF25221E),
+    track = Color(0xFF55514A),
 )
 
 private const val TABULAR = "tnum"
