@@ -11,7 +11,7 @@ PIGMENT = {
     "clay": "#A8593C", "bronze": "#9A6B3F", "gold": "#C9A227", "silver": "#A8ABB0", "verdigris": "#1F6F68",
     "amber": "#93661F",
     # a name with "foil" is metal leaf on paper: it mirrors the room instead of scattering the light
-    "bronze-foil": "#C98A55", "silver-foil": "#D5D9DE", "gold-foil": "#EDBE4A", "ink": "#3A3631", "cream": "#EFE8DA", "leaf": "#4F7A5B", "platinum": "#B9C4CC",
+    "bronze-foil": "#C98A55", "silver-foil": "#D5D9DE", "gold-foil": "#EDBE4A", "ink": "#3A3631", "cream": "#EFE8DA", "leaf": "#4F7A5B", "slate": "#727A84", "platinum": "#B9C4CC",
 }
 
 
@@ -57,13 +57,13 @@ class Studio:
         self.cam = bpy.data.objects.new("cam", cam); s.collection.objects.link(self.cam); s.camera = self.cam
         self.rig = bpy.data.objects.new("rig", None); s.collection.objects.link(self.rig)
         # key: upper left, small enough for a clear shadow. fill: lower right, cool. rim: behind, draws the far edges.
-        for name, loc, power, size_, tint in (("key", (-3.9, 2.6, 3.9), 400, 1.1, (1.0, 0.955, 0.89)), ("fill", (4.5, -3.0, 3.0), 34, 5.0, (0.88, 0.94, 1.0)),
+        for name, loc, power, size_, tint in (("key", (-3.9, 2.6, 3.9), 400, 1.1, (1.0, 0.955, 0.89)), ("fill", (4.5, -3.0, 3.0), 60, 5.0, (0.88, 0.94, 1.0)),
                                               ("rim", (3.0, 5.0, 1.6), 90, 2.0, (1.0, 0.97, 0.93))):
             l = bpy.data.lights.new(name, "AREA"); l.energy = power; l.size = size_
             l.color = tint
             o = bpy.data.objects.new(name, l); o.location = loc
             o.rotation_euler = (-Vector(loc)).to_track_quat("-Z", "Y").to_euler()
-            o.parent = self.rig; s.collection.objects.link(o)
+            o.parent = self.rig; o.visible_glossy = False; s.collection.objects.link(o)
         self.objects = {}
         self.images = {}
 
@@ -82,10 +82,10 @@ class Studio:
             d = x * c[0] + y * c[1] + z * c[2]; d1 = np.where(d > 1e-3, d, 1e-3); p, q = (x * u[0] + y * u[1] + z * u[2]) / d1, (x * v[0] + y * v[1] + z * v[2]) / d1
             m = soft((half[0] - np.abs(p)) / edge) * soft((half[1] - np.abs(q)) / edge) * (d > 0)
             px[..., :3] += (m * power)[..., None] * np.array(tint)
-        panel((-.55, .75, .75), (.55, .42), 1.15, (1, .97, .92)); panel((.95, .35, .35), (.16, .8), 1.7, (.92, .96, 1)); panel((.25, .5, 1.1), (.10, .5), 1.2, (1, .98, .95)); panel((-.9, -.5, .5), (.2, .5), .9, (1, .95, .88))
+        panel((-.55, .75, .75), (.55, .42), .70, (1, .97, .92)); panel((.95, .35, .35), (.16, .8), .60, (.92, .96, 1)); panel((.25, .5, 1.1), (.10, .5), .40, (1, .98, .95)); panel((-.9, -.5, .5), (.2, .5), .45, (1, .95, .88))
         img = bpy.data.images.new("room", W, H, float_buffer=True); img.colorspace_settings.name = "Non-Color"; img.pixels.foreach_set(px.ravel()); img.update()
         w = bpy.data.worlds.new("w"); self.scene.world = w; w.use_nodes = True; nt = w.node_tree; nt.nodes.clear()
-        out = nt.nodes.new("ShaderNodeOutputWorld"); bg = nt.nodes.new("ShaderNodeBackground"); bg.inputs[1].default_value = .50
+        out = nt.nodes.new("ShaderNodeOutputWorld"); bg = nt.nodes.new("ShaderNodeBackground"); path = nt.nodes.new("ShaderNodeLightPath"); k = nt.nodes.new("ShaderNodeMapRange"); k.inputs[3].default_value, k.inputs[4].default_value = .50, 1.45; nt.links.new(path.outputs["Is Glossy Ray"], k.inputs[0]); nt.links.new(k.outputs[0], bg.inputs[1])      # brighter in the foil, which has no lamp to mirror
         env = nt.nodes.new("ShaderNodeTexEnvironment"); env.image = img; mp = self.turn = nt.nodes.new("ShaderNodeMapping"); tc = nt.nodes.new("ShaderNodeTexCoord")
         nt.links.new(tc.outputs["Generated"], mp.inputs[0]); nt.links.new(mp.outputs[0], env.inputs[0]); nt.links.new(env.outputs[0], bg.inputs[0]); nt.links.new(bg.outputs[0], out.inputs[0])
 
@@ -133,6 +133,7 @@ class Studio:
         px[..., 0] = cloud; px[..., 1] = np.clip(height * 0.5 + 0.5 * c, 0, 1); px[..., 2] = c
         im = Image.new("L", (size, size), 0); d = ImageDraw.Draw(im)
         for p, r in ink:
+            if r is None: d.polygon([q(x) for x in p], fill=255); continue
             (x, y), k = q(p), r / 2.4 * size; d.ellipse([x - k, y - k, x + k, y + k], fill=255)
         px[..., 3] = np.asarray(im.filter(ImageFilter.GaussianBlur(1.2)), np.float32)[::-1] / 255
         img.pixels.foreach_set(px.ravel()); img.update()
@@ -144,7 +145,7 @@ class Studio:
         nt = m.node_tree; nt.nodes.clear(); N, link = nt.nodes.new, nt.links.new
         out = N("ShaderNodeOutputMaterial"); b = N("ShaderNodeBsdfPrincipled"); foil = "foil" in colour
         rgb = np.array(linear(PIGMENT.get(colour, colour)))
-        b.inputs["Roughness"].default_value = .30 if foil else .72
+        b.inputs["Roughness"].default_value = .25 if foil else .72
         b.inputs["Specular IOR Level"].default_value = .5 if foil else .3
         b.inputs["Metallic"].default_value = 1.0 if foil else 0.0
         if image is None:
@@ -234,7 +235,8 @@ class Studio:
         self.cam.matrix_world = Matrix.Translation(Vector(target) + d * 12) @ R.to_4x4()
         self.cam.data.ortho_scale = scale
         # the light stays at the upper left of the picture
-        self.rig.rotation_euler = (0, 0, y); self.turn.inputs["Rotation"].default_value = (0, 0, -y - math.pi / 2 + math.pi)
+        # seen from a low place, the lamps come round to the front with it, or a model that stands would have its back to them
+        self.rig.rotation_euler = (math.radians(min(45, max(0, 62 - elev) * .8)), 0, y); self.turn.inputs["Rotation"].default_value = (0, 0, -y - math.pi / 2 + math.pi)
         self.basis = (np.array(right), np.array(up)); self.target = np.array(target, float); self.scale = scale
         return self.basis
 

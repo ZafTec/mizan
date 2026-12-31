@@ -492,6 +492,7 @@ class Skin:
         self.W, self.fine, self.bent, self.face_of, self.fuv = W, T, own == 1, poly, uv
         flat = np.zeros(len(uv), bool); flat[T[~self.bent].ravel()] = True
         self.on_facet = flat
+        of = np.empty(len(uv), int); of[self.fine.ravel()] = np.repeat(np.array(self.mesh.sheet)[self.face_of], 3); self.sheet_of = of
 
     @staticmethod
     def _gap(d, N, f, g):
@@ -500,6 +501,12 @@ class Skin:
         if N is None: return min(same, turned)
         c = N[f] @ N[g] / max(np.linalg.norm(N[f]) * np.linalg.norm(N[g]), 1e-12)
         return turned if c < -0.9 else same if c > 0.9 else min(same, turned)
+
+    def on_stage(self, P):
+        """The points of the sheets near the first one. A model of many equal sheets keeps the others far away until it needs them."""
+        c = P[self.sheet_of == 0].mean(0)
+        far = [s for s in set(self.mesh.sheet) if np.linalg.norm(P[self.sheet_of == s].mean(0) - c) > 5]
+        return ~np.isin(self.sheet_of, far)
 
     def sheets(self):
         """The sheet that each triangle belongs to."""
@@ -556,7 +563,10 @@ class Skin:
 
     def pose(self, X, D, flex=()):
         """flex: bends of whole flaps, [(facets, hinge point, hinge direction, flap direction, end of the flap, degrees)]."""
+        self.tip = next((f[1:] for f in flex if f[0] == "tip"), None); flex = [f for f in flex if f[0] != "tip"]
         P, E = self._pose(X, D); m = self.mesh; F = self.W @ P
+        if self.tip:        # in a fan of sheets, a point far out lies on its own sheet alone, so it does not float at the height of the pile
+            c, r0, r1, Do, t = self.tip; w = np.clip((np.linalg.norm(F - c, axis=1) - r0) / (r1 - r0), 0, 1); F = F + (self.W @ self._field(Do - D)) * (t * w * w * (3 - 2 * w))[:, None]
         if self.spring:
             N = self.N0; g = np.full(len(F), 9.0)
             for (i, j), f, h in self.hinge:
@@ -579,6 +589,13 @@ class Skin:
             F = F + w * np.stack([.5 * np.sin(5.1 * y + 3.7 * z + 1.3), .5 * np.sin(4.7 * x - 4.1 * z + .4), np.sin(4.9 * x + 2.3 * y + .9) + .6 * np.sin(-3.1 * x + 6.3 * y + 2.2)], 1)
         return F
 
+    def _field(self, D):
+        """What a change of the layer offsets moves, at every first point. Use it after _pose."""
+        E = self.N1 * D[self.vf][:, None]; out = [E]
+        if self.strips: out.append(np.array([E[a] * (1 - u) + E[b] * u for _, _, a, b, _, u, _ in self.strips]))
+        if self.caps: out.append(np.array([E[[self.index[(f, v)] for f in fs]].mean(0) for v, fs, _ in self.caps]))
+        return np.vstack(out)
+
     def _pose(self, X, D):
         m = self.mesh
         tri = m.tris
@@ -591,7 +608,7 @@ class Skin:
             for v in tri[t]:
                 N[self.index[(f, v)]] += n[t]
         N /= np.maximum(np.linalg.norm(N, axis=1), 1e-12)[:, None]
-        E = N * D[self.vf][:, None]; P = np.einsum("ij,ijk->ik", self.vb, X[self.vt]) + E
+        self.N1 = N; E = N * D[self.vf][:, None]; P = np.einsum("ij,ijk->ik", self.vb, X[self.vt]) + E
         self.N0 = np.zeros((len(m.F), 3))
         for t, f in enumerate(m.tri_face): self.N0[f] += n[t]
         self.N0 /= np.maximum(np.linalg.norm(self.N0, axis=1), 1e-12)[:, None]
@@ -617,7 +634,7 @@ class Skin:
         if self.caps:
             Q = np.vstack(out); C, G = [], []
             for v, fs, chain in self.caps:
-                g = np.mean([self.N0[f] * D[f] for f in fs], 0); p = X[v] + g; d = p - Q[chain].mean(0); L = np.linalg.norm(d)
+                g = E[[self.index[(f, v)] for f in fs]].mean(0); p = X[v] + g; d = p - Q[chain].mean(0); L = np.linalg.norm(d)
                 C.append(p + d * (min(.0035, .4 * L) / max(L, 1e-9))); G.append(g)
             out.append(np.array(C)); Eo.append(np.array(G))
         return np.vstack(out), np.vstack(Eo)
