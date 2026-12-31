@@ -148,6 +148,34 @@ public class TrainersControllerTests
             .StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
+    [Fact]
+    public async Task ACoach_ReadsAClientsDay_UnderTheNamesAndAmountsThatTheClientLogged()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var coach = Guid.NewGuid();
+        await _fixture.SeedUserAsync(coach, $"coach-{coach:N}@example.com", role: "trainer");
+        var client = Guid.NewGuid();
+        await _fixture.SeedUserAsync(client, $"client-{client:N}@example.com");
+        await SeedRelationshipAsync(coach, client, "active");
+        var lentils = await _fixture.SeedFoodAsync("Lentils", 352, 24, 63, 1);
+        using var theirs = _fixture.CreateAuthenticatedClient(client, $"client-{client:N}@example.com");
+        foreach (var meal in new object[]
+        {
+            new { FoodId = lentils.Id, EntryDate = "2026-01-05", MealType = "lunch", Servings = 0.5m, Name = "Lentils" },
+            new { EntryDate = "2026-01-05", MealType = "breakfast", Servings = 1m, Name = "Two boiled eggs", Calories = 155m },
+        })
+        {
+            (await theirs.PostAsJsonAsync("/api/Meals", meal)).IsSuccessStatusCode.Should().BeTrue();
+        }
+
+        using var browser = _fixture.CreateAuthenticatedClient(coach, $"coach-{coach:N}@example.com", role: "trainer");
+        var day = await browser.GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/Trainers/clients/{client}/nutrition?date=2026-01-05");
+
+        day.GetProperty("foodLogs").EnumerateArray()
+            .Select(l => (l.GetProperty("foodName").GetString(), l.GetProperty("servingSize").GetDecimal(), l.GetProperty("servingUnit").GetString()))
+            .Should().BeEquivalentTo([("Lentils", 50m, "g"), ("Two boiled eggs", 1m, "serving")]);
+    }
+
     private async Task<Guid> SeedRelationshipAsync(Guid trainerId, Guid clientId, string status)
     {
         using var scope = _fixture.Services.CreateScope();
