@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -55,7 +56,7 @@ class DiaryStoryTest {
     @Test @Config(qualifiers = "w800dp-h1280dp") fun `on a tablet, a page keeps its bar, its content and its button in one column`() {
         compose.onNodeWithContentDescription("More").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Measurements"), WAIT)
-        compose.onNodeWithText("Measurements").performClick()
+        compose.onNodeWithText("Measurements").performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasText("Add measurement"), WAIT)
         val button = compose.onNodeWithText("Add measurement").getUnclippedBoundsInRoot()
         val back = compose.onNodeWithContentDescription("Back").getUnclippedBoundsInRoot()
@@ -134,7 +135,7 @@ class DiaryStoryTest {
             compose.onNodeWithText(link).performClick()
         }
         compose.waitUntilAtLeastOneExists(hasText("Continue with Google"), WAIT)
-        compose.onNodeWithText("Privacy policy").performClick()
+        compose.onNodeWithText("Privacy policy").performScrollTo().performClick()
 
         val policy = "https://zaftech.co/privacy"
         assertEquals(listOf("${mizan.origin}/delete-account", policy, policy), opened)

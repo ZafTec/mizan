@@ -24,6 +24,7 @@ public class McpParityCoverageTests
     private static readonly Dictionary<string, string> Excluded = new(StringComparer.Ordinal)
     {
         // Signing in, the account itself and its credentials belong to the person's browser.
+        ["GET api/nutrition/habits"] = "The task tool get_nutrition, view habits, returns the same check-in.",
         ["GET api/nutrition/week-report"] = "The task tool get_nutrition, view week, returns the same report.",
         ["GET api/nutrition/week-report/image"] = "The picture for Mizan's own chats; a connected app gets the numbers from get_nutrition, view week.",
         ["GET api/achievements/*/fold-guide"] = "The task tool get_my_account, section fold_guide, returns the same guide.",

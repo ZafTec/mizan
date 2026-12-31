@@ -2281,6 +2281,18 @@ const server = Bun.serve({
       } else return json({ error: "Not found" }, 404);
       return json(null, 204);
     }
+    if (path === "/api/Nutrition/habits")
+      return json({
+        date: today,
+        done: state.empty ? 0 : 2,
+        habits: [
+          { key: "breakfast", done: !state.empty },
+          { key: "lunch", done: false },
+          { key: "dinner", done: false },
+          { key: "calories", done: false, amount: 520, target: 2000 },
+          { key: "protein", done: !state.empty, amount: 124, target: 140 },
+        ],
+      } satisfies components["schemas"]["DailyHabitsDto"]);
     if (path === "/api/Nutrition/week-report/image")
       return new Response(Bun.file(`${import.meta.dir}/week-report.png`), {
         headers: { "Content-Type": "image/png" },
@@ -2334,6 +2346,8 @@ const server = Bun.serve({
         levelName: state.empty ? "Rookie" : "Bronze",
         levelFloor: 0,
         nextLevelAt: state.empty ? 100 : 500,
+        nextLevelName: state.empty ? "Bronze" : "Silver",
+        pointsToNextLevel: state.empty ? 100 : 490,
       });
     if (path === "/api/Foods/search") {
       const query = parameter(url, "searchTerm")?.toLowerCase() ?? "";

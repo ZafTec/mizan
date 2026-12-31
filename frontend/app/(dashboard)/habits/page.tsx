@@ -2,90 +2,69 @@ import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { getUserServer } from "@/helper/session";
 import { getStreak } from "@/data/achievement";
-import { getDailyTotals, getTodayMeal } from "@/data/meal";
-import { getCurrentGoal } from "@/data/goal";
+import { getDailyHabits } from "@/data/meal";
 import { getHydrationDay } from "@/data/log";
 import { dateInTimeZone } from "@/lib/log-date";
 import WaterLog from "@/components/hydration/WaterLog";
 
 export const dynamic = "force-dynamic";
 
-interface HabitRow {
-  id: string;
-  label: string;
-  description: string;
-  done: boolean;
-  icon: Parameters<typeof Icon>[0]["name"];
-  href?: string;
-}
+/** The words and the way in for each habit the API can send. */
+const HABITS: Record<
+  string,
+  {
+    label: string;
+    description: string;
+    icon: Parameters<typeof Icon>[0]["name"];
+    href: string;
+  }
+> = {
+  breakfast: {
+    label: "Log breakfast",
+    description: "Start the day within 90 min of waking.",
+    icon: "flame",
+    href: "/meals/add",
+  },
+  lunch: {
+    label: "Log lunch",
+    description: "Mid-day refuel. Aim for protein + fibre.",
+    icon: "cookingPot",
+    href: "/meals/add",
+  },
+  dinner: {
+    label: "Log dinner",
+    description: "Close the calorie ring comfortably.",
+    icon: "flame",
+    href: "/meals/add",
+  },
+  calories: {
+    label: "Hit calorie target",
+    description: "Close to your daily goal, as in History.",
+    icon: "trendingUp",
+    href: "/dashboard",
+  },
+  protein: {
+    label: "Hit protein target",
+    description: "Protein is the anchor macro. Nail it first.",
+    icon: "sparkles",
+    href: "/goal",
+  },
+};
 
 export default async function HabitsPage() {
   const user = await getUserServer();
   const today = dateInTimeZone(user.timeZoneId || "UTC");
-  const [goal, meals, totals, streak, water] = await Promise.all([
-    getCurrentGoal(),
-    getTodayMeal(),
-    getDailyTotals(),
+  const [checkIn, streak, water] = await Promise.all([
+    getDailyHabits(),
     getStreak(),
     getHydrationDay(today),
   ]);
 
-  const mealsByType = new Set(
-    meals.map((m) => m.mealType?.toLowerCase()).filter(Boolean),
-  );
-  const hitCalories =
-    goal?.targetCalories && totals?.calories
-      ? totals.calories >= goal.targetCalories * 0.8
-      : false;
-  const hitProtein =
-    goal?.targetProteinGrams && totals?.protein
-      ? totals.protein >= goal.targetProteinGrams * 0.8
-      : false;
-
-  const habits: HabitRow[] = [
-    {
-      id: "breakfast",
-      label: "Log breakfast",
-      description: "Start the day within 90 min of waking.",
-      done: mealsByType.has("breakfast"),
-      icon: "flame",
-      href: "/meals/add",
-    },
-    {
-      id: "lunch",
-      label: "Log lunch",
-      description: "Mid-day refuel. Aim for protein + fibre.",
-      done: mealsByType.has("lunch"),
-      icon: "cookingPot",
-      href: "/meals/add",
-    },
-    {
-      id: "dinner",
-      label: "Log dinner",
-      description: "Close the calorie ring comfortably.",
-      done: mealsByType.has("dinner"),
-      icon: "flame",
-      href: "/meals/add",
-    },
-    {
-      id: "calories",
-      label: "Hit calorie target",
-      description: "Within ±20% of your daily goal.",
-      done: hitCalories,
-      icon: "trendingUp",
-      href: "/dashboard",
-    },
-    {
-      id: "protein",
-      label: "Hit protein target",
-      description: "Protein is the anchor macro. Nail it first.",
-      done: hitProtein,
-      icon: "sparkles",
-      href: "/goal",
-    },
-  ];
-
-  const doneCount = habits.filter((h) => h.done).length;
+  const habits = (checkIn?.habits ?? []).flatMap((habit) => {
+    const words = HABITS[habit.key];
+    return words ? [{ ...habit, ...words }] : [];
+  });
+  const doneCount = checkIn?.done ?? 0;
 
   return (
     <div className="space-y-6 lg:space-y-8">
@@ -116,7 +95,9 @@ export default async function HabitsPage() {
                 Today's check-in
               </h2>
               <p className="text-xs text-muted-foreground">
-                {doneCount} of {habits.length} complete
+                {habits.length > 0
+                  ? `${doneCount} of ${habits.length} complete`
+                  : "Could not load the check-in. Reload the page to try again."}
               </p>
             </div>
             <div
@@ -143,7 +124,10 @@ export default async function HabitsPage() {
                   strokeLinecap="round"
                   strokeDasharray={2 * Math.PI * 20}
                   strokeDashoffset={
-                    2 * Math.PI * 20 * (1 - doneCount / habits.length)
+                    2 *
+                    Math.PI *
+                    20 *
+                    (1 - doneCount / Math.max(habits.length, 1))
                   }
                   style={{
                     transition:
@@ -191,8 +175,8 @@ export default async function HabitsPage() {
                 </div>
               );
               return (
-                <li key={habit.id}>
-                  {habit.href && !habit.done ? (
+                <li key={habit.key}>
+                  {!habit.done ? (
                     <Link href={habit.href} className="block">
                       {body}
                     </Link>

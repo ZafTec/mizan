@@ -37,13 +37,6 @@ function criteriaLabel(
   }
 }
 
-const NEXT_LEVEL: Record<string, string> = {
-  Rookie: "Bronze",
-  Bronze: "Silver",
-  Silver: "Gold",
-  Gold: "Platinum",
-};
-
 /**
  * Badges are small PNGs shown as they are: the defaults ship under /badges
  * (design/achievement-badges/README.md) and admin uploads come from the media host.
@@ -92,15 +85,16 @@ export default async function AchievementsPage({
       totalPoints,
       earnedCount,
       levelName,
-      nextLevelAt,
+      nextLevelName,
+      pointsToNextLevel,
     },
     streak,
   ] = await Promise.all([getAchievements(), getStreak()]);
   const { earned, inProgress, locked } = group(achievements);
   const total = Math.max(totalCount, achievements.length);
   const toNext =
-    nextLevelAt != null
-      ? `${nextLevelAt - totalPoints} to ${NEXT_LEVEL[levelName] ?? "the next level"}`
+    pointsToNextLevel != null
+      ? `${pointsToNextLevel} to ${nextLevelName}`
       : "Top level";
 
   return (

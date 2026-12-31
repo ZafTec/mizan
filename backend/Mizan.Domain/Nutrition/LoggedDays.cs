@@ -9,7 +9,7 @@ public static class LoggedDays
     public const string Over = "Over";
     public const string Under = "Under";
 
-    private const decimal LeastOfTarget = 0.8m;
+    internal const decimal LeastOfTarget = 0.8m;
     private const decimal MostOfTarget = 1.08m;
 
     /// <summary>A day that is not over is never judged, and neither is one without a target.</summary>

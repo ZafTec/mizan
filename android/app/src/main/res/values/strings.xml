@@ -363,6 +363,47 @@
     <string name="later_days">Later two weeks</string>
     <string name="days_logged">Days logged</string>
     <string name="count_of">%1$d of %2$d</string>
+    <string name="habits">Habits</string>
+    <string name="habits_detail">What today asks for, and your streak</string>
+    <string name="achievements_detail">Your level and your folded paper badges</string>
+    <plurals name="day_streak">
+        <item quantity="one">%1$d day in a row</item>
+        <item quantity="other">%1$d days in a row</item>
+    </plurals>
+    <string name="streak_counted">Today counts already.</string>
+    <string name="streak_at_risk">Log a meal before midnight to keep it.</string>
+    <string name="streak_start">Log a meal to start a streak.</string>
+    <plurals name="streak_freezes">
+        <item quantity="one">%1$d missed day is forgiven.</item>
+        <item quantity="other">%1$d missed days are forgiven.</item>
+    </plurals>
+    <string name="habit_done">Done</string>
+    <string name="habit_open">Not done yet</string>
+    <string name="kcal_of">%1$s of %2$s kcal</string>
+    <string name="grams_of">%1$s of %2$s g</string>
+    <string name="progress_of">%1$s of %2$s</string>
+    <string name="badge">Badge</string>
+    <string name="badges_earned">Badges earned</string>
+    <string name="streak">Streak</string>
+    <string name="longest_streak">Longest streak</string>
+    <string name="earned">Earned</string>
+    <string name="under_way">In progress</string>
+    <string name="locked">Locked</string>
+    <plurals name="points">
+        <item quantity="one">%1$s point</item>
+        <item quantity="other">%1$s points</item>
+    </plurals>
+    <string name="points_to_level">%1$s to %2$s</string>
+    <string name="top_level">The top level</string>
+    <string name="earned_on">%1$s · %2$s</string>
+    <string name="fold_again">Fold it again</string>
+    <string name="fold_it">Fold it in paper</string>
+    <string name="fold_it_detail">A short video, step by step</string>
+    <string name="fold_it_locked">Earn it to see how to fold it in paper.</string>
+    <string name="fold_traditional">Traditional model. You need %1$s.</string>
+    <string name="fold_for_mizan">Made for Mizan. You need %1$s.</string>
+    <string name="play_video">Play how to fold: %1$s</string>
+    <string name="pause_video">Pause how to fold: %1$s</string>
     <string name="average_calories">Average calories</string>
     <string name="average_protein">Average protein</string>
     <string name="today_not_averaged">The averages leave out today.</string>

@@ -189,3 +189,10 @@ public record WeekReportTraining(int Workouts, int Sets);
 
 /// <summary>The week's last weight, and how it differs from the last one measured before the week (or its first).</summary>
 public record WeekReportWeight(decimal Kg, DateOnly MeasuredOn, decimal? ChangeKg, DateOnly? Since);
+
+/// <summary>A day's check-in: which habits are done, and how many.</summary>
+public record DailyHabitsDto(DateOnly Date, int Done, IReadOnlyList<DailyHabitDto> Habits);
+
+/// <param name="Key">breakfast, lunch, dinner, calories or protein. The last two are there only when the goal has that target.</param>
+/// <param name="Amount">What was logged so far, in kcal or grams. Null for a meal.</param>
+public record DailyHabitDto(string Key, bool Done, decimal? Amount, decimal? Target);
