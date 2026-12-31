@@ -91,6 +91,12 @@ export function useLiveReply() {
           cards: [...current.cards, ...event.cards],
         }));
         break;
+      case "sources":
+        addTo(liveId, (current) => ({
+          ...current,
+          sources: [...current.sources, ...event.sources],
+        }));
+        break;
       case "consent_required":
         addTo(liveId, (current) => ({
           ...current,

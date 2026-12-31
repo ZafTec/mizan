@@ -12,6 +12,12 @@ public record AiToolRun(
 {
     /// <summary>What the model reads back, when it is more than the line the person sees.</summary>
     public string? ModelText { get; init; }
+
+    /// <summary>The call only read something, so there is nothing to tell the person it did.</summary>
+    public bool ReadOnly { get; init; }
+
+    /// <summary>The pages behind what was read.</summary>
+    public IReadOnlyList<AiSourceDto> Sources { get; init; } = [];
 }
 
 /// <summary>
