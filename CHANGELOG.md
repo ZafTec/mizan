@@ -1,5 +1,39 @@
 # Changelog
 
+## [4.11.0](https://github.com/ZafTec/mizan/compare/v4.10.0...v4.11.0) (2026-12-31)
+
+
+### Features
+
+* **android:** a coach's clients, requests and plan drafts ([#476](https://github.com/ZafTec/mizan/issues/476)) ([9d5c8b6](https://github.com/ZafTec/mizan/commit/9d5c8b61c3bf62e12fa9aab94ca6087cb35bde97))
+* **android:** connected apps and Telegram ([#463](https://github.com/ZafTec/mizan/issues/463)) ([476f68e](https://github.com/ZafTec/mizan/commit/476f68ec1b83e18b117720b0716cad2d6984b415))
+* **android:** guided setup and meal ideas ([#465](https://github.com/ZafTec/mizan/issues/465)) ([df1b2b2](https://github.com/ZafTec/mizan/commit/df1b2b2951171210164b6fa8892a91bb74d30f23))
+* **android:** households ([#461](https://github.com/ZafTec/mizan/issues/461)) ([a4e9f0c](https://github.com/ZafTec/mizan/commit/a4e9f0c297ba35e97943c642e1dd984e6878d5cb))
+* **android:** make and change a meal plan ([#440](https://github.com/ZafTec/mizan/issues/440)) ([4ef5c7a](https://github.com/ZafTec/mizan/commit/4ef5c7aff437d8c16df8179c795e1c09d1821391))
+* **android:** More in tabs, with a search ([#474](https://github.com/ZafTec/mizan/issues/474)) ([be44069](https://github.com/ZafTec/mizan/commit/be440695a2fd203bd30f6f5244a415bca6a24a7d))
+* **android:** read meal plans, log from them and shop for them ([#437](https://github.com/ZafTec/mizan/issues/437)) ([9a203f7](https://github.com/ZafTec/mizan/commit/9a203f760879d6431e7ebb56f181e7d4f635297a))
+* **android:** your coach, and messages with them ([#466](https://github.com/ZafTec/mizan/issues/466)) ([e76cb5c](https://github.com/ZafTec/mizan/commit/e76cb5ce95aa7831b406b68cceab793cf3ca43c2))
+* **android:** your training circle ([#469](https://github.com/ZafTec/mizan/issues/469)) ([42c00ae](https://github.com/ZafTec/mizan/commit/42c00ae8d4b850613c0082ea8e486c08aea6b44c))
+* **badges:** every badge drawn again in higher fidelity, from one source ([#458](https://github.com/ZafTec/mizan/issues/458)) ([c45143b](https://github.com/ZafTec/mizan/commit/c45143bb9a25a9256d78a10b052eeae42cf78722)), refs [#386](https://github.com/ZafTec/mizan/issues/386)
+* habits and achievements in the app ([#449](https://github.com/ZafTec/mizan/issues/449)) ([771dcfa](https://github.com/ZafTec/mizan/commit/771dcfa26622c843ea6f1c9e6885fd253c128308))
+* history and progress in the app ([#441](https://github.com/ZafTec/mizan/issues/441)) ([35afd8b](https://github.com/ZafTec/mizan/commit/35afd8bc11f0b5673de9a5c0719969d0905f1264))
+* notifications and reminders in the app ([#452](https://github.com/ZafTec/mizan/issues/452)) ([703133c](https://github.com/ZafTec/mizan/commit/703133cb11979f216f2b6da155fb3a98a61687ca))
+* **notifications:** a badge takes two lines, and a day of badges one row ([#479](https://github.com/ZafTec/mizan/issues/479)) ([cfe4d9b](https://github.com/ZafTec/mizan/commit/cfe4d9b41a006d9dd80585b9a8cea9e071fc6afe))
+* settings and account in the app ([#456](https://github.com/ZafTec/mizan/issues/456)) ([25542c9](https://github.com/ZafTec/mizan/commit/25542c981e7b3468c0a7cd36fed0fd751f9ee054))
+* tell a person about a new message from their coach or client ([#484](https://github.com/ZafTec/mizan/issues/484)) ([4681cdc](https://github.com/ZafTec/mizan/commit/4681cdcee034fc1ac3b5f77c51c623b1e4735256))
+
+
+### Bug Fixes
+
+* **android:** do what a person taps while a page refreshes ([#444](https://github.com/ZafTec/mizan/issues/444)) ([724ac09](https://github.com/ZafTec/mizan/commit/724ac09eb2416da3d9bbc50c59c69a3c33b22eae))
+* **android:** load a page again when the person comes back to it ([#482](https://github.com/ZafTec/mizan/issues/482)) ([ede18bc](https://github.com/ZafTec/mizan/commit/ede18bcdd42132b2c1f9a04e0885d9298aeb372e))
+* **api:** give a badge once when meals are logged at the same moment ([#448](https://github.com/ZafTec/mizan/issues/448)) ([eadc828](https://github.com/ZafTec/mizan/commit/eadc82839e2d35a568e50ba36264e3d5c2567cf5))
+* **api:** give one shopping list for a plan in any order ([#447](https://github.com/ZafTec/mizan/issues/447)) ([8a2d5f4](https://github.com/ZafTec/mizan/commit/8a2d5f41c06c6285380223a60dacc154216b8f94))
+* **foods:** a changed food keeps the values nobody touched ([#480](https://github.com/ZafTec/mizan/issues/480)) ([8bf8220](https://github.com/ZafTec/mizan/commit/8bf822095be51d9d872773efaf3413faf1a02659))
+* **mcp:** finish an AI task that starts after its request is over ([#454](https://github.com/ZafTec/mizan/issues/454)) ([d29451a](https://github.com/ZafTec/mizan/commit/d29451a0150328882bbf1561720eb7b56ac1529f))
+* **social:** show the profile's name, never an e-mail address ([#468](https://github.com/ZafTec/mizan/issues/468)) ([f2a283b](https://github.com/ZafTec/mizan/commit/f2a283bf1af33728d8ce1e24da23e571fa2fbd5b))
+* **web:** the top bar fits a phone ([#472](https://github.com/ZafTec/mizan/issues/472)) ([62863d2](https://github.com/ZafTec/mizan/commit/62863d235354b586f22acf9f5d2558e3ab9d4d39))
+
 ## [4.10.0](https://github.com/ZafTec/mizan/compare/v4.9.0...v4.10.0) (2026-12-31)
 
 

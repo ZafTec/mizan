@@ -110,9 +110,13 @@ class PlanStoryTest {
         openPlan("Cutting week")
         compose.onNodeWithText("Make the shopping list").performClick()
         await("Add item")
-        mizan.neverAnswers("GET /api/MealPlans/week")
         compose.onNodeWithContentDescription("Back").performClick()
+        // The plan shows its list before an answer is held, so only a refresh can wait.
         await("Open the shopping list")
+        mizan.neverAnswers("GET /api/MealPlans/week")
+        compose.onNodeWithText("Open the shopping list").performClick()
+        await("Add item")
+        compose.onNodeWithContentDescription("Back").performClick()
         eventually { mizan.holds }
 
         option("Archive")
