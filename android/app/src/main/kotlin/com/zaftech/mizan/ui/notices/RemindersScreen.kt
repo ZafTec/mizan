@@ -45,13 +45,15 @@ fun RemindersScreen(
     onBack: () -> Unit,
     onAdd: () -> Unit,
     onEdit: (Reminder) -> Unit,
+    tabs: @Composable () -> Unit,
 ) {
     var deleting by remember { mutableStateOf<Reminder?>(null) }
     LoadedPage(
-        stringResource(R.string.reminders),
+        stringResource(R.string.notifications),
         state,
         onBack,
         model::refresh,
+        tabs = tabs,
         bottom = { PrimaryButton(stringResource(R.string.add_reminder), onAdd, Modifier.fillMaxWidth()) },
     ) { page ->
         item("count") {

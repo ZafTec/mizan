@@ -3,7 +3,6 @@ package com.zaftech.mizan.ui.today
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -31,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -67,7 +65,7 @@ import com.zaftech.mizan.ui.dayName
 import com.zaftech.mizan.ui.figure
 import com.zaftech.mizan.ui.mealName
 import com.zaftech.mizan.ui.measured
-import com.zaftech.mizan.ui.notices.UnreadDot
+import com.zaftech.mizan.ui.notices.Bell
 import com.zaftech.mizan.ui.pageWidth
 import com.zaftech.mizan.ui.plans.Logging
 import com.zaftech.mizan.ui.theme.ledger
@@ -189,11 +187,7 @@ private fun DateHeader(date: LocalDate, today: LocalDate, unread: Int, onNotices
         Text(dayName(date, today), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
         // A date is longer than "Today" and leaves no room for it.
         if (date == today) {
-            Box {
-                val name = if (unread == 0) stringResource(R.string.notifications) else pluralStringResource(R.plurals.notifications_unread, unread, unread)
-                IconAction(R.drawable.ic_bell, name, onNotices)
-                if (unread > 0) UnreadDot(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp))
-            }
+            Bell(unread, onNotices)
         }
         IconAction(R.drawable.ic_chevron_left, stringResource(R.string.previous_day), { onMove(-1) })
         IconAction(R.drawable.ic_chevron_right, stringResource(R.string.next_day), { onMove(1) }, Modifier.atEdge())

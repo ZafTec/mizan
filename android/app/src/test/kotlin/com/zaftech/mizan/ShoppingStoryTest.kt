@@ -12,7 +12,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import com.zaftech.mizan.auth.AuthRecord
@@ -115,10 +114,7 @@ class ShoppingStoryTest {
         )
         compose.setContent { MizanRoot(services, google = { _, _ -> null }, openBrowser = { true }) }
         await("1,240")
-        compose.onNodeWithContentDescription("More").performClick()
-        await("Recipes")
-        scrollTo("Shopping lists")
-        compose.onNodeWithText("Shopping lists").performScrollTo().performClick()
+        compose.openFromMore("Food", "Shopping lists")
         await("This week")
     }
 

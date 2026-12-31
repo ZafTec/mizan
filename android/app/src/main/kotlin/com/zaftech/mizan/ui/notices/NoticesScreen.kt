@@ -1,5 +1,6 @@
 package com.zaftech.mizan.ui.notices
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -83,6 +85,7 @@ fun NoticesScreen(
     onSettings: () -> Unit,
     /** Opens [link], which is the notice's own or that of one of its buttons. */
     onOpen: (Notice, link: String) -> Unit,
+    tabs: @Composable () -> Unit,
 ) {
     LoadedPage(
         stringResource(R.string.notifications),
@@ -95,6 +98,7 @@ fun NoticesScreen(
             }
             IconAction(R.drawable.ic_sliders_horizontal, stringResource(R.string.notification_settings), onSettings)
         },
+        tabs = tabs,
         notice = if (state.value?.newsOff == true) stringResource(R.string.news_is_off) else null,
     ) { list ->
         if (list.items.isEmpty()) item("none") { MutedText(stringResource(R.string.no_notifications)) }
@@ -162,8 +166,19 @@ private fun NoticeRow(
     }
 }
 
+/** Opens the notifications, and says whether something is new. */
 @Composable
-internal fun UnreadDot(modifier: Modifier = Modifier) =
+fun Bell(unread: Int, onClick: () -> Unit) = Box {
+    val name = if (unread == 0) stringResource(R.string.notifications) else pluralStringResource(R.plurals.notifications_unread, unread, unread)
+    IconAction(R.drawable.ic_bell, name, onClick)
+    if (unread > 0) UnreadDot(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp))
+}
+
+/** The two parts of the notifications page. */
+enum class NoticeTab(@get:StringRes val title: Int) { Received(R.string.received), Reminders(R.string.reminders) }
+
+@Composable
+private fun UnreadDot(modifier: Modifier = Modifier) =
     Box(modifier.requiredSize(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
 
 /** The time for one of today, and the day for one from before. */

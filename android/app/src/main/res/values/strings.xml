@@ -585,6 +585,36 @@
     <string name="report_answer_why">What is wrong with it? (optional)</string>
 
     <string name="ask">Ask</string>
+    <string name="find_page">Find a page</string>
+    <string name="clear_search">Clear the search</string>
+    <string name="no_page_found">No page like that.</string>
+    <string name="received">Received</string>
+    <string name="trends">Trends</string>
+    <!-- Other words by which the search in More finds a page. They are never shown. -->
+    <string name="ask_mizan_words">assistant AI chat question help</string>
+    <string name="meal_ideas_words">suggestions what to eat hungry dinner lunch breakfast snack</string>
+    <string name="meal_plans_words">planner diet menu week prep templates</string>
+    <string name="recipes_words">cook cooking dish meals</string>
+    <string name="shopping_lists_words">groceries grocery buy market shop</string>
+    <string name="foods_words">ingredients prices barcode nutrition calories</string>
+    <string name="workouts_words">training gym exercises lifting sets routine</string>
+    <string name="training_circle_words">friends feed followers following social posts profile</string>
+    <string name="coach_words">trainer messages chat</string>
+    <string name="goal_words">targets calories protein macros carbs fat water setup</string>
+    <string name="trends_words">progress charts graphs weight calories protein</string>
+    <string name="history_words">days diary past log calendar</string>
+    <string name="measurements_words">weight body scale waist fat</string>
+    <string name="habits_words">streak daily today</string>
+    <string name="achievements_words">badges level points rewards trophies</string>
+    <string name="settings_words">account profile photo name dark light theme password email time zone region permissions browsers export delete data app version</string>
+    <string name="household_words">family members share invite home</string>
+    <string name="privacy_policy_words">data terms legal</string>
+    <string name="sign_out_words">log out logout leave</string>
+    <string name="notifications_words">alerts inbox news bell unread</string>
+    <string name="reminders_words">alarm remind schedule</string>
+    <string name="notification_settings_words">push email alerts quiet mute news</string>
+    <string name="connected_apps_words">MCP Claude integrations access</string>
+    <string name="telegram_words">bot chat connect link</string>
     <string name="ask_mizan">Ask Mizan</string>
     <string name="ask_mizan_detail">Questions about your log, and things to log for you</string>
     <string name="chats">Chats</string>

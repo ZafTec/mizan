@@ -136,9 +136,7 @@ class FoodsStoryTest {
 
     private fun openFoods() {
         openToday()
-        compose.onNodeWithContentDescription("More").performClick()
-        await("Foods")
-        compose.onNodeWithText("Foods").performScrollTo().performClick()
+        compose.openFromMore("Food", "Foods")
         await("White rice, cooked")
     }
 

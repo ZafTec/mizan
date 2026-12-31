@@ -135,10 +135,7 @@ class HouseholdStoryTest {
     }
 
     private fun openHouseholds() {
-        compose.onNodeWithContentDescription("More").performClick()
-        await(hasScrollToNodeAction())
-        scrollTo(hasText("Household"))
-        compose.onNodeWithText("Household").performClick()
+        compose.openFromMore("Account", "Household")
     }
 
     private fun choose(household: String, option: String) {

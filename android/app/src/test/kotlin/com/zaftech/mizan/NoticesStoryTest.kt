@@ -167,9 +167,7 @@ class NoticesStoryTest {
     }
 
     @Test fun `a person is reminded to train from the workouts page`() {
-        compose.onNodeWithContentDescription("More").performClick()
-        await(hasText("Workouts"))
-        compose.onNodeWithText("Workouts").performScrollTo().performClick()
+        compose.openFromMore("Training", "Workouts")
         await(hasContentDescription("Remind me"))
         compose.onNodeWithContentDescription("Remind me").performClick()
         await(hasText("Set reminder"))
@@ -194,9 +192,8 @@ class NoticesStoryTest {
     }
 
     private fun openReminders() {
-        compose.onNodeWithContentDescription("More").performClick()
-        await(hasText("Reminders"))
-        compose.onNodeWithText("Reminders").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Notifications", substring = true).performClick()
+        compose.openTab("Reminders")
         await(hasText("Log lunch") and isToggleable())
     }
 

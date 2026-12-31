@@ -181,10 +181,7 @@ class SocialStoryTest {
     }
 
     private fun openCircle() {
-        compose.onNodeWithContentDescription("More").performClick()
-        await(hasScrollToNodeAction())
-        scrollTo(hasText("Training circle"))
-        compose.onNodeWithText("Training circle").performClick()
+        compose.openFromMore("Training", "Training circle")
     }
 
     /** As a notification about a follower does. */

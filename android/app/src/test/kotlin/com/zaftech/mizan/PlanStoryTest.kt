@@ -9,7 +9,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import com.zaftech.mizan.auth.AuthRecord
 import com.zaftech.mizan.auth.Tokens
@@ -133,10 +132,7 @@ class PlanStoryTest {
 
     private fun openPlan(name: String) {
         open()
-        compose.onNodeWithContentDescription("More").performClick()
-        await("Recipes")
-        scrollTo("Meal plans")
-        compose.onNodeWithText("Meal plans").performScrollTo().performClick()
+        compose.openFromMore("Food", "Meal plans")
         await(name)
         compose.onNodeWithText(name).performClick()
         scrollTo("Breakfast")

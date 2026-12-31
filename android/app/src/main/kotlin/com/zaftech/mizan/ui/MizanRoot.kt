@@ -111,7 +111,7 @@ import com.zaftech.mizan.ui.log.LogScreen
 import com.zaftech.mizan.ui.log.LogViewModel
 import com.zaftech.mizan.ui.log.MealSource
 import com.zaftech.mizan.ui.log.mealTypeAt
-import com.zaftech.mizan.ui.more.MoreActions
+import com.zaftech.mizan.ui.more.MorePage
 import com.zaftech.mizan.ui.more.MoreScreen
 import com.zaftech.mizan.ui.notices.About
 import com.zaftech.mizan.ui.notices.CookingSession
@@ -119,6 +119,7 @@ import com.zaftech.mizan.ui.notices.EditReminderScreen
 import com.zaftech.mizan.ui.notices.EditReminderViewModel
 import com.zaftech.mizan.ui.notices.NoticeSettingsScreen
 import com.zaftech.mizan.ui.notices.NoticeSettingsViewModel
+import com.zaftech.mizan.ui.notices.NoticeTab
 import com.zaftech.mizan.ui.notices.NoticesScreen
 import com.zaftech.mizan.ui.notices.NoticesViewModel
 import com.zaftech.mizan.ui.notices.ReminderForm
@@ -288,13 +289,10 @@ private data class HistoryKey(val visit: String) : NavKey
 private data class TrendsKey(val visit: String) : NavKey
 
 @Serializable
-private data class NoticesKey(val visit: String) : NavKey
+private data class NoticesKey(val visit: String, val tab: NoticeTab = NoticeTab.Received) : NavKey
 
 @Serializable
 private data class NoticeSettingsKey(val visit: String) : NavKey
-
-@Serializable
-private data class RemindersKey(val visit: String) : NavKey
 
 /** Without a [reminder] it makes one, whose person says what it is [about] when the page before does not. */
 @Serializable
@@ -695,33 +693,34 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
             entry<TodayKey> { key -> DayPage(key, null, null) }
             entry<DayKey> { key -> DayPage(key, LocalDate.parse(key.date)) { close(key) } }
             entry<MoreKey> { key ->
-                MoreScreen(
-                    unread,
-                    MoreActions(
-                        onBack = { close(key) },
-                        onAsk = { open(key, AskKey(visit)) },
-                        onIdeas = { open(key, IdeasKey(visit)) },
-                        onHistory = { open(key, HistoryKey(visit)) },
-                        onProgress = { open(key, TrendsKey(visit)) },
-                        onHabits = { open(key, HabitsKey(visit)) },
-                        onAchievements = { open(key, AchievementsKey(visit)) },
-                        onNotices = { open(key, NoticesKey(visit)) },
-                        onReminders = { open(key, RemindersKey(visit)) },
-                        onFoods = { open(key, FoodsKey(visit)) },
-                        onRecipes = { open(key, RecipesKey(visit)) },
-                        onPlans = { open(key, PlansKey(visit)) },
-                        onShoppingLists = { open(key, ShoppingListsKey(visit)) },
-                        onGoal = { open(key, GoalKey(visit)) },
-                        onWorkouts = { open(key, WorkoutsKey(visit)) },
-                        onMeasurements = { open(key, MeasurementsKey(visit)) },
-                        onHousehold = { open(key, HouseholdKey(visit)) },
-                        onCircle = { open(key, CircleKey(visit)) },
-                        onCoach = { open(key, CoachKey(visit)) },
-                        onSettings = { open(key, SettingsKey(visit)) },
-                        onPrivacy = { openPage(PRIVACY_POLICY) },
-                        onSignOut = { services.signOut() },
-                    ),
-                )
+                MoreScreen(unread, onBack = { close(key) }) { page ->
+                    when (page) {
+                        MorePage.Ideas -> open(key, IdeasKey(visit))
+                        MorePage.Plans -> open(key, PlansKey(visit))
+                        MorePage.Recipes -> open(key, RecipesKey(visit))
+                        MorePage.ShoppingLists -> open(key, ShoppingListsKey(visit))
+                        MorePage.Foods -> open(key, FoodsKey(visit))
+                        MorePage.Workouts -> open(key, WorkoutsKey(visit))
+                        MorePage.Circle -> open(key, CircleKey(visit))
+                        MorePage.Coach -> open(key, CoachKey(visit))
+                        MorePage.Goal -> open(key, GoalKey(visit))
+                        MorePage.Trends -> open(key, TrendsKey(visit))
+                        MorePage.History -> open(key, HistoryKey(visit))
+                        MorePage.Measurements -> open(key, MeasurementsKey(visit))
+                        MorePage.Habits -> open(key, HabitsKey(visit))
+                        MorePage.Achievements -> open(key, AchievementsKey(visit))
+                        MorePage.Settings -> open(key, SettingsKey(visit))
+                        MorePage.Household -> open(key, HouseholdKey(visit))
+                        MorePage.Privacy -> openPage(PRIVACY_POLICY)
+                        MorePage.SignOut -> services.signOut()
+                        MorePage.Ask -> open(key, AskKey(visit))
+                        MorePage.Notices -> open(key, NoticesKey(visit))
+                        MorePage.Reminders -> open(key, NoticesKey(visit, NoticeTab.Reminders))
+                        MorePage.NoticeSettings -> open(key, NoticeSettingsKey(visit))
+                        MorePage.Apps -> open(key, ConnectedAppsKey(visit))
+                        MorePage.Telegram -> open(key, TelegramKey(visit))
+                    }
+                }
             }
             entry<AskKey> { key ->
                 val opening = when {
@@ -790,7 +789,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onPriceRegion = { open(key, PriceRegionKey(visit)) },
                         onPermissions = { open(key, PermissionsKey(visit)) },
                         onNotices = { open(key, NoticeSettingsKey(visit)) },
-                        onReminders = { open(key, RemindersKey(visit)) },
+                        onReminders = { open(key, NoticesKey(visit, NoticeTab.Reminders)) },
                         onApps = { open(key, ConnectedAppsKey(visit)) },
                         onTelegram = { open(key, TelegramKey(visit)) },
                         onTheme = services.themeChoice::choose,
@@ -1414,18 +1413,36 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                 )
             }
             entry<NoticesKey> { key ->
-                val model = viewModel { NoticesViewModel(services.api, services.inbox) }
-                NoticesScreen(
-                    loaded(model) { },
-                    services.badges,
-                    model,
-                    onBack = { close(key) },
-                    onSettings = { open(key, NoticeSettingsKey(visit)) },
-                    onOpen = { notice, link ->
-                        if (notice.readAt == null) services.inbox.read(notice.id)
-                        if (backStack.lastOrNull() == key) services.placeOf(link)?.let(::goTo)
-                    },
-                )
+                var tab by rememberSaveable { mutableStateOf(key.tab) }
+                val tabs = @Composable { Tabs(NoticeTab.entries, tab, { stringResource(it.title) }, { tab = it }) }
+                when (tab) {
+                    NoticeTab.Received -> {
+                        val model = viewModel { NoticesViewModel(services.api, services.inbox) }
+                        NoticesScreen(
+                            loaded(model) { },
+                            services.badges,
+                            model,
+                            onBack = { close(key) },
+                            onSettings = { open(key, NoticeSettingsKey(visit)) },
+                            onOpen = { notice, link ->
+                                if (notice.readAt == null) services.inbox.read(notice.id)
+                                if (backStack.lastOrNull() == key) services.placeOf(link)?.let(::goTo)
+                            },
+                            tabs = tabs,
+                        )
+                    }
+                    NoticeTab.Reminders -> {
+                        val model = viewModel { RemindersViewModel(services.api) }
+                        RemindersScreen(
+                            loaded(model) { },
+                            model,
+                            onBack = { close(key) },
+                            onAdd = { open(key, EditReminderKey(visit)) },
+                            onEdit = { open(key, EditReminderKey(visit, it)) },
+                            tabs = tabs,
+                        )
+                    }
+                }
             }
             entry<NoticeSettingsKey> { key ->
                 val model = viewModel { NoticeSettingsViewModel(services.api) }
@@ -1436,16 +1453,6 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                 }
                 NoticeSettingsScreen(state, model, onBack = { close(key) })
             }
-            entry<RemindersKey> { key ->
-                val model = viewModel { RemindersViewModel(services.api) }
-                RemindersScreen(
-                    loaded(model) { },
-                    model,
-                    onBack = { close(key) },
-                    onAdd = { open(key, EditReminderKey(visit)) },
-                    onEdit = { open(key, EditReminderKey(visit, it)) },
-                )
-            }
             entry<EditReminderKey> { key ->
                 val model = viewModel {
                     val today = LocalDate.now()
@@ -1455,7 +1462,8 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                 LaunchedEffect(state.saved) {
                     if (state.saved == null || backStack.lastOrNull() != key) return@LaunchedEffect
                     // The list says when it comes first.
-                    if (RemindersKey(visit) !in backStack) backStack.add(backStack.lastIndex, RemindersKey(visit))
+                    val list = NoticesKey(visit, NoticeTab.Reminders)
+                    if (list !in backStack && backStack.getOrNull(backStack.lastIndex - 1) !is NoticesKey) backStack.add(backStack.lastIndex, list)
                     close(key)
                 }
                 EditReminderScreen(model, choosesAbout = key.reminder == null && key.about == null, onBack = { close(key) })
