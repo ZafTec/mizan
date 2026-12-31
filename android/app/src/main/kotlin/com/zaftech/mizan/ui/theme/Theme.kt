@@ -116,9 +116,12 @@ private val Type = Typography(
 private val Corner = RoundedCornerShape(3.dp)
 private val Corners = Shapes(extraSmall = Corner, small = Corner, medium = Corner, large = Corner, extraLarge = Corner)
 
+/** Whether the theme that shows is the dark one, which need not be the phone's. */
+val LocalDark = staticCompositionLocalOf { false }
+
 @Composable
 fun MizanTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalLedgerColors provides if (dark) DarkLedger else LightLedger) {
+    CompositionLocalProvider(LocalLedgerColors provides if (dark) DarkLedger else LightLedger, LocalDark provides dark) {
         MaterialTheme(colorScheme = if (dark) Dark else Light, typography = Type, shapes = Corners, content = content)
     }
 }

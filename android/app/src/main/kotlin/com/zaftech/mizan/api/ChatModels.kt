@@ -11,7 +11,7 @@ data class Account(val timeZoneId: String? = null, val id: String? = null)
 
 /** Who is signed in, and as what: a person, a trainer or an administrator, or several of them. */
 @Serializable
-data class SignedIn(val id: String, val roles: List<String>? = null) {
+data class SignedIn(val id: String, val roles: List<String>? = null, val hasPassword: Boolean = true) {
     /** The API keeps templates for these alone. */
     val keepsTemplates get() = roles.orEmpty().any { it == "trainer" || it == "admin" }
 }

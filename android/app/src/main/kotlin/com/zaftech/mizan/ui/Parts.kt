@@ -59,6 +59,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.zaftech.mizan.DocumentException
 import com.zaftech.mizan.PhotoException
 import com.zaftech.mizan.R
 import com.zaftech.mizan.api.ApiException
@@ -179,6 +180,7 @@ fun errorText(error: IOException): String = when (error) {
     is NoGoogleAccountException -> stringResource(R.string.error_no_google_account)
     is AssistantUnavailableException -> stringResource(R.string.error_assistant)
     is PhotoException -> stringResource(R.string.error_photo)
+    is DocumentException -> stringResource(R.string.error_document)
     is SignInException, is SignedOutException -> stringResource(R.string.error_sign_in)
     else -> stringResource(R.string.error_offline)
 }

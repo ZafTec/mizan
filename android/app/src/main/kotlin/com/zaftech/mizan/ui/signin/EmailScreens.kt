@@ -194,19 +194,20 @@ private fun EmailField(email: String, onEmail: (String) -> Unit, ime: ImeAction 
 }
 
 @Composable
-private fun PasswordField(
+internal fun PasswordField(
     password: String,
     onPassword: (String) -> Unit,
     kind: ContentType,
     onDone: () -> Unit,
     hint: String? = null,
+    label: String = stringResource(R.string.password),
 ) {
     var shown by remember { mutableStateOf(false) }
     OutlinedTextField(
         password,
         onPassword,
         Modifier.fillMaxWidth().semantics { contentType = kind },
-        label = { Text(stringResource(R.string.password)) },
+        label = { Text(label) },
         supportingText = hint?.let { { Text(it) } },
         trailingIcon = {
             IconAction(
