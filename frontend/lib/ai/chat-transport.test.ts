@@ -142,6 +142,12 @@ describe("Mizan's chat transport", () => {
       content: "log eggs",
       createdAt: "2026-10-01T09:59:00Z",
     };
+    const source = {
+      title: "Physical activity",
+      publisher: "WHO",
+      year: 2024,
+      url: "https://example.org/activity",
+    };
     const reply = {
       id: "r1",
       fromUser: false,
@@ -166,6 +172,7 @@ describe("Mizan's chat transport", () => {
       consentRequired: [
         { errorCode: "ai_consent_required", axis: "body", access: "write" },
       ],
+      sources: [source],
     });
 
     const events = await collect(
@@ -193,6 +200,7 @@ describe("Mizan's chat transport", () => {
         succeeded: false,
         label: "No weight given",
       },
+      { type: "sources", sources: [source] },
       {
         type: "consent_required",
         requirements: [

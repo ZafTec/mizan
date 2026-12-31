@@ -2,7 +2,7 @@
 
 import { type ReactNode, useState } from "react";
 import { Check, Copy, CircleAlert } from "lucide-react";
-import type { AiChatMessage, AiCard } from "@/lib/api/ai";
+import type { AiChatMessage, AiCard, AiSource } from "@/lib/api/ai";
 import { cn } from "@/lib/utils";
 import AiMarkdown from "@/components/ai/AiMarkdown";
 import AiCardList from "@/components/ai/cards/AiCardView";
@@ -15,6 +15,7 @@ export function MessageView({
   streaming = false,
   actions,
   cards,
+  sources,
   onOpenImage,
   children,
 }: {
@@ -23,6 +24,7 @@ export function MessageView({
   streaming?: boolean;
   actions?: ToolActivity[];
   cards?: AiCard[];
+  sources?: AiSource[];
   onOpenImage: (src: string) => void;
   children?: ReactNode;
 }) {
@@ -129,6 +131,23 @@ export function MessageView({
                 />
               )}
               <span>{action.label}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {sources && sources.length > 0 && (
+        <ul aria-label="Sources" className="space-y-1 px-1">
+          {sources.map((source) => (
+            <li key={source.url}>
+              <a
+                href={source.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="tap text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+              >
+                Source: {source.title}, {source.publisher}, {source.year}
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
             </li>
           ))}
         </ul>

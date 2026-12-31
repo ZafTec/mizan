@@ -306,7 +306,7 @@ public sealed class UpdateHandler
             // Escaping it raw showed people literal asterisks.
             await _telegram.SendMessageAsync(
                 chatId,
-                TelegramMarkdown.ToHtml(reply) + PerformedLines(turn.Performed) + ConsentLine(turn.ConsentRequired),
+                TelegramMarkdown.ToHtml(reply) + PerformedLines(turn.Performed) + SourceLines(turn.Sources) + ConsentLine(turn.ConsentRequired),
                 ct: ct);
             await _week.SendCardsAsync(chatId, user, turn.Cards, ct);
             return;
@@ -337,6 +337,12 @@ public sealed class UpdateHandler
 
         return "\n\n" + string.Join('\n', lines);
     }
+
+    /// <summary>The pages the reply rests on, one link each.</summary>
+    internal static string SourceLines(IReadOnlyList<AiSourceDto>? sources) => sources is not { Count: > 0 }
+        ? string.Empty
+        : "\n\n" + string.Join('\n', sources.Select(s =>
+            $"Source: <a href=\"{Escape(s.Url)}\">{Escape(s.Title)}</a>, {Escape(s.Publisher)}, {s.Year}"));
 
     /// <summary>
     /// A tool call the person's consent refused (<c>ai_consent_required</c>), as one line with the
