@@ -24,7 +24,9 @@ export interface Ingredient {
   proteinPer100g: number;
   carbsPer100g: number;
   fatPer100g: number;
-  fiberPer100g?: number;
+  fiberPer100g?: number | null;
+  sugarPer100g?: number | null;
+  sodiumPer100g?: number | null;
   proteinCalorieRatio: number;
   isVerified: boolean;
 }
@@ -96,77 +98,44 @@ export async function getIngredientById(
   }
 }
 
-/**
- * Add a new ingredient with plain object data
- */
-export async function addIngredientData(data: {
-  name: string;
-  brand?: string;
-  barcode?: string;
-  servingSize: number;
-  calories: number;
-  protein: number;
-  carbs: number;
-  fat: number;
-  fiber?: number;
-}): Promise<void> {
-  await serverApi("/api/Foods", {
-    method: "POST",
+/** Saves every value a food form holds; a food without an id is new. An empty optional field is unknown, not 0. */
+async function saveFood(formData: FormData) {
+  const id = formData.get("id");
+  const text = (name: string) => String(formData.get(name) ?? "").trim();
+  const known = (name: string) => (text(name) ? Number(text(name)) : null);
+
+  await serverApi(id ? `/api/Foods/${id}` : "/api/Foods", {
+    method: id ? "PUT" : "POST",
     body: {
-      name: data.name,
-      brand: data.brand || undefined,
-      barcode: data.barcode || undefined,
-      servingSize: data.servingSize,
-      servingUnit: "g",
-      caloriesPer100g: data.calories,
-      proteinPer100g: data.protein,
-      carbsPer100g: data.carbs,
-      fatPer100g: data.fat,
-      fiberPer100g: data.fiber || null,
-      isVerified: false,
+      ...(id && { id }),
+      name: text("name"),
+      brand: text("brand") || null,
+      barcode: text("barcode") || null,
+      servingSize: known("servingSize") ?? 100,
+      servingUnit: text("servingUnit") || "g",
+      caloriesPer100g: known("calories") ?? 0,
+      proteinPer100g: known("protein") ?? 0,
+      carbsPer100g: known("carbs") ?? 0,
+      fatPer100g: known("fat") ?? 0,
+      fiberPer100g: known("fiber"),
+      sugarPer100g: known("sugar"),
+      sodiumPer100g: known("sodium"),
+      isVerified: formData.has("isVerified"),
     },
   });
 
   revalidatePath("/admin/ingredients");
   revalidatePath("/ingredients");
+  revalidatePath("/ingredients/[slug]", "page");
 }
 
-/**
- * Add a new ingredient (food) via the backend API (Server Action)
- */
+/** Adds a food from a form. */
 export async function addIngredient(
-  prevState: FormState,
+  _: FormState,
   formData: FormData,
 ): Promise<FormState> {
   try {
-    const name = formData.get("name") as string;
-    const servingSize =
-      parseFloat(formData.get("servingSize") as string) || 100;
-    const servingUnit = (formData.get("servingUnit") as string) || "g";
-    const calories = parseFloat(formData.get("calories") as string);
-    const protein = parseFloat(formData.get("protein") as string);
-    const carbs = parseFloat(formData.get("carbs") as string);
-    const fat = parseFloat(formData.get("fat") as string);
-    const fiber = parseFloat(formData.get("fiber") as string);
-    const isVerified = formData.get("isVerified") === "true";
-
-    await serverApi("/api/Foods", {
-      method: "POST",
-      body: {
-        name,
-        servingSize,
-        servingUnit,
-        caloriesPer100g: calories,
-        proteinPer100g: protein,
-        carbsPer100g: carbs,
-        fatPer100g: fat,
-        fiberPer100g: isNaN(fiber) ? null : fiber,
-        isVerified,
-      },
-    });
-
-    revalidatePath("/admin/ingredients");
-
+    await saveFood(formData);
     return createSuccessState("Ingredient added successfully!");
   } catch (error) {
     ingredientLogger.error("Failed to add ingredient", { error });
@@ -174,81 +143,13 @@ export async function addIngredient(
   }
 }
 
-export async function updateIngredientData(
-  id: string,
-  data: {
-    name: string;
-    brand?: string;
-    barcode?: string;
-    servingSize: number;
-    calories: number;
-    protein: number;
-    carbs: number;
-    fat: number;
-    fiber?: number;
-    isVerified: boolean;
-  },
-): Promise<void> {
-  await serverApi(`/api/Foods/${id}`, {
-    method: "PUT",
-    body: {
-      id,
-      name: data.name,
-      brand: data.brand || undefined,
-      barcode: data.barcode || undefined,
-      servingSize: data.servingSize,
-      servingUnit: "g",
-      caloriesPer100g: data.calories,
-      proteinPer100g: data.protein,
-      carbsPer100g: data.carbs,
-      fatPer100g: data.fat,
-      fiberPer100g: data.fiber || null,
-      isVerified: data.isVerified,
-    },
-  });
-
-  revalidatePath("/ingredients");
-  revalidatePath("/ingredients/[slug]", "page");
-}
-
-/**
- * Update an existing ingredient via the backend API (Server Action)
- */
+/** Changes a food from a form, which names it in `id`. */
 export async function updateIngredient(
-  prevState: FormState,
+  _: FormState,
   formData: FormData,
 ): Promise<FormState> {
   try {
-    const id = formData.get("id") as string;
-    const name = formData.get("name") as string;
-    const servingSize =
-      parseFloat(formData.get("servingSize") as string) || 100;
-    const servingUnit = (formData.get("servingUnit") as string) || "g";
-    const calories = parseFloat(formData.get("calories") as string);
-    const protein = parseFloat(formData.get("protein") as string);
-    const carbs = parseFloat(formData.get("carbs") as string);
-    const fat = parseFloat(formData.get("fat") as string);
-    const fiber = parseFloat(formData.get("fiber") as string);
-    const isVerified = formData.get("isVerified") === "true";
-
-    await serverApi(`/api/Foods/${id}`, {
-      method: "PUT",
-      body: {
-        id,
-        name,
-        servingSize,
-        servingUnit,
-        caloriesPer100g: calories,
-        proteinPer100g: protein,
-        carbsPer100g: carbs,
-        fatPer100g: fat,
-        fiberPer100g: isNaN(fiber) ? null : fiber,
-        isVerified,
-      },
-    });
-
-    revalidatePath("/admin/ingredients");
-
+    await saveFood(formData);
     return createSuccessState("Ingredient updated successfully!");
   } catch (error) {
     ingredientLogger.error("Failed to update ingredient", { error });
