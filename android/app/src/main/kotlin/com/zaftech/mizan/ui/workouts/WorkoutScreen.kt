@@ -1,10 +1,8 @@
 package com.zaftech.mizan.ui.workouts
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -22,6 +20,7 @@ import com.zaftech.mizan.R
 import com.zaftech.mizan.api.Workout
 import com.zaftech.mizan.api.WorkoutExercise
 import com.zaftech.mizan.ui.HairRule
+import com.zaftech.mizan.ui.IconAction
 import com.zaftech.mizan.ui.Loaded
 import com.zaftech.mizan.ui.LoadedPage
 import com.zaftech.mizan.ui.MutedText
@@ -60,6 +59,10 @@ fun WorkoutScreen(
                 enabled = workout != null && !state.loading,
             )
         },
+        trailing = { shown ->
+            IconAction(R.drawable.ic_pencil, stringResource(R.string.edit), { start { onEdit(shown) } }, enabled = !state.loading)
+            IconAction(R.drawable.ic_trash, stringResource(R.string.remove), { removing = true }, enabled = !state.loading)
+        },
     ) { shown ->
         item("summary") {
             Text(shortDate(shown.day), style = MaterialTheme.typography.labelLarge)
@@ -71,11 +74,7 @@ fun WorkoutScreen(
         shown.notes?.let { notes -> item("notes") { MutedText(notes, Modifier.padding(top = 12.dp)) } }
         item("actions") {
             Rule(Modifier.padding(top = 12.dp))
-            FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SecondaryButton(stringResource(R.string.edit), { start { onEdit(shown) } }, enabled = !state.loading)
-                SecondaryButton(stringResource(R.string.save_as_template), onSaveAsTemplate)
-                SecondaryButton(stringResource(R.string.remove), { removing = true }, enabled = !state.loading)
-            }
+            SecondaryButton(stringResource(R.string.save_as_template), onSaveAsTemplate, Modifier.padding(top = 12.dp))
         }
     }
 

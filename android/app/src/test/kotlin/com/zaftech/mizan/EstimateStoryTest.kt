@@ -40,7 +40,7 @@ class EstimateStoryTest {
 
     @Test fun `a person says what they ate, corrects the estimate and logs it`() {
         openLog()
-        compose.onNodeWithText("Speak").performClick()
+        compose.onNodeWithContentDescription("Speak").performClick()
         await("two eggs, shiro and water")
         assertTrue(mizan.requests("POST /api/Nutrition/ai").isEmpty())
         compose.onNodeWithText("Work it out for me").performClick()
@@ -85,11 +85,11 @@ class EstimateStoryTest {
 
     @Test fun `a person sends a photo of a meal and deletes the photo from Mizan`() {
         openLog()
-        compose.onNodeWithText("Photos").performClick()
+        compose.onNodeWithContentDescription("Choose a photo").performClick()
         await("Estimated from your photo, 72% sure. Check the amounts.")
         assertTrue("Content-Type: image/jpeg" in mizan.requests("POST /api/Nutrition/ai/analyze-image").single().body)
 
-        compose.onNodeWithText("Delete it now").performClick()
+        compose.onNodeWithContentDescription("Delete the photo now").performClick()
         await("Photo deleted.")
         assertEquals(1, mizan.requests("DELETE /api/Nutrition/ai/photo").size)
     }

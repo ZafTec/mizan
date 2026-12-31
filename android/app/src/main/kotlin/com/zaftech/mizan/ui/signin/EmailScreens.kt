@@ -20,7 +20,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,8 +40,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
-import com.zaftech.mizan.ui.ArrowButton
 import com.zaftech.mizan.ui.ErrorNote
+import com.zaftech.mizan.ui.IconAction
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.PrimaryButton
 import com.zaftech.mizan.ui.QuietButton
@@ -163,7 +162,7 @@ private fun Page(
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { insets ->
         Column(Modifier.fillMaxSize().padding(insets)) {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                ArrowButton("‹", stringResource(R.string.back), onBack)
+                IconAction(R.drawable.ic_chevron_left, stringResource(R.string.back), onBack)
                 SectionHeader(title, Modifier.weight(1f))
             }
             Column(
@@ -209,7 +208,11 @@ private fun PasswordField(
         label = { Text(stringResource(R.string.password)) },
         supportingText = hint?.let { { Text(it) } },
         trailingIcon = {
-            TextButton({ shown = !shown }) { Text(stringResource(if (shown) R.string.hide_password else R.string.show_password)) }
+            IconAction(
+                if (shown) R.drawable.ic_eye_off else R.drawable.ic_eye,
+                stringResource(if (shown) R.string.hide_password else R.string.show_password),
+                { shown = !shown },
+            )
         },
         singleLine = true,
         visualTransformation = if (shown) VisualTransformation.None else PasswordVisualTransformation(),

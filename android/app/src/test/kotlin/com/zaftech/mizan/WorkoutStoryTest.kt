@@ -208,7 +208,7 @@ class WorkoutStoryTest {
         gym.benched(LocalDate.now().minusDays(3), "Chest", 60.0, 10, 9)
         openWorkouts()
         tap("Chest")
-        tap("Change")
+        tapDescribed("Change")
         progress("2 of 2 sets done")
         tap("Bench press")
         tap("60 kg × 9")
@@ -226,7 +226,7 @@ class WorkoutStoryTest {
         tap("Discard")
         compose.onNode(dialogButton("Discard")).performClick()
         shows("Do it again")
-        tap("Remove")
+        tapDescribed("Remove")
         compose.onNode(dialogButton("Remove")).performClick()
         shows("No workouts logged.")
         assertTrue(gym.workouts.isEmpty())
@@ -237,7 +237,7 @@ class WorkoutStoryTest {
         openWorkouts()
         tap("Templates")
         tap("Full body A")
-        tap("Copy")
+        tapDescribed("Copy")
         shows("New template")
         compose.waitUntilAtLeastOneExists(hasText("Your templates"), WAIT)
         eventually { gym.templates.size == 2 }
@@ -380,7 +380,7 @@ class WorkoutStoryTest {
     }
 
     private fun tapDescribed(description: String) {
-        val node = hasContentDescription(description)
+        val node = hasContentDescription(description) and isEnabled()
         find(node)
         if (compose.onAllNodes(node and hasAnyAncestor(scrollingList)).fetchSemanticsNodes().isNotEmpty()) scrollTo(node)
         compose.onNode(node).performClick()

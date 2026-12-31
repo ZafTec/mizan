@@ -39,10 +39,11 @@ import com.zaftech.mizan.R
 import com.zaftech.mizan.api.Food
 import com.zaftech.mizan.api.Recipe
 import com.zaftech.mizan.api.Suggestion
-import com.zaftech.mizan.ui.ArrowButton
 import com.zaftech.mizan.ui.Choices
 import com.zaftech.mizan.ui.ErrorNote
 import com.zaftech.mizan.ui.HairRule
+import com.zaftech.mizan.ui.IconAction
+import com.zaftech.mizan.ui.LoadingRows
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.PhoneInputs
 import com.zaftech.mizan.ui.PrimaryButton
@@ -79,7 +80,7 @@ fun LogScreen(state: LogState, actions: LogActions) {
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { insets ->
         Column(Modifier.fillMaxSize().padding(insets)) {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                ArrowButton("‹", stringResource(R.string.back), if (choice != null) actions.onClearChoice else actions.onBack)
+                IconAction(R.drawable.ic_chevron_left, stringResource(R.string.back), if (choice != null) actions.onClearChoice else actions.onBack)
                 SectionHeader(choice?.name ?: stringResource(R.string.log_entry), Modifier.weight(1f))
             }
             Choices(MealTypes, state.mealType, { mealName(it) }, actions.onMealType, Modifier.padding(horizontal = ScreenPadding))
@@ -106,7 +107,7 @@ private fun Find(state: LogState, actions: LogActions) {
         onHeard = actions.onSearch,
         onPhoto = actions.onPhoto,
         picture = actions.picture,
-        Modifier.padding(horizontal = ScreenPadding - 12.dp),
+        Modifier.padding(horizontal = ScreenPadding),
     )
     val results = state.results
     val sentence = readsAsSentence(state.query)
@@ -145,7 +146,7 @@ private fun Find(state: LogState, actions: LogActions) {
             }
 
             state.query.trim().length >= 2 && state.error == null ->
-                item("loading") { MutedText(stringResource(R.string.loading)) }
+                item("loading") { LoadingRows() }
 
             state.query.trim().length < 2 -> {
                 if (state.suggestions.isNotEmpty()) {

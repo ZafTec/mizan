@@ -22,16 +22,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
 import com.zaftech.mizan.api.ApiException
-import com.zaftech.mizan.ui.ArrowButton
 import com.zaftech.mizan.ui.Choices
 import com.zaftech.mizan.ui.ErrorNote
 import com.zaftech.mizan.ui.HairRule
+import com.zaftech.mizan.ui.IconAction
 import com.zaftech.mizan.ui.ListPage
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.NumberCell
 import com.zaftech.mizan.ui.PrimaryButton
 import com.zaftech.mizan.ui.QuietButton
 import com.zaftech.mizan.ui.SecondaryButton
+import com.zaftech.mizan.ui.atEdge
 import com.zaftech.mizan.ui.figure
 import com.zaftech.mizan.ui.mealName
 
@@ -101,7 +102,7 @@ private fun Photo(meal: EstimatedMeal, onDelete: () -> Unit) {
     } else if (meal.imageUrl != null) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             MutedText(stringResource(R.string.photo_kept), Modifier.weight(1f, fill = false))
-            QuietButton(stringResource(R.string.delete_photo), onDelete)
+            IconAction(R.drawable.ic_trash, stringResource(R.string.delete_photo), onDelete)
         }
     }
 }
@@ -130,7 +131,7 @@ private fun MealRowItem(row: MealRow, calories: Double?, onAmount: (Double?) -> 
                 )
                 MutedText(listOfNotNull(kind, calories?.let { stringResource(R.string.kcal, figure(it)) }).joinToString(" · "))
             }
-            ArrowButton("×", stringResource(R.string.remove_named, row.name), onRemove)
+            IconAction(R.drawable.ic_x, stringResource(R.string.remove_named, row.name), onRemove, Modifier.atEdge())
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             NumberCell(

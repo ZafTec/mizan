@@ -128,7 +128,7 @@ fun SessionScreen(draft: WorkoutDraft, note: String?, performance: Performance, 
         trailing = {
             when {
                 !list -> IconAction(R.drawable.ic_list, stringResource(R.string.all_exercises), { listing = true })
-                !draft.isEdit -> Text(clockText(elapsed.toInt()), style = MaterialTheme.typography.labelLarge)
+                !draft.isEdit -> Text(clockText(elapsed.toInt()), Modifier.padding(end = 12.dp), style = MaterialTheme.typography.labelLarge)
             }
         },
         bottom = {

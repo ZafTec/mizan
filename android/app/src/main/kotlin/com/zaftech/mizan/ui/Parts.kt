@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -39,7 +40,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -82,16 +82,6 @@ fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     TextButton(onClick, modifier.then(MinTarget), shape = MaterialTheme.shapes.small) { Text(text) }
 }
 
-/** [arrow] is only a drawing; a screen reader hears [description]. */
-@Composable
-fun ArrowButton(arrow: String, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    TextButton(
-        onClick,
-        modifier.then(MinTarget).semantics { contentDescription = description },
-        shape = MaterialTheme.shapes.small,
-    ) { Text(arrow, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.headlineLarge) }
-}
-
 /** A line icon that is a button. A screen reader hears [description]. */
 @Composable
 fun IconAction(
@@ -103,6 +93,24 @@ fun IconAction(
 ) {
     IconButton(onClick, modifier.size(48.dp), enabled) {
         Icon(painterResource(icon), description, Modifier.size(24.dp))
+    }
+}
+
+/** Moves an [IconAction] at the end of a row, so that its drawing and not its empty edge lines up with the page. */
+fun Modifier.atEdge() = offset(x = 12.dp)
+
+/** The shape of a list that is still loading, so that the page does not jump when it arrives. */
+@Composable
+fun LoadingRows(modifier: Modifier = Modifier) {
+    val loading = stringResource(R.string.loading)
+    Column(modifier.semantics { contentDescription = loading }) {
+        listOf(0.55f, 0.7f, 0.4f).forEach { width ->
+            HairRule()
+            Column(Modifier.height(64.dp), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+                Box(Modifier.fillMaxWidth(width).height(12.dp).background(MaterialTheme.ledger.track, MaterialTheme.shapes.small))
+                Box(Modifier.fillMaxWidth(width / 2).height(10.dp).background(MaterialTheme.ledger.track, MaterialTheme.shapes.small))
+            }
+        }
     }
 }
 
@@ -212,9 +220,16 @@ fun <T> Choices(options: List<T>, selected: T?, name: @Composable (T) -> String,
     }
 }
 
-/** A name with a line under it, that opens something. */
+/** A name with a line under it, that does something. The chevron is for one that [opens] a page. */
 @Composable
-fun LinkRow(name: String, detail: String, onClick: () -> Unit, modifier: Modifier = Modifier, trailing: String? = null) {
+fun LinkRow(
+    name: String,
+    detail: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    trailing: String? = null,
+    opens: Boolean = true,
+) {
     Column(modifier.fillMaxWidth().clickable(onClick = onClick)) {
         HairRule()
         Row(
@@ -227,6 +242,14 @@ fun LinkRow(name: String, detail: String, onClick: () -> Unit, modifier: Modifie
                 if (detail.isNotEmpty()) MutedText(detail)
             }
             if (trailing != null) Text(trailing, style = MaterialTheme.typography.labelLarge)
+            if (opens) {
+                Icon(
+                    painterResource(R.drawable.ic_chevron_right),
+                    null,
+                    Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

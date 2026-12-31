@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -95,8 +96,7 @@ class FoodsStoryTest {
         openFoods()
         compose.onNodeWithText("House granola").performClick()
         await("Log this food")
-        scrollTo("Change")
-        compose.onNodeWithText("Change").performClick()
+        compose.onNodeWithContentDescription("Change").performClick()
         await("Save food")
         field("Protein (g)").performScrollTo().performTextReplacement("11")
         compose.onNodeWithText("Save food").performClick()
@@ -122,13 +122,12 @@ class FoodsStoryTest {
         compose.onNodeWithText("White rice, cooked").performClick()
         await("ETB 120.00 per kg")
         scrollTo("Report a wrong price")
-        compose.onNodeWithText("Change").assertDoesNotExist()
-        compose.onNodeWithText("Delete").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Change").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Delete").assertDoesNotExist()
     }
 
     private fun delete() {
-        scrollTo("Delete")
-        compose.onNodeWithText("Delete").performClick()
+        compose.onNodeWithContentDescription("Delete").performClick()
         await("Delete House granola?")
         // The dialog's button is the last one of that name.
         val buttons = compose.onAllNodes(hasText("Delete"))
@@ -137,7 +136,7 @@ class FoodsStoryTest {
 
     private fun openFoods() {
         openToday()
-        compose.onNodeWithText("More").performClick()
+        compose.onNodeWithContentDescription("More").performClick()
         await("Foods")
         compose.onNodeWithText("Foods").performClick()
         await("White rice, cooked")

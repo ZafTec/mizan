@@ -7,6 +7,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -52,7 +53,7 @@ class ChatStoryTest {
         await("Two boiled eggs")
         find("Eggs fit your day:")
         find("3 items · 1 to check")
-        find("✓ Logged two boiled eggs")
+        find("Logged two boiled eggs")
     }
 
     @Test fun `a person who allows nothing can still ask, and allows one thing when an answer needs it`() {
@@ -81,7 +82,7 @@ class ChatStoryTest {
         assertEquals(1, mizan.requests("PUT /api/Users/me").size)
 
         mizan.timeZone = "Africa/Addis_Ababa"
-        compose.onNodeWithText("Chats").performClick()
+        compose.onNodeWithContentDescription("Chats").performClick()
         await("New chat")
         compose.onNodeWithText("New chat").performClick()
         await("What can the assistant use?")
@@ -124,12 +125,12 @@ class ChatStoryTest {
         mizan.chat.allow("enabled", "shareNutrition")
         openChat()
         await("What would you like to know?")
-        compose.onNodeWithText("Photos").performClick()
-        await("Remove photo")
+        compose.onNodeWithContentDescription("Choose a photo").performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Remove photo"), WAIT)
         compose.onNodeWithContentDescription("Send").performClick()
         await("Two boiled eggs")
         assertTrue("Content-Type: image/jpeg" in mizan.requests("POST /api/Ai/chat/image").single().body)
-        compose.onNodeWithText("Remove photo").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Remove photo").assertDoesNotExist()
     }
 
     @Test fun `a person goes back to a conversation, renames it, deletes it and starts another`() {
@@ -138,12 +139,12 @@ class ChatStoryTest {
         mizan.chat.has("runs", "Longer runs", true to "How far?", false to "Five kilometres.")
         openChat()
         await("Five kilometres.")
-        compose.onNodeWithText("Chats").performClick()
+        compose.onNodeWithContentDescription("Chats").performClick()
         await("Breakfast ideas")
         compose.onNodeWithText("Breakfast ideas").performClick()
         await("Try kinche.")
 
-        compose.onNodeWithText("Chats").performClick()
+        compose.onNodeWithContentDescription("Chats").performClick()
         await("Breakfast ideas")
         compose.onNodeWithContentDescription("Options for Breakfast ideas").performClick()
         compose.onNodeWithText("Rename").performClick()
@@ -165,7 +166,7 @@ class ChatStoryTest {
         mizan.chat.allow("enabled", "shareNutrition", "allowWrites", "writeNutrition")
         openChat()
         await("What would you like to know?")
-        compose.onNodeWithText("Chats").performClick()
+        compose.onNodeWithContentDescription("Chats").performClick()
         await("What the assistant can use")
         compose.onNodeWithText("What the assistant can use").performClick()
         await("Body measurements")
@@ -200,7 +201,7 @@ class ChatStoryTest {
             }
         }
         await("1,240")
-        compose.onNodeWithText("Ask").performClick()
+        compose.onNodeWithContentDescription("Ask").performClick()
     }
 
     private fun await(text: String) = compose.waitUntilAtLeastOneExists(hasText(text), WAIT)

@@ -78,11 +78,11 @@ fun BarPage(
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             Row(
-                Modifier.background(MaterialTheme.colorScheme.background).statusBarsPadding().padding(start = 8.dp, end = ScreenPadding),
+                Modifier.background(MaterialTheme.colorScheme.background).statusBarsPadding().padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ArrowButton("‹", stringResource(R.string.back), onBack)
-                SectionHeader(title, Modifier.weight(1f)) { trailing() }
+                IconAction(R.drawable.ic_chevron_left, stringResource(R.string.back), onBack)
+                SectionHeader(title, Modifier.weight(1f)) { Row { trailing() } }
             }
         },
         bottomBar = {
@@ -111,7 +111,7 @@ fun FormPage(
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { insets ->
         Column(Modifier.fillMaxSize().padding(insets), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.padding(start = 8.dp, end = ScreenPadding), verticalAlignment = Alignment.CenterVertically) {
-                ArrowButton("‹", stringResource(R.string.back), onBack)
+                IconAction(R.drawable.ic_chevron_left, stringResource(R.string.back), onBack)
                 SectionHeader(title, Modifier.weight(1f))
             }
             Column(
@@ -136,11 +136,13 @@ fun <T> LoadedPage(
     onBack: () -> Unit,
     onRefresh: () -> Unit,
     bottom: @Composable (ColumnScope.() -> Unit)? = null,
+    trailing: @Composable (T) -> Unit = {},
     content: LazyListScope.(T) -> Unit,
 ) {
     ListPage(
         title,
         onBack,
+        trailing = { state.value?.let { trailing(it) } },
         bottom = bottom,
         refreshing = state.loading && state.value != null,
         onRefresh = onRefresh,
@@ -150,7 +152,7 @@ fun <T> LoadedPage(
         if (value != null) {
             content(value)
         } else if (state.loading) {
-            item("loading") { MutedText(stringResource(R.string.loading)) }
+            item("loading") { LoadingRows() }
         }
     }
 }

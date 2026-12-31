@@ -45,19 +45,20 @@ import com.zaftech.mizan.api.Hydration
 import com.zaftech.mizan.api.Measurement
 import com.zaftech.mizan.api.Totals
 import com.zaftech.mizan.api.Workout
-import com.zaftech.mizan.ui.ArrowButton
 import com.zaftech.mizan.ui.Bar
 import com.zaftech.mizan.ui.ErrorNote
 import com.zaftech.mizan.ui.HairRule
+import com.zaftech.mizan.ui.IconAction
 import com.zaftech.mizan.ui.LinkRow
+import com.zaftech.mizan.ui.LoadingRows
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.PrimaryButton
-import com.zaftech.mizan.ui.QuietButton
 import com.zaftech.mizan.ui.RemoveDialog
 import com.zaftech.mizan.ui.Rule
 import com.zaftech.mizan.ui.ScreenPadding
 import com.zaftech.mizan.ui.SecondaryButton
 import com.zaftech.mizan.ui.SectionHeader
+import com.zaftech.mizan.ui.atEdge
 import com.zaftech.mizan.ui.body.MeasurementDetails
 import com.zaftech.mizan.ui.dayName
 import com.zaftech.mizan.ui.figure
@@ -105,8 +106,8 @@ fun TodayScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     PrimaryButton(stringResource(R.string.log_entry), { onLog(null) }, Modifier.weight(1f))
-                    SecondaryButton(stringResource(R.string.ask), onAsk)
-                    SecondaryButton(stringResource(R.string.more), onMore)
+                    IconAction(R.drawable.ic_message_circle, stringResource(R.string.ask), onAsk)
+                    IconAction(R.drawable.ic_menu, stringResource(R.string.more), onMore, Modifier.atEdge())
                 }
             }
         },
@@ -139,7 +140,7 @@ fun TodayScreen(
                     }
                 } else {
                     if (state.loading) {
-                        item("loading") { MutedText(stringResource(R.string.loading), Modifier.padding(vertical = 24.dp)) }
+                        item("loading") { LoadingRows(Modifier.padding(vertical = 24.dp)) }
                     }
                     // Training goes on without a connection, also in an app that was closed meanwhile.
                     if (unfinished != null || !state.loading) {
@@ -170,8 +171,8 @@ fun TodayScreen(
 private fun DateHeader(date: LocalDate, today: LocalDate, onMove: (Long) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(dayName(date, today), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
-        ArrowButton("‹", stringResource(R.string.previous_day), { onMove(-1) })
-        ArrowButton("›", stringResource(R.string.next_day), { onMove(1) })
+        IconAction(R.drawable.ic_chevron_left, stringResource(R.string.previous_day), { onMove(-1) })
+        IconAction(R.drawable.ic_chevron_right, stringResource(R.string.next_day), { onMove(1) }, Modifier.atEdge())
     }
 }
 
@@ -195,7 +196,7 @@ private fun NutritionSummary(day: DailyNutrition, onGoal: () -> Unit) {
                     )
                 }
             }
-            if (target != null) QuietButton(stringResource(R.string.goal), onGoal)
+            if (target != null) IconAction(R.drawable.ic_target, stringResource(R.string.goal), onGoal, Modifier.atEdge())
         }
         if (target != null) Bar(day.totalCalories, target, MaterialTheme.ledger.teal, Modifier.padding(top = 8.dp))
         Row(Modifier.padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -233,7 +234,7 @@ private fun LazyListScope.meal(meal: Meal, onAdd: () -> Unit, onSelect: (MealLin
         Rule(Modifier.padding(top = 12.dp))
         SectionHeader(name) {
             meal.totals?.let { Text(stringResource(R.string.kcal, figure(it.calories)), style = MaterialTheme.typography.labelLarge) }
-            QuietButton(stringResource(R.string.add), onAdd, Modifier.semantics { contentDescription = add })
+            IconAction(R.drawable.ic_plus, add, onAdd, Modifier.atEdge())
         }
         when {
             meal.totals != null -> MutedText(macros(meal.totals), Modifier.padding(bottom = 8.dp))

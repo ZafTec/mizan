@@ -1,8 +1,6 @@
 package com.zaftech.mizan.ui.workouts
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
@@ -17,14 +15,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
 import com.zaftech.mizan.api.WorkoutTemplate
+import com.zaftech.mizan.ui.IconAction
 import com.zaftech.mizan.ui.LinkRow
 import com.zaftech.mizan.ui.Loaded
 import com.zaftech.mizan.ui.LoadedPage
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.PrimaryButton
 import com.zaftech.mizan.ui.RemoveDialog
-import com.zaftech.mizan.ui.Rule
-import com.zaftech.mizan.ui.SecondaryButton
 import com.zaftech.mizan.ui.SectionHeader
 import java.time.LocalDate
 
@@ -107,6 +104,17 @@ fun TemplateScreen(
                 enabled = template != null && !state.loading,
             )
         },
+        trailing = { shown ->
+            if (shown != null) {
+                if (!shown.isBuiltIn) {
+                    IconAction(R.drawable.ic_pencil, stringResource(R.string.edit), onEdit, enabled = !state.loading)
+                }
+                IconAction(R.drawable.ic_copy, stringResource(R.string.copy), onCopy, enabled = !state.loading)
+                if (!shown.isBuiltIn) {
+                    IconAction(R.drawable.ic_trash, stringResource(R.string.remove), { removing = true }, enabled = !state.loading)
+                }
+            }
+        },
     ) { value ->
         val shown = checkNotNull(value)
         item("summary") {
@@ -118,15 +126,7 @@ fun TemplateScreen(
         itemsIndexed(shown.exercises) { _, exercise ->
             ExerciseLine(exercise.exerciseName, planText(exercise), exercise.notes, exercise.supersetWithNext)
         }
-        item("actions") {
-            Rule(Modifier.padding(top = 12.dp))
-            FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!shown.isBuiltIn) SecondaryButton(stringResource(R.string.edit), onEdit, enabled = !state.loading)
-                SecondaryButton(stringResource(R.string.copy), onCopy, enabled = !state.loading)
-                if (!shown.isBuiltIn) SecondaryButton(stringResource(R.string.remove), { removing = true }, enabled = !state.loading)
-            }
-            if (shown.isBuiltIn) MutedText(stringResource(R.string.built_in_hint), Modifier.padding(top = 8.dp))
-        }
+        if (shown.isBuiltIn) item("hint") { MutedText(stringResource(R.string.built_in_hint), Modifier.padding(top = 12.dp)) }
     }
 
     if (removing) {

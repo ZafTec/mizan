@@ -17,6 +17,7 @@ import com.zaftech.mizan.ui.Choices
 import com.zaftech.mizan.ui.ErrorNote
 import com.zaftech.mizan.ui.LinkRow
 import com.zaftech.mizan.ui.ListPage
+import com.zaftech.mizan.ui.LoadingRows
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.PrimaryButton
 import com.zaftech.mizan.ui.SecondaryButton
@@ -44,7 +45,7 @@ fun FoodsScreen(state: FoodsState, model: FoodsViewModel, onBack: () -> Unit, on
         state.error?.let { error -> item("error") { ErrorNote(error, onRetry = model::refresh) } }
         val foods = state.foods
         when {
-            foods == null -> if (state.error == null) item("loading") { MutedText(stringResource(R.string.loading)) }
+            foods == null -> if (state.error == null) item("loading") { LoadingRows() }
             foods.isEmpty() -> item("none") { MutedText(stringResource(R.string.no_foods_found)) }
             else -> items(foods, key = { it.id }) { food ->
                 val detail = listOfNotNull(

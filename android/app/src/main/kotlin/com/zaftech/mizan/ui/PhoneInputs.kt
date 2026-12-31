@@ -12,7 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts.StartActivityFo
 import androidx.activity.result.contract.ActivityResultContracts.TakePicture
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,8 +53,9 @@ fun PhoneInputs(
     }
 
     Column(modifier) {
-        Row {
-            QuietButton(stringResource(R.string.speak), {
+        // The drawings line up with the page; the targets keep their empty edge.
+        Row(Modifier.offset(x = (-12).dp)) {
+            IconAction(R.drawable.ic_mic, stringResource(R.string.speak), {
                 start {
                     speech.launch(
                         Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -63,12 +64,13 @@ fun PhoneInputs(
                     )
                 }
             })
-            QuietButton(stringResource(R.string.take_photo), { start { camera.launch(picture()) } })
-            QuietButton(
+            IconAction(R.drawable.ic_camera, stringResource(R.string.take_photo), { start { camera.launch(picture()) } })
+            IconAction(
+                R.drawable.ic_image,
                 stringResource(R.string.choose_photo),
                 { start { gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) } },
             )
         }
-        if (missing) MutedText(stringResource(R.string.no_app_for_it), Modifier.padding(horizontal = 12.dp))
+        if (missing) MutedText(stringResource(R.string.no_app_for_it))
     }
 }

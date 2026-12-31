@@ -36,8 +36,8 @@ fun MoreScreen(actions: MoreActions) {
         item("account") {
             SectionHeader(stringResource(R.string.account), Modifier.padding(top = 24.dp))
             LinkRow(stringResource(R.string.privacy_policy), "", actions.onPrivacy)
-            LinkRow(stringResource(R.string.sign_out), "", actions.onSignOut)
-            LinkRow(stringResource(R.string.delete_account), "", actions.onDeleteAccount)
+            LinkRow(stringResource(R.string.sign_out), "", actions.onSignOut, opens = false)
+            LinkRow(stringResource(R.string.delete_account), "", actions.onDeleteAccount, opens = false)
         }
     }
 }

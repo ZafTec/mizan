@@ -21,16 +21,17 @@ import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
 import com.zaftech.mizan.api.Workout
 import com.zaftech.mizan.api.WorkoutTemplate
+import com.zaftech.mizan.ui.IconAction
 import com.zaftech.mizan.ui.LinkRow
 import com.zaftech.mizan.ui.Loaded
 import com.zaftech.mizan.ui.LoadedPage
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.PrimaryButton
-import com.zaftech.mizan.ui.QuietButton
 import com.zaftech.mizan.ui.RemoveDialog
 import com.zaftech.mizan.ui.Rule
 import com.zaftech.mizan.ui.SecondaryButton
 import com.zaftech.mizan.ui.SectionHeader
+import com.zaftech.mizan.ui.atEdge
 import com.zaftech.mizan.workouts.SessionState
 import com.zaftech.mizan.workouts.WorkoutDraft
 
@@ -120,7 +121,7 @@ fun WorkoutsScreen(state: Loaded<Training>, session: SessionState, actions: Work
 private fun Unfinished(draft: WorkoutDraft, onDiscard: () -> Unit) {
     Column {
         SectionHeader(stringResource(R.string.unfinished_workout)) {
-            QuietButton(stringResource(R.string.discard), onDiscard)
+            IconAction(R.drawable.ic_trash, stringResource(R.string.discard), onDiscard, Modifier.atEdge())
         }
         Text(workoutName(draft.name), style = MaterialTheme.typography.labelLarge)
         MutedText(progressText(draft))

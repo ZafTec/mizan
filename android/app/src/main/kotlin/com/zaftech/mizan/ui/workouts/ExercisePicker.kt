@@ -27,15 +27,18 @@ import com.zaftech.mizan.api.Exercise
 import com.zaftech.mizan.api.IdempotencyKey
 import com.zaftech.mizan.api.MizanApi
 import com.zaftech.mizan.api.NewExercise
-import com.zaftech.mizan.ui.ArrowButton
 import com.zaftech.mizan.ui.Choices
 import com.zaftech.mizan.ui.ErrorNote
+import com.zaftech.mizan.ui.IconAction
 import com.zaftech.mizan.ui.LinkRow
 import com.zaftech.mizan.ui.ListPage
+import com.zaftech.mizan.ui.LoadingRows
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.PrimaryButton
 import com.zaftech.mizan.ui.SecondaryButton
+import com.zaftech.mizan.ui.atEdge
 import com.zaftech.mizan.workouts.Tracking
+import java.io.IOException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,7 +46,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.IOException
 
 data class PickerState(
     val query: String = "",
@@ -227,14 +229,19 @@ private fun Find(
         state.error?.let { error -> item("error") { ErrorNote(error, onRetry = { model.search() }) } }
         val results = state.results
         when {
-            results == null -> if (state.error == null) item("loading") { MutedText(stringResource(R.string.loading)) }
+            results == null -> if (state.error == null) item("loading") { LoadingRows() }
             results.isEmpty() -> item("none") { MutedText(stringResource(R.string.no_exercises)) }
             else -> items(results, key = { it.id }) { exercise ->
                 val detail = listOfNotNull(exercise.muscleGroup?.let { muscleName(it) }, exercise.equipment?.takeIf { it != "None" })
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     MuscleThumbnail(exercise.muscleGroup)
-                    LinkRow(exercise.name, detail.joinToString(" · "), { onPick(exercise) }, Modifier.weight(1f))
-                    ArrowButton("›", stringResource(R.string.exercise_page_of, exercise.name), { onShow(exercise) })
+                    LinkRow(exercise.name, detail.joinToString(" · "), { onPick(exercise) }, Modifier.weight(1f), opens = false)
+                    IconAction(
+                        R.drawable.ic_info,
+                        stringResource(R.string.exercise_page_of, exercise.name),
+                        { onShow(exercise) },
+                        Modifier.atEdge(),
+                    )
                 }
             }
         }

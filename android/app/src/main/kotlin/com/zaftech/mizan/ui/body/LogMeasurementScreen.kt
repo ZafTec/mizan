@@ -27,8 +27,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
-import com.zaftech.mizan.ui.ArrowButton
 import com.zaftech.mizan.ui.ErrorNote
+import com.zaftech.mizan.ui.IconAction
 import com.zaftech.mizan.ui.PrimaryButton
 import com.zaftech.mizan.ui.Rule
 import com.zaftech.mizan.ui.ScreenPadding
@@ -50,7 +50,7 @@ fun LogMeasurementScreen(
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { insets ->
         Column(Modifier.fillMaxSize().padding(insets)) {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                ArrowButton("‹", stringResource(R.string.back), onBack)
+                IconAction(R.drawable.ic_chevron_left, stringResource(R.string.back), onBack)
                 // The day it is written to, which is not always today.
                 SectionHeader(dayName(state.date, LocalDate.now()), Modifier.weight(1f))
             }
