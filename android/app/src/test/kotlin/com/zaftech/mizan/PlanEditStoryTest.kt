@@ -113,6 +113,8 @@ class PlanEditStoryTest {
         scrollFormTo("White rice, cooked")
         press("Save changes")
 
+        // The form shows the name too.
+        compose.waitUntilDoesNotExist(hasText("Save changes"), WAIT)
         await("Lighter week")
         val change = sent<ChangeMealPlan>("PUT /api/MealPlans/week")
         assertEquals(

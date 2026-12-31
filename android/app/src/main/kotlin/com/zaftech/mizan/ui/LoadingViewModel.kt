@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.zaftech.mizan.api.ApiException
 import com.zaftech.mizan.auth.SignedOutException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,22 +26,30 @@ data class Loaded<T>(
     val next: Next? = null,
 )
 
-/** One answer from the API, and changes to it. One request at a time: a tap meanwhile does nothing. */
+/**
+ * One answer from the API, and changes to it. One change at a time: a second tap meanwhile does nothing.
+ * A change does not wait for a refresh, it takes its place.
+ */
 abstract class LoadingViewModel<T> : ViewModel() {
     private val _state = MutableStateFlow(Loaded<T>())
     val state: StateFlow<Loaded<T>> = _state.asStateFlow()
 
     private var working: Job? = null
+    private var changing = false
     private var reloading: Job? = null
 
     protected abstract suspend fun load(): T
 
-    fun refresh() = change { }
+    fun refresh() = work(changes = false) { loadAgain() }
 
     /** Runs [task], then loads the answer again. */
     protected fun change(task: suspend () -> Unit) = work {
         task()
-        // What it asked for is older than the change.
+        loadAgain()
+    }
+
+    private suspend fun loadAgain() {
+        // What it asked for is older.
         reloading?.cancel()
         val value = load()
         _state.update { it.copy(value = value) }
@@ -74,10 +83,13 @@ abstract class LoadingViewModel<T> : ViewModel() {
     /** The screen went on, so coming back to it finds it as before. */
     fun resume() = _state.update { it.copy(next = null) }
 
-    private fun work(task: suspend () -> Unit) {
-        if (working?.isActive == true) return
-        _state.update { it.copy(loading = true, error = null) }
+    private fun work(changes: Boolean = true, task: suspend () -> Unit) {
+        val before = working?.takeIf(Job::isActive)
+        if (before != null && (changing || !changes)) return
+        changing = changes
         working = viewModelScope.launch {
+            before?.cancelAndJoin()
+            _state.update { it.copy(loading = true, error = null) }
             try {
                 task()
             } catch (e: IOException) {
