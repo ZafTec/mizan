@@ -94,6 +94,10 @@ data class ChatTurn(
     val consentRequired: List<AiPermission> = emptyList(),
 )
 
+/** A turn of the guided setup. The question comes back only with the conversation. */
+@Serializable
+data class SetupTurn(val threadId: String, val reply: ChatMessage, val performed: List<PerformedAction> = emptyList())
+
 @Serializable
 data class PerformedAction(val summary: String, val succeeded: Boolean, val error: String? = null)
 

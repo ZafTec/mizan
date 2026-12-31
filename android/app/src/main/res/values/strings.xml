@@ -1246,4 +1246,24 @@
         <item quantity="one">%1$s call</item>
         <item quantity="other">%1$s calls</item>
     </plurals>
+    <string name="meal_ideas">Meal ideas</string>
+    <string name="meal_ideas_detail">What to eat for the rest of today</string>
+    <string name="other_ideas">Other ideas</string>
+    <string name="finding_ideas">Looking at your day…</string>
+    <string name="no_ideas">No ideas that fit right now.</string>
+    <string name="ideas_need_meals">To suggest a meal, the assistant needs to see your meals and targets.</string>
+    <string name="over_carb_limit">Over today\'s carb limit</string>
+    <string name="guided_setup">Guided setup</string>
+    <string name="talk_it_through">Talk it through</string>
+    <string name="cannot_record_yet">I can\'t save anything yet. Allow access and I record your targets as we go.</string>
+    <string name="what_do_you_want">What do you want from tracking?</string>
+    <string name="setup_about">Say it in your own words. I set your daily targets with you, and can record your weight and first meals.</string>
+    <string name="setup_start_with">Or start with</string>
+    <string name="lose_weight">Lose weight</string>
+    <string name="lose_weight_words">I want to lose weight.</string>
+    <string name="gain_muscle">Gain muscle</string>
+    <string name="gain_muscle_words">I want to gain muscle.</string>
+    <string name="eat_better">Eat better</string>
+    <string name="eat_better_words">I want to eat better.</string>
+    <string name="write_an_answer">Write an answer</string>
 </resources>

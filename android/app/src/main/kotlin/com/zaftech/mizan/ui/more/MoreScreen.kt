@@ -14,6 +14,7 @@ import com.zaftech.mizan.ui.figure
 class MoreActions(
     val onBack: () -> Unit,
     val onAsk: () -> Unit,
+    val onIdeas: () -> Unit,
     val onHistory: () -> Unit,
     val onProgress: () -> Unit,
     val onHabits: () -> Unit,
@@ -39,6 +40,7 @@ fun MoreScreen(unread: Int, actions: MoreActions) {
     ListPage(stringResource(R.string.more), actions.onBack) {
         item("pages") {
             LinkRow(stringResource(R.string.ask_mizan), stringResource(R.string.ask_mizan_detail), actions.onAsk)
+            LinkRow(stringResource(R.string.meal_ideas), stringResource(R.string.meal_ideas_detail), actions.onIdeas)
             LinkRow(stringResource(R.string.history), stringResource(R.string.history_detail), actions.onHistory)
             LinkRow(stringResource(R.string.progress), stringResource(R.string.progress_detail), actions.onProgress)
             LinkRow(stringResource(R.string.habits), stringResource(R.string.habits_detail), actions.onHabits)

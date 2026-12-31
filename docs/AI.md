@@ -164,6 +164,8 @@ On the web the assistant is a side panel in the app shell (`components/ai/Assist
 
 **Ask Mizan** is a page of the app, opened from Today and from More, over the same endpoints. It asks for the same permissions before the first question; **Settings** and **Chats** lead to them afterwards. Opening it gives an account without a time zone the one of the phone, so that "today" is the same day to both. A question whose answer was lost goes back to the text field and is sent again with the same `Idempotency-Key`, so it is answered, and acted on, once.
 
+**Guided setup** opens from Today while there are no targets, and from **Goal**. It is the same page over `Ai/onboarding`: it asks for permission first unless the assistant may already record nutrition, and it goes on where the person stopped. **Meal ideas**, on Today and in More, calls `Ai/suggestions` when it opens and when the person asks for others, never by itself again, because each answer counts against the allowance. It asks for access to meals first. An idea opens the log form filled in; a planned meal is logged as that planned meal.
+
 ### Reporting an answer
 
 Every answer in the web panel and the Android app has **Report**, with an optional reason of up to 500 characters. `PUT /api/Ai/messages/{id}/report` sends that one stored answer, the reason, and the person's name and address to the [contact inbox](ADMIN.md#contact), and nothing else of the conversation. A person can report only answers of their own conversations. The inbox message takes the answer's id, so sending a report again changes nothing.
