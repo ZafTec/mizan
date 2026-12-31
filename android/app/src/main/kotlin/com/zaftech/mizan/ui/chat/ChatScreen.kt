@@ -1,14 +1,6 @@
 package com.zaftech.mizan.ui.chat
 
-import android.content.ClipData
 import android.net.Uri
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -44,16 +36,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -66,6 +54,7 @@ import com.zaftech.mizan.R
 import com.zaftech.mizan.api.AiConsent
 import com.zaftech.mizan.api.AiPermission
 import com.zaftech.mizan.api.AssistantUnavailableException
+import com.zaftech.mizan.ui.CopyAction
 import com.zaftech.mizan.ui.ErrorNote
 import com.zaftech.mizan.ui.IconAction
 import com.zaftech.mizan.ui.LoadingRows
@@ -79,8 +68,6 @@ import com.zaftech.mizan.ui.SectionHeader
 import com.zaftech.mizan.ui.errorText
 import com.zaftech.mizan.ui.pageWidth
 import com.zaftech.mizan.ui.theme.ledger
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /** Questions to the assistant, its answers, and what it did. */
 @Composable
@@ -296,7 +283,8 @@ private fun Reply(line: ChatLine, consent: AiConsent, state: ChatState, model: C
         }
         if (line.needs.isNotEmpty()) Needs(line, consent, state, model)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            CopyAction(line.message.content)
+            // Its drawing lines up with the reply's text.
+            CopyAction(line.message.content, Modifier.offset(x = (-14).dp))
             if (line.message.id in state.reported) {
                 MutedText(stringResource(R.string.report_sent), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             } else {
@@ -343,47 +331,6 @@ private fun ReportDialog(report: Report, model: ChatViewModel) {
 }
 
 private const val LONGEST_REASON = 500
-
-/** Copies [text], and shows a tick for a moment once that is done. */
-@Composable
-private fun CopyAction(text: String) {
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
-    val label = stringResource(R.string.ask_mizan)
-    var copied by remember { mutableIntStateOf(0) }
-    LaunchedEffect(copied) {
-        if (copied > 0) {
-            delay(COPIED_MS)
-            copied = 0
-        }
-    }
-    val swap = tween<Float>(180, easing = LinearOutSlowInEasing)
-    IconButton(
-        {
-            scope.launch {
-                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(label, text)))
-                copied++
-            }
-        },
-        // Its drawing lines up with the reply's text.
-        Modifier.offset(x = (-14).dp).size(48.dp),
-    ) {
-        AnimatedContent(
-            copied > 0,
-            transitionSpec = { fadeIn(swap) + scaleIn(swap, 0.95f) togetherWith fadeOut(swap) },
-            label = "copy",
-        ) { done ->
-            Icon(
-                painterResource(if (done) R.drawable.ic_check else R.drawable.ic_copy),
-                stringResource(if (done) R.string.copied else R.string.copy),
-                Modifier.size(20.dp).semantics { if (done) liveRegion = LiveRegionMode.Polite },
-                tint = if (done) MaterialTheme.ledger.teal else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-private const val COPIED_MS = 2_000L
 
 /** Permissions that the answer went without, each with a button that gives just that one. */
 @Composable

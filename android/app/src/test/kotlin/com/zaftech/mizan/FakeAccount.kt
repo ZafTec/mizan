@@ -11,6 +11,7 @@ class FakeAccount(private val origin: () -> String) {
     private var name = "Sara"
     private var image: String? = null
     private var region: String? = null
+    private var notifyByTelegram = false
     private var browsers = listOf(
         BrowserSession("laptop", SEEN, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0 Safari/537.36 Edg/140.0", "203.0.113.7"),
         BrowserSession("unnamed", SEEN),
@@ -19,7 +20,7 @@ class FakeAccount(private val origin: () -> String) {
     @Synchronized
     fun answer(line: String, body: String): Pair<Int, String>? = when (line) {
         "GET /api/Users/me" -> {
-            val account = MizanJson.encodeToString(MyAccount("sara@example.test", "2026-03-02T08:00:00Z", name, image, timeZone, region))
+            val account = MizanJson.encodeToString(MyAccount("sara@example.test", "2026-03-02T08:00:00Z", name, image, timeZone, region, notifyByTelegram))
             200 to """{"id":"user-1",${account.drop(1)}"""
         }
         "PUT /api/Users/me" -> {
@@ -28,6 +29,7 @@ class FakeAccount(private val origin: () -> String) {
             change.image?.let { image = it }
             change.timeZoneId?.let { timeZone = it }
             change.priceRegionCode?.let { region = it }
+            change.notifyByTelegram?.let { notifyByTelegram = it }
             DONE
         }
         "POST /api/Uploads/image" -> 200 to """{"key":"avatars/1.jpg","url":"${origin()}/avatars/1.jpg"}"""

@@ -17,7 +17,7 @@ Clients connect through OAuth. There are no personal tokens.
    - `admin` is offered to administrators only and is off by default. Discovery advertises the admin scopes so a client that asks for every advertised scope lets an administrator turn them on; for anyone else they are dropped.
 5. The client receives a one-hour access token (`mza_`) and a rotating refresh token (`mzr_`, 30 days). PKCE S256 is required. Reusing a refresh token revokes the whole family.
 
-Manage connections under **More → Connected apps** (`/profile/mcp`): last use, 30-day usage per app and per tool, **Edit access**, and **Disconnect**. Editing may only reduce access; raising it needs a new consent. A reduction or disconnect applies on the app's next request.
+Manage connections under **More → Connected apps** (`/profile/mcp`), or in the Android app under **Settings → Connected apps**: last use, 30-day usage per app and per tool, **Edit access**, and **Disconnect**. Editing may only reduce access; raising it needs a new consent. A reduction or disconnect applies on the app's next request.
 
 Tokens are opaque and issued for one audience (RFC 8707). A token for `/mcp` is refused by the API, and the API-audience token the Android app holds is refused by `/mcp`. `X-Api-Key`, `X-Impersonate-User`, and `X-Mcp-Grant` are internal service headers. The API loads the grant from its database and ignores any scopes in the header.
 
