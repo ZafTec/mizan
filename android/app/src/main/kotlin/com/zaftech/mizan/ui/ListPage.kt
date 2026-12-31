@@ -166,7 +166,7 @@ fun <T> LoadedPage(
         list = list,
     ) {
         state.error?.let { error -> item("error") { ErrorNote(error, onRetry = onRefresh) } }
-        if (notice != null) item("notice") { MutedText(notice, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+        if (notice != null) item("notice") { MutedText(notice, Modifier.padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
         val value = state.value
         if (value != null) {
             content(value)
