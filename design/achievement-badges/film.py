@@ -151,7 +151,7 @@ def fold(m, threads=1):
 
 
 if __name__ == "__main__":
-    key, what = sys.argv[1], sys.argv[2:] or ["still", "fold", "guide"]
-    t = time.time(); m = build(M.MODELS[key]); os.makedirs(f"{OUT}/{key}", exist_ok=True); print(key, "built", round(time.time() - t), "s", flush=True)
+    key = sys.argv[1]; what = sys.argv[2:] or (["still"] if key in M.LEVELS else ["still", "fold", "guide"])
+    t = time.time(); m = build({**M.MODELS, **M.LEVELS}[key]); os.makedirs(f"{OUT}/{key}", exist_ok=True); print(key, "built", round(time.time() - t), "s", flush=True)
     for w in what:
         t = time.time(); n = dict(guide=guide, fold=fold, still=still)[w](m, int(os.environ.get("THREADS", 1))); print(key, w, n, round(time.time() - t), "s", flush=True)

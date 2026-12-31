@@ -11,7 +11,7 @@ PIGMENT = {
     "clay": "#A8593C", "bronze": "#9A6B3F", "gold": "#C9A227", "silver": "#A8ABB0", "verdigris": "#1F6F68",
     "amber": "#93661F",
     # a name with "foil" is metal leaf on paper: it mirrors the room instead of scattering the light
-    "bronze-foil": "#C98A55", "silver-foil": "#D5D9DE", "gold-foil": "#EDBE4A", "ink": "#3A3631", "cream": "#EFE8DA", "leaf": "#4F7A5B", "slate": "#727A84", "platinum": "#B9C4CC",
+    "bronze-foil": "#C98A55", "silver-foil": "#D5D9DE", "gold-foil": "#EDBE4A", "platinum-foil": "#A7B9C9", "ink": "#3A3631", "cream": "#EFE8DA", "leaf": "#4F7A5B", "slate": "#727A84", "platinum": "#B9C4CC",
 }
 
 

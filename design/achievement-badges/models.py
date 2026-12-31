@@ -7,6 +7,11 @@ def model(f):
     MODELS[f.__name__.replace("_", "-")] = f
     return f
 
+LEVELS = {}      # level marks: a finished picture each, no guide
+def level(f):
+    LEVELS[f.__name__.replace("_", "-")] = f
+    return f
+
 def new(key, title, pigment, turn=0, up="cream", **kw):
     """up: which side faces you at the start."""
     col = [("cream", pigment)] if up == "cream" else [(pigment, "cream")]
@@ -684,11 +689,10 @@ def silver_badge():
     m.pleat((0, 0), 8, 24)
     return m
 
-@model
-def gold_badge():
+def _kite_star(key, title, foil, paper):
     n, r = 8, .55; sq = [(-r, -r), (r, -r), (r, r), (-r, r)]; a = np.pi / 4; R = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
     far = [np.array([10. * k, 0]) for k in range(n)]
-    m = Model("gold-badge", "Gold star", "eight square sheets, 7.5 cm, and a little glue", [sq] * n, [("cream", "gold-foil")] * n, place=[(R, d) for d in far], badge=(70, -10))
+    m = Model(key, title, paper, [sq] * n, [("cream", foil)] * n, place=[(R, d) for d in far], badge=(70, -10))
     top = R2 * r
     m.step("You need eight small squares. Coloured side down, with a corner at the top, fold two corners in so that both upper edges meet on the middle line. This is a kite.")
     def kite(k):
@@ -701,6 +705,25 @@ def gold_badge():
     c = np.array([0, -top]); m.fan(range(n), c, 45, (.70, 1.15))
     m.step("Crease the star from its middle: a ridge up to every point, a valley between two points.", view=(66, -6))
     m.pleat(c, n, 26, (.70, 1.15))
+    return m
+
+@model
+def gold_badge():
+    return _kite_star("gold-badge", "Gold star", "gold-foil", "eight square sheets, 7.5 cm, and a little glue")
+
+@level
+def level_platinum():
+    return _kite_star("level-platinum", "Platinum star", "platinum-foil", "eight square sheets, 7.5 cm, and a little glue")
+
+@level
+def level_rookie():
+    """One kite: the piece that the gold star has eight of."""
+    m = new("level-rookie", "Kite", "verdigris", 45, paper="one square sheet, 7.5 cm", badge=(66, -14))
+    top = R2
+    m.step("Coloured side down, with a corner at the top, fold two corners in so that both upper edges meet on the middle line.")
+    for s in (-1, 1): m.fold((0, top), (s * t22, top - 1), (s * .95, s * -.95))
+    m.step("Lift the two flaps a little.")
+    m.relief(*[("flap", (0, top), (s * t22, top - 1), (s * .2, top - 1), 1, 30, 10) for s in (-1, 1)], ("bow", (0, -2), (0, 2), 1, 24))
     return m
 
 @model
