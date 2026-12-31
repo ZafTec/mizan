@@ -1,12 +1,18 @@
 # Render the badges on a computer with a graphics card
 
-Issue #386. The owner saw three samples and asked for the full set.
+FULL SET READY, SECOND RUN (issue #386). The first run showed a fault in `studio.py`: creases and ink that come after the first fold were not drawn in the films, so the house had no door and "the middle line" could not be seen. It is mended. Stop the first run, pull this commit, and draw all 29 again into a new folder:
 
-FULL SET READY
+```powershell
+uv run --python 3.13 --with-requirements requirements.txt python render.py all --guide --jobs 10 --resume --out .build/full2
+```
+
+Push the badges of `.build/full2` to the folder `full` on `render/badge-fidelity` as they come in, over the first ones, and begin the commit message with "second run". Leave out the `-frames.zip` files. (This paragraph goes before the merge.)
+
+The whole set takes a processor most of a day and a graphics card about an hour. `package.py` then puts the pictures into the app and the API.
 
 You need `uv`, `git`, and `ffmpeg` on the path with `libx264` and `libvpx-vp9`. Blender itself comes as the Python package `bpy`; do not install Blender.
 
-The commands are for PowerShell 5.1, from `design/achievement-badges`, on the newest commit of `feat/badge-fidelity`.
+The commands are for PowerShell 5.1, from `design/achievement-badges`.
 
 ## 1. Test the chain
 
@@ -26,9 +32,9 @@ All 29 badges, each with its still, its fold, its sticker and its guide video.
 uv run --python 3.13 --with-requirements requirements.txt python render.py all --guide --jobs 3 --resume --out .build/full
 ```
 
-- `--jobs 3` draws three badges side by side. That is safe: one badge needs less than 2 GB of memory on the card, and the card waits for the processor most of the time. Use `--jobs 4` or `5` when the processor has twelve cores or more. Go down to 2 if the card runs out of memory.
+- `--jobs 3` draws three badges side by side. One badge needs about 1.5 GB of memory on the card, and the card waits for the processor most of the time, so a processor with twelve cores and a card with 20 GB can draw ten. Use fewer if the card runs out of memory.
 - `--resume` leaves out the badges that are in the folder already. After a stop, run the same command again.
-- A badge that fails does not stop the others. Its log is `.build/frames/<key>/log.txt`. Send the end of that log with your report, and do not change the code.
+- A badge that fails does not stop the others. Its log is `.build/frames/<key>/log.txt`.
 
 For each badge, `.build/full` gets:
 
@@ -41,13 +47,17 @@ For each badge, `.build/full` gets:
 | `<key>-frames.jpg` | Every frame of the fold, small, to look for faults |
 | `<key>-frames.zip` | Every frame at 720 px, to cut the films again |
 
-Keep `.build/frames` until the pull request is merged. A badge may need another cut.
+The two level marks that are not medals (`level-rookie`, `level-platinum`) are one picture each: `python film.py level-rookie`, then `python package.py level-rookie`.
 
-## 3. Hand the pictures over
+## 3. Look, then package
 
-Put the content of `.build/full` in the folder `full` on the branch `render/badge-fidelity`, which is never merged. Commit after every eight to ten badges and push, so that the check can start early. Do not commit pictures to `feat/badge-fidelity`.
+Look at every still at full size and at 28 px on light and dark paper, at every `-frames.jpg`, and at the guide videos. Then:
 
-Say which badges failed, and how long the set took.
+```powershell
+uv run --python 3.13 --with-requirements requirements.txt python package.py --from .build/full
+```
+
+It writes the pictures, the guides, the revisions and the contact sheet.
 
 ## The graphics card
 

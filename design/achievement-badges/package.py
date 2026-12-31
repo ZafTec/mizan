@@ -2,7 +2,7 @@
 
 package.py [--from folder] [key ...]
 
---from: a folder that render.py filled. Without it, BADGE_FRAMES holds film.py's frames and BADGE_OUT cut.py's films.
+--from: a folder that render.py filled with badges; it makes no level marks. Without it, BADGE_FRAMES holds film.py's frames and BADGE_OUT cut.py's films.
 It also writes the revision of every badge for the API, which hands out the addresses of all the pictures."""
 import argparse, hashlib, io, json, os, shutil
 from pathlib import Path
@@ -89,4 +89,4 @@ def main(keys, folder=None):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); p.add_argument("keys", nargs="*"); p.add_argument("--from", dest="folder", type=Path); a = p.parse_args()
-    main(a.keys or [*MODELS, *LEVELS], a.folder)
+    main(a.keys or ([*MODELS] if a.folder else [*MODELS, *LEVELS]), a.folder)

@@ -126,9 +126,8 @@ class Studio:
             d.line([q(a), q(b)], fill=255, width=3)
         im = im.filter(ImageFilter.GaussianBlur(1.7))
         c = np.clip(np.asarray(im, np.float32)[::-1] / 255 * 1.4, 0, 1)
-        img = bpy.data.images.get(name)
-        if img is None:
-            img = bpy.data.images.new(name, size, size, alpha=True, float_buffer=False); img.alpha_mode = "CHANNEL_PACKED"; img.colorspace_settings.name = "Non-Color"
+        # always a new one: Cycles goes on drawing the first pixels of an image that is filled again, and the creases and the ink would never show
+        img = bpy.data.images.new(name, size, size, alpha=True, float_buffer=False); img.alpha_mode = "CHANNEL_PACKED"; img.colorspace_settings.name = "Non-Color"
         px = np.ones((size, size, 4), np.float32)
         px[..., 0] = cloud; px[..., 1] = np.clip(height * 0.5 + 0.5 * c, 0, 1); px[..., 2] = c
         im = Image.new("L", (size, size), 0); d = ImageDraw.Draw(im)
@@ -161,7 +160,7 @@ class Studio:
         def times(o, k):
             f = N("ShaderNodeMath"); f.operation = "MULTIPLY"; f.inputs[1].default_value = k; link(o, f.inputs[0]); return f.outputs[0]
         base = mix(sep.outputs[0], rgb * (.94 if foil else .86), np.minimum(rgb * (1.05 if foil else 1.13) + .003, 1))
-        base = mix(times(sep.outputs[2], .30 if foil else .38), base, np.minimum(rgb * 1.25 + .05, 1))
+        base = mix(times(sep.outputs[2], .30 if foil else .38), base, rgb * .55 if not foil and rgb.min() > .5 else np.minimum(rgb * 1.25 + .05, 1))      # a crease wears light, but on light paper only a dark line shows
         if ink:
             f = N("ShaderNodeMath"); f.operation = "MULTIPLY"; f.inputs[1].default_value = 1; link(img.outputs[1], f.inputs[0]); self.inks.append(f)
             base = mix(f.outputs[0], base, np.array(linear("#2A2522")))
@@ -182,6 +181,8 @@ class Studio:
             me = old.data; bpy.data.objects.remove(old); bpy.data.meshes.remove(me)
         for m in [m for m in bpy.data.materials if m.users == 0]:
             bpy.data.materials.remove(m)
+        for i in [i for i in bpy.data.images if i.users == 0 and "-sheet-" in i.name]:
+            bpy.data.images.remove(i)
         me = bpy.data.meshes.new(name); o = bpy.data.objects.new(name, me); self.scene.collection.objects.link(o)
         n = len(colours)
         self.inks = []; fronts, backs, edges = [], [], []
