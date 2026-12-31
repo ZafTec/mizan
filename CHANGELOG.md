@@ -1,5 +1,27 @@
 # Changelog
 
+## [4.10.0](https://github.com/ZafTec/mizan/compare/v4.9.0...v4.10.0) (2026-12-31)
+
+
+### Features
+
+* **ai:** let people report an answer of the assistant ([#428](https://github.com/ZafTec/mizan/issues/428)) ([df0f04d](https://github.com/ZafTec/mizan/commit/df0f04deebc9a7be377fe6a2e2296940e9f6880a))
+* **android:** chat with the assistant ([#420](https://github.com/ZafTec/mizan/issues/420)) ([0de62da](https://github.com/ZafTec/mizan/commit/0de62dae9d8a8b68629badcd18d309107e146388))
+* **android:** find foods and keep your own in the app ([#415](https://github.com/ZafTec/mizan/issues/415)) ([d48f017](https://github.com/ZafTec/mizan/commit/d48f0175291d3f5ded302d4c94be2bf867e41a6b))
+* **android:** find, write and cook recipes ([#432](https://github.com/ZafTec/mizan/issues/432)) ([387c1be](https://github.com/ZafTec/mizan/commit/387c1becd2ae48f2729dbd8c8eb8eb2ebdeca242))
+* **android:** keep shopping lists in the app ([#434](https://github.com/ZafTec/mizan/issues/434)) ([3853665](https://github.com/ZafTec/mizan/commit/3853665fdeb7903bb45a5f802844e2d490ae54af))
+* **android:** log a meal from words or a photo ([#418](https://github.com/ZafTec/mizan/issues/418)) ([745d70f](https://github.com/ZafTec/mizan/commit/745d70f33d6ebd02130d3be0fe4bdc16af39c294))
+* **android:** set the goal and daily targets in the app ([#412](https://github.com/ZafTec/mizan/issues/412)) ([008ebab](https://github.com/ZafTec/mizan/commit/008ebabbdb894a7bba42e29d5bd67725f71d18c7))
+* **android:** sign in, register and reset a password with email in the app ([#410](https://github.com/ZafTec/mizan/issues/410)) ([d157a2a](https://github.com/ZafTec/mizan/commit/d157a2a59fe863a55b5f4e626d79ded627d109ae))
+* **android:** train one exercise at a time, with records, plates and a rest alert ([#424](https://github.com/ZafTec/mizan/issues/424)) ([18ba1d9](https://github.com/ZafTec/mizan/commit/18ba1d9f60adcc7d7bcf52c04cfb567e0ae528b4))
+* **android:** use icons for common actions ([#426](https://github.com/ZafTec/mizan/issues/426)) ([98c9ee7](https://github.com/ZafTec/mizan/commit/98c9ee7c6dcc185138c64e2ba2c2530dfa763618))
+
+
+### Bug Fixes
+
+* **android:** line up every page on a tablet ([#430](https://github.com/ZafTec/mizan/issues/430)) ([a3cb61f](https://github.com/ZafTec/mizan/commit/a3cb61fd434fdfdc96144157358eb7a497ba2531))
+* **web:** keep the app frame in place when its content scrolls ([#408](https://github.com/ZafTec/mizan/issues/408)) ([7ea2071](https://github.com/ZafTec/mizan/commit/7ea2071ad0211d7a4ac62048dac970e864049abe))
+
 ## [4.9.0](https://github.com/ZafTec/mizan/compare/v4.8.0...v4.9.0) (2026-12-30)
 
 
