@@ -1,8 +1,10 @@
 """film.py key [guide|fold|still ...] : render every picture of one badge.
 
 guide: the frames of the folding guide, 720 x 600, on clear ground.
-fold:  the whole sheet turning into the badge, 512 x 512.
-still: the finished badge, 1024 x 1024."""
+fold:  the whole sheet turning into the badge, 720 x 720.
+still: the finished badge, 1024 x 1024.
+
+BADGE_QUICK=1 draws everything at a quarter of the size with few samples, to test the chain."""
 import json, os, sys, time
 import numpy as np
 import models as M
@@ -11,6 +13,8 @@ from motion import Skin
 from studio import Studio
 
 OUT = os.environ.get("BADGE_FRAMES", os.path.join(os.path.dirname(os.path.abspath(__file__)), ".build/frames"))
+QUICK = os.environ.get("BADGE_QUICK") == "1"
+SAMPLES = dict(still=256, fold=64, guide=48)
 FPS = 20
 COUNT = dict(simple=14, collapse=28, shape=28, flip=14, turn=10, slide=12)
 ease = lambda t: t * t * (3 - 2 * t)
@@ -20,13 +24,18 @@ class Set:
     """One clip at a time on the stage."""
 
     def __init__(self, m, size, samples, threads):
+        if QUICK: size, samples = tuple(x // 4 for x in size), 6
         self.m = m; self.st = Studio(samples=samples, size=size, threads=threads); self.aspect = size[0] / size[1]
 
-    def put(self, clip, marks):
+    def put(self, clip, marks, ink=False):
         sk = Skin(clip.mesh, clip.D, clip.X)
-        o = self.st.paper("paper", clip.mesh.A.outlines, self.m.colours, marks)
+        o = self.st.paper("paper", clip.mesh.A.outlines, self.m.colours, marks, self.m.ink if ink else ())
         self.sk, self.o, self.new = sk, o, True
         return sk
+
+    def draw(self, t):
+        """How far the ink marks are drawn, 0 to 1."""
+        for f in self.st.inks: f.inputs[1].default_value = t
 
     def pose(self, P):
         if self.new: self.st.load(self.o, self.sk, P); self.new = False
@@ -52,11 +61,11 @@ def project(st, p, size):
 
 
 def finished(m):
-    c = final_clip(m); sk = Skin(c.mesh, c.D, c.X); return c, sk.pose(c.X[0], c.D[0])
+    c = final_clip(m); sk = Skin(c.mesh, c.D, c.X); return c, sk.pose(c.X[0], c.D[0], c.flex[0])
 
 
 def guide(m, threads=1, only=None):
-    size = (720, 600); S = Set(m, size, 4, threads); S.st.scene.cycles.denoising_quality = "FAST"; d = f"{OUT}/{m.key}/guide"; os.makedirs(d, exist_ok=True)
+    size = (720, 600); S = Set(m, size, SAMPLES["guide"], threads); d = f"{OUT}/{m.key}/guide"; os.makedirs(d, exist_ok=True)
     plan = dict(key=m.key, title=m.title, paper=m.paper, origin=m.origin, fps=FPS, steps=[]); n = 0
     def shoot(P, on):
         nonlocal n
@@ -69,19 +78,20 @@ def guide(m, threads=1, only=None):
         for mo in step.motions:
             k = 13 if mo.back else COUNT[mo.kind]
             c = frames(mo, [ease(t) for t in np.linspace(0, 1, k)]); sk = Skin(c.mesh, c.D, c.X)
-            clips.append((mo, c, [sk.pose(c.X[i], c.D[i]) for i in range(k)]))
+            clips.append((mo, c, [sk.pose(c.X[i], c.D[i], c.flex[i]) for i in range(k)]))
         box = [S.extent(view, Ps[:: max(1, len(Ps) // 6)] + [Ps[-1]]) for _, _, Ps in clips]
         S_box = (np.min([b[0] for b in box], 0), np.max([b[1] for b in box], 0))
         out = dict(text=step.text, motions=[])
         for mo, c, Ps in clips:
-            S.put(c, mo.A.marks); S.frame(view, S_box, 1.16)
-            ids = [shoot(P, on) for P in Ps]
+            inked = bool(m.ink) and si == len(m.steps) - 1 and mo is step.motions[-1]      # the last act of the last step draws the marks
+            S.put(c, mo.A.marks, inked); S.frame(view, S_box, 1.16); ids = []
+            for i, P in enumerate(Ps): S.draw(max(0, 2 * i / (len(Ps) - 1) - 1)); ids.append(shoot(P, on))
             out["motions"].append(dict(kind=mo.kind, back=mo.back, frames=ids,
                 lines=[[project(S.st, a, size), project(S.st, b, size), t] for a, b, t in mo.lines],
                 arrows=[[project(S.st, a, size), project(S.st, b, size)] for a, b in mo.arrows]))
         plan["steps"].append(out)
     # the finished model: stand it up, then look around it
-    c, P = finished(m); S.put(c, m.state.marks); on = only is None or len(m.steps) in only
+    c, P = finished(m); S.put(c, m.state.marks, True); on = only is None or len(m.steps) in only
     v0, v1 = np.array(m.steps[-1].view or m.view, float), np.array(m.badge, float)
     stand = np.array(m.stand or (0, 0, 0), float); ids = []
     for t in np.linspace(0, 1, 14):
@@ -97,23 +107,23 @@ def guide(m, threads=1, only=None):
 
 def still(m, threads=1):
     os.makedirs(f"{OUT}/{m.key}", exist_ok=True)
-    S = Set(m, (1024, 1024), 64, threads); c, P = finished(m); S.put(c, m.state.marks); Q = P @ rotation(m.stand).T
+    S = Set(m, (1024, 1024), SAMPLES["still"], threads); c, P = finished(m); S.put(c, m.state.marks, True); Q = P @ rotation(m.stand).T
     S.frame(m.badge, S.extent(m.badge, [Q]), 1.07); S.pose(Q); S.st.render(f"{OUT}/{m.key}/still.png")
 
 
 def fold(m, threads=1):
-    """About two seconds: every fold once, creases left out, the camera ends where the badge picture is."""
-    S = Set(m, (512, 512), 12, threads); d = f"{OUT}/{m.key}/fold"; os.makedirs(d, exist_ok=True)
+    """Two to three seconds: every fold once, creases left out, the camera ends where the badge picture is."""
+    S = Set(m, (720, 720), SAMPLES["fold"], threads); d = f"{OUT}/{m.key}/fold"; os.makedirs(d, exist_ok=True)
     mos = [(s.view or m.view, mo) for s in m.steps for mo in s.motions if not mo.back]
     wt = np.array([dict(simple=1.0, collapse=2.4, shape=2.4, flip=1.3, turn=.8, slide=1.0)[mo.kind] for _, mo in mos])
-    total = int(np.clip(3.2 * wt.sum(), 26, 40)); cnt = np.maximum(2, np.round(wt / wt.sum() * total)).astype(int)
+    total = int(np.clip(4.8 * wt.sum(), 42, 62)); cnt = np.maximum(3 if len(mos) <= 20 else 2, np.round(wt / wt.sum() * total)).astype(int)
     seq = []
     for (view, mo), k in zip(mos, cnt):
         c = frames(mo, [ease(t) for t in np.linspace(0, 1, k + 1)[1:]] if seq else [0] + [ease(t) for t in np.linspace(0, 1, k + 1)[1:]])
-        sk = Skin(c.mesh, c.D, c.X); Ps = [sk.pose(X, D) for X, D in zip(c.X, c.D)]
+        sk = Skin(c.mesh, c.D, c.X); Ps = [sk.pose(X, D, f) for X, D, f in zip(c.X, c.D, c.flex)]
         for i, P in enumerate(Ps): seq.append((c, mo.A.marks, P, np.array(view, float)))
     c, P = finished(m); stand = np.array(m.stand or (0, 0, 0), float); v0, v1 = seq[-1][3], np.array(m.badge, float)
-    for t in np.linspace(0, 1, 9)[1:]:
+    for t in np.linspace(0, 1, 15)[1:]:
         t = ease(t); seq.append((c, m.state.marks, P @ rotation(stand * t).T, v0 + (v1 - v0) * t))
     V = np.array([s[3] for s in seq]); n = len(seq)
     ker = np.array([1, 2, 3, 2, 1.]); 
@@ -125,7 +135,8 @@ def fold(m, threads=1):
     for i, (s, v) in enumerate(zip(seq, V)):      # nothing leaves the picture
         lo, hi = S.extent(tuple(v), [s[2]]); cam[i, 2] = max(cam[i, 2], 2.05 * np.abs(np.array([lo, hi]) - cam[i, :2]).max())
     for i, s in enumerate(seq):
-        if s[0] is not last: S.put(s[0], s[1]); last = s[0]
+        if s[0] is not last: S.put(s[0], s[1], s[0] is c); last = s[0]
+        S.draw(max(0, min(1, (i - n + 11) / 9)))
         S.aim(tuple(V[i]), cam[i, :2], cam[i, 2]); S.pose(s[2]); f = f"{d}/{i:03d}.png"
         if not os.path.exists(f): S.st.render(f)
     for f in os.listdir(d):

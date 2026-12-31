@@ -13,7 +13,7 @@ REPO = Path(os.environ.get("BADGE_REPO", HERE.parents[1]))
 SRC = Path(os.environ.get("BADGE_FRAMES", HERE / ".build/frames")); CUT = Path(os.environ.get("BADGE_OUT", HERE / ".build/cut"))
 BADGES = REPO / "frontend/public/badges"; GUIDES = REPO / "backend/Mizan.Infrastructure/FoldGuides"
 FONT = REPO / "backend/Mizan.Infrastructure/Reports/Fonts/Archivo-400.ttf"
-LIMIT = 60_000
+LIMIT = 120_000
 LEVELS = {"level-bronze": "bronze-badge", "level-silver": "silver-badge", "level-gold": "gold-badge"}
 
 

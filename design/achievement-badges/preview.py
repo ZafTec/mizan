@@ -6,7 +6,7 @@ import models as M
 from model import frames, final_clip, rotation, build
 from motion import Skin
 from studio import Studio
-N=260; TMP=f'/tmp/pv{os.getpid()}.png'
+N=260; TMP=os.path.join(__import__('tempfile').gettempdir(), f'pv{os.getpid()}.png')
 def proj(st,p):
     r,u=st.basis; q=np.asarray(p,float)-st.target
     return np.stack([q@r,q@u],-1)

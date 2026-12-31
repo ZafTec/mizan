@@ -51,7 +51,8 @@ def first_meal():
 A4 = [(-1, -R2 / 2), (1, -R2 / 2), (1, R2 / 2), (-1, R2 / 2)]
 A4P = [(-R2 / 2, -1), (R2 / 2, -1), (R2 / 2, 1), (-R2 / 2, 1)]
 h = R2 / 2
-WING = 72
+
+WING, CURL = 60, 36      # how far a lifted wing turns, and how much it curls towards its tip, in degrees
 t22 = R2 - 1   # tan 22.5
 
 @model
@@ -128,15 +129,25 @@ def reactions():
 @model
 def first_follower():
     q = R2
-    m = new("first-follower", "Puppy", "bronze", 45)
+    m = new("first-follower", "Puppy", "bronze", 45, badge=(74, -10), stand=None)
     m.step("Coloured side down, fold the top corner down to the bottom corner.")
     m.fold((-2, 0), (2, 0), (.9, .9))
     m.step("Fold the left and right corners down. These are the ears.")
-    m.fold_top((-.3 * q, 0), (-.3 * q - .766, -.643), (-1.2, -.02), 2); m.fold_top((.3 * q, 0), (.3 * q + .766, -.643), (1.2, -.02), 2)
-    m.step("Fold the tip of the front layer up. This is the nose.")
-    m.fold_top((-1, -.84 * q), (1, -.84 * q), (0, -.95 * q), 1)
-    m.step("Fold the chin back behind.")
-    m.fold_top((-1, -.8 * q), (1, -.8 * q), (0, -.9 * q), 1, valley=False)
+    e = .40 * q; k = np.array([np.cos(np.radians(43)), -np.sin(np.radians(43))])
+    m.fold_top((-e, 0), (-e - k[0], k[1]), (-1.2, -.02), 2); m.fold_top((e, 0), (e + k[0], k[1]), (1.2, -.02), 2)
+    m.step("Fold the tip of the front layer up. This is the muzzle.")
+    y = -.72 * q; top = 2 * y + q
+    m.fold_top((-1, y), (1, y), (0, -.95 * q), 1)
+    m.step("Fold the end of the muzzle back down a little. This is the nose.")
+    m.fold_top((-1, top - .15), (1, top - .15), (0, top - .05), 1)
+    m.step("Fold the last corner behind.")
+    m.fold_top((-1, y), (1, y), (0, -.9 * q), 1, valley=False)
+    m.step("Lift the ears a little and bend the head along the middle. Then draw two eyes and colour the nose.", view=(70, -10))
+    for x in (-.25, .25): m.draw((x, -.34 * q), .066)
+    m.draw((0, top - .19), .2)
+    ear = lambda s: m.half((s * (e + .10), -.30), 2)[0]
+    m.bend(((-e, 0), (-e - k[0], k[1]), ear(-1), 26, 24), ((e, 0), (e + k[0], k[1]), ear(1), 26, 24),
+           ((0, -2), (0, 2), m.half((-.3, -.5), 99)[0] + ear(-1), -15), ((0, -2), (0, 2), m.half((.3, -.5), 99)[0] + ear(1), -15))
     return m
 
 @model
@@ -258,7 +269,7 @@ def _petal(m, sx, k=2 - R2, **kw):
 
 @model
 def quarter_year_habit():
-    m = new("quarter-year-habit", "Crane", "gold", 135, stand=(90, 0, 0), badge=(26, 30))
+    m = new("quarter-year-habit", "Crane", "gold", 135, stand=(90, 0, 0), badge=(31, 34))
     _square_base(m)
     m.step("Front layers only: fold the two lower edges to the middle line and unfold. Then fold the top point down and unfold.")
     _petal_creases(m, 1)
@@ -299,7 +310,7 @@ def quarter_year_habit():
             if abs(d) > .8:  # the wings are the paper near these two corners
                 (f if d > 0 else k).append(p)
     up = 1 if m.state.stack(O + (.0, .2))[0] == m.state.face_at(f[0][0]) or m.pt(O + (.02, .3), 0)[0] > 0 else -1
-    m.bend(((cx - 1, y), (cx + 1, y), f, WING * up), ((cx - 1, y), (cx + 1, y), k, -WING * up))
+    m.bend(((cx - 1, y), (cx + 1, y), f, WING * up, CURL * up), ((cx - 1, y), (cx + 1, y), k, -WING * up, -CURL * up))
     return m
 
 # ---- four-fold bases
@@ -647,7 +658,7 @@ def silver_badge():
 def gold_badge():
     k = .62; sq = [(-k, -k), (k, -k), (k, k), (-k, k)]
     a = np.pi / 4; R = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
-    m = Model("gold-badge", "Gold star with a rosette", "two square sheets, 15 cm and 9 cm", [SQUARE, sq], [("gold", "cream"), ("cream", "gold")], place=[(R, (-1.2, 0)), (R, (1.25, 0))])
+    m = Model("gold-badge", "Gold star with a rosette", "two square sheets, 15 cm and 9 cm", [SQUARE, sq], [("gold-foil", "cream"), ("cream", "gold-foil")], place=[(R, (-1.2, 0)), (R, (1.25, 0))], badge=(68, -14))
     m.step("The big sheet lies coloured side up, the small one coloured side down. Fold all four corners of both to the middle.")
     big = _star(m, .5, 0, (-1.2, 0)); small = _star(m, .5, 1, (1.25, 0), k)
     m.step("On the big sheet, fold each tip back out past the edge, as far out as the corners.")
@@ -661,6 +672,13 @@ def gold_badge():
         m.fold_top(c + (sx * w, sy * (w - t)), c + (sx * (w - t), sy * w), c + (sx * (w - .1 * t), sy * (w - .1 * t)), 99, valley=False)
     m.step("Glue the small rosette to the middle of the star.")
     m.place_over((-2.45, 0), [1])
+    m.step("Lift every tip a little, so that the star opens.", view=(60, -10))
+    c = np.array([-1.2, 0]); parts = []
+    for r, sh, at, up, curl in ((1.0, 0, R2 / 2 * h, 24, 26), (k, 1, k * h / 2, 34, 30)):
+        e = .97 * r
+        for d, p in (((0, 1), (e, e)), ((1, 0), (e, -e)), ((0, -1), (-e, -e)), ((-1, 0), (-e, e))):
+            d = np.array(d, float); t = np.array([-d[1], d[0]]); o = c + d * at; parts.append((o - t, o + t, [(p, sh)], up, curl))
+    m.bend(*parts)
     return m
 
 @model

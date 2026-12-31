@@ -42,6 +42,7 @@ class Model:
         self.state = F.sheet_state(*outlines, place=place)
         self.start = self.state
         self.steps, self._open = [], None
+        self.ink = []                      # drawn marks: (sheet, side 0 front | 1 back, paper point, radius)
         self.pose = None                   # (mesh, X, D) after a shaping step
 
     # ---- grouping
@@ -138,6 +139,12 @@ class Model:
         f = self.state.faces[self.state.stack(q)[k]]
         return tuple(np.linalg.solve(f.M, np.asarray(q, float) - f.t))
 
+    def draw(self, q, radius):
+        """A dot of ink on the layer that lies on top at the folded point q."""
+        i = self.state.stack(q)[0]; f = self.state.faces[i]
+        self.ink.append((f.sheet, 0 if f.up > 0 else 1, tuple(np.linalg.solve(f.M, np.asarray(q, float) - f.t)), radius))
+        return self
+
     def cling(self, q, *cuts):
         """Pulls that keep the layers at the folded points q together, except where a cut opens them.
 
@@ -224,9 +231,10 @@ def _bend(self, *parts, frames=24, arrows=()):
     """Turn parts of the flat model out of its plane without folding them flat.
 
     parts: [(a, b, paper seeds, degrees)] about the folded-space line a-b; positive lifts towards you. A part that
-    carries another one must come after it."""
+    carries another one must come after it. A fifth number curls the part towards its end, in degrees."""
     A = self.state
     extra, Bs = [], []
+    curls = [(p[4] if len(p) > 4 else 0) for p in parts]; parts = [p[:4] for p in parts]
     for a, b, seeds, deg in parts:
         s = [x if isinstance(x[0], (tuple, list, np.ndarray)) else (x, 0) for x in seeds]
         B = F.simple_fold(A, a, b, s, deg > 0, dry=True, opening=True)
@@ -252,18 +260,23 @@ def _bend(self, *parts, frames=24, arrows=()):
         sg = np.sign(sum((b - a)[0] * (p - a)[1] - (b - a)[1] * (p - a)[0] for p in pr))
         moves.append((a, b, mv, sg, deg))
         l, _ = self._guides(A, B, a, b, deg > 0); m.lines += l
-    X = []
+    X, flex = [], []
     from motion import rot_about
     for q in range(frames + 1):
-        Y = X0.copy()
-        for a, b, mv, sg, deg in moves:
+        Y = X0.copy(); fl = []
+        for (a, b, mv, sg, deg), curl in zip(moves, curls):
             R, r = rot_about(a, b, sg * np.radians(deg) * q / frames)
             Y[mv] = Y[mv] @ R.T + r
-        X.append(Y)
+            facets = {f for f, loop in enumerate(mesh.F) if mv[loop].all()}
+            fl = [(fs, R @ p + r, R @ e, R @ d, L, c) if fs <= facets else (fs, p, e, d, L, c) for fs, p, e, d, L, c in fl]
+            if curl:
+                e = np.array([*(b - a), 0.0]) / np.linalg.norm(b - a); side = np.array([-e[1], e[0], 0.0]) * sg; L = float(((X0[mv] - [*a, 0]) @ side).max())
+                fl.append((facets, np.array([*a, 0.0]), e, R @ side, L, sg * curl * q / frames))
+        X.append(Y); flex.append(fl)
     from motion import dihedral
     t0 = mesh.angles(A, mesh.fa); th = dihedral(X[-1], mesh.H)[0]
     target = np.where(np.abs(t0) > 3, t0, np.where(mesh.crease[:, 0] >= 0, th, 0))
-    m.solved = dict(mesh=mesh, X=np.array(X), D=D, target=target, strain=0.0)
+    m.solved = dict(mesh=mesh, X=np.array(X), D=D, target=target, strain=0.0, flex=flex)
     self.pose = m.solved
     self.steps[-1].motions.append(m)
     return self
@@ -528,7 +541,10 @@ def frames(m: Motion, S):
         for t in S:
             k = min(int(t * n), n - 1); u = t * n - k
             X.append(q["X"][k] * (1 - u) + q["X"][k + 1] * u); D.append(Ds[k] * (1 - u) + Ds[k + 1] * u)
-        return Clip(q["mesh"], X, D, q["strain"])
+        c = Clip(q["mesh"], X, D, q["strain"])
+        if q.get("flex"): c.flex = [[(*p[:5], p[5]) if t in (0, 1) else tuple((x if j in (0, 4) else x * (1 - u) + y * u) for j, (x, y) in enumerate(zip(p, r)))
+                                     for p, r in zip(q["flex"][min(int(t * n), n - 1) + (t == 1)], q["flex"][min(int(t * n), n - 1) + 1])] for t in S for u in [t * n - min(int(t * n), n - 1)]]
+        return c
     mesh = Mesh(m.A, m.A)
     XA, D = mesh.flat(m.A, mesh.fa), mesh.offsets(m.A, mesh.fa)
     X, DD = [], []
@@ -635,6 +651,6 @@ def final_clip(m: Model):
     """The finished model as one frame, before it is stood up."""
     if m.pose is not None:
         q = m.pose
-        return Clip(q["mesh"], [q["X"][-1]], [q["D"]])
+        c = Clip(q["mesh"], [q["X"][-1]], [q["D"]]); c.flex = [q["flex"][-1] if q.get("flex") else ()]; return c
     mesh = Mesh(m.state, m.state)
     return Clip(mesh, [mesh.flat(m.state, mesh.fa)], [mesh.offsets(m.state, mesh.fa)])

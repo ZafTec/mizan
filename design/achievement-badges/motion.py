@@ -7,6 +7,7 @@ from shapely.geometry import LineString, Point, Polygon
 
 from fold import EPS, GRID, Face, FoldError, State, ccw, edges_as_segs, key, make_faces, shared_edges
 
+LAG = 38    # degrees that a flap one unit long bends while it moves
 T = 0.0065  # distance between layers; the sheet is 2 units wide
 
 
@@ -273,6 +274,7 @@ class Clip:
 
     def __init__(self, mesh, X, D, strain=0.0):
         self.mesh, self.X, self.D, self.strain = mesh, np.asarray(X), np.asarray(D), strain
+        self.flex = [()] * len(self.X)      # flaps that curl, for each frame; see Skin.pose
 
 
 def rot_about(p, q, ang):
@@ -295,12 +297,17 @@ def clip_simple(A, B, line, valley, S):
     a, b = np.asarray(line[0]), np.asarray(line[1])
     probe = XA[moving][:, :2]
     s = np.sign(sum((b - a)[0] * (p - a)[1] - (b - a)[1] * (p - a)[0] for p in probe))
-    X, D = [], []
+    X, D, flex = [], [], []
+    e = np.array([*(b - a), 0.0]) / np.linalg.norm(b - a); side = np.array([-e[1], e[0], 0.0]) * s
+    L = max(float(((XA[moving] - [*a, 0]) @ side).max()), 1e-6)
+    facets = {f for f, loop in enumerate(m.F) if moving[loop].all()}
     for t in S:
         R, r = rot_about(a, b, (1 if valley else -1) * s * np.pi * t)
         Y = XA.copy(); Y[moving] = XA[moving] @ R.T + r
         X.append(Y); D.append(dA + (dB - dA) * t)
-    return Clip(m, X, D)
+        d = R @ side; lead = (1 if valley else -1) * (np.cross(e, d) @ (R @ [0, 0, 1.0]))     # a moving flap trails behind the hand
+        flex.append([(facets, np.array([*a, 0.0]), e, d, L, -lead * LAG * min(L, 1) * np.sin(np.pi * t))] if 0 < t < 1 else ())
+    c = Clip(m, X, D); c.flex = flex; return c
 
 
 def clip_collapse(A, B, S, hold=None, **kw):
@@ -346,11 +353,15 @@ def clip_collapse(A, B, S, hold=None, **kw):
 class Skin:
     """Render geometry for a mesh: every facet pulled back from its creases, joined by rounded strips."""
 
-    K = 4
+    K = 10          # flat pieces in one bend
+    H = 0.07        # longest edge of the drawn paper
+    SPRING = 1.6    # how far layers stand apart away from their folds, in layer gaps
+    WAVE = 0.0075   # the paper is never quite flat
 
-    def __init__(self, mesh, D=None, X=None):
+    def __init__(self, mesh, D=None, X=None, spring=None, wave=None):
         """D, X: layer offsets and points of the clip. A fold round many layers gets a wide bend, a fold round one a tight one."""
         m = self.mesh = mesh
+        self.spring = self.SPRING if spring is None else spring; self.wave = self.WAVE if wave is None else wave
         nf = len(m.F)
         # facet neighbours along each rim edge
         rim = {}
@@ -431,15 +442,56 @@ class Skin:
         around = {}
         for (f, g, v, _), ids in self.curve.items():
             around.setdefault(v, []).append((f, g, ids))
-        self.fans = []
+        self.caps = []; self.fans = []      # a cap closes the corner where creases meet, up to the corner itself
+        base = self.nv + len(self.strips)
         for v, items in around.items():
             chain = self._loop(v, items)
-            if chain:
-                q = np.array([self.uv[i] for i in chain])
-                area = np.sum(q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1])
-                self.fans.append(chain if area > 0 else chain[::-1])
+            if not chain: continue
+            chain, closed = chain
+            q = np.array([self.uv[i] for i in chain] + ([] if closed else [m.V[v]]))
+            area = np.sum(q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1])
+            if area < 0: chain = chain[::-1]
+            c = base + len(self.caps); self.caps.append((v, sorted({x for f, g, _ in items for x in (f, g)}), chain)); self.uv.append(m.V[v])
+            self.fans += [[chain[i], chain[(i + 1) % len(chain)], c] for i in range(len(chain) - (0 if closed else 1))]
+        self.hinge = [(e, v[0][0], v[1][0]) for e, v in ((tuple(e), v) for e, v in rim.items()) if len(v) == 2]
         self.nc = len(self.strips)
-        self.owner = np.r_[self.vf, np.array([x[0] for x in self.strips], int)]
+        self.owner = np.r_[self.vf, np.array([x[0] for x in self.strips], int), np.array([c[1][0] for c in self.caps], int)]
+        self._refine()
+
+    def _refine(self):
+        """Cut every long edge in two until none is longer than H. The fine points are fixed mixtures of the first ones."""
+        import scipy.sparse as sp
+        tr = [(*t, k) for k, t in enumerate(self.tris)] + [(*c, -1) for c in self.fans]
+        T = np.array([t[:3] for t in tr]); own = np.array([0 if t[3] >= 0 else 1 for t in tr]); poly = self.owner[T[:, 0]]
+        Q = np.array(self.quads, int).reshape(-1, 4); qf = self.owner[Q[:, 1]] if len(Q) else np.zeros(0, int)
+        uv = np.array(self.uv); n0 = len(uv); W = sp.identity(n0, format="csr")
+        for _ in range(9):
+            E = np.sort(np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]], Q[:, [0, 1]], Q[:, [2, 3]]]), 1); nt, nq = len(T), len(Q)
+            U, inv = np.unique(E, axis=0, return_inverse=True); inv = inv.ravel()
+            long = np.linalg.norm(uv[U[:, 0]] - uv[U[:, 1]], axis=1) > self.H
+            for _ in range(self.K):     # a bend is cut straight across, so that its pieces stay square
+                hit = long[inv[3 * nt:3 * nt + nq]] | long[inv[3 * nt + nq:]]; long[inv[3 * nt:3 * nt + nq][hit]] = True; long[inv[3 * nt + nq:][hit]] = True
+            if not long.any(): break
+            n = len(uv); new = np.full(len(U), -1); new[long] = n + np.arange(long.sum()); u = U[long]; k = len(u)
+            M = sp.csr_matrix((np.full(2 * k, .5), (np.r_[np.arange(k), np.arange(k)], np.r_[u[:, 0], u[:, 1]])), shape=(k, n))
+            W = sp.vstack([W, M @ W]).tocsr(); uv = np.vstack([uv, (uv[u[:, 0]] + uv[u[:, 1]]) / 2])
+            m3 = new[inv[:3 * nt]].reshape(3, -1).T; mq = new[inv[3 * nt:]].reshape(2, -1); out, o2, p2 = [], [], []
+            for (a, b, c), (x, y, z), o, p in zip(T.tolist(), m3.tolist(), own.tolist(), poly.tolist()):
+                for _ in range(3):      # turn the triangle until its split edges come first
+                    if x >= 0 and (z < 0 or y >= 0): break
+                    a, b, c, x, y, z = b, c, a, y, z, x
+                if x < 0: t = [(a, b, c)]
+                elif y < 0: t = [(a, x, c), (x, b, c)]
+                elif z < 0: t = [(x, b, y), (a, x, y), (a, y, c)]
+                else: t = [(a, x, z), (x, b, y), (z, y, c), (x, y, z)]
+                out += t; o2 += [o] * len(t); p2 += [p] * len(t)
+            T, own, poly = np.array(out), np.array(o2), np.array(p2)
+            cut = mq[0] >= 0; q, x, y = Q[cut], mq[0][cut], mq[1][cut]
+            Q = np.vstack([Q[~cut], np.c_[q[:, 0], x, y, q[:, 3]], np.c_[x, q[:, 1], q[:, 2], y]]); qf = np.r_[qf[~cut], qf[cut], qf[cut]]
+        T = np.vstack([T, Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]]); own = np.r_[own, np.ones(2 * len(Q), int)]; poly = np.r_[poly, qf, qf]
+        self.W, self.fine, self.bent, self.face_of, self.fuv = W, T, own == 1, poly, uv
+        flat = np.zeros(len(uv), bool); flat[T[~self.bent].ravel()] = True
+        self.on_facet = flat
 
     @staticmethod
     def _gap(d, N, f, g):
@@ -449,9 +501,9 @@ class Skin:
         c = N[f] @ N[g] / max(np.linalg.norm(N[f]) * np.linalg.norm(N[g]), 1e-12)
         return turned if c < -0.9 else same if c > 0.9 else min(same, turned)
 
-    def sheets(self, polys):
-        """The sheet that each polygon belongs to."""
-        return [self.mesh.sheet[self.owner[p[0]]] for p in polys]
+    def sheets(self):
+        """The sheet that each triangle belongs to."""
+        return [self.mesh.sheet[f] for f in self.face_of]
 
     def _curve(self, f, g, v, i, j):
         k = (f, g, v, frozenset((i, j)))
@@ -492,7 +544,7 @@ class Skin:
                 g, ids = opts[0]
                 pts += ids if not pts else ids[1:]
                 prev, cur = cur, g
-            return pts if cur == ends[1] else None
+            return (pts, False) if cur == ends[1] else None
         if any(len(x) != 2 for x in nxt.values()) or len(items) < 3:
             return None
         start = items[0][0]; cur, prev, pts = start, None, []
@@ -500,9 +552,34 @@ class Skin:
             opts = [x for x in nxt[cur] if x[0] != prev] or nxt[cur]
             g, ids = opts[0]
             pts += ids[:-1]; prev, cur = cur, g
-        return pts if cur == start else None
+        return (pts, True) if cur == start else None
 
-    def pose(self, X, D):
+    def pose(self, X, D, flex=()):
+        """flex: bends of whole flaps, [(facets, hinge point, hinge direction, flap direction, end of the flap, degrees)]."""
+        P, E = self._pose(X, D); m = self.mesh; F = self.W @ P
+        if self.spring:
+            N = self.N0; g = np.full(len(F), 9.0)
+            for (i, j), f, h in self.hinge:
+                shut = max(0.0, -float(N[f] @ N[h]))
+                if shut < .2: continue
+                a, b = X[i], X[j]; d = b - a; t = np.clip((F - a) @ d / max(d @ d, 1e-12), 0, 1)
+                g = np.minimum(g, np.linalg.norm(F - a - t[:, None] * d, axis=1) / .55 + (1 - shut) * 3)
+            g = np.where(g > 8, 0, np.clip(g, 0, 1)); F = F + (self.W @ E) * (self.spring * g * g * (3 - 2 * g))[:, None]
+        for facets, a, e, d, L, deg in flex:
+            on = np.isin(self.owner, list(facets)).astype(float)
+            for q, (f, g, *_) in enumerate(self.strips): on[self.nv + q] = f in facets and g in facets
+            for q, (_, fs, _) in enumerate(self.caps): on[self.nv + len(self.strips) + q] = all(f in facets for f in fs)
+            mv = self.W @ on > .999; a, e, d = (np.asarray(x, float) for x in (a, e, d)); n = np.cross(e, d); q = F[mv] - a
+            s, z, y = np.maximum(q @ d, 0), q @ n, q @ e; k = np.radians(deg) / L
+            if abs(k) < 1e-6: continue
+            ph = k * s; low = np.minimum(q @ d, 0)
+            F[mv] = a + y[:, None] * e + (low + np.sin(ph) / k - z * np.sin(ph))[:, None] * d + ((1 - np.cos(ph)) / k + z * np.cos(ph))[:, None] * n
+        if self.wave:
+            w = self.wave; x, y, z = F.T
+            F = F + w * np.stack([.5 * np.sin(5.1 * y + 3.7 * z + 1.3), .5 * np.sin(4.7 * x - 4.1 * z + .4), np.sin(4.9 * x + 2.3 * y + .9) + .6 * np.sin(-3.1 * x + 6.3 * y + 2.2)], 1)
+        return F
+
+    def _pose(self, X, D):
         m = self.mesh
         tri = m.tris
         n = np.cross(X[tri[:, 1]] - X[tri[:, 0]], X[tri[:, 2]] - X[tri[:, 0]])
@@ -514,8 +591,11 @@ class Skin:
             for v in tri[t]:
                 N[self.index[(f, v)]] += n[t]
         N /= np.maximum(np.linalg.norm(N, axis=1), 1e-12)[:, None]
-        P = np.einsum("ij,ijk->ik", self.vb, X[self.vt]) + N * D[self.vf][:, None]
-        out = [P]
+        E = N * D[self.vf][:, None]; P = np.einsum("ij,ijk->ik", self.vb, X[self.vt]) + E
+        self.N0 = np.zeros((len(m.F), 3))
+        for t, f in enumerate(m.tri_face): self.N0[f] += n[t]
+        self.N0 /= np.maximum(np.linalg.norm(self.N0, axis=1), 1e-12)[:, None]
+        out, Eo = [P], [E]
         if self.strips:
             C = np.zeros((len(self.strips), 3))
             # in-surface direction of the paper vector `out` at each end
@@ -533,8 +613,14 @@ class Skin:
                     ka += open_ * (1.05 * np.clip(sa, 0.1 * dist, dist) - ka); kb += open_ * (1.05 * np.clip(sb, 0.1 * dist, dist) - kb)
                 p1, p2 = p0 + ta * (ka + (reach * 4 / 3 - ka) * shut), p3 + tb * (kb + (reach * 4 / 3 - kb) * shut)
                 C[s] = (1 - u) ** 3 * p0 + 3 * (1 - u) ** 2 * u * p1 + 3 * (1 - u) * u**2 * p2 + u**3 * p3
-            out.append(C)
-        return np.vstack(out)
+            out.append(C); Eo.append(np.array([E[a] * (1 - u) + E[b] * u for _, _, a, b, _, u, _ in self.strips]))
+        if self.caps:
+            Q = np.vstack(out); C, G = [], []
+            for v, fs, chain in self.caps:
+                g = np.mean([self.N0[f] * D[f] for f in fs], 0); p = X[v] + g; d = p - Q[chain].mean(0); L = np.linalg.norm(d)
+                C.append(p + d * (min(.0035, .4 * L) / max(L, 1e-9))); G.append(g)
+            out.append(np.array(C)); Eo.append(np.array(G))
+        return np.vstack(out), np.vstack(Eo)
 
     def _dir(self, X, a, o):
         t = self.vt[a]
@@ -556,18 +642,20 @@ class Skin:
         side = [0] * len(polys) + [1] * len(polys) + [2] * len(cut)
         return faces, side, [*range(len(polys))] * 2 + [i for _, _, i in cut]
 
+    def normals(self, P):
+        """A facet keeps its own direction up to its rim; only the bends turn."""
+        def add(T, w=None):
+            n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); N = np.zeros_like(P)
+            for k in range(3): np.add.at(N, T[:, k], n)
+            return N
+        N = add(self.fine[~self.bent])
+        if self.bent.any(): B = add(self.fine[self.bent]); N = np.where(self.on_facet[:, None], N, B)
+        return N / np.maximum(np.linalg.norm(N, axis=1), 1e-12)[:, None]
+
     def thick(self, P, t):
-        """Both sides of the paper. A facet keeps its own direction up to its rim; only the bends turn."""
-        N = np.zeros_like(P)
-        T = np.array(self.tris); n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
-        for k in range(3): np.add.at(N, T[:, k], n)
-        if self.quads:
-            Q = np.array(self.quads); n = np.cross(P[Q[:, 2]] - P[Q[:, 0]], P[Q[:, 3]] - P[Q[:, 1]])
-            B = np.zeros_like(P)
-            for k in range(4): np.add.at(B, Q[:, k], n)
-            N[self.nv:] = B[self.nv:]
-        N /= np.maximum(np.linalg.norm(N, axis=1), 1e-12)[:, None]
+        """Both sides of the paper."""
+        N = self.normals(P); self.last = N
         return np.vstack([P + N * t / 2, P - N * t / 2])
 
     def polygons(self):
-        return [list(t) for t in self.tris] + [list(q) for q in self.quads] + [list(c) for c in self.fans]
+        return self.fine.tolist()
