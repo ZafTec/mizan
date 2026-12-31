@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
@@ -11,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using McpServer::Mizan.Mcp.Server.Services;
 using Mizan.Contracts.Mcp;
+using ModelContextProtocol.Server;
 using Moq;
 using Xunit;
 
@@ -198,6 +200,44 @@ public class McpAppsAndTasksTests : IClassFixture<WebApplicationFactory<McpServe
     }
 
     [Fact]
+    public async Task ATaskThatStartsAfterItsRequestIsOver_StillFinishes()
+    {
+        _api.Reply("POST", "/api/Ai/chat", 200, """{"reply":"hi"}""");
+        using var late = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.PostConfigure<McpServerOptions>(options =>
+            {
+                // Right before the server's own filter, which is the last one.
+                var filters = options.Filters.Request.CallToolFilters;
+                filters.Insert(filters.Count - 1, next => async (context, cancellationToken) =>
+                {
+                    await RequestIsOverAsync(context.Server.Services!);
+                    return await next(context, cancellationToken);
+                });
+            })));
+        using var client = Authorized(late);
+
+        await SendAsync(client, "tools/call", new { name = "ask_ai", arguments = new { message = "hello" } }, withTasks: true);
+
+        var complete = await _api.WaitForAsync("POST", $"/api/McpTasks/{StubApi.TaskId}/complete");
+        complete.Body.Should().Contain("hi");
+        var usage = await _api.WaitForAsync("POST", "/api/McpConnections/usage");
+        usage.Body.Should().Contain("\"success\":true");
+    }
+
+    /// <summary>Waits until the web server has disposed the services of the request that they belong to.</summary>
+    private static async Task RequestIsOverAsync(IServiceProvider request)
+    {
+        for (var i = 0; i < 100; i++)
+        {
+            try { request.GetService<IHttpContextAccessor>(); }
+            catch (ObjectDisposedException) { return; }
+            await Task.Delay(20);
+        }
+
+        throw new TimeoutException("The request is still running.");
+    }
+
+    [Fact]
     public async Task ATaskThatFails_IsRecordedAsFailed_AndSettlesTheUsage()
     {
         _api.Reply("POST", "/api/Ai/chat", 500, """{"error":"provider down"}""");
@@ -296,9 +336,9 @@ public class McpAppsAndTasksTests : IClassFixture<WebApplicationFactory<McpServe
 
     // ---- helpers ----
 
-    private HttpClient Authorized()
+    private HttpClient Authorized(WebApplicationFactory<McpServer::Program>? factory = null)
     {
-        var client = _factory.CreateClient();
+        var client = (factory ?? _factory).CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "token");
         return client;
     }

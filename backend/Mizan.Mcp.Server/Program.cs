@@ -423,7 +423,11 @@ mcpServer
 
     filters.AddCallToolFilter(next => async (context, cancellationToken) =>
     {
-        var httpContext = context.Server.Services?.GetService<IHttpContextAccessor>()?.HttpContext;
+        // A task's tool can start or go on after its request is over, and then the request's services are disposed.
+        // So the call, and the tool that it runs, get services of their own.
+        using var callScope = rootServices!.CreateScope();
+        context.Services = callScope.ServiceProvider;
+        var httpContext = callScope.ServiceProvider.GetService<IHttpContextAccessor>()?.HttpContext;
         var toolName = context.Params?.Name ?? "unknown";
 
         Log.Information("[MCP Tool] Calling tool: {ToolName}", toolName);
@@ -434,13 +438,13 @@ mcpServer
         var viaGateway = GatewayPrincipals.IsClient(caller);
         if (viaGateway)
         {
-            var verifier = context.Server.Services?.GetService<GatewayTokenVerifier>()
+            var verifier = callScope.ServiceProvider.GetService<GatewayTokenVerifier>()
                 ?? throw GatewayTokenVerifier.Refuse(GatewayRefusals.Missing, "The gateway path is not configured.");
             caller = GatewayPrincipals.User(await verifier.VerifyAsync(context.Params?.Meta, cancellationToken));
         }
 
-        // A task's tool can run after its request is over, and then the request's HttpContext is gone. The caller is
-        // held for the rest of this call, so the API client still acts for them (#323).
+        // The request's HttpContext is gone by then too. The caller is held for the rest of this call, so the API
+        // client still acts for them (#323).
         McpCallIdentity.Current = caller;
 
         if (caller?.Identity?.IsAuthenticated != true)
@@ -455,9 +459,7 @@ mcpServer
 
         var userId = Guid.TryParse(caller.FindFirst("sub")?.Value, out var uid) ? uid : Guid.Empty;
         var grantId = Guid.TryParse(caller.FindFirst(GrantClaims.GrantId)?.Value, out var gid) ? gid : Guid.Empty;
-        // A task's tool runs after the request is over, so this does not come from the request's own services.
-        using var backendScope = rootServices?.CreateScope();
-        var backend = backendScope?.ServiceProvider.GetService<IBackendApiClient>();
+        var backend = callScope.ServiceProvider.GetService<IBackendApiClient>();
 
         // Fail closed: a tool with no scope on record is refused, and so is one the grant does not cover.
         // A task tool is checked by the API, which refuses it the same way and says what is missing.
