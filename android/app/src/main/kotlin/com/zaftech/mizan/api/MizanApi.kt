@@ -309,6 +309,44 @@ class MizanApi(
 
     suspend fun signedIn(): SignedIn = read(url("Auth/me"))
 
+    suspend fun account(): MyAccount = read(url("Users/me"))
+
+    suspend fun changeAccount(change: ChangeAccount) {
+        send(put("Users/me", MizanJson.encodeToString(change)))
+    }
+
+    /** Stores the photo, whose address is the answer. */
+    suspend fun uploadAvatar(jpeg: ByteArray): String {
+        val form = MultipartBody.Builder().setType(MultipartBody.FORM)
+            .addFormDataPart("file", "photo.jpg", jpeg.toRequestBody(JPEG_TYPE))
+            .build()
+        val request = Request.Builder().url(url("Uploads/image", "folder" to "avatars")).post(form)
+        return decodeAnswer<UploadedPhoto>(send(request)).url
+    }
+
+    suspend fun priceRegions(): List<PriceRegion> = read(url("Prices/regions"))
+
+    suspend fun assistantUsage(): AssistantUsage = read(url("Ai/usage"))
+
+    /** The browsers that are signed in to the website, the newest first. */
+    suspend fun browsers(): List<BrowserSession> = read(url("Auth/sessions"))
+
+    suspend fun signOutBrowser(id: String) {
+        send(Request.Builder().url(url("Auth/sessions/$id")).delete())
+    }
+
+    /** Signs out every browser and app of the person, this one too. */
+    suspend fun changePassword(change: ChangePassword) {
+        send(post("Auth/change-password", MizanJson.encodeToString(change)))
+    }
+
+    suspend fun deleteAccount() {
+        send(Request.Builder().url(url("Auth/account")).delete())
+    }
+
+    /** Everything the person logged, as JSON. */
+    suspend fun everythingLogged(): ByteArray = sendForBytes(Request.Builder().url(url("Profile/export")), patient)
+
     suspend fun consent(): AiConsent = read(url("Ai/consent"))
 
     suspend fun saveConsent(consent: AiConsent): AiConsent =

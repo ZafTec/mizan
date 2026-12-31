@@ -29,6 +29,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.zaftech.mizan.Alarms
+import com.zaftech.mizan.Documents
 import com.zaftech.mizan.Photos
 import com.zaftech.mizan.R
 import com.zaftech.mizan.Services
@@ -123,6 +124,19 @@ import com.zaftech.mizan.ui.recipes.RecipeScreen
 import com.zaftech.mizan.ui.recipes.RecipeViewModel
 import com.zaftech.mizan.ui.recipes.RecipesScreen
 import com.zaftech.mizan.ui.recipes.RecipesViewModel
+import com.zaftech.mizan.ui.settings.BrowsersScreen
+import com.zaftech.mizan.ui.settings.BrowsersViewModel
+import com.zaftech.mizan.ui.settings.DeleteAccountScreen
+import com.zaftech.mizan.ui.settings.DeleteAccountViewModel
+import com.zaftech.mizan.ui.settings.PasswordScreen
+import com.zaftech.mizan.ui.settings.PasswordViewModel
+import com.zaftech.mizan.ui.settings.PriceRegionScreen
+import com.zaftech.mizan.ui.settings.PriceRegionViewModel
+import com.zaftech.mizan.ui.settings.SettingsActions
+import com.zaftech.mizan.ui.settings.SettingsScreen
+import com.zaftech.mizan.ui.settings.SettingsViewModel
+import com.zaftech.mizan.ui.settings.TimeZoneScreen
+import com.zaftech.mizan.ui.settings.TimeZoneViewModel
 import com.zaftech.mizan.ui.shopping.PaidScreen
 import com.zaftech.mizan.ui.shopping.PaidViewModel
 import com.zaftech.mizan.ui.shopping.ShoppingActions
@@ -265,6 +279,24 @@ private data class AskKey(val visit: String, val thread: String? = null, val fre
 private data class ChatsKey(val visit: String) : NavKey
 
 @Serializable
+private data class SettingsKey(val visit: String) : NavKey
+
+@Serializable
+private data class TimeZoneKey(val visit: String) : NavKey
+
+@Serializable
+private data class PriceRegionKey(val visit: String) : NavKey
+
+@Serializable
+private data class BrowsersKey(val visit: String) : NavKey
+
+@Serializable
+private data class PasswordKey(val visit: String, val hasPassword: Boolean) : NavKey
+
+@Serializable
+private data class DeleteAccountKey(val visit: String) : NavKey
+
+@Serializable
 private data class PermissionsKey(val visit: String) : NavKey
 
 @Serializable
@@ -368,7 +400,8 @@ fun MizanRoot(
 ) {
     val openPage: (String) -> Unit = { val _ = openBrowser(it) }
     val session by services.auth.session.collectAsStateWithLifecycle()
-    MizanTheme {
+    val theme by services.themeChoice.theme.collectAsStateWithLifecycle()
+    MizanTheme(theme.isDark()) {
         Surface(Modifier) {
             when (session) {
                 Session.Loading -> Unit
@@ -567,8 +600,8 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onGoal = { open(key, GoalKey(visit)) },
                         onWorkouts = { open(key, WorkoutsKey(visit)) },
                         onMeasurements = { open(key, MeasurementsKey(visit)) },
+                        onSettings = { open(key, SettingsKey(visit)) },
                         onPrivacy = { openPage(PRIVACY_POLICY) },
-                        onDeleteAccount = { openPage(services.deleteAccountPage) },
                         onSignOut = { services.signOut() },
                     ),
                 )
@@ -612,6 +645,57 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onPermissions = { open(key, PermissionsKey(visit)) },
                     ),
                 )
+            }
+            entry<SettingsKey> { key ->
+                val context = LocalContext.current
+                val model = viewModel { SettingsViewModel(services.api, Photos(context), Documents(context)) }
+                val picture by model.picture.collectAsStateWithLifecycle()
+                val downloaded by model.downloaded.collectAsStateWithLifecycle()
+                val theme by services.themeChoice.theme.collectAsStateWithLifecycle()
+                SettingsScreen(
+                    loaded(model) { },
+                    picture,
+                    theme,
+                    downloaded,
+                    model,
+                    SettingsActions(
+                        onBack = { close(key) },
+                        onTimeZone = { open(key, TimeZoneKey(visit)) },
+                        onPriceRegion = { open(key, PriceRegionKey(visit)) },
+                        onPermissions = { open(key, PermissionsKey(visit)) },
+                        onNotices = { open(key, NoticeSettingsKey(visit)) },
+                        onReminders = { open(key, RemindersKey(visit)) },
+                        onTheme = services.themeChoice::choose,
+                        onBrowsers = { open(key, BrowsersKey(visit)) },
+                        onPassword = { open(key, PasswordKey(visit, it)) },
+                        onDelete = { open(key, DeleteAccountKey(visit)) },
+                    ),
+                )
+            }
+            entry<TimeZoneKey> { key ->
+                val model = viewModel { TimeZoneViewModel(services.api) }
+                TimeZoneScreen(loaded(model) { close(key) }, onBack = { close(key) }, model::refresh, model::choose)
+            }
+            entry<PriceRegionKey> { key ->
+                val model = viewModel { PriceRegionViewModel(services.api) }
+                PriceRegionScreen(loaded(model) { close(key) }, onBack = { close(key) }, model::refresh, model::choose)
+            }
+            entry<BrowsersKey> { key ->
+                val model = viewModel { BrowsersViewModel(services.api) }
+                BrowsersScreen(loaded(model) { }, onBack = { close(key) }, model::refresh, model::signOut)
+            }
+            entry<PasswordKey> { key ->
+                // A workout in progress goes to the server while this phone may still send it.
+                val model = viewModel { PasswordViewModel(services.api, key.hasPassword, services.workouts::push) }
+                val state by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(state.saved) { if (state.saved != null) services.signOut() }
+                PasswordScreen(model, onBack = { close(key) })
+            }
+            entry<DeleteAccountKey> { key ->
+                val model = viewModel { DeleteAccountViewModel(services.api) }
+                val state by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(state.saved) { if (state.saved != null) services.signOut() }
+                DeleteAccountScreen(model, onBack = { close(key) }, onDetails = { openPage(services.deleteAccountPage) })
             }
             entry<PermissionsKey> { key ->
                 val model = viewModel { PermissionsViewModel(services.api) }

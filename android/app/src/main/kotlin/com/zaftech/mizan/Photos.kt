@@ -32,15 +32,15 @@ class Photos(context: Context) {
 
     /**
      * The photo as a JPEG that is large enough to tell the food. Drawing it anew also leaves behind what the
-     * camera wrote into the file, such as the place.
+     * camera wrote into the file, such as the place. No side is longer than [longest] pixels.
      */
-    suspend fun read(address: String): ByteArray = withContext(Dispatchers.IO) {
+    suspend fun read(address: String, longest: Float = LONGEST_SIDE): ByteArray = withContext(Dispatchers.IO) {
         try {
             val file = context.contentResolver.openInputStream(address.toUri())?.use { it.readBytes() }
                 ?: throw FileNotFoundException(address)
             val picture = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(file))) { decoder, info, _ ->
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                val scale = LONGEST_SIDE / max(info.size.width, info.size.height)
+                val scale = longest / max(info.size.width, info.size.height)
                 if (scale < 1) {
                     decoder.setTargetSize(side(info.size.width, scale), side(info.size.height, scale))
                 }

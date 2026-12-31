@@ -114,6 +114,7 @@ class PlanStoryTest {
         mizan.neverAnswers("GET /api/MealPlans/week")
         compose.onNodeWithContentDescription("Back").performClick()
         await("Open the shopping list")
+        eventually { mizan.holds }
 
         option("Archive")
 

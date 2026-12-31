@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import com.zaftech.mizan.ui.theme.ThemeChoice
 import okhttp3.OkHttpClient
 import java.io.File
 
@@ -49,6 +50,7 @@ class MizanApp : Application() {
             restAlert = RestAlert(this),
             cookAlert = CookAlert(this),
             cookingFile = File(noBackupFilesDir, "cooking"),
+            themeFile = File(noBackupFilesDir, "theme"),
         )
     }
     val updates by lazy { StoreUpdates(AppUpdateManagerFactory.create(this)) }
@@ -78,6 +80,7 @@ class Services(
     val restAlert: RestAlert? = null,
     val cookAlert: CookAlert? = null,
     cookingFile: File = File(workoutFile.path + "-cooking"),
+    themeFile: File = File(workoutFile.path + "-theme"),
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val http = OkHttpClient()
@@ -96,6 +99,7 @@ class Services(
 
     val workouts = WorkoutSession(api, workoutFile, scope, io)
     val kitchen = Kitchen(cookingFile, scope, io)
+    val themeChoice = ThemeChoice(themeFile, scope, io)
     val shoppingTicks = ShoppingTicks(api, scope)
 
     /** What a notification that the person tapped is about, until its page is open. */

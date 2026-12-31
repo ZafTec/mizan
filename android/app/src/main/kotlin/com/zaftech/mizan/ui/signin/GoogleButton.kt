@@ -2,7 +2,6 @@ package com.zaftech.mizan.ui.signin
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
@@ -18,11 +17,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
+import com.zaftech.mizan.ui.theme.LocalDark
 
 /** Google sets these colours, spaces and the logo (developers.google.com/identity/branding-guidelines). */
 @Composable
 fun GoogleButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    val dark = isSystemInDarkTheme()
+    val dark = LocalDark.current
     val fill = if (dark) Color(0xFF131314) else Color(0xFFFFFFFF)
     val ink = if (dark) Color(0xFFE3E3E3) else Color(0xFF1F1F1F)
     OutlinedButton(

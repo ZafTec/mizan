@@ -1,9 +1,7 @@
 package com.zaftech.mizan.ui.recipes
 
-import android.graphics.BitmapFactory
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zaftech.mizan.R
@@ -14,7 +12,7 @@ import com.zaftech.mizan.api.RecipeDetails
 import com.zaftech.mizan.api.SaveRecipe
 import com.zaftech.mizan.ui.LoadingViewModel
 import com.zaftech.mizan.ui.Next
-import kotlinx.coroutines.Dispatchers
+import com.zaftech.mizan.ui.storedPicture
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +20,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.IOException
 
 enum class RecipeOrder(@param:StringRes val label: Int, val by: String? = null, val order: String? = null) {
@@ -117,22 +114,8 @@ class RecipeViewModel(private val api: MizanApi, private val id: String) : Loadi
     override suspend fun load(): ShownRecipe {
         val recipe = api.recipe(id)
         val address = recipe.imageUrl
-        if (address != null && _picture.value == null) viewModelScope.launch { _picture.value = draw(address) }
+        if (address != null && _picture.value == null) viewModelScope.launch { _picture.value = storedPicture(api, address, WIDEST_PICTURE) }
         return ShownRecipe(recipe, savedAsFood)
-    }
-
-    /** Null when there is no such picture any more: the recipe reads as well without it. */
-    private suspend fun draw(address: String): ImageBitmap? = try {
-        val bytes = api.storedPhoto(address)
-        withContext(Dispatchers.Default) {
-            val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, size)
-            // A camera's full picture would take more memory than the screen can show.
-            val options = BitmapFactory.Options().apply { inSampleSize = (size.outWidth / WIDEST_PICTURE).coerceAtLeast(1) }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)?.asImageBitmap()
-        }
-    } catch (_: IOException) {
-        null
     }
 
     fun togglePin() = change { api.togglePin(id) }
