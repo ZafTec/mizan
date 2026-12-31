@@ -548,6 +548,48 @@ class MizanApi(
         send(Request.Builder().url(url("WorkoutTemplates/$id")).delete())
     }
 
+    suspend fun households(): MyHouseholds = read(url("Households/mine"))
+
+    suspend fun household(id: String): Household = read(url("Households/$id"))
+
+    suspend fun createHousehold(name: String, key: String): String =
+        decodeAnswer(send(post("Households", MizanJson.encodeToString(NewHousehold(name))).header(IDEMPOTENCY_KEY, key)))
+
+    suspend fun setActiveHousehold(id: String) {
+        send(put("Households/active", MizanJson.encodeToString(ActiveHousehold(id))))
+    }
+
+    suspend fun invitedTo(household: String): List<Invited> = read(url("Households/$household/invitations"))
+
+    /** The answer is the id of the invitation. */
+    suspend fun invite(household: String, member: InviteMember, key: String): String =
+        decodeAnswer<SentInvitation>(
+            send(post("Households/$household/invitations", MizanJson.encodeToString(member)).header(IDEMPOTENCY_KEY, key)),
+        ).invitationId
+
+    suspend fun answerInvitation(id: String, answer: InvitationAnswer) {
+        send(post("Households/invitations/$id/respond", MizanJson.encodeToString(AnswerInvitation(answer))))
+    }
+
+    suspend fun removeMember(household: String, userId: String) {
+        send(Request.Builder().url(url("Households/$household/members/$userId")).delete())
+    }
+
+    suspend fun leaveHousehold(id: String) {
+        send(post("Households/$id/leave", "{}"))
+    }
+
+    /** Null for someone who does not own the household. */
+    suspend fun householdDeletion(id: String): HouseholdDeletion? = try {
+        read<HouseholdDeletion>(url("Households/$id/deletion"))
+    } catch (e: ApiException) {
+        if (e.status == 403) null else throw e
+    }
+
+    suspend fun deleteHousehold(id: String, seen: DeleteHousehold) {
+        send(Request.Builder().url(url("Households/$id")).delete(MizanJson.encodeToString(seen).toRequestBody(JSON_TYPE)))
+    }
+
     suspend fun notices(page: Int): NoticePage = read(url("Notifications", "page" to page, "pageSize" to NOTICES))
 
     suspend fun unreadNotices(): Int = read<UnreadNotices>(url("Notifications/unread-count")).unreadCount

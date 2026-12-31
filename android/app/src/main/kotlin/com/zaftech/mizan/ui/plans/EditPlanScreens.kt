@@ -34,6 +34,7 @@ import com.zaftech.mizan.ui.NumberField
 import com.zaftech.mizan.ui.Options
 import com.zaftech.mizan.ui.RemoveDialog
 import com.zaftech.mizan.ui.SecondaryButton
+import com.zaftech.mizan.ui.SwitchLine
 import com.zaftech.mizan.ui.Words
 import com.zaftech.mizan.ui.atEdge
 import com.zaftech.mizan.ui.dateText
@@ -51,6 +52,7 @@ private const val LONGEST_SESSION_NOTE = 2000
 fun NewPlanScreen(model: NewPlanViewModel, templates: Loaded<PlanTemplates>, onDeleteTemplate: (PlanTemplate) -> Unit, onBack: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val check by model.budget.check.collectAsStateWithLifecycle()
+    val household by model.household.collectAsStateWithLifecycle()
     val form = state.form
     val change: ChangePlan = { edit -> model.change { it.copy(plan = edit(it.plan)) } }
     var allowing by rememberSaveable { mutableStateOf<Boolean?>(null) }
@@ -95,6 +97,16 @@ fun NewPlanScreen(model: NewPlanViewModel, templates: Loaded<PlanTemplates>, onD
         if (kept != null) {
             val amount = form.template.rules.currency?.let { money(kept, it) } ?: kept.toString()
             MutedText(stringResource(R.string.template_budget_kept, amount), Modifier.padding(top = 8.dp))
+        }
+        // A draft of the assistant is for its reader to accept first.
+        household?.takeUnless { drafts }?.let { home ->
+            SwitchLine(
+                stringResource(R.string.share_with, home.name),
+                stringResource(R.string.share_with_detail),
+                form.shared,
+                { shared -> model.change { it.copy(shared = shared) } },
+                Modifier.padding(top = 16.dp),
+            )
         }
         when (form.from) {
             PlanFrom.Template -> Unit
