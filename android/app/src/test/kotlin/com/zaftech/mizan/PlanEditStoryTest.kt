@@ -113,7 +113,7 @@ class PlanEditStoryTest {
         scrollFormTo("White rice, cooked")
         press("Save changes")
 
-        // The form shows the name too, and its button reads "Saving…" before the plan is sent.
+        // The form shows the name too, and its button changes its words as soon as it saves.
         compose.waitUntilDoesNotExist(hasText("Name, optional"), WAIT)
         await("Lighter week")
         val change = sent<ChangeMealPlan>("PUT /api/MealPlans/week")
@@ -214,7 +214,7 @@ class PlanEditStoryTest {
         compose.onNodeWithContentDescription("More").performClick()
         await("Recipes")
         scrollTo("Meal plans")
-        compose.onNodeWithText("Meal plans").performScrollTo().performClick()
+        compose.onNodeWithText("Meal plans").performClick()
         await("Cutting week")
     }
 
