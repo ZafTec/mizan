@@ -66,6 +66,14 @@ import com.zaftech.mizan.ui.chat.ChatsViewModel
 import com.zaftech.mizan.ui.chat.Opening
 import com.zaftech.mizan.ui.chat.PermissionsScreen
 import com.zaftech.mizan.ui.chat.PermissionsViewModel
+import com.zaftech.mizan.ui.coach.AskClientScreen
+import com.zaftech.mizan.ui.coach.AskClientViewModel
+import com.zaftech.mizan.ui.coach.ClientActions
+import com.zaftech.mizan.ui.coach.ClientFoodViewModel
+import com.zaftech.mizan.ui.coach.ClientScreen
+import com.zaftech.mizan.ui.coach.ClientViewModel
+import com.zaftech.mizan.ui.coach.ClientsScreen
+import com.zaftech.mizan.ui.coach.ClientsViewModel
 import com.zaftech.mizan.ui.coach.CoachScreen
 import com.zaftech.mizan.ui.coach.CoachViewModel
 import com.zaftech.mizan.ui.coach.CoachesScreen
@@ -113,6 +121,7 @@ import com.zaftech.mizan.ui.log.MealSource
 import com.zaftech.mizan.ui.log.mealTypeAt
 import com.zaftech.mizan.ui.more.MorePage
 import com.zaftech.mizan.ui.more.MoreScreen
+import com.zaftech.mizan.ui.more.MoreViewModel
 import com.zaftech.mizan.ui.notices.About
 import com.zaftech.mizan.ui.notices.CookingSession
 import com.zaftech.mizan.ui.notices.EditReminderScreen
@@ -341,6 +350,16 @@ private data class MessagesKey(
 ) : NavKey
 
 @Serializable
+private data class ClientsKey(val visit: String) : NavKey
+
+/** [client] is their id or the name in an address. */
+@Serializable
+private data class ClientKey(val visit: String, val client: String) : NavKey
+
+@Serializable
+private data class AskClientKey(val visit: String, val client: String, val name: String) : NavKey
+
+@Serializable
 private data class CircleKey(val visit: String) : NavKey
 
 @Serializable
@@ -421,7 +440,7 @@ private data class PlansKey(val visit: String) : NavKey
 private data class PlanKey(val visit: String, val id: String, val day: String? = null) : NavKey
 
 @Serializable
-private data class NewPlanKey(val visit: String) : NavKey
+private data class NewPlanKey(val visit: String, val client: String? = null, val clientName: String? = null) : NavKey
 
 /** The [plan] without its days, which the form does not change. */
 @Serializable
@@ -608,6 +627,8 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
             Place.Measurements -> MeasurementsKey(visit)
             Place.Household -> HouseholdKey(visit)
             Place.Coach -> CoachKey(visit)
+            Place.Clients -> ClientsKey(visit)
+            is Place.Client -> ClientKey(visit, place.client)
             Place.Circle -> CircleKey(visit)
             Place.People -> PeopleKey(visit)
             is Place.Plan -> PlanKey(visit, place.slug, place.day)
@@ -693,7 +714,9 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
             entry<TodayKey> { key -> DayPage(key, null, null) }
             entry<DayKey> { key -> DayPage(key, LocalDate.parse(key.date)) { close(key) } }
             entry<MoreKey> { key ->
-                MoreScreen(unread, onBack = { close(key) }) { page ->
+                val model = viewModel { MoreViewModel(services.api) }
+                val trainer by model.trainer.collectAsStateWithLifecycle()
+                MoreScreen(unread, trainer, onBack = { close(key) }) { page ->
                     when (page) {
                         MorePage.Ideas -> open(key, IdeasKey(visit))
                         MorePage.Plans -> open(key, PlansKey(visit))
@@ -703,6 +726,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         MorePage.Workouts -> open(key, WorkoutsKey(visit))
                         MorePage.Circle -> open(key, CircleKey(visit))
                         MorePage.Coach -> open(key, CoachKey(visit))
+                        MorePage.Clients -> open(key, ClientsKey(visit))
                         MorePage.Goal -> open(key, GoalKey(visit))
                         MorePage.Trends -> open(key, TrendsKey(visit))
                         MorePage.History -> open(key, HistoryKey(visit))
@@ -821,6 +845,33 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                 val model = viewModel { MessagesViewModel(services.api, key.relationship) }
                 val state by model.state.collectAsStateWithLifecycle()
                 MessagesScreen(state, model, Correspondent(key.userId, key.name, key.canMessage), onBack = { close(key) })
+            }
+            entry<ClientsKey> { key ->
+                val model = viewModel { ClientsViewModel(services.api) }
+                ClientsScreen(loaded(model) { }, model, onClient = { open(key, ClientKey(visit, it.clientId)) }, onBack = { close(key) })
+            }
+            entry<ClientKey> { key ->
+                val model = viewModel { ClientViewModel(services.api, key.client) }
+                ClientScreen(
+                    loaded(model) { },
+                    model,
+                    food = { client ->
+                        val food = viewModel { ClientFoodViewModel(services.api, client.clientId) }
+                        val day by food.state.collectAsStateWithLifecycle()
+                        day to food
+                    },
+                    ClientActions(
+                        onBack = { close(key) },
+                        onMessages = { open(key, MessagesKey(visit, it.relationshipId, it.clientId, it.name, it.canMessage)) },
+                        onAsk = { open(key, AskClientKey(visit, it.clientId, it.name)) },
+                        onDraft = { open(key, NewPlanKey(visit, it.clientId, it.name)) },
+                    ),
+                )
+            }
+            entry<AskClientKey> { key ->
+                val model = viewModel { AskClientViewModel(services.api, key.client) }
+                val state by model.state.collectAsStateWithLifecycle()
+                AskClientScreen(key.name, state, model, onBack = { close(key) })
             }
             entry<CircleKey> { key ->
                 val model = viewModel { CircleViewModel(services.api) }
@@ -1052,7 +1103,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                 )
             }
             entry<NewPlanKey> { key ->
-                val model = viewModel { NewPlanViewModel(services.api) }
+                val model = viewModel { NewPlanViewModel(services.api, key.client) }
                 val templates = viewModel { PlanTemplatesViewModel(services.api) }
                 val state by model.state.collectAsStateWithLifecycle()
                 LaunchedEffect(state.saved) {
@@ -1061,7 +1112,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                     backStack.removeLastOrNull()
                     backStack.add(PlanKey(visit, saved))
                 }
-                NewPlanScreen(model, loaded(templates) { }, templates::delete, onBack = { close(key) })
+                NewPlanScreen(model, loaded(templates) { }, templates::delete, onBack = { close(key) }, key.clientName)
             }
             entry<EditPlanKey> { key ->
                 val model = viewModel { EditPlanViewModel(services.api, key.plan) }

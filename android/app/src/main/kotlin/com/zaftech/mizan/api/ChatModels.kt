@@ -14,6 +14,9 @@ data class Account(val timeZoneId: String? = null, val id: String? = null)
 data class SignedIn(val id: String, val roles: List<String>? = null, val hasPassword: Boolean = true) {
     /** The API keeps templates for these alone. */
     val keepsTemplates get() = roles.orEmpty().any { it == "trainer" || it == "admin" }
+
+    /** A trainer coaches other people. */
+    val isTrainer get() = "trainer" in roles.orEmpty()
 }
 
 /** What the person lets the assistant see and do. Saved as a whole. */

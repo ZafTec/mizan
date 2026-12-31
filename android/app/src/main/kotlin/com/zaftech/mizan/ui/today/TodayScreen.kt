@@ -272,7 +272,7 @@ private fun Line(line: MealLine, onSelect: () -> Unit) {
 }
 
 @Composable
-private fun macros(totals: Totals) =
+internal fun macros(totals: Totals) =
     stringResource(R.string.macros, figure(totals.protein), figure(totals.carbs), figure(totals.fat))
 
 @OptIn(ExperimentalLayoutApi::class)

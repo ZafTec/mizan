@@ -100,7 +100,7 @@ fun PlanScreen(
         state,
         actions.onBack,
         model::refresh,
-        bottom = state.value?.let { page -> { Answers(page, name, enabled = !state.loading, model, actions.onList) } },
+        bottom = state.value?.takeUnless { it.isForClient }?.let { page -> { Answers(page, name, enabled = !state.loading, model, actions.onList) } },
         trailing = { page -> if (page.plan.canEdit) PlanOptions(page, name, model::setStatus, actions.onChange) { asking = it } },
         notice = state.value?.template?.let { stringResource(R.string.template_saved, it) },
     ) { page ->
@@ -119,7 +119,7 @@ fun PlanScreen(
             }
             logging.error?.let { error -> item("logging") { ErrorNote(error) } }
             // A draft is followed once it is accepted.
-            val onLog: ((PlanEntry) -> Unit)? = if (page.canAnswer) null else { entry -> model.log(day, entry) }
+            val onLog: ((PlanEntry) -> Unit)? = if (page.canAnswer || page.isForClient) null else { entry -> model.log(day, entry) }
             day(plan, day, today, logging, onLog, actions) { asking = it }
         }
         if (plan.prepSessions.isNotEmpty() || plan.canEdit) cooking(plan, day?.dayIndex ?: 0, actions) { asking = it }
@@ -259,12 +259,14 @@ private fun Facts(page: PlanPage) {
                 planDates(plan.startDate, plan.endDate, plan.durationDays),
                 if (plan.people > 1) pluralStringResource(R.plurals.for_people, plan.people, plan.people) else null,
                 if (page.isFromCoach) fromCoach(plan.authoredByName) else null,
+                stringResource(R.string.plan_for_client).takeIf { page.isForClient },
                 stringResource(R.string.household).takeIf { plan.householdId != null },
                 stringResource(R.string.drafted_by_assistant).takeIf { plan.generatedFrom != null },
             ).joinToString(" · "),
         )
         plan.description?.takeIf { it.isNotBlank() }?.let { Text(it) }
         if (page.canAnswer) Text(stringResource(R.string.plan_draft_lead))
+        if (page.isForClient && plan.canEdit) Text(stringResource(R.string.client_draft_lead))
     }
 }
 

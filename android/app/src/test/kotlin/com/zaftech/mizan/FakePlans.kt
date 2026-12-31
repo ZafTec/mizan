@@ -134,6 +134,14 @@ class FakePlans {
         }
     }
 
+    /** The person drafts a plan as someone's coach. */
+    @Synchronized
+    fun draftForClient(name: String?, days: Int, people: Int): Pair<Int, String> {
+        val answer = made(name, days, people, PlanRules())
+        plans["new"] = plans.getValue("new").copy(status = "Draft", authoredByUserId = "user-1")
+        return answer
+    }
+
     private fun made(name: String?, days: Int, people: Int, rules: PlanRules, status: String = "Active"): Pair<Int, String> {
         plans["new"] = MealPlan(
             "new", name, status = status, durationDays = days, people = people, rules = rules, canEdit = true, currency = "ETB",

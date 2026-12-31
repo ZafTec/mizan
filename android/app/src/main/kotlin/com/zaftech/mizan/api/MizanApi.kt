@@ -644,6 +644,33 @@ class MizanApi(
         send(Request.Builder().url(url("Trainers/relationships/$relationship/grants")).patch(body))
     }
 
+    /** The people whom the person coaches now. The API also names those who stopped, and those who only asked. */
+    suspend fun clients(): List<Client> =
+        read<Clients>(url("Trainers/clients", "PageSize" to COACHES)).items.filter { it.status == "active" || it.status == "paused" }
+
+    suspend fun clientRequests(): List<ClientRequest> = read<ClientRequests>(url("Trainers/requests", "PageSize" to COACHES)).items
+
+    suspend fun answerClient(relationship: String, accept: Boolean) {
+        send(post("Trainers/respond", MizanJson.encodeToString(AnswerClient(relationship, accept))))
+    }
+
+    suspend fun clientFood(client: String, date: LocalDate): ClientFood =
+        read(url("Trainers/clients/$client/nutrition", "date" to date.toString()))
+
+    suspend fun clientWorkouts(client: String, count: Int): WorkoutPage =
+        read(url("Trainers/clients/$client/workouts", "page" to "1", "pageSize" to count.toString()))
+
+    /** The plan is a draft that the client accepts or declines. */
+    suspend fun createClientPlan(client: String, plan: NewMealPlan, key: String): String =
+        create("Trainers/clients/$client/meal-plans", MizanJson.encodeToString(plan), key)
+
+    suspend fun applyTemplateForClient(client: String, plan: ApplyTemplateForClient, key: String): String =
+        create("Trainers/clients/$client/meal-plans/from-template", MizanJson.encodeToString(plan), key)
+
+    suspend fun askAboutClient(client: String, threadId: String?, message: String, key: String): ClientAnswer = decodeAnswer(
+        send(post("Ai/clients/$client/ask", MizanJson.encodeToString(AskChat(threadId, message))).header(IDEMPOTENCY_KEY, key), conversing),
+    )
+
     /** The newest messages, or those from just before the message [before]. */
     suspend fun conversation(relationship: String, before: String? = null): Conversation =
         read(if (before == null) url("Chat/$relationship") else url("Chat/$relationship", "before" to before))

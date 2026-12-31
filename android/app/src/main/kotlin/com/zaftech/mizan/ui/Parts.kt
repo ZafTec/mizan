@@ -93,8 +93,8 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
 }
 
 @Composable
-fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    TextButton(onClick, modifier.then(MinTarget), shape = MaterialTheme.shapes.small) { Text(text) }
+fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    TextButton(onClick, modifier.then(MinTarget), enabled, shape = MaterialTheme.shapes.small) { Text(text) }
 }
 
 /** A line icon that is a button. A screen reader hears [description]. */

@@ -41,12 +41,13 @@ import com.zaftech.mizan.ui.pageWidth
 
 /** Everything that Today does not open by itself: a tab for each kind, and a search over all of it. */
 @Composable
-fun MoreScreen(unread: Int, onBack: () -> Unit, onOpen: (MorePage) -> Unit) {
+fun MoreScreen(unread: Int, trainer: Boolean, onBack: () -> Unit, onOpen: (MorePage) -> Unit) {
     var tab by rememberSaveable { mutableStateOf(MoreTab.Food) }
     var query by rememberSaveable { mutableStateOf("") }
     val searching = query.isNotBlank()
-    val searched = MorePage.entries.map { Searched(it, stringResource(it.title), stringResource(it.words)) }
-    val shown = if (searching) search(query, searched) else MorePage.entries.filter { it.tab == tab }
+    val pages = if (trainer) MorePage.entries else MorePage.entries - MorePage.Clients
+    val searched = pages.map { Searched(it, stringResource(it.title), stringResource(it.words)) }
+    val shown = if (searching) search(query, searched) else pages.filter { it.tab == tab }
     BackHandler(searching) { query = "" }
 
     BarPage(
