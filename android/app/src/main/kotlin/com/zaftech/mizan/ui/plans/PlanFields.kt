@@ -1,6 +1,5 @@
 package com.zaftech.mizan.ui.plans
 
-import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,12 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TimeInput
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,7 +16,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -42,6 +36,7 @@ import com.zaftech.mizan.ui.NumberField
 import com.zaftech.mizan.ui.QuietButton
 import com.zaftech.mizan.ui.SecondaryButton
 import com.zaftech.mizan.ui.SectionHeader
+import com.zaftech.mizan.ui.TimeRow
 import com.zaftech.mizan.ui.Words
 import com.zaftech.mizan.ui.atEdge
 import com.zaftech.mizan.ui.atStart
@@ -50,9 +45,6 @@ import com.zaftech.mizan.ui.money
 import com.zaftech.mizan.ui.optional
 import com.zaftech.mizan.ui.typed
 import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
-import java.util.Date
 
 private const val LONGEST_PLAN_NAME = 120
 
@@ -130,8 +122,8 @@ internal fun PlanTargetFields(form: PlanForm, onChange: ChangePlan, all: Boolean
 @Composable
 internal fun PlanHabitFields(form: PlanForm, onChange: ChangePlan, names: Map<String, String>, onPick: (allowed: Boolean) -> Unit) {
     Heading(R.string.eating_window)
-    TimeRow(R.string.eat_from, form.from) { time -> onChange { it.copy(from = time) } }
-    TimeRow(R.string.eat_until, form.until) { time -> onChange { it.copy(until = time) } }
+    TimeRow(stringResource(R.string.eat_from), form.from, { time -> onChange { it.copy(from = time) } }, onClear = { onChange { it.copy(from = null) } })
+    TimeRow(stringResource(R.string.eat_until), form.until, { time -> onChange { it.copy(until = time) } }, onClear = { onChange { it.copy(until = null) } })
 
     Heading(R.string.plan_cooking)
     Choices(
@@ -185,39 +177,6 @@ private fun Foods(
             IconAction(R.drawable.ic_x, stringResource(R.string.remove_named, called), { onRemove(food) }, Modifier.atEdge())
         }
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TimeRow(@StringRes name: Int, time: LocalTime?, onTime: (LocalTime?) -> Unit) {
-    var choosing by rememberSaveable { mutableStateOf(false) }
-    val clock = DateFormat.getTimeFormat(LocalContext.current)
-    LinkRow(
-        stringResource(name),
-        time?.let { clock.format(Date.from(LocalDate.now().atTime(it).atZone(ZoneId.systemDefault()).toInstant())) } ?: stringResource(R.string.not_set),
-        { choosing = true },
-        opens = false,
-    )
-    if (!choosing) return
-    val picker = rememberTimePickerState(time?.hour ?: 12, time?.minute ?: 0, DateFormat.is24HourFormat(LocalContext.current))
-    AlertDialog(
-        onDismissRequest = { choosing = false },
-        title = { Text(stringResource(name), style = MaterialTheme.typography.titleLarge) },
-        text = { TimeInput(picker) },
-        confirmButton = {
-            QuietButton(stringResource(R.string.choose), {
-                choosing = false
-                onTime(LocalTime.of(picker.hour, picker.minute))
-            })
-        },
-        dismissButton = {
-            QuietButton(stringResource(if (time == null) R.string.cancel else R.string.clear), {
-                choosing = false
-                onTime(null)
-            })
-        },
-        shape = MaterialTheme.shapes.small,
-    )
 }
 
 /** Opens the rules that most plans do without. */

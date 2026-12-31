@@ -13,9 +13,11 @@ import com.zaftech.mizan.auth.Session
 import com.zaftech.mizan.cooking.CookAlert
 import com.zaftech.mizan.cooking.Kitchen
 import com.zaftech.mizan.cooking.KitchenTimer
+import com.zaftech.mizan.push.Place
 import com.zaftech.mizan.push.Push
 import com.zaftech.mizan.push.PushSetup
 import com.zaftech.mizan.push.firebaseTokens
+import com.zaftech.mizan.push.placeOf
 import com.zaftech.mizan.update.StoreUpdates
 import com.zaftech.mizan.workouts.RestAlert
 import com.zaftech.mizan.workouts.Resting
@@ -82,7 +84,11 @@ class Services(
     val auth = Auth(apiOrigin, http, store, scope, io)
     val api = MizanApi(apiOrigin, http, auth, io)
     val badges = Badges(api)
+    val inbox = Inbox(api, scope)
     val deleteAccountPage = "$publicOrigin/delete-account"
+
+    /** Where a link of a notification goes; null when that is outside Mizan. */
+    fun placeOf(link: String?): Place? = placeOf(link, publicOrigin)
 
     fun recipePage(slug: String) = "$publicOrigin/recipes/$slug"
 
@@ -91,6 +97,9 @@ class Services(
     val workouts = WorkoutSession(api, workoutFile, scope, io)
     val kitchen = Kitchen(cookingFile, scope, io)
     val shoppingTicks = ShoppingTicks(api, scope)
+
+    /** What a notification that the person tapped is about, until its page is open. */
+    val placeAsked = MutableStateFlow<Place?>(null)
 
     /** The recipe whose timer the person tapped outside of the app, until its page is open. */
     val cookAsked = MutableStateFlow<String?>(null)
@@ -103,6 +112,7 @@ class Services(
                     workouts.forget()
                     kitchen.forget()
                     shoppingTicks.forget()
+                    inbox.counted(0)
                 }
             }
         }

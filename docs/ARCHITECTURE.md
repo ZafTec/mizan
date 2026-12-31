@@ -175,7 +175,7 @@ The app lives in `android/`. It shows a day's diary, nutrition, water and body m
 
 `EntryLogger` logs planned meals, from the plan and from Today, one after the other. Each entry keeps its own `Idempotency-Key` until it is in the diary, so a tap after a lost answer does not log it twice.
 
-`Push` registers the phone's FCM token while someone is signed in and deletes it at sign-out, so the next person does not get their notifications; what fails is tried again at the next start. A notification's link opens in the browser, and only when it is an address of Mizan. `StoreUpdates` asks Google Play about new versions; a phone without Play runs the app as before.
+`Push` registers the phone's FCM token while someone is signed in and deletes it at sign-out, so the next person does not get their notifications; what fails is tried again at the next start. A notification's link opens the app's page for it (`placeOf` in `push/Links.kt`), or the browser when the app has none, and only when it is an address of Mizan. `Inbox` holds the unread count for the bell on Today and the row under More. `StoreUpdates` asks Google Play about new versions; a phone without Play runs the app as before.
 
 - **OpenAPI**: `/swagger/v1/swagger.json` is served in development, and in production only when `OpenApi__Enabled=true`. Generate client types from it.
 - **Retrying writes**: send an `Idempotency-Key` header (up to 128 printable characters) on a write. A retry with the same key and request gets the first answer back with `Idempotent-Replayed: true`; the same key with a different request is `422 idempotency_key_reused`; a duplicate arriving while the first runs is `409 idempotency_in_progress`. Server errors are not remembered, and keys expire after 24 hours.

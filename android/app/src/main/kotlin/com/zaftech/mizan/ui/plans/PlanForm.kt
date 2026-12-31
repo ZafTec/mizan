@@ -22,8 +22,13 @@ private const val MOST_CALORIES = 10_000
 private const val MOST_GRAMS = 1_000
 private const val MOST_MONEY = 1_000_000
 
+/** Why a form cannot be saved yet. */
+interface Missing {
+    @get:StringRes val text: Int
+}
+
 /** Why a plan or a part of it cannot be saved yet. */
-enum class PlanMissing(@param:StringRes val text: Int) {
+enum class PlanMissing(@param:StringRes override val text: Int) : Missing {
     Days(R.string.plan_wrong_days),
     DraftDays(R.string.plan_wrong_draft_days),
     People(R.string.plan_wrong_people),

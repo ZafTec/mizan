@@ -140,7 +140,7 @@ internal fun Towards(badge: Achievement, modifier: Modifier = Modifier) {
 
 /** Keeps its place while it loads. One that is not [earned] yet is grey and faint; the name beside it says which it is. */
 @Composable
-private fun BadgePicture(address: String?, badges: Badges, size: Dp, earned: Boolean = true) {
+internal fun BadgePicture(address: String?, badges: Badges, size: Dp, earned: Boolean = true) {
     val picture by produceState(address?.let(badges::ready), address) { if (value == null && address != null) value = badges.small(address) }
     Box(Modifier.size(size)) {
         picture?.let {

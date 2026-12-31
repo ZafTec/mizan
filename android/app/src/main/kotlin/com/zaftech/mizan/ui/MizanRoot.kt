@@ -38,10 +38,12 @@ import com.zaftech.mizan.api.FoodPrice
 import com.zaftech.mizan.api.MealPlan
 import com.zaftech.mizan.api.Recipe
 import com.zaftech.mizan.api.RecipeDetails
+import com.zaftech.mizan.api.Reminder
 import com.zaftech.mizan.api.ShoppingItem
 import com.zaftech.mizan.auth.GooglePicker
 import com.zaftech.mizan.auth.Session
 import com.zaftech.mizan.cooking.CookAlert
+import com.zaftech.mizan.push.Place
 import com.zaftech.mizan.ui.achievements.AchievementsScreen
 import com.zaftech.mizan.ui.achievements.AchievementsViewModel
 import com.zaftech.mizan.ui.achievements.BadgeScreen
@@ -71,6 +73,10 @@ import com.zaftech.mizan.ui.foods.ReportPriceScreen
 import com.zaftech.mizan.ui.foods.ReportPriceViewModel
 import com.zaftech.mizan.ui.goal.GoalScreen
 import com.zaftech.mizan.ui.goal.GoalViewModel
+import com.zaftech.mizan.ui.history.HistoryScreen
+import com.zaftech.mizan.ui.history.HistoryViewModel
+import com.zaftech.mizan.ui.history.TrendsScreen
+import com.zaftech.mizan.ui.history.TrendsViewModel
 import com.zaftech.mizan.ui.log.EstimateActions
 import com.zaftech.mizan.ui.log.EstimateScreen
 import com.zaftech.mizan.ui.log.EstimateViewModel
@@ -79,12 +85,19 @@ import com.zaftech.mizan.ui.log.LogScreen
 import com.zaftech.mizan.ui.log.LogViewModel
 import com.zaftech.mizan.ui.log.MealSource
 import com.zaftech.mizan.ui.log.mealTypeAt
-import com.zaftech.mizan.ui.history.HistoryScreen
-import com.zaftech.mizan.ui.history.HistoryViewModel
-import com.zaftech.mizan.ui.history.TrendsScreen
-import com.zaftech.mizan.ui.history.TrendsViewModel
 import com.zaftech.mizan.ui.more.MoreActions
 import com.zaftech.mizan.ui.more.MoreScreen
+import com.zaftech.mizan.ui.notices.About
+import com.zaftech.mizan.ui.notices.CookingSession
+import com.zaftech.mizan.ui.notices.EditReminderScreen
+import com.zaftech.mizan.ui.notices.EditReminderViewModel
+import com.zaftech.mizan.ui.notices.NoticeSettingsScreen
+import com.zaftech.mizan.ui.notices.NoticeSettingsViewModel
+import com.zaftech.mizan.ui.notices.NoticesScreen
+import com.zaftech.mizan.ui.notices.NoticesViewModel
+import com.zaftech.mizan.ui.notices.ReminderForm
+import com.zaftech.mizan.ui.notices.RemindersScreen
+import com.zaftech.mizan.ui.notices.RemindersViewModel
 import com.zaftech.mizan.ui.plans.EditPlanScreen
 import com.zaftech.mizan.ui.plans.EditPlanViewModel
 import com.zaftech.mizan.ui.plans.EntryForm
@@ -224,6 +237,24 @@ private data class HistoryKey(val visit: String) : NavKey
 private data class TrendsKey(val visit: String) : NavKey
 
 @Serializable
+private data class NoticesKey(val visit: String) : NavKey
+
+@Serializable
+private data class NoticeSettingsKey(val visit: String) : NavKey
+
+@Serializable
+private data class RemindersKey(val visit: String) : NavKey
+
+/** Without a [reminder] it makes one, whose person says what it is [about] when the page before does not. */
+@Serializable
+private data class EditReminderKey(
+    val visit: String,
+    val reminder: Reminder? = null,
+    val about: About? = null,
+    val cooking: CookingSession? = null,
+) : NavKey
+
+@Serializable
 private data class MoreKey(val visit: String) : NavKey
 
 /** Without [thread] the conversation that goes on, or a new one when [fresh], which differs for each, is set. */
@@ -263,7 +294,7 @@ private data class CookKey(val visit: String, val id: String) : NavKey
 private data class PlansKey(val visit: String) : NavKey
 
 @Serializable
-private data class PlanKey(val visit: String, val id: String) : NavKey
+private data class PlanKey(val visit: String, val id: String, val day: String? = null) : NavKey
 
 @Serializable
 private data class NewPlanKey(val visit: String) : NavKey
@@ -425,6 +456,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
     // The website may have gone on with the workout meanwhile, or this phone may be back online.
     LifecycleResumeEffect(services) {
         services.workouts.refresh()
+        services.inbox.refresh()
         onPauseOrDispose { }
     }
     val training by services.workouts.state.collectAsStateWithLifecycle()
@@ -436,6 +468,36 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
         // The one page of this recipe may lie under others, such as the log.
         backStack.remove(key)
         backStack.add(key)
+    }
+
+    val unread by services.inbox.unread.collectAsStateWithLifecycle()
+
+    fun goTo(place: Place) {
+        val key = when (place) {
+            Place.Today -> null
+            Place.LogMeal -> LocalTime.now().let { LogKey(visit, LocalDate.now().toString(), mealTypeAt(it.hour)) }
+            Place.Goal -> GoalKey(visit)
+            Place.Achievements -> AchievementsKey(visit)
+            is Place.FoldGuide -> FoldKey(visit, place.badge)
+            Place.Workouts -> WorkoutsKey(visit)
+            Place.Measurements -> MeasurementsKey(visit)
+            is Place.Plan -> PlanKey(visit, place.slug, place.day)
+            is Place.Food -> FoodKey(visit, place.slug)
+            is Place.Recipe -> RecipeKey(visit, place.slug)
+            is Place.Website -> return openPage(place.address)
+        }
+        if (key == null) {
+            while (backStack.size > 1) backStack.removeLastOrNull()
+        } else {
+            backStack.remove(key)
+            backStack.add(key)
+        }
+    }
+    val placeAsked by services.placeAsked.collectAsStateWithLifecycle()
+    LaunchedEffect(placeAsked) {
+        val place = placeAsked ?: return@LaunchedEffect
+        services.placeAsked.value = null
+        goTo(place)
     }
 
     @Composable
@@ -470,6 +532,8 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
             onLogPlanned = { entries -> state.day?.plan?.let { model.logPlanned(it.planId, entries) } },
             onAsk = { open(key, AskKey(visit)) },
             onMore = { open(key, MoreKey(visit)) },
+            unread = unread,
+            onNotices = { open(key, NoticesKey(visit)) },
             onBack = onBack,
         )
     }
@@ -486,6 +550,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
             entry<DayKey> { key -> DayPage(key, LocalDate.parse(key.date)) { close(key) } }
             entry<MoreKey> { key ->
                 MoreScreen(
+                    unread,
                     MoreActions(
                         onBack = { close(key) },
                         onAsk = { open(key, AskKey(visit)) },
@@ -493,6 +558,8 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onProgress = { open(key, TrendsKey(visit)) },
                         onHabits = { open(key, HabitsKey(visit)) },
                         onAchievements = { open(key, AchievementsKey(visit)) },
+                        onNotices = { open(key, NoticesKey(visit)) },
+                        onReminders = { open(key, RemindersKey(visit)) },
                         onFoods = { open(key, FoodsKey(visit)) },
                         onRecipes = { open(key, RecipesKey(visit)) },
                         onPlans = { open(key, PlansKey(visit)) },
@@ -726,7 +793,9 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onChange = { open(key, EditPlanKey(visit, it.copy(days = emptyList()))) },
                         onEntry = { plan, entry -> open(key, PlanEntryKey(visit, PlanOutline.of(plan), entry)) },
                         onSession = { plan, session -> open(key, PrepSessionKey(visit, PlanOutline.of(plan), session)) },
+                        onRemind = { open(key, EditReminderKey(visit, about = About.Cooking, cooking = it)) },
                     ),
+                    key.day,
                 )
             }
             entry<ShoppingListsKey> { key ->
@@ -849,6 +918,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                     onRefresh = model::refresh,
                     onOlder = model::older,
                     onRemove = model::remove,
+                    onRemind = { open(key, EditReminderKey(visit, about = About.Measurements)) },
                 )
             }
             entry<LogMeasurementKey> { key ->
@@ -884,6 +954,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onProgress = { open(key, ProgressKey(visit)) },
                         onWorkout = { open(key, WorkoutKey(visit, it.id)) },
                         onOlder = model::older,
+                        onRemind = { open(key, EditReminderKey(visit, about = About.Workout)) },
                     ),
                 )
             }
@@ -1031,6 +1102,53 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                     onMeal = { open(key, LogKey(visit, LocalDate.now().toString(), it)) },
                     onGoal = { open(key, GoalKey(visit)) },
                 )
+            }
+            entry<NoticesKey> { key ->
+                val model = viewModel { NoticesViewModel(services.api, services.inbox) }
+                NoticesScreen(
+                    loaded(model) { },
+                    services.badges,
+                    model,
+                    onBack = { close(key) },
+                    onSettings = { open(key, NoticeSettingsKey(visit)) },
+                    onOpen = { notice, link ->
+                        if (notice.readAt == null) services.inbox.read(notice.id)
+                        if (backStack.lastOrNull() == key) services.placeOf(link)?.let(::goTo)
+                    },
+                )
+            }
+            entry<NoticeSettingsKey> { key ->
+                val model = viewModel { NoticeSettingsViewModel(services.api) }
+                val state by model.state.collectAsStateWithLifecycle()
+                LifecycleResumeEffect(model) {
+                    model.refresh()
+                    onPauseOrDispose { }
+                }
+                NoticeSettingsScreen(state, model, onBack = { close(key) })
+            }
+            entry<RemindersKey> { key ->
+                val model = viewModel { RemindersViewModel(services.api) }
+                RemindersScreen(
+                    loaded(model) { },
+                    model,
+                    onBack = { close(key) },
+                    onAdd = { open(key, EditReminderKey(visit)) },
+                    onEdit = { open(key, EditReminderKey(visit, it)) },
+                )
+            }
+            entry<EditReminderKey> { key ->
+                val model = viewModel {
+                    val today = LocalDate.now()
+                    EditReminderViewModel(services.api, key.reminder?.let { ReminderForm.of(it, today) } ?: ReminderForm.new(key.about, key.cooking, today))
+                }
+                val state by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(state.saved) {
+                    if (state.saved == null || backStack.lastOrNull() != key) return@LaunchedEffect
+                    // The list says when it comes first.
+                    if (RemindersKey(visit) !in backStack) backStack.add(backStack.lastIndex, RemindersKey(visit))
+                    close(key)
+                }
+                EditReminderScreen(model, choosesAbout = key.reminder == null && key.about == null, onBack = { close(key) })
             }
             entry<AchievementsKey> { key ->
                 val model = viewModel { AchievementsViewModel(services.api) }

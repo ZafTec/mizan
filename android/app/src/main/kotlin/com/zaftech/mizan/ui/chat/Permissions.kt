@@ -1,24 +1,17 @@
 package com.zaftech.mizan.ui.chat
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -32,6 +25,7 @@ import com.zaftech.mizan.ui.LoadingViewModel
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.Next
 import com.zaftech.mizan.ui.PrimaryButton
+import com.zaftech.mizan.ui.SwitchRow
 
 /** The four switches that the person sees. */
 data class AiChoice(val meals: Boolean = true, val workouts: Boolean = true, val body: Boolean = false, val act: Boolean = true) {
@@ -94,11 +88,11 @@ fun PermissionsScreen(state: Loaded<AiConsent>, onBack: () -> Unit, onRefresh: (
 fun PermissionSwitches(choice: AiChoice, onChange: (AiChoice) -> Unit) {
     Column {
         Group(stringResource(R.string.it_can_see))
-        SwitchRow(R.string.meals_and_plans, R.string.meals_and_plans_detail, choice.meals) { onChange(choice.copy(meals = it)) }
-        SwitchRow(R.string.workouts, R.string.workouts_shared_detail, choice.workouts) { onChange(choice.copy(workouts = it)) }
-        SwitchRow(R.string.body_measurements, R.string.body_measurements_detail, choice.body) { onChange(choice.copy(body = it)) }
+        SwitchRow(stringResource(R.string.meals_and_plans), stringResource(R.string.meals_and_plans_detail), choice.meals, { onChange(choice.copy(meals = it)) })
+        SwitchRow(stringResource(R.string.workouts), stringResource(R.string.workouts_shared_detail), choice.workouts, { onChange(choice.copy(workouts = it)) })
+        SwitchRow(stringResource(R.string.body_measurements), stringResource(R.string.body_measurements_detail), choice.body, { onChange(choice.copy(body = it)) })
         Group(stringResource(R.string.it_can_do))
-        SwitchRow(R.string.act_when_asked, R.string.act_when_asked_detail, choice.act) { onChange(choice.copy(act = it)) }
+        SwitchRow(stringResource(R.string.act_when_asked), stringResource(R.string.act_when_asked_detail), choice.act, { onChange(choice.copy(act = it)) })
         HairRule()
         MutedText(stringResource(R.string.everything_off), Modifier.padding(vertical = 12.dp))
     }
@@ -107,21 +101,3 @@ fun PermissionSwitches(choice: AiChoice, onChange: (AiChoice) -> Unit) {
 @Composable
 private fun Group(name: String) =
     Text(name, Modifier.padding(top = 16.dp, bottom = 8.dp).semantics { heading() }, style = MaterialTheme.typography.labelLarge)
-
-@Composable
-private fun SwitchRow(name: Int, detail: Int, on: Boolean, onChange: (Boolean) -> Unit) {
-    Column(Modifier.toggleable(on, role = Role.Switch, onValueChange = onChange)) {
-        HairRule()
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(name))
-                MutedText(stringResource(detail))
-            }
-            Switch(on, onCheckedChange = null)
-        }
-    }
-}

@@ -20,8 +20,8 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.zaftech.mizan.auth.GoogleAccountSheet
+import com.zaftech.mizan.push.Place
 import com.zaftech.mizan.push.PushService
-import com.zaftech.mizan.push.webPageFor
 import com.zaftech.mizan.ui.MizanRoot
 import com.zaftech.mizan.ui.today.Notices
 import com.zaftech.mizan.update.AppUpdate
@@ -71,7 +71,10 @@ class MainActivity : ComponentActivity() {
         // Reopening from Recents delivers the old intent again.
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         intent.getStringExtra(COOK)?.let { services.cookAsked.value = it }
-        webPageFor(intent.getStringExtra(PushService.LINK_EXTRA), BuildConfig.PUBLIC_ORIGIN)?.let(::openBrowser)
+        when (val place = services.placeOf(intent.getStringExtra(PushService.LINK_EXTRA))) {
+            is Place.Website -> openBrowser(place.address)
+            else -> place?.let { services.placeAsked.value = it }
+        }
     }
 
     private fun update() {

@@ -163,6 +163,8 @@ class WorkoutStoryTest {
         mizan.unreachable = false
 
         open()
+        // The day comes in above the workout and moves it.
+        shows("1,240")
         tap("Resume workout")
         progress("2 of 3 sets done")
         eventually { gym.draft.orEmpty().split("completedAt").size == 3 }

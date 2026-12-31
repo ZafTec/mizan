@@ -510,6 +510,36 @@ class MizanApi(
         send(Request.Builder().url(url("WorkoutTemplates/$id")).delete())
     }
 
+    suspend fun notices(page: Int): NoticePage = read(url("Notifications", "page" to page, "pageSize" to NOTICES))
+
+    suspend fun unreadNotices(): Int = read<UnreadNotices>(url("Notifications/unread-count")).unreadCount
+
+    suspend fun readNotice(id: String) {
+        send(post("Notifications/$id/read", "{}"))
+    }
+
+    suspend fun readAllNotices() {
+        send(post("Notifications/read-all", "{}"))
+    }
+
+    suspend fun noticeChoices(): NoticeChoices = read(url("Notifications/preferences"))
+
+    suspend fun changeNoticeChoices(change: ChangeNoticeChoices): NoticeChoices =
+        decodeAnswer(send(put("Notifications/preferences", MizanJson.encodeToString(change))))
+
+    suspend fun reminders(): ReminderPage = read(url("Reminders"))
+
+    suspend fun createReminder(reminder: NewReminder, key: String): String =
+        create("Reminders", MizanJson.encodeToString(reminder), key)
+
+    suspend fun changeReminder(id: String, change: ChangeReminder) {
+        send(put("Reminders/$id", MizanJson.encodeToString(change)))
+    }
+
+    suspend fun deleteReminder(id: String) {
+        send(Request.Builder().url(url("Reminders/$id")).delete())
+    }
+
     /** Registering the same token again only refreshes it. */
     suspend fun registerDevice(token: String, name: String): Device =
         decodeAnswer(send(post("Devices", MizanJson.encodeToString(RegisterDevice(token, "android", name.take(100))))))
@@ -558,6 +588,9 @@ class MizanApi(
     private companion object {
         /** Of each kind, so that foods stay within reach below the recipes. */
         const val RESULTS = 12
+
+        /** On each page. */
+        const val NOTICES = 30
 
         /** More than there are. */
         const val ALL_BADGES = 100

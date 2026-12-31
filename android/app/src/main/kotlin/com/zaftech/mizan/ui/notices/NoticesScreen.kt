@@ -1,0 +1,176 @@
+package com.zaftech.mizan.ui.notices
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
+import com.zaftech.mizan.Badges
+import com.zaftech.mizan.Inbox
+import com.zaftech.mizan.R
+import com.zaftech.mizan.api.ChangeNoticeChoices
+import com.zaftech.mizan.api.ChangeNoticeKind
+import com.zaftech.mizan.api.MizanApi
+import com.zaftech.mizan.api.Notice
+import com.zaftech.mizan.ui.HairRule
+import com.zaftech.mizan.ui.IconAction
+import com.zaftech.mizan.ui.Loaded
+import com.zaftech.mizan.ui.LoadedPage
+import com.zaftech.mizan.ui.LoadingViewModel
+import com.zaftech.mizan.ui.MutedText
+import com.zaftech.mizan.ui.Options
+import com.zaftech.mizan.ui.QuietButton
+import com.zaftech.mizan.ui.SecondaryButton
+import com.zaftech.mizan.ui.achievements.BadgePicture
+import com.zaftech.mizan.ui.atEdge
+import com.zaftech.mizan.ui.atStart
+import com.zaftech.mizan.ui.dateText
+import com.zaftech.mizan.ui.timeText
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** [newsOff] once the person turned news and offers off from here. */
+data class NoticeList(val items: List<Notice>, val unread: Int, val hasOlder: Boolean, val newsOff: Boolean)
+
+class NoticesViewModel(private val api: MizanApi, private val inbox: Inbox) : LoadingViewModel<NoticeList>() {
+    private var pages = 1
+    private var newsOff = false
+
+    override suspend fun load(): NoticeList {
+        val read = (1..pages).map { api.notices(it) }
+        // One that arrives meanwhile moves the others a page on.
+        val items = read.flatMap { it.items }.distinctBy(Notice::id)
+        inbox.counted(read.last().unreadCount)
+        return NoticeList(items, read.last().unreadCount, items.size < read.last().totalCount, newsOff)
+    }
+
+    fun older() = change { pages++ }
+
+    fun read(notice: Notice) = change { api.readNotice(notice.id) }
+
+    fun readAll() = change { api.readAllNotices() }
+
+    fun turnOffNews() = change {
+        val off = ChangeNoticeKind(NEWS, inApp = false, telegram = false, push = false, email = false)
+        val _ = api.changeNoticeChoices(ChangeNoticeChoices(listOf(off)))
+        newsOff = true
+    }
+}
+
+@Composable
+fun NoticesScreen(
+    state: Loaded<NoticeList>,
+    badges: Badges,
+    model: NoticesViewModel,
+    onBack: () -> Unit,
+    onSettings: () -> Unit,
+    /** Opens [link], which is the notice's own or that of one of its buttons. */
+    onOpen: (Notice, link: String) -> Unit,
+) {
+    LoadedPage(
+        stringResource(R.string.notifications),
+        state,
+        onBack,
+        model::refresh,
+        trailing = { list ->
+            if (list.unread > 0) {
+                IconAction(R.drawable.ic_check_check, stringResource(R.string.mark_all_read), model::readAll, enabled = !state.loading)
+            }
+            IconAction(R.drawable.ic_sliders_horizontal, stringResource(R.string.notification_settings), onSettings)
+        },
+        notice = if (state.value?.newsOff == true) stringResource(R.string.news_is_off) else null,
+    ) { list ->
+        if (list.items.isEmpty()) item("none") { MutedText(stringResource(R.string.no_notifications)) }
+        items(list.items, key = Notice::id) { notice ->
+            NoticeRow(
+                notice,
+                badges,
+                onClick = {
+                    val link = notice.linkUrl
+                    if (link != null) onOpen(notice, link) else if (notice.readAt == null) model.read(notice)
+                },
+                onAction = { onOpen(notice, it) },
+                onNewsOff = if (notice.kind == NEWS && !list.newsOff) model::turnOffNews else null,
+            )
+        }
+        if (list.hasOlder) {
+            item("older") {
+                HairRule()
+                SecondaryButton(stringResource(R.string.older_measurements), model::older, Modifier.padding(top = 12.dp), enabled = !state.loading)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoticeRow(
+    notice: Notice,
+    badges: Badges,
+    onClick: () -> Unit,
+    onAction: (String) -> Unit,
+    onNewsOff: (() -> Unit)?,
+) {
+    val unread = notice.readAt == null
+    val said = stringResource(if (unread) R.string.unread else R.string.read)
+    Column {
+        HairRule()
+        Row(verticalAlignment = Alignment.Top) {
+            Row(
+                Modifier.weight(1f).clickable(onClick = onClick).semantics { stateDescription = said }.padding(vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (notice.imageUrl != null) BadgePicture(notice.imageUrl, badges, 40.dp)
+                Column(Modifier.weight(1f)) {
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+                        // On the first line of a title that takes more than one.
+                        if (unread) UnreadDot(Modifier.alignBy { it.measuredHeight })
+                        Text(notice.title, Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.labelLarge)
+                        MutedText(sentAt(notice.createdAt), Modifier.alignByBaseline())
+                    }
+                    notice.body?.takeIf { it.isNotBlank() }?.let { Text(it, Modifier.padding(top = 2.dp)) }
+                    notice.facts.forEach { MutedText(stringResource(R.string.fact, it.label, it.value)) }
+                }
+            }
+            if (onNewsOff != null) {
+                Options(notice.title, Modifier.atEdge()) { option -> option(R.string.turn_off_news, onNewsOff) }
+            }
+        }
+        // A button that only repeats the row says nothing new.
+        val more = notice.actions.filter { it.path != notice.linkUrl }
+        if (more.isNotEmpty()) {
+            FlowRow(Modifier.atStart(), Arrangement.spacedBy(4.dp)) {
+                more.forEach { action -> QuietButton(action.label, { onAction(action.path) }) }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun UnreadDot(modifier: Modifier = Modifier) =
+    Box(modifier.requiredSize(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+
+/** The time for one of today, and the day for one from before. */
+@Composable
+private fun sentAt(createdAt: String): String {
+    val sent = Instant.parse(createdAt).atZone(ZoneId.systemDefault())
+    return if (sent.toLocalDate() == LocalDate.now()) timeText(sent.toLocalTime()) else dateText(sent.toLocalDate(), "dMMM")
+}
+
+private const val NEWS = "marketing"
