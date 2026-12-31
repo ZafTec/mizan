@@ -42,9 +42,10 @@ class PlanStoryTest {
         scrollTo("Planned")
         compose.onNodeWithText("Log all").performClick()
         compose.waitUntilDoesNotExist(hasText("Log all"), WAIT)
+        // The page says it at once, before Mizan has both.
         scrollTo("Logged 2 of 2", substring = true)
+        eventually { mizan.plans.logged == mapOf("oats" to 1, "stew" to 1) }
 
-        assertEquals(mapOf("oats" to 1, "stew" to 1), mizan.plans.logged)
         val sent = mizan.requests("POST /api/MealPlans/week/entries/oats/log").single()
         assertEquals("""{"date":"${LocalDate.now()}"}""", sent.body)
     }
@@ -104,6 +105,20 @@ class PlanStoryTest {
         compose.waitUntilDoesNotExist(hasText("Cutting week"), WAIT)
     }
 
+    @Test
+    fun `a person archives a plan while its page is still refreshing`() {
+        openPlan("Cutting week")
+        compose.onNodeWithText("Make the shopping list").performClick()
+        await("Add item")
+        mizan.neverAnswers("GET /api/MealPlans/week")
+        compose.onNodeWithContentDescription("Back").performClick()
+        await("Open the shopping list")
+
+        option("Archive")
+
+        await("Archived", substring = true)
+    }
+
     private fun open() {
         val services = Services(
             mizan.origin, mizan.origin,
@@ -144,6 +159,12 @@ class PlanStoryTest {
 
     private fun await(text: String, substring: Boolean = false) =
         compose.waitUntilAtLeastOneExists(hasText(text, substring), WAIT)
+
+    /** For what happens outside the screen, which Compose does not wait for. */
+    private fun eventually(happened: () -> Boolean) = compose.waitUntil(WAIT) {
+        compose.waitForIdle()
+        happened()
+    }
 
     private companion object {
         const val WAIT = 15_000L
