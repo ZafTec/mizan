@@ -108,6 +108,51 @@ class MizanApi(
     suspend fun saveAsFood(id: String, yieldGrams: Double): String =
         decodeAnswer<SavedPreparation>(send(post("Recipes/$id/preparation", MizanJson.encodeToString(BatchWeight(yieldGrams))))).foodId
 
+    suspend fun shoppingLists(): List<ShoppingListSummary> =
+        read<ShoppingListPage>(url("ShoppingLists", "PageSize" to 100)).items.sortedByDescending { it.createdAt }
+
+    suspend fun shoppingList(id: String): ShoppingList = read(url("ShoppingLists/$id"))
+
+    suspend fun createShoppingList(name: String, key: String): String =
+        decodeAnswer(send(post("ShoppingLists", MizanJson.encodeToString(NewShoppingList(name))).header(IDEMPOTENCY_KEY, key)))
+
+    suspend fun changeShoppingList(id: String, change: ChangeShoppingList) {
+        send(put("ShoppingLists/$id", MizanJson.encodeToString(change)))
+    }
+
+    suspend fun deleteShoppingList(id: String) {
+        send(Request.Builder().url(url("ShoppingLists/$id")).delete())
+    }
+
+    /** Takes the ticked items off the list, except those with a price that was paid. */
+    suspend fun clearBasket(id: String) {
+        send(post("ShoppingLists/$id/clear-checked", "{}"))
+    }
+
+    suspend fun updateListFromPlan(mealPlanId: String, listId: String, key: String) {
+        send(post("MealPlans/$mealPlanId/shopping-list", MizanJson.encodeToString(ReplaceShoppingList(listId))).header(IDEMPOTENCY_KEY, key))
+    }
+
+    suspend fun addShoppingItem(listId: String, item: NewShoppingItem, key: String) {
+        send(post("ShoppingLists/$listId/items", MizanJson.encodeToString(item)).header(IDEMPOTENCY_KEY, key))
+    }
+
+    suspend fun changeShoppingItem(id: String, change: ChangeShoppingItem) {
+        send(put("ShoppingLists/items/$id", MizanJson.encodeToString(change)))
+    }
+
+    suspend fun deleteShoppingItem(id: String) {
+        send(Request.Builder().url(url("ShoppingLists/items/$id")).delete())
+    }
+
+    suspend fun payShoppingItem(id: String, paid: PaidForItem) {
+        send(put("ShoppingLists/items/$id/paid", MizanJson.encodeToString(paid)))
+    }
+
+    suspend fun clearShoppingItemPaid(id: String) {
+        send(Request.Builder().url(url("ShoppingLists/items/$id/paid")).delete())
+    }
+
     suspend fun suggestions(mealType: String, date: LocalDate): List<Suggestion> =
         read<Suggestions>(url("Meals/suggestions", "mealType" to mealType, "date" to date, "count" to 8)).quick
 

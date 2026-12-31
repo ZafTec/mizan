@@ -32,7 +32,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.IOException
 
-private val PriceUnits = listOf("g", "kg", "ml", "l", "piece", "lb", "oz", "gal", "fl oz", "dozen")
+internal val PriceUnits = listOf("g", "kg", "ml", "l", "piece", "lb", "oz", "gal", "fl oz", "dozen")
 
 data class ReportPriceState(
     val price: String = "",

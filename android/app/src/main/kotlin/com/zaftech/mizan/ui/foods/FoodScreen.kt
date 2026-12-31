@@ -166,7 +166,7 @@ private fun Price(price: FoodPrice, onReport: () -> Unit) {
 }
 
 @Composable
-private fun confidenceName(confidence: String) = when (confidence) {
+internal fun confidenceName(confidence: String) = when (confidence) {
     "Paid" -> stringResource(R.string.price_paid)
     "Observed" -> stringResource(R.string.price_observed)
     "Reported" -> stringResource(R.string.price_reported)

@@ -81,6 +81,7 @@ class FakeMizan : AutoCloseable {
 
     val foods = FakeFoods()
     val recipes = FakeRecipes()
+    val shopping = FakeShopping()
 
     val assistant = FakeAssistant()
 
@@ -138,6 +139,8 @@ class FakeMizan : AutoCloseable {
 
         if (recipesFail && line == "GET /api/Recipes") return json("{}", 503)
         recipes.answer(request.method, request.url, body)?.let { (status, answer) -> return json(answer, status) }
+
+        shopping.answer(request.method, request.url, body)?.let { (status, answer) -> return json(answer, status) }
 
         chat.answer(request.method, request.url, body, key)?.let { (status, answer) ->
             val lost = chat.losesAnswers && line.startsWith("POST /api/Ai/chat")
