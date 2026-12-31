@@ -1243,6 +1243,8 @@ const server = Bun.serve({
         photoWithDrinks?: boolean;
         /** A coach, Hana, with one message that was not read yet. */
         coached?: boolean;
+        /** A second client of the coach, and 40 messages, "note 1" to "note 40", with each. */
+        clientChats?: boolean;
         userId?: string;
         empty?: boolean;
         unread?: number;
@@ -1437,6 +1439,17 @@ const server = Bun.serve({
         none: options.empty,
         ...options.planning,
       });
+      if (options.clientChats) {
+        const [sam] = state.planning.trainerClients;
+        state.planning.trainerClients.push({
+          ...sam,
+          relationshipId: "re000000-0000-4000-8000-000000000003",
+          clientId: "ffffffff-ffff-4fff-8fff-fffffffffff3",
+          clientSlug: "ruth-bekele",
+          clientName: "Ruth Bekele",
+          clientEmail: "ruth@example.test",
+        });
+      }
       state.prices = initialPrices(today, options.prices);
       state.aiPlanning = initialAiPlanning(options.aiPlanning);
       state.telegram = initialTelegram(options.telegram);
@@ -2361,6 +2374,29 @@ const server = Bun.serve({
         ],
         hasOlder: false,
       });
+    const chat = path.match(/^\/api\/Chat\/([^/]+?)(\/look)?$/);
+    const chatClient = state.planning.trainerClients.find(
+      (item) => item.relationshipId === chat?.[1],
+    );
+    if (chat && chatClient && state.role === "trainer") {
+      if (chat[2]) {
+        state.writes.push({ path, body: {} });
+        return json(null, 204);
+      }
+      return json({
+        id: `chat-${chatClient.relationshipId}`,
+        relationshipId: chatClient.relationshipId,
+        messages: Array.from({ length: 40 }, (_, index) => ({
+          id: `note-${index + 1}`,
+          senderId: index % 2 === 0 ? chatClient.clientId : state.userId,
+          content: `note ${index + 1}`,
+          sentAt: new Date(
+            Date.parse(`${today}T07:00:00Z`) + index * 60_000,
+          ).toISOString(),
+        })),
+        hasOlder: false,
+      });
+    }
     if (state.coached && path === "/api/Trainers/my-trainer")
       return json(coach);
     if (path === "/api/Trainers/my-trainer")
