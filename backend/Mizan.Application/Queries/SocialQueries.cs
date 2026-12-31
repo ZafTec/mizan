@@ -7,6 +7,12 @@ using Mizan.Domain.Features;
 
 namespace Mizan.Application.Queries;
 
+internal static class SocialNames
+{
+    /// <summary>For a person with neither a social profile nor a name. Never the e-mail address: other people read this.</summary>
+    public const string Unnamed = "Mizan member";
+}
+
 public record SocialProfileDto(Guid UserId, string DisplayName, string? Bio, string? AvatarUrl, bool DefaultPublishWorkouts, string? ShareToken);
 public record GetMySocialProfileQuery : IRequest<SocialProfileDto?>;
 public sealed class GetMySocialProfileQueryHandler : IRequestHandler<GetMySocialProfileQuery, SocialProfileDto?>
@@ -42,8 +48,13 @@ public sealed class GetFollowsQueryHandler : IRequestHandler<GetFollowsQuery, IR
         if (!string.IsNullOrWhiteSpace(request.Status)) query = query.Where(f => f.Status == request.Status);
         return await query.OrderByDescending(f => f.CreatedAt).Select(f => new FollowDto(f.Id,
             incoming ? f.FollowerUserId : f.FolloweeUserId,
-            incoming ? (f.Follower.Name ?? f.Follower.Email) : (f.Followee.Name ?? f.Followee.Email),
-            incoming ? f.Follower.Image : f.Followee.Image, f.Status, f.CreatedAt, f.RespondedAt)).ToListAsync(ct);
+            incoming
+                ? _context.SocialProfiles.Where(p => p.UserId == f.FollowerUserId).Select(p => p.DisplayName).FirstOrDefault() ?? f.Follower.Name ?? SocialNames.Unnamed
+                : _context.SocialProfiles.Where(p => p.UserId == f.FolloweeUserId).Select(p => p.DisplayName).FirstOrDefault() ?? f.Followee.Name ?? SocialNames.Unnamed,
+            incoming
+                ? _context.SocialProfiles.Where(p => p.UserId == f.FollowerUserId).Select(p => p.AvatarUrl).FirstOrDefault() ?? f.Follower.Image
+                : _context.SocialProfiles.Where(p => p.UserId == f.FolloweeUserId).Select(p => p.AvatarUrl).FirstOrDefault() ?? f.Followee.Image,
+            f.Status, f.CreatedAt, f.RespondedAt)).ToListAsync(ct);
     }
 }
 
@@ -82,8 +93,8 @@ public sealed class GetSocialFeedQueryHandler : IRequestHandler<GetSocialFeedQue
             {
                 item.Id,
                 item.UserId,
-                DisplayName = item.User.Name ?? item.User.Email,
-                AvatarUrl = item.User.Image,
+                DisplayName = _context.SocialProfiles.Where(p => p.UserId == item.UserId).Select(p => p.DisplayName).FirstOrDefault() ?? item.User.Name ?? SocialNames.Unnamed,
+                AvatarUrl = _context.SocialProfiles.Where(p => p.UserId == item.UserId).Select(p => p.AvatarUrl).FirstOrDefault() ?? item.User.Image,
                 item.Type,
                 item.Caption,
                 item.CreatedAt,
@@ -130,7 +141,12 @@ public sealed class GetSocialFeedQueryHandler : IRequestHandler<GetSocialFeedQue
             .Select(comment => new
             {
                 comment.FeedItemId,
-                Dto = new FeedCommentDto(comment.Id, comment.UserId, comment.User.Name ?? comment.User.Email, comment.Body, comment.CreatedAt)
+                Dto = new FeedCommentDto(
+                    comment.Id,
+                    comment.UserId,
+                    _context.SocialProfiles.Where(p => p.UserId == comment.UserId).Select(p => p.DisplayName).FirstOrDefault() ?? comment.User.Name ?? SocialNames.Unnamed,
+                    comment.Body,
+                    comment.CreatedAt)
             })
             .ToListAsync(ct))
             .GroupBy(row => row.FeedItemId)
