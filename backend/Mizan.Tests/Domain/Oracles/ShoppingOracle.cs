@@ -111,8 +111,7 @@ public class ShoppingOracle
             var apart = ShoppingAggregator.Aggregate(Enumerable.Repeat(entries, people).SelectMany(e => e), Recipes([.. recipes]), Foods(foods));
 
             together.Select(i => i.FoodId).Should().Equal(apart.Select(i => i.FoodId));
-            // A sum of thirds can fall a hair either side of a half gram, so the whole grams may differ by one.
-            foreach (var (one, copies) in together.Zip(apart)) one.Grams!.Value.Should().BeApproximately(copies.Grams!.Value, 1);
+            together.Select(i => i.Grams).Should().Equal(apart.Select(i => i.Grams));
         }, iter: 2_000);
     }
 
