@@ -154,6 +154,31 @@ public class FoodsControllerTests
     }
 
     [Fact]
+    public async Task APersonSeesWhichFoodsAreTheirs_AndChangesOneWithoutLosingItsSugarAndSodium()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var (_, client) = await new PlanningWorld(_fixture).PersonAsync("cook");
+        using (var scope = _fixture.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MizanDbContext>();
+            db.Foods.Add(new Food { Id = Guid.NewGuid(), Name = "Shared granola", CaloriesPer100g = 400m, ProteinPer100g = 8m, CarbsPer100g = 60m, FatPer100g = 14m });
+            await db.SaveChangesAsync();
+        }
+        var created = await (await client.PostAsJsonAsync("/api/Foods", new { Name = "House granola", CaloriesPer100g = 450m, ProteinPer100g = 10m, CarbsPer100g = 60m, FatPer100g = 18m, SugarPer100g = 21.5m, SodiumPer100g = 120m }))
+            .Content.ReadFromJsonAsync<CreateFoodResponse>();
+
+        var found = (await client.GetFromJsonAsync<SearchFoodsResponse>("/api/Foods/search?searchTerm=granola"))!.Items;
+        found.Should().BeEquivalentTo(new[] { new { Name = "House granola", IsMine = true }, new { Name = "Shared granola", IsMine = false } });
+
+        var mine = found.Single(f => f.IsMine);
+        (await client.PutAsJsonAsync($"/api/Foods/{created!.Id}", new { mine.Name, CaloriesPer100g = 450m, ProteinPer100g = 11m, CarbsPer100g = 60m, FatPer100g = 18m, mine.SugarPer100g, mine.SodiumPer100g }))
+            .IsSuccessStatusCode.Should().BeTrue();
+
+        (await client.GetFromJsonAsync<FoodResponse>($"/api/Foods/{created.Id}"))
+            .Should().BeEquivalentTo(new { IsMine = true, SugarPer100g = 21.5m, SodiumPer100g = 120m });
+    }
+
+    [Fact]
     public async Task APersonFindsAFoodByAnyPartOfItsNameOrBrand_IgnoringCase()
     {
         await _fixture.ResetDatabaseAsync();
@@ -181,6 +206,6 @@ public class FoodsControllerTests
     }
 
     private sealed record CreateFoodResponse(Guid Id, bool Success);
-    private sealed record FoodResponse(Guid Id, string Name);
+    private sealed record FoodResponse(Guid Id, string Name, bool IsMine = false, decimal? SugarPer100g = null, decimal? SodiumPer100g = null);
     private sealed record SearchFoodsResponse(List<FoodResponse> Items, int TotalCount);
 }

@@ -1,0 +1,41 @@
+package com.zaftech.mizan.ui.more
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.zaftech.mizan.R
+import com.zaftech.mizan.ui.LinkRow
+import com.zaftech.mizan.ui.ListPage
+import com.zaftech.mizan.ui.SectionHeader
+
+class MoreActions(
+    val onBack: () -> Unit,
+    val onFoods: () -> Unit,
+    val onGoal: () -> Unit,
+    val onWorkouts: () -> Unit,
+    val onMeasurements: () -> Unit,
+    val onPrivacy: () -> Unit,
+    val onDeleteAccount: () -> Unit,
+    val onSignOut: () -> Unit,
+)
+
+/** Everything that Today does not open by itself. */
+@Composable
+fun MoreScreen(actions: MoreActions) {
+    ListPage(stringResource(R.string.more), actions.onBack) {
+        item("pages") {
+            LinkRow(stringResource(R.string.foods), stringResource(R.string.foods_detail), actions.onFoods)
+            LinkRow(stringResource(R.string.goal), stringResource(R.string.goal_detail), actions.onGoal)
+            LinkRow(stringResource(R.string.workouts), stringResource(R.string.workouts_detail), actions.onWorkouts)
+            LinkRow(stringResource(R.string.measurements), stringResource(R.string.measurements_detail), actions.onMeasurements)
+        }
+        item("account") {
+            SectionHeader(stringResource(R.string.account), Modifier.padding(top = 24.dp))
+            LinkRow(stringResource(R.string.privacy_policy), "", actions.onPrivacy)
+            LinkRow(stringResource(R.string.sign_out), "", actions.onSignOut)
+            LinkRow(stringResource(R.string.delete_account), "", actions.onDeleteAccount)
+        }
+    }
+}

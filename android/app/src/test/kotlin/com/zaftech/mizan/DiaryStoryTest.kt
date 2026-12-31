@@ -112,11 +112,12 @@ class DiaryStoryTest {
     }
 
     @Test fun `a person finds the privacy policy and account deletion, signed in and signed out`() {
-        val delete = hasText("Delete account")
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(delete)
-        compose.onNode(delete).performClick()
-        compose.onNodeWithText("Privacy policy").performClick()
-        compose.onNodeWithText("Sign out").performClick()
+        compose.onNodeWithText("More").performClick()
+        for (link in listOf("Delete account", "Privacy policy", "Sign out")) {
+            compose.waitUntilAtLeastOneExists(hasScrollToNodeAction(), WAIT)
+            compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(link))
+            compose.onNodeWithText(link).performClick()
+        }
         compose.waitUntilAtLeastOneExists(hasText("Continue with Google"), WAIT)
         compose.onNodeWithText("Privacy policy").performClick()
 

@@ -28,6 +28,37 @@ class MizanApi(
     suspend fun searchFoods(term: String): List<Food> =
         read<FoodPage>(url("Foods/search", "SearchTerm" to term, "Page" to 1, "PageSize" to RESULTS)).items
 
+    /** Without an order, the foods the person logged last come first. */
+    suspend fun foods(term: String, sortBy: String?, sortOrder: String?, page: Int, pageSize: Int): FoodPage {
+        val filters = listOfNotNull(
+            term.takeIf { it.isNotEmpty() }?.let { "SearchTerm" to it },
+            sortBy?.let { "SortBy" to it },
+            sortOrder?.let { "SortOrder" to it },
+            "Page" to page,
+            "PageSize" to pageSize,
+        )
+        return read(url("Foods/search", *filters.toTypedArray()))
+    }
+
+    suspend fun food(id: String): Food = read(url("Foods/$id"))
+
+    suspend fun createFood(food: SaveFood, key: String): String =
+        decodeAnswer<CreatedId>(send(post("Foods", MizanJson.encodeToString(food)).header(IDEMPOTENCY_KEY, key))).id
+
+    suspend fun changeFood(id: String, food: SaveFood) {
+        send(put("Foods/$id", MizanJson.encodeToString(food)))
+    }
+
+    suspend fun deleteFood(id: String) {
+        send(Request.Builder().url(url("Foods/$id")).delete())
+    }
+
+    suspend fun foodPrice(id: String): FoodPrice = read(url("Foods/$id/price"))
+
+    suspend fun reportPrice(foodId: String, report: PriceReport, key: String) {
+        send(post("Foods/$foodId/price-reports", MizanJson.encodeToString(report)).header(IDEMPOTENCY_KEY, key))
+    }
+
     /** The person's own recipes and the public ones. */
     suspend fun searchRecipes(term: String): List<Recipe> =
         read<RecipePage>(url("Recipes", "SearchTerm" to term, "Page" to 1, "PageSize" to RESULTS)).items

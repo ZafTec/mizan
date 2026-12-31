@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -22,6 +23,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,6 +39,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
 import com.zaftech.mizan.api.ApiException
@@ -145,6 +149,21 @@ fun RemoveDialog(
     )
 }
 
+/** [wrong] says what is wrong with the typed text, if anything is. */
+@Composable
+fun NumberField(text: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, wrong: String? = null) {
+    OutlinedTextField(
+        text,
+        onChange,
+        modifier,
+        label = { Text(label) },
+        isError = wrong != null,
+        supportingText = wrong?.let { { Text(it) } },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+    )
+}
+
 /** One choice of a few, in a row that scrolls when it is too long. */
 @Composable
 fun <T> Choices(options: List<T>, selected: T?, name: @Composable (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
@@ -201,6 +220,13 @@ fun measured(value: Double): String =
         maximumFractionDigits = 1
         roundingMode = RoundingMode.HALF_UP
     }.format(value)
+
+/** "ETB 1,250.50", as the website writes it. */
+fun money(amount: Double, currency: String): String =
+    currency + " " + NumberFormat.getNumberInstance().apply {
+        minimumFractionDigits = 2
+        maximumFractionDigits = 2
+    }.format(amount)
 
 /** A typed amount, or null while it is not one. A comma is a decimal mark on many keyboards. */
 fun typedAmount(text: String): Double? =

@@ -70,6 +70,8 @@ class FakeMizan : AutoCloseable {
     /** Workouts, templates and the session in progress. */
     val gym = FakeGym()
 
+    val foods = FakeFoods()
+
     /** While true, nothing gets through, as in a gym without signal. */
     @Volatile var unreachable = false
 
@@ -115,6 +117,8 @@ class FakeMizan : AutoCloseable {
 
         gym.answer(request.method, request.url, body, key)?.let { (status, answer) -> return json(answer, status) }
 
+        foods.answer(request.method, request.url, body)?.let { (status, answer) -> return json(answer, status) }
+
         return when (line) {
             "GET /api/Goals" -> goal?.let { json(it.toString()) } ?: MockResponse.Builder().code(204).build()
             "POST /api/Goals" -> {
@@ -151,9 +155,6 @@ class FakeMizan : AutoCloseable {
             "GET /api/Meals/suggestions" -> json("""{"mealType":"LUNCH","quick":[],"paired":[]}""")
             "GET /api/Recipes" -> if (recipesFail) json("{}", 503) else json(
                 """{"items":[{"id":"mujaddara","slug":"mujaddara","title":"Mujaddara","servings":4,"nutrition":{"caloriesPerServing":420.4}}],"totalCount":1}""",
-            )
-            "GET /api/Foods/search" -> json(
-                """{"items":[{"id":"rice","slug":"rice","name":"White rice, cooked","servingSize":100,"servingUnit":"g","caloriesPer100g":130}],"totalCount":1}""",
             )
             "POST /api/Meals/preview" -> json("""{"lines":[],"calories":195,"proteinGrams":4,"carbsGrams":42,"fatGrams":0,"complete":true}""")
             "POST /api/Nutrition/log" -> {

@@ -46,12 +46,12 @@ fun NumberCell(
 ) {
     var text by rememberSaveable { mutableStateOf(typed(value)) }
     // Changed by something other than these keys, such as a button beside the box.
-    if (abs((number(text) ?: 0.0) - (value ?: 0.0)) >= 0.01) text = typed(value)
+    if (abs((typedFigure(text) ?: 0.0) - (value ?: 0.0)) >= 0.01) text = typed(value)
     val ink = MaterialTheme.colorScheme.onSurface
     BasicTextField(
         text,
         { next ->
-            val number = number(next)
+            val number = typedFigure(next)
             val fits = next.isBlank() || (number != null && number <= max && !(whole && next.any { it in ".," }))
             if (fits) {
                 text = next.trim()
@@ -105,7 +105,8 @@ fun NamedNumber(
     }
 }
 
-private fun number(text: String): Double? =
+/** A typed figure, or null while it is not one. Zero is one, unlike in [typedAmount]. */
+internal fun typedFigure(text: String): Double? =
     text.trim().takeIf { it.all { char -> char.isDigit() || char in ".," } }?.replace(',', '.')?.toDoubleOrNull()?.takeIf { it >= 0 && it.isFinite() }
 
 /** As a person would type it, to two places. */
