@@ -466,6 +466,7 @@ export async function handleAiPlanning(
         { type: "recipe_card", data: { title: "Not rendered" } },
       ],
       consentRequired: [],
+      sources: [],
     } satisfies ChatTurn);
   }
   return null;

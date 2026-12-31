@@ -161,7 +161,8 @@ public record AiChatTurn(
     Guid? PromptVersionId,
     IReadOnlyList<AiToolInvocation> Performed,
     IReadOnlyList<AiCardDto> Cards,
-    IReadOnlyList<AiConsentRequirement> ConsentRequired);
+    IReadOnlyList<AiConsentRequirement> ConsentRequired,
+    IReadOnlyList<AiSourceDto> Sources);
 
 /// <summary>An image already read into memory, on its way to the model.</summary>
 public record AiImageRef(byte[] Bytes, string ContentType);

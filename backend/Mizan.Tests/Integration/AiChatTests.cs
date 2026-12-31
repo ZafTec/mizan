@@ -359,6 +359,36 @@ public class AiChatTests
             new AiConsentRequirement(AiErrorCodes.ConsentRequired, "nutrition", "write"));
     }
 
+    /// <summary>#414: reading the notes is not something the assistant did; what the person needs is the source, once.</summary>
+    [Fact]
+    public async Task AnAnswerFromTheHealthNotes_CarriesTheirSourceOnce_AndNoLineAboutReadingThem()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var (client, userId) = await UserAsync();
+        await _fixture.GrantProAsync(userId);
+        const string who = "https://www.who.int/europe/news-room/fact-sheets/item/physical-activity";
+        void Read(params string[] arguments) =>
+            _fixture.Ai.CallTools(arguments.Select(a => ("get_health_notes", a)).ToArray());
+
+        Read("""{"topic":"activity"}""", """{"topic":"strength"}""");
+        _fixture.Ai.Reply("Work the main muscle groups on two days a week.");
+        var answered = await SendAsync(client, null, "What should I train?");
+        answered.Performed.Should().BeEmpty();
+        answered.Sources.Should().ContainSingle().Which.Url.Should().Be(who);
+
+        Read("""{"topic":"strength"}""");
+        _fixture.Ai.Reply($"Two days a week ([WHO]({who})).");
+        (await SendAsync(client, null, "How often?")).Sources.Should().BeEmpty("the reply links it");
+
+        Read("{}");
+        _fixture.Ai.Reply("Hello.");
+        (await SendAsync(client, null, "Hi")).Sources.Should().BeEmpty("every note was read, for no topic");
+
+        Read("""{"topic":"crystals"}""");
+        _fixture.Ai.Reply("I could not look that up.");
+        (await SendAsync(client, null, "Do crystals help?")).Performed.Should().ContainSingle().Which.Succeeded.Should().BeFalse();
+    }
+
     /// <summary>
     /// A client reports where the person is (docs/AI.md#app-context): the fact waits for their next
     /// message, goes to the model with it, and stays in the thread for later turns, while the person's
@@ -440,7 +470,7 @@ public class AiChatTests
 
         var turn = await SendAsync(client, null, "I had a bowl of my mesir wot for lunch");
 
-        turn.Performed.Should().HaveCount(2).And.OnlyContain(p => p.Succeeded);
+        turn.Performed.Should().ContainSingle().Which.Tool.Should().Be("log_food", "looking the recipe up changed nothing");
         var lookup = _fixture.Ai.LastCall.Messages.First(m => m.Role == AiRole.Tool).Content;
         lookup.Should().Contain(stew.Id.ToString()).And.Contain("232 kcal").And.NotContain("deluxe");
         var diary = await _fixture.GetFoodDiaryEntriesByUserId(userId);
@@ -471,7 +501,7 @@ public class AiChatTests
 
         var turn = await SendAsync(client, null, "Which of my own saved recipes would best close my gap today?");
 
-        turn.Performed.Should().ContainSingle().Which.Succeeded.Should().BeTrue();
+        turn.Performed.Should().BeEmpty();
         var listed = _fixture.Ai.LastCall.Messages.First(m => m.Role == AiRole.Tool).Content;
         listed.Should().Contain("Shiro (2 servings, favourite) - per serving 116 kcal")
             .And.Contain($"{misir.Id}").And.Contain("per serving 232 kcal, P18 C40 F0.8")
@@ -524,7 +554,7 @@ public class AiChatTests
 
         var turn = await SendAsync(client, null, "Which of my recipes fits the carbs I have left today?");
 
-        turn.Performed.Should().ContainSingle().Which.Succeeded.Should().BeTrue();
+        turn.Performed.Should().BeEmpty();
         var ranking = _fixture.Ai.LastCall.Messages.First(m => m.Role == AiRole.Tool).Content;
         ranking.Should().Contain("left: 500 kcal, P 10 g, C 150 g, F 20 g")
             .And.Contain($"1. {rice.Id} — Rice and lentils: one serving 480 kcal, P15 C90 F8; leaves 20 kcal, P -5 g, C 60 g, F 12 g")

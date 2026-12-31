@@ -9,6 +9,7 @@ using Mizan.Application.Ai;
 using Mizan.Application.Commands;
 using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
+using Mizan.Contracts.Ai;
 using Mizan.Contracts.Tools;
 using Mizan.Domain.Entities;
 using Mizan.Domain.Identity;
@@ -26,7 +27,8 @@ public sealed record ToolRunResult(
     string? Needs = null,
     ToolConfirmationDto? Confirmation = null,
     IReadOnlyList<AiCardDraft>? Cards = null,
-    Guid? ConfirmedAction = null);
+    Guid? ConfirmedAction = null,
+    IReadOnlyList<AiSourceDto>? Sources = null);
 
 /// <summary>Runs task tools as the calling user. Every surface goes through it: the API's tools endpoint, MCP behind it, and the assistant.</summary>
 public interface ITaskToolRunner
@@ -115,7 +117,7 @@ public sealed class TaskToolRunner : ITaskToolRunner
         var data = mode.Shape is null ? result : mode.Shape(result);
         if (tool.Name == TaskToolCatalogue.DeleteToolName) data = Deleted(mode, args, data);
         var text = mode.Describe?.Invoke(result) ?? (data is null ? "null" : JsonSerializer.Serialize(data, ToolArgs.ReplyFor(_urls.Home())));
-        return new ToolRunResult(tool.Name, mode.Name, false, text, data, Cards: mode.Cards?.Invoke(result));
+        return new ToolRunResult(tool.Name, mode.Name, false, text, data, Cards: mode.Cards?.Invoke(result), Sources: mode.Sources?.Invoke(result));
     }
 
     /// <summary>

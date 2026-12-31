@@ -1,5 +1,21 @@
 # Changelog
 
+## [4.9.0](https://github.com/ZafTec/mizan/compare/v4.8.0...v4.9.0) (2026-12-30)
+
+
+### Features
+
+* **android:** log and plan workouts in the app ([#403](https://github.com/ZafTec/mizan/issues/403)) ([00cbbae](https://github.com/ZafTec/mizan/commit/00cbbae28ed8f7fa1f5b490fdf1872fb9baa8d83))
+* **android:** log body measurements and see the weight trend ([#397](https://github.com/ZafTec/mizan/issues/397)) ([525a0a4](https://github.com/ZafTec/mizan/commit/525a0a43210ef92f6f1c89ae4360448ba1e96202))
+* **android:** sign in with Google inside the app ([#401](https://github.com/ZafTec/mizan/issues/401)) ([8c7c482](https://github.com/ZafTec/mizan/commit/8c7c482b9baaf665e3a7dd6977a689464feec8ef))
+* **web:** log past workouts in a form and leave live training to the app ([#406](https://github.com/ZafTec/mizan/issues/406)) ([21feeb5](https://github.com/ZafTec/mizan/commit/21feeb5dfca4580d04d0900a0ce44abece9260bc))
+
+
+### Bug Fixes
+
+* **ai:** link an answer's sources and list only what the assistant changed ([#417](https://github.com/ZafTec/mizan/issues/417)) ([66b1968](https://github.com/ZafTec/mizan/commit/66b1968f6657fc3126f53ade26ff3d7fe08e2dbe)), refs [#414](https://github.com/ZafTec/mizan/issues/414)
+* **android:** find recipes as well as foods when logging ([#400](https://github.com/ZafTec/mizan/issues/400)) ([ed074bb](https://github.com/ZafTec/mizan/commit/ed074bb63d518be816dd44740d7b2ae4ed20a3d2))
+
 ## [4.8.0](https://github.com/ZafTec/mizan/compare/v4.7.0...v4.8.0) (2026-12-30)
 
 
