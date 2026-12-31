@@ -19,6 +19,8 @@ import java.io.File
 import java.nio.file.Files
 import java.time.LocalDate
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicReference
 
 class MemoryAuthStore(@Volatile var record: AuthRecord = AuthRecord()) : AuthStore {
     override fun read() = record
@@ -102,6 +104,9 @@ class FakeMizan : AutoCloseable {
     /** While true, nothing gets through, as in a gym without signal. */
     @Volatile var unreachable = false
 
+    private val slow = AtomicReference<Pair<String, CountDownLatch>?>()
+    private val slowed = mutableListOf<CountDownLatch>()
+
     /** Passwords by address. An address in [unconfirmed] cannot sign in yet. */
     val accounts = mutableMapOf<String, String>()
     val unconfirmed = mutableSetOf<String>()
@@ -110,13 +115,26 @@ class FakeMizan : AutoCloseable {
 
     init {
         server.dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest) = answer(request)
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                if ("${request.method} ${request.url.encodedPath}" == slow.get()?.first) slow.getAndSet(null)?.second?.await()
+                return answer(request)
+            }
         }
         server.start()
         origin = "http://${server.hostName}:${server.port}"
     }
 
-    override fun close() = server.close()
+    override fun close() {
+        slowed.forEach(CountDownLatch::countDown)
+        server.close()
+    }
+
+    /** The next answer to [line] does not come while the story runs, as over a bad connection. */
+    fun neverAnswers(line: String) {
+        val wait = CountDownLatch(1)
+        slowed += wait
+        slow.set(line to wait)
+    }
 
     fun requests(start: String) = sent.filter { it.line.startsWith(start) }
 
