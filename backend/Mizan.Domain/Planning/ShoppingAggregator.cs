@@ -122,7 +122,7 @@ public static class ShoppingAggregator
                 b.FoodId,
                 b.Name,
                 WholeGrams(b.Grams),
-                b.LooseAmount.HasValue ? Math.Round(b.LooseAmount.Value, 2) : null,
+                b.LooseAmount is { } loose ? Math.Round(Settled(loose), 2) : null,
                 b.LooseUnit,
                 b.NeedsReview,
                 b.Session,
@@ -139,7 +139,13 @@ public static class ShoppingAggregator
 
     /// <summary>To a whole gram, and up to one when it is less: half a gram of saffron is still on the list (#336).</summary>
     private static decimal? WholeGrams(decimal? grams) =>
-        grams is { } g ? g > 0 ? Math.Max(1m, Math.Round(g, 0)) : 0m : null;
+        grams is { } g ? g > 0 ? Math.Max(1m, Math.Round(Settled(g), 0)) : 0m : null;
+
+    /// <summary>
+    /// Without the hair that a sum of thirds is off by, which depends on the order of the meals and would decide
+    /// which way a half rounds (#446).
+    /// </summary>
+    private static decimal Settled(decimal sum) => Math.Round(sum, 12);
 
     /// <summary>Lower case, trimmed, single spaces: "Red  Onion" and "red onion" are one line.</summary>
     public static string NormalizeName(string name) =>

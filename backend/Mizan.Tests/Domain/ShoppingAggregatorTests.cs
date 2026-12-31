@@ -7,6 +7,18 @@ namespace Mizan.Tests.PlanningRules;
 
 public class ShoppingAggregatorTests
 {
+    /// <summary>Three thirds of 3.5 g are 3.5 g less a hair in decimals, which must not cost a gram (#446).</summary>
+    [Fact]
+    public void ThirdsOfARecipe_AddUpBeforeTheyAreRounded()
+    {
+        var saffron = Food("Saffron");
+        var stew = Recipe("Stew", 3, Line(saffron, 3.5m, "g"));
+
+        ShoppingAggregator.Aggregate([RecipeEntry(stew, 3)], Recipes(stew), Foods(saffron))[0].Grams.Should().Be(4);
+        ShoppingAggregator.Aggregate([RecipeEntry(stew, 1), RecipeEntry(stew, 1), RecipeEntry(stew, 1)], Recipes(stew), Foods(saffron))
+            .Should().ContainSingle().Which.Grams.Should().Be(4);
+    }
+
     [Fact]
     public void RecipeLines_AreScaledByServingsOverTheRecipesServings()
     {
