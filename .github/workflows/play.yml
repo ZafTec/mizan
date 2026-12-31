@@ -1,0 +1,120 @@
+name: Google Play
+
+# Every published release: a signed bundle, uploaded to the internal testing track once the owner approves.
+# Release Please makes the tag while the release is still a draft, so the job waits for the publication.
+on:
+  release:
+    types: [published]
+  # For a release whose run is gone: choose its tag under "Use workflow from".
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: google-play
+  cancel-in-progress: false
+
+jobs:
+  # Gradle and its plugins run here, where there is no key and no access to Google Play.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - name: Check that this is a release
+      run: |
+        if [ "$GITHUB_REF" != "refs/tags/v$(cat version.txt)" ]; then
+          echo "::error::$GITHUB_REF is not the tag of version $(cat version.txt)."
+          exit 1
+        fi
+
+    - name: Check the Gradle wrapper
+      uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+    # No cache: a branch could have written to it.
+    - name: Setup Java
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: 21
+
+    - name: Build the unsigned bundle
+      working-directory: android
+      env:
+        PROJECT_ID: ${{ vars.MIZAN_FIREBASE_PROJECT_ID }}
+        APP_ID: ${{ vars.MIZAN_FIREBASE_APP_ID }}
+        API_KEY: ${{ vars.MIZAN_FIREBASE_API_KEY }}
+        SENDER_ID: ${{ vars.MIZAN_FIREBASE_SENDER_ID }}
+      run: |
+        for name in PROJECT_ID APP_ID API_KEY SENDER_ID; do
+          [ -n "${!name}" ] || { echo "::error::The repository variable MIZAN_FIREBASE_$name is missing."; exit 1; }
+        done
+        ./gradlew bundleRelease -Pandroid.builder.sdkDownload=true \
+          "-Pmizan.firebaseProjectId=$PROJECT_ID" "-Pmizan.firebaseAppId=$APP_ID" \
+          "-Pmizan.firebaseApiKey=$API_KEY" "-Pmizan.firebaseSenderId=$SENDER_ID"
+
+    - name: Keep the unsigned bundle for the next job
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: unsigned-bundle
+        path: android/app/build/outputs/bundle/release/app-release.aab
+        if-no-files-found: error
+        retention-days: 7
+
+  # The environment holds the key, and lets this job start only from a release tag that the owner approved.
+  internal-testing:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: play
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - name: Take the unsigned bundle
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: unsigned-bundle
+        path: bundle
+
+    - name: Setup Java
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: 21
+
+    - name: Sign the bundle
+      env:
+        MIZAN_KEYSTORE_BASE64: ${{ secrets.MIZAN_KEYSTORE_BASE64 }}
+        MIZAN_KEYSTORE_PASSWORD: ${{ secrets.MIZAN_KEYSTORE_PASSWORD }}
+        MIZAN_KEY_ALIAS: ${{ vars.MIZAN_KEY_ALIAS }}
+      run: |
+        mv bundle/app-release.aab "bundle/mizan-$GITHUB_REF_NAME.aab"
+        android/play/sign.sh "bundle/mizan-$GITHUB_REF_NAME.aab"
+
+    - name: Keep the signed bundle
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: mizan-${{ github.ref_name }}
+        path: bundle/*.aab
+        if-no-files-found: error
+        retention-days: 90
+
+    # A token for one hour, from the identity of this run. There is no Google key to store.
+    - name: Sign in to Google
+      id: google
+      uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+      with:
+        workload_identity_provider: ${{ vars.PLAY_WORKLOAD_IDENTITY_PROVIDER }}
+        service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+        token_format: access_token
+        access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+        create_credentials_file: false
+
+    - name: Upload to internal testing
+      env:
+        PLAY_TOKEN: ${{ steps.google.outputs.access_token }}
+        PLAY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
+      run: android/play/upload.sh "bundle/mizan-$GITHUB_REF_NAME.aab" "$GITHUB_REF_NAME"

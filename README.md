@@ -110,7 +110,7 @@ cd android
 
 `-Pmizan.debugUrl` (the backend's `App__PublicUrl`) and `-Pmizan.debugApiUrl` select other addresses. Debug builds allow plain HTTP for `localhost` and `127.0.0.1` only. A release build talks to `https://mizan.zaftech.co` (`-Pmizan.releaseUrl`, `-Pmizan.releaseApiUrl`).
 
-- **Signing**: set `MIZAN_KEYSTORE` (a file path), `MIZAN_KEYSTORE_PASSWORD`, `MIZAN_KEY_ALIAS` and `MIZAN_KEY_PASSWORD` in the environment, then run `./gradlew bundleRelease` for the file Google Play takes. Without a keystore the build is unsigned.
+- **Signing**: set `MIZAN_KEYSTORE` (a file path), `MIZAN_KEYSTORE_PASSWORD`, `MIZAN_KEY_ALIAS` and `MIZAN_KEY_PASSWORD` in the environment, then run `./gradlew bundleRelease` for the file Google Play takes. Without a keystore the build is unsigned. A published release does this in GitHub Actions and goes to internal testing ([Google Play](docs/GOOGLE_PLAY.md)).
 - **Notifications**: create an Android app `com.zaftech.mizan` in Firebase and give a build four values from its `google-services.json` as `mizan.firebaseProjectId`, `mizan.firebaseSenderId`, `mizan.firebaseAppId` and `mizan.firebaseApiKey`, in `~/.gradle/gradle.properties` or with `-P`. The repository variables `MIZAN_FIREBASE_*` hold them; do not commit them. The service account key is a secret and belongs in Admin → Settings only ([settings](docs/ADMIN.md)). Without the four values, the app builds without notifications.
 - **Google sign-in**: in the Google Cloud project of the web client ([settings](docs/ADMIN.md)), add an OAuth client of type Android for `com.zaftech.mizan` with the SHA-1 of each key that signs the app: your debug key (`./gradlew signingReport`), the upload key and Google Play's own. The app needs no value from it; it asks the API for the web client's ID. Without it, only email sign-in works.
 - **Updates**: new versions reach phones through Google Play. The app shows a note when one is out, and asks on the whole screen when the release has priority 4 or 5, which only the Play Developer API can set. Google Play forbids an app to replace its own code by another route, so there is no over-the-air code update.
@@ -186,6 +186,7 @@ Production Compose currently follows `latest`. To pin a release, use its version
 - [Administration: health, mail, contact, households, runtime settings, feature flags, usage limits, and usage](docs/ADMIN.md)
 - [Telegram setup](docs/TELEGRAM.md)
 - [Meal planning, shopping lists, and prices](docs/PLANNING.md)
+- [The Android app on Google Play](docs/GOOGLE_PLAY.md)
 - [Contributor and agent guide](AGENTS.md), and [the web app's own rules](frontend/AGENTS.md)
 - [Security policy](SECURITY.md)
 
