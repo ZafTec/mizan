@@ -36,13 +36,12 @@ import androidx.lifecycle.viewModelScope
 import com.zaftech.mizan.Documents
 import com.zaftech.mizan.Photos
 import com.zaftech.mizan.R
-import com.zaftech.mizan.api.Allowance
 import com.zaftech.mizan.api.AssistantUsage
 import com.zaftech.mizan.api.ChangeAccount
 import com.zaftech.mizan.api.MizanApi
 import com.zaftech.mizan.api.MyAccount
 import com.zaftech.mizan.api.PriceRegion
-import com.zaftech.mizan.ui.Bar
+import com.zaftech.mizan.ui.Allowances
 import com.zaftech.mizan.ui.Choices
 import com.zaftech.mizan.ui.HairRule
 import com.zaftech.mizan.ui.Heading
@@ -54,12 +53,10 @@ import com.zaftech.mizan.ui.LoadingViewModel
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.atEdge
 import com.zaftech.mizan.ui.dateText
-import com.zaftech.mizan.ui.figure
 import com.zaftech.mizan.ui.shopping.NameDialog
 import com.zaftech.mizan.ui.storedPicture
 import com.zaftech.mizan.ui.theme.Theme
 import com.zaftech.mizan.ui.theme.ledger
-import com.zaftech.mizan.ui.timeText
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -190,7 +187,7 @@ fun SettingsScreen(
         item("assistant") {
             Heading(R.string.assistant)
             LinkRow(stringResource(R.string.permissions), stringResource(R.string.permissions_detail), actions.onPermissions)
-            Usage(settings.usage)
+            Allowances(settings.usage)
         }
         item("notices") {
             Heading(R.string.notifications)
@@ -268,30 +265,6 @@ private fun Avatar(who: String, picture: ImageBitmap?) = Box(
     } else {
         Image(picture, stringResource(R.string.your_photo), Modifier.size(64.dp), contentScale = ContentScale.Crop)
     }
-}
-
-@Composable
-private fun Usage(usage: AssistantUsage) {
-    Used(R.string.usage_questions, usage.today.requestsUsed, usage.today.requestLimit)
-    Used(R.string.usage_tokens, usage.today.tokensUsed, usage.today.tokenLimit)
-    Used(R.string.usage_estimates, usage.estimates.requestsUsed, usage.estimates.requestLimit)
-    Used(R.string.usage_plans, usage.planning.requestsUsed, usage.planning.requestLimit)
-    MutedText(stringResource(R.string.usage_resets, timeText(usage.today.reset)), Modifier.padding(vertical = 4.dp))
-}
-
-private val Allowance.reset get() = Instant.parse(resetsAt).atZone(ZoneId.systemDefault()).toLocalTime()
-
-@Composable
-private fun Used(name: Int, used: Int, limit: Int) = Column {
-    HairRule()
-    Row(
-        Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp).semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(stringResource(name), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Text(stringResource(R.string.used_of, figure(used), figure(limit)), style = MaterialTheme.typography.labelLarge)
-    }
-    Bar(used.toDouble(), limit.toDouble(), MaterialTheme.colorScheme.primary, Modifier.padding(bottom = 10.dp))
 }
 
 internal fun dayOf(time: String): LocalDate = Instant.parse(time).atZone(ZoneId.systemDefault()).toLocalDate()

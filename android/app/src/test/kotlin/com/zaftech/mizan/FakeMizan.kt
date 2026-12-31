@@ -107,6 +107,7 @@ class FakeMizan : AutoCloseable {
     /** The zone the server counts the account's days in, or null when it knows none. */
     @Volatile var roles = """["user"]"""
     val account = FakeAccount { origin }
+    val billing = FakeBilling()
     var timeZone by account::timeZone
 
     /** While true, nothing gets through, as in a gym without signal. */
@@ -203,6 +204,7 @@ class FakeMizan : AutoCloseable {
         households.answer(line, body)?.let { (status, answer) -> return json(answer, status) }
         connections.answer(line, body)?.let { (status, answer) -> return json(answer, status) }
         account.answer(line, body)?.let { (status, answer) -> return json(answer, status) }
+        billing.answer(line)?.let { (status, answer) -> return json(answer, status) }
 
         notices.answer(request.method, request.url, body)?.let { (status, answer) -> return json(answer, status) }
 
