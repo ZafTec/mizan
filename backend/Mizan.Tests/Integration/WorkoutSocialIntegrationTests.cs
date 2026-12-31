@@ -253,6 +253,41 @@ public sealed class WorkoutSocialIntegrationTests
     }
 
     [Fact]
+    public async Task PeopleSeeTheNameOfTheProfile_AndNeverAnEmailAddress()
+    {
+        await _fixture.ResetDatabaseAsync();
+        var (ownerId, ownerEmail) = await SeedUserAsync("named-owner");
+        var (followerId, followerEmail) = await SeedUserAsync("nameless-follower");
+        using (var scope = _fixture.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MizanDbContext>();
+            await db.Users.ExecuteUpdateAsync(users => users.SetProperty(user => user.Name, (string?)null));
+        }
+        using var ownerClient = _fixture.CreateAuthenticatedClient(ownerId, ownerEmail);
+        using var followerClient = _fixture.CreateAuthenticatedClient(followerId, followerEmail);
+        await SaveSocialProfileAsync(ownerClient, "Morning lifter");
+        var profile = await ownerClient.GetFromJsonAsync<SocialProfileResponse>("/api/Social/profile");
+        var feedItemId = await PublishFeedItemAsync(ownerClient);
+
+        var asked = await followerClient.PostAsJsonAsync("/api/Social/follows", new { shareToken = profile!.ShareToken });
+        asked.EnsureSuccessStatusCode();
+        var follow = await asked.Content.ReadFromJsonAsync<IdResponse>();
+        var request = await ownerClient.GetStringAsync("/api/Social/follows?direction=in");
+        request.Should().Contain("Mizan member").And.NotContain(followerEmail);
+
+        (await ownerClient.PostAsJsonAsync($"/api/Social/follows/{follow!.Id}/respond", new { accept = true })).EnsureSuccessStatusCode();
+        (await ownerClient.PostAsJsonAsync($"/api/Social/feed/{feedItemId}/comments", new { body = "First" })).EnsureSuccessStatusCode();
+        await SaveSocialProfileAsync(followerClient, "Evening runner");
+
+        var following = await followerClient.GetStringAsync("/api/Social/follows?direction=out");
+        following.Should().Contain("Morning lifter").And.NotContain(ownerEmail);
+        var feed = (await GetFeedAsync(followerClient)).Items.Single(item => item.Id == feedItemId);
+        feed.DisplayName.Should().Be("Morning lifter");
+        feed.Comments.Single().DisplayName.Should().Be("Morning lifter");
+        (await ownerClient.GetStringAsync("/api/Social/follows?direction=in")).Should().Contain("Evening runner");
+    }
+
+    [Fact]
     public async Task Reaction_IsUniquePerUserItemAndEmoji()
     {
         await _fixture.ResetDatabaseAsync();
@@ -405,8 +440,8 @@ public sealed class WorkoutSocialIntegrationTests
     private sealed record IdResponse(Guid Id);
     private sealed record SocialProfileResponse(Guid UserId, string DisplayName, string? ShareToken);
     private sealed record FeedResponse(List<FeedItemResponse> Items);
-    private sealed record FeedItemResponse(Guid Id, List<FeedCommentResponse> Comments);
-    private sealed record FeedCommentResponse(Guid Id, string Body);
+    private sealed record FeedItemResponse(Guid Id, string DisplayName, List<FeedCommentResponse> Comments);
+    private sealed record FeedCommentResponse(Guid Id, string DisplayName, string Body);
     private sealed record CreatedTemplate(Guid Id);
 }
 
