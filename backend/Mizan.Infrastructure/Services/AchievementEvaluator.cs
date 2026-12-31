@@ -77,20 +77,7 @@ public class AchievementEvaluator : IAchievementEvaluator
             if (stats.Meets(achievement.CriteriaType, achievement.Threshold)) unlocks.Add(achievement);
         }
 
-        if (unlocks.Count > 0)
-        {
-            var now = DateTime.UtcNow;
-            foreach (var a in unlocks)
-            {
-                _context.UserAchievements.Add(new UserAchievement
-                {
-                    UserId = userId,
-                    AchievementId = a.Id,
-                    EarnedAt = now
-                });
-            }
-            stats = stats with { EarnedPoints = stats.EarnedPoints + unlocks.Sum(a => a.Points) };
-        }
+        stats = stats with { EarnedPoints = stats.EarnedPoints + unlocks.Sum(a => a.Points) };
 
         // Pass 2: evaluate points-based achievements with the updated total.
         foreach (var achievement in candidates)
@@ -105,35 +92,31 @@ public class AchievementEvaluator : IAchievementEvaluator
             return Array.Empty<UnlockedAchievement>();
         }
 
-        // Persist any points-based unlocks added in pass 2.
-        var alreadyStagedIds = _context.UserAchievements.Local
-            .Where(ua => ua.UserId == userId)
-            .Select(ua => ua.AchievementId)
-            .ToHashSet();
-
-        foreach (var a in unlocks)
+        await _context.ExecuteInTransactionAsync(async ct =>
         {
-            if (alreadyStagedIds.Contains(a.Id)) continue;
-            _context.UserAchievements.Add(new UserAchievement
-            {
-                UserId = userId,
-                AchievementId = a.Id,
-                EarnedAt = DateTime.UtcNow
-            });
-        }
+            await _context.LockRewardsAsync(userId, ct);
+            // Another request can have earned the same ones since the first read.
+            var ids = unlocks.Select(a => a.Id).ToList();
+            var taken = await _context.UserAchievements
+                .Where(ua => ua.UserId == userId && ids.Contains(ua.AchievementId))
+                .Select(ua => ua.AchievementId)
+                .ToListAsync(ct);
+            unlocks.RemoveAll(a => taken.Contains(a.Id));
+            if (unlocks.Count == 0) return 0;
 
-        if (_notifications is not null)
-        {
-            foreach (var achievement in unlocks)
+            var now = DateTime.UtcNow;
+            foreach (var a in unlocks)
             {
-                var image = _cards is null ? null : await _cards.ImageUrlAsync(achievement, cancellationToken);
+                _context.UserAchievements.Add(new UserAchievement { UserId = userId, AchievementId = a.Id, EarnedAt = now });
+                if (_notifications is null) continue;
+                var image = _cards is null ? null : await _cards.ImageUrlAsync(a, ct);
                 await _notifications.SendAsync(
-                    new NotificationSend(userId, "achievement_unlocked", NotificationMessages.Achievement(achievement, image), NotificationMessages.AchievementsPath),
-                    cancellationToken);
+                    new NotificationSend(userId, "achievement_unlocked", NotificationMessages.Achievement(a, image), NotificationMessages.AchievementsPath),
+                    ct);
             }
-        }
 
-        await _context.SaveChangesAsync(cancellationToken);
+            return await _context.SaveChangesAsync(ct);
+        }, cancellationToken);
 
         return unlocks
             .Select(a => new UnlockedAchievement(a.Id, a.Name, a.Description, _urls.Asset(a.IconUrl), a.Points, a.Category, a.Slug, ShippedBadge.Key(a.IconUrl) is not null))
