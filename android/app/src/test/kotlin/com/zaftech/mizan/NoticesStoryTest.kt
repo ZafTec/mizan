@@ -235,9 +235,9 @@ class NoticesStoryTest {
 
     private fun await(node: SemanticsMatcher) = compose.waitUntilAtLeastOneExists(node, WAIT)
 
-    private fun await(condition: () -> Boolean) {
+    private fun await(condition: () -> Boolean) = compose.waitUntil(WAIT) {
         compose.waitForIdle()
-        compose.waitUntil(WAIT, condition)
+        condition()
     }
 
     private companion object {
