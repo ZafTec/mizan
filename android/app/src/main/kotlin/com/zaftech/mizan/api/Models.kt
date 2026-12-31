@@ -292,6 +292,33 @@ data class Suggestion(
     val calories: Double? = null,
 )
 
+/** What to eat for the rest of today. */
+@Serializable
+data class MealIdeas(val suggestions: List<MealIdea> = emptyList(), val note: String? = null)
+
+/** A recipe or a food with an amount, or with [planEntryId] a meal that the plan has for today. */
+@Serializable
+data class MealIdea(
+    val title: String,
+    val description: String = "",
+    val reason: String = "",
+    val calories: Double,
+    val protein: Double,
+    val carbs: Double,
+    val fat: Double,
+    val recipeId: String? = null,
+    val servings: Double? = null,
+    val foodId: String? = null,
+    val grams: Double? = null,
+    val planEntryId: String? = null,
+    val planId: String? = null,
+    val overTarget: Boolean = false,
+) {
+    val isPlanned: Boolean get() = planId != null && planEntryId != null
+
+    fun toLog() = Suggestion(title, foodId, recipeId, grams, servings)
+}
+
 @Serializable
 data class LogFood(
     val entryDate: String,

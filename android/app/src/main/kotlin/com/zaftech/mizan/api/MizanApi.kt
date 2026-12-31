@@ -354,6 +354,17 @@ class MizanApi(
 
     suspend fun currentConversation(): CurrentConversation = read(url("Ai/conversation"))
 
+    /** The conversation of the guided setup, or null before the first word. There is one for each person. */
+    suspend fun setupConversation(): String? =
+        send(Request.Builder().url(url("Ai/onboarding"))).takeIf { it.isNotEmpty() }?.let { decodeAnswer<CreatedId>(it).id }
+
+    suspend fun setUp(threadId: String?, message: String, key: String): SetupTurn = decodeAnswer(
+        send(post("Ai/onboarding", MizanJson.encodeToString(AskChat(threadId, message))).header(IDEMPOTENCY_KEY, key), conversing),
+    )
+
+    suspend fun mealIdeas(key: String): MealIdeas =
+        decodeAnswer(send(post("Ai/suggestions", "{}").header(IDEMPOTENCY_KEY, key), patient))
+
     /** The one that was used last comes first. */
     suspend fun chatThreads(): List<ChatThread> = read(url("Ai/threads", "take" to 100))
 

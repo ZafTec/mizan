@@ -25,6 +25,13 @@ class FakeChat {
     /** What comes with the next answers. */
     @Volatile var extras = ""
 
+    /** What happened in the guided setup's next answer, as JSON. */
+    @Volatile var recorded = "[]"
+
+    /** The meal ideas that the next question gets. */
+    @Volatile var ideas = """{"suggestions":[]}"""
+    private var setup: Thread? = null
+
     private class Thread(val id: String, var title: String, val messages: MutableList<String> = mutableListOf())
 
     private val threads = mutableListOf<Thread>()
@@ -44,8 +51,16 @@ class FakeChat {
     /** A status and its body, or null for a call that is not about chatting. */
     fun answer(method: String, url: HttpUrl, body: String, key: String?): Pair<Int, String>? {
         val path = url.encodedPath.removePrefix("/api/Ai/")
-        val thread = path.substringAfter("threads/", "").takeIf { it.isNotEmpty() }?.let { id -> threads.find { it.id == id } }
+        val thread = path.substringAfter("threads/", "").takeIf { it.isNotEmpty() }?.let { id -> (threads + listOfNotNull(setup)).find { it.id == id } }
         return when {
+            "$method $path" == "GET onboarding" -> setup?.let { 200 to """{"id":"${it.id}"}""" } ?: (204 to "")
+            "$method $path" == "POST onboarding" -> {
+                val thread = setup ?: Thread("setup-1", "Getting set up").also { setup = it }
+                val reply = message(false, "How much do you weigh now?")
+                thread.messages += listOf(message(true, Json.parseToJsonElement(body).jsonObject["message"]!!.jsonPrimitive.content), reply)
+                200 to """{"threadId":"${thread.id}","reply":$reply,"performed":$recorded}"""
+            }
+            "$method $path" == "POST suggestions" -> refusal ?: (200 to ideas)
             "$method $path" == "GET consent" -> 200 to consent.toString()
             "$method $path" == "PUT consent" -> {
                 consent = Json.parseToJsonElement(body).jsonObject

@@ -41,6 +41,7 @@ import com.zaftech.mizan.api.Recipe
 import com.zaftech.mizan.api.RecipeDetails
 import com.zaftech.mizan.api.Reminder
 import com.zaftech.mizan.api.ShoppingItem
+import com.zaftech.mizan.api.Suggestion
 import com.zaftech.mizan.auth.GooglePicker
 import com.zaftech.mizan.auth.Session
 import com.zaftech.mizan.cooking.CookAlert
@@ -92,6 +93,8 @@ import com.zaftech.mizan.ui.household.HouseholdScreen
 import com.zaftech.mizan.ui.household.HouseholdViewModel
 import com.zaftech.mizan.ui.household.InviteScreen
 import com.zaftech.mizan.ui.household.InviteViewModel
+import com.zaftech.mizan.ui.ideas.IdeasScreen
+import com.zaftech.mizan.ui.ideas.IdeasViewModel
 import com.zaftech.mizan.ui.log.EstimateActions
 import com.zaftech.mizan.ui.log.EstimateScreen
 import com.zaftech.mizan.ui.log.EstimateViewModel
@@ -230,6 +233,7 @@ private data class LogKey(
     val mealType: String,
     val food: Food? = null,
     val recipe: Recipe? = null,
+    val idea: Suggestion? = null,
 ) : NavKey
 
 /** A meal for the assistant to work out: what the person said it was, or the address of a [photo] of it. */
@@ -288,6 +292,12 @@ private data class MoreKey(val visit: String) : NavKey
 /** Without [thread] the conversation that goes on, or a new one when [fresh], which differs for each, is set. */
 @Serializable
 private data class AskKey(val visit: String, val thread: String? = null, val fresh: String? = null) : NavKey
+
+@Serializable
+private data class SetupKey(val visit: String) : NavKey
+
+@Serializable
+private data class IdeasKey(val visit: String) : NavKey
 
 @Serializable
 private data class ChatsKey(val visit: String) : NavKey
@@ -588,6 +598,8 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                 open(key, LogKey(visit, state.date.toString(), meal ?: mealTypeAt(LocalTime.now().hour)))
             },
             onGoal = { open(key, GoalKey(visit)) },
+            onSetup = { open(key, SetupKey(visit)) },
+            onIdeas = { open(key, IdeasKey(visit)) },
             onAddWater = model::addWater,
             onRemove = model::remove,
             onAddMeasurement = { open(key, LogMeasurementKey(visit, state.date.toString())) },
@@ -607,6 +619,19 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
         )
     }
 
+    @Composable
+    fun ChatPage(opening: Opening, onBack: () -> Unit, onChats: (() -> Unit)?) {
+        val context = LocalContext.current
+        val photos = remember(context) { Photos(context) }
+        val model = viewModel { ChatViewModel(services.api, photos, opening, createSavedStateHandle()) }
+        val state by model.state.collectAsStateWithLifecycle()
+        LifecycleResumeEffect(model) {
+            model.refresh()
+            onPauseOrDispose { }
+        }
+        ChatScreen(state, model, photos::picture, onBack, onChats)
+    }
+
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
@@ -623,6 +648,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                     MoreActions(
                         onBack = { close(key) },
                         onAsk = { open(key, AskKey(visit)) },
+                        onIdeas = { open(key, IdeasKey(visit)) },
                         onHistory = { open(key, HistoryKey(visit)) },
                         onProgress = { open(key, TrendsKey(visit)) },
                         onHabits = { open(key, HabitsKey(visit)) },
@@ -644,22 +670,31 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                 )
             }
             entry<AskKey> { key ->
-                val context = LocalContext.current
-                val photos = remember(context) { Photos(context) }
-                val model = viewModel {
-                    val opening = when {
-                        key.thread != null -> Opening.Thread(key.thread)
-                        key.fresh != null -> Opening.New
-                        else -> Opening.Current
-                    }
-                    ChatViewModel(services.api, photos, opening, createSavedStateHandle())
+                val opening = when {
+                    key.thread != null -> Opening.Thread(key.thread)
+                    key.fresh != null -> Opening.New
+                    else -> Opening.Current
                 }
+                ChatPage(opening, onBack = { close(key) }, onChats = { open(key, ChatsKey(visit)) })
+            }
+            entry<SetupKey> { key -> ChatPage(Opening.Setup, onBack = { close(key) }, onChats = null) }
+            entry<IdeasKey> { key ->
+                val model = viewModel { IdeasViewModel(services.api) }
                 val state by model.state.collectAsStateWithLifecycle()
-                LifecycleResumeEffect(model) {
-                    model.refresh()
-                    onPauseOrDispose { }
-                }
-                ChatScreen(state, model, photos::picture, onBack = { close(key) }, onChats = { open(key, ChatsKey(visit)) })
+                IdeasScreen(
+                    state,
+                    onBack = { close(key) },
+                    onAsk = model::ask,
+                    onAllow = model::allow,
+                    onLog = { idea ->
+                        if (idea.isPlanned) {
+                            model.log(idea)
+                        } else {
+                            val meal = mealTypeAt(LocalTime.now().hour)
+                            open(key, LogKey(visit, LocalDate.now().toString(), meal, idea = idea.toLog()))
+                        }
+                    },
+                )
             }
             entry<ChatsKey> { key ->
                 val model = viewModel { ChatsViewModel(services.api) }
@@ -1010,7 +1045,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
             }
             entry<LogKey> { key ->
                 val context = LocalContext.current
-                val model = viewModel { LogViewModel(services.api, LocalDate.parse(key.date), key.mealType, key.food, key.recipe) }
+                val model = viewModel { LogViewModel(services.api, LocalDate.parse(key.date), key.mealType, key.food, key.recipe, key.idea) }
                 val state by model.state.collectAsStateWithLifecycle()
                 val actions = remember(model) {
                     LogActions(
@@ -1023,7 +1058,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onSuggestion = model::choose,
                         onAmount = model::setAmount,
                         // Opened for one food or recipe, there is no search to go back to.
-                        onClearChoice = { if (key.food == null && key.recipe == null) model.clearChoice() else close(key) },
+                        onClearChoice = { if (key.food == null && key.recipe == null && key.idea == null) model.clearChoice() else close(key) },
                         onSave = model::save,
                         onAddFood = { name ->
                             open(key, EditFoodKey(visit, name = name, log = key.copy(mealType = model.state.value.mealType)))
@@ -1090,7 +1125,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                 val model = viewModel { GoalViewModel(services.api) }
                 val state by model.state.collectAsStateWithLifecycle()
                 LaunchedEffect(state.finished) { if (state.finished) close(key) }
-                GoalScreen(state, model, onBack = { close(key) })
+                GoalScreen(state, model, onBack = { close(key) }, onSetup = { open(key, SetupKey(visit)) })
             }
             entry<WorkoutsKey> { key ->
                 val model = viewModel { WorkoutsViewModel(services.api, services.workouts) }
