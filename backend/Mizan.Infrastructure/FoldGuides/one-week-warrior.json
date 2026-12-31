@@ -3,7 +3,7 @@
  "title": "Samurai helmet",
  "paper": "one square sheet, 15 cm",
  "origin": "Traditional",
- "seconds": 35.4,
+ "seconds": 40.8,
  "steps": [
   {
    "text": "Coloured side down, fold the top corner down to the bottom corner.",
@@ -32,6 +32,10 @@
   {
    "text": "Fold the last corner up behind.",
    "start": 28.9
+  },
+  {
+   "text": "Open the helmet from below, so that it stands round. Bend the horns towards you.",
+   "start": 31.8
   }
  ]
 }

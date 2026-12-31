@@ -3,7 +3,7 @@
  "title": "Puppy",
  "paper": "one square sheet, 15 cm",
  "origin": "Traditional",
- "seconds": 22.9,
+ "seconds": 34.7,
  "steps": [
   {
    "text": "Coloured side down, fold the top corner down to the bottom corner.",
@@ -14,12 +14,20 @@
    "start": 7.9
   },
   {
-   "text": "Fold the tip of the front layer up. This is the nose.",
+   "text": "Fold the tip of the front layer up. This is the muzzle.",
    "start": 12.15
   },
   {
-   "text": "Fold the chin back behind.",
+   "text": "Fold the end of the muzzle back down a little. This is the nose.",
    "start": 16.65
+  },
+  {
+   "text": "Fold the last corner behind.",
+   "start": 21.7
+  },
+  {
+   "text": "Lift the ears a little and bend the head along the middle. Then draw two eyes and colour the nose.",
+   "start": 24.4
   }
  ]
 }

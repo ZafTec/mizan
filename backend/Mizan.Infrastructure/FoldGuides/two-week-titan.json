@@ -3,7 +3,7 @@
  "title": "Whale",
  "paper": "one square sheet, 15 cm",
  "origin": "Traditional",
- "seconds": 31.2,
+ "seconds": 35.8,
  "steps": [
   {
    "text": "Coloured side down, with a corner at the right. Fold the two edges at that corner to the middle line.",
@@ -24,6 +24,10 @@
   {
    "text": "Open the point a little and push it up between its two sides, along that crease. This is the tail.",
    "start": 20.95
+  },
+  {
+   "text": "Draw an eye. Bend the head and the tail back a little.",
+   "start": 27.65
   }
  ]
 }

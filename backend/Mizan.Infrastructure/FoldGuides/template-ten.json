@@ -3,7 +3,7 @@
  "title": "Envelope",
  "paper": "one square sheet, 15 cm",
  "origin": "Traditional",
- "seconds": 20.9,
+ "seconds": 23.6,
  "steps": [
   {
    "text": "Coloured side down, fold the left and right corners to the middle.",
@@ -16,6 +16,10 @@
   {
    "text": "Fold the top corner down for the flap. A card with your program fits inside.",
    "start": 11.9
+  },
+  {
+   "text": "Lift the flap a little.",
+   "start": 17.25
   }
  ]
 }
