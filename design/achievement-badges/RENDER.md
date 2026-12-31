@@ -1,13 +1,5 @@
 # Render the badges on a computer with a graphics card
 
-ONE BADGE MORE (issue #386). The second run is right, apart from a bright speck on the ninja star, where a tucked tip showed through. It is mended in `models.py`. Finish the second run, pull this commit, and draw that badge again:
-
-```powershell
-uv run --python 3.13 --with-requirements requirements.txt python render.py monthly-master --guide --out .build/full2
-```
-
-Push it to the folder `full` on `render/badge-fidelity`, over the old one, with the commit message "third run, ninja star". (This paragraph goes before the merge.)
-
 The whole set takes a processor most of a day and a graphics card about an hour. `package.py` then puts the pictures into the app and the API.
 
 You need `uv`, `git`, and `ffmpeg` on the path with `libx264` and `libvpx-vp9`. Blender itself comes as the Python package `bpy`; do not install Blender.

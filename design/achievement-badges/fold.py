@@ -187,12 +187,18 @@ class State:
                 seen.append(i)
                 i = max((j for a, j in up if a == i), key=lambda j: lev[j])
             ring = seen[seen.index(i):] + [i]
-            area = lambda p: self.faces[p[0]].fshape.intersection(self.faces[p[1]].fshape).area
+            area = lambda p: overlap(self.faces[p[0]].fshape, self.faces[p[1]].fshape).area
             up.remove(min(zip(ring[:-1], ring[1:]), key=area))
 
     def bounds(self):
         pts = np.vstack([f.folded for f in self.faces])
         return pts.min(0), pts.max(0)
+
+
+def overlap(a, b):
+    """The common part of two facets. The grid is needed: without it GEOS can answer with a whole facet when two facets
+    only share an edge and their corners differ in the last digit, as they do from one platform to another."""
+    return shapely.intersection(a, b, grid_size=GRID / 10)
 
 
 def overlap_pairs(faces):
@@ -203,7 +209,7 @@ def overlap_pairs(faces):
         a, b = boxes[i], boxes[j]
         if a[2] < b[0] + EPS or b[2] < a[0] + EPS or a[3] < b[1] + EPS or b[3] < a[1] + EPS:
             continue
-        x = faces[i].fshape.intersection(faces[j].fshape)
+        x = overlap(faces[i].fshape, faces[j].fshape)
         if x.area > 1e-6:
             out[(i, j)] = x
     return out
@@ -254,7 +260,7 @@ def constraints(faces, pairs):
     triples = []
     for (a, b), x in pairs.items():
         for c in near[a] & near[b]:
-            if c > b and x.intersection(faces[c].fshape).area > 1e-6:
+            if c > b and overlap(x, faces[c].fshape).area > 1e-6:
                 triples.append((a, b, c))
     return equal, parity, triples
 
@@ -358,7 +364,7 @@ def inherit(new, old_faces, old_above, reverse=False):
     kids = []
     for f in new:
         kids.append([k for k, g in enumerate(old_faces)
-                     if g.sheet == f.sheet and g.shape.intersection(f.shape).area > 1e-7])
+                     if g.sheet == f.sheet and overlap(g.shape, f.shape).area > 1e-7])
     out = {}
     for (i, j) in pairs:
         votes = set()
@@ -366,11 +372,11 @@ def inherit(new, old_faces, old_above, reverse=False):
             for b in kids[j]:
                 if a != b and old_above[a, b] != 0:
                     # do the parts of a in i and of b in j overlap?
-                    pa = old_faces[a].shape.intersection(new[i].shape)
-                    pb = old_faces[b].shape.intersection(new[j].shape)
+                    pa = overlap(old_faces[a].shape, new[i].shape)
+                    pb = overlap(old_faces[b].shape, new[j].shape)
                     fa = shapely.transform(pa, new[i].at)
                     fb = shapely.transform(pb, new[j].at)
-                    if fa.intersection(fb).area > 1e-7:
+                    if overlap(fa, fb).area > 1e-7:
                         votes.add(int(old_above[a, b]))
         out[(i, j)] = votes
     return pairs, out

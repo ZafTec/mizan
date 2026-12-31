@@ -36,6 +36,8 @@ Every model is a traditional one that has no known designer, or was made for Miz
 uv run --python 3.13 --with-requirements requirements.txt python check.py
 ```
 
+`check.py --shake 3` folds each model three more times with every crease moved in the last digit. Run it after a change to a model: another computer rounds that digit in its own way.
+
 What the check does not know is how paper feels: whether a thick stack is hard to crease, or a pocket hard to open. Paper that bends in a curve is drawn, not proved: the mouth of the cup, a flap that trails while it moves, a curled wing, and the slight waves in every sheet. The pleats of the stars are exact: each slice keeps its angle and stays flat.
 
 ## The files that ship

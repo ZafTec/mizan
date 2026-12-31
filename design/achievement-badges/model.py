@@ -439,7 +439,7 @@ def relayer(mesh, A, target, late, D0):
             if f in S and g in S: up[(f, g)] = -s * sg[f]          # s > 0: g on the front of f
         for i, f in enumerate(grp):
             for g in grp[i + 1:]:
-                if (f, g) in up or (g, f) in up or S[f].intersection(S[g]).area < 1e-5: continue
+                if (f, g) in up or (g, f) in up or F.overlap(S[f], S[g]).area < 1e-5: continue
                 a = A.above[mesh.fa[f], mesh.fa[g]]
                 # still in the same position towards each other as in the flat model?
                 x = np.r_[mesh.V[mesh.F[g]].mean(0)]
@@ -653,8 +653,8 @@ def _tuck_tips(self, mover, under, c, valley):
     for i, f in enumerate(A.faces):
         if f.sheet == mover:
             for p in f.folded:
-                tips.append((np.linalg.norm(p - c), tuple(np.round(p, 6))))
-    far = sorted({t for t in tips}, reverse=True)[:2]
+                tips.append((round(np.linalg.norm(p - c), 6), tuple(np.round(p, 6))))
+    far = sorted(set(tips), key=lambda t: (-t[0], t[1]))[:2]
     for _, p in far:
         p = np.array(p); ax = int(np.argmax(np.abs(p - c))); sg = np.sign(p[ax] - c[ax])
         e = np.zeros(2); e[1 - ax] = 1; q = np.array(c, float); q[ax] += sg * .25
