@@ -1,0 +1,33 @@
+{
+ "key": "getting-started",
+ "title": "Masu box",
+ "paper": "one square sheet, 15 cm",
+ "origin": "Traditional",
+ "seconds": 39.8,
+ "steps": [
+  {
+   "text": "Coloured side down, fold all four corners to the middle.",
+   "start": 3.4
+  },
+  {
+   "text": "Fold each side to the middle and unfold. Do it for all four sides.",
+   "start": 9.9
+  },
+  {
+   "text": "Open the left and right corners out flat.",
+   "start": 18.8
+  },
+  {
+   "text": "Stand the two long sides up.",
+   "start": 22.5
+  },
+  {
+   "text": "Lift one end. The corners fold in by themselves. Fold the point over the wall and down to the middle.",
+   "start": 25.4
+  },
+  {
+   "text": "Do the same at the other end.",
+   "start": 32.1
+  }
+ ]
+}

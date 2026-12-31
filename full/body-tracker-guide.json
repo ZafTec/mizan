@@ -1,0 +1,33 @@
+{
+ "key": "body-tracker",
+ "title": "Butterfly",
+ "paper": "one square sheet, 15 cm",
+ "origin": "Traditional",
+ "seconds": 35.5,
+ "steps": [
+  {
+   "text": "Coloured side down, fold in half corner to corner and unfold. Do it both ways.",
+   "start": 3.4
+  },
+  {
+   "text": "Fold in half behind, top edge to bottom edge, and unfold.",
+   "start": 8.75
+  },
+  {
+   "text": "Push the two sides in along these creases and bring the top edge down. The sheet lies flat as a triangle.",
+   "start": 13.0
+  },
+  {
+   "text": "Fold the two front corners down at a slant. These are the lower wings.",
+   "start": 19.95
+  },
+  {
+   "text": "Fold in half and unfold.",
+   "start": 25.0
+  },
+  {
+   "text": "Pinch a narrow body along the middle and lift the wings.",
+   "start": 27.7
+  }
+ ]
+}
