@@ -4,7 +4,7 @@
 
 ## Link an account
 
-1. Open `/profile/settings/telegram` in the app and request a code.
+1. Open `/profile/settings/telegram` on the website, or **Settings → Telegram** in the Android app, and request a code.
 2. Follow the generated `t.me/<bot>?start=<code>` link. Codes are single-use and expire after five minutes.
 3. Telegram sends `/start <code>`; the bot resolves it through `/api/Telegram/resolve` and links the Telegram user to the signed-in Mizan account.
 
