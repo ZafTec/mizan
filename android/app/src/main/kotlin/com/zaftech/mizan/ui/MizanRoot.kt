@@ -1,5 +1,6 @@
 package com.zaftech.mizan.ui
 
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -27,13 +28,17 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import com.zaftech.mizan.R
+import com.zaftech.mizan.Alarms
 import com.zaftech.mizan.Photos
+import com.zaftech.mizan.R
 import com.zaftech.mizan.Services
 import com.zaftech.mizan.api.Food
 import com.zaftech.mizan.api.FoodPrice
+import com.zaftech.mizan.api.Recipe
+import com.zaftech.mizan.api.RecipeDetails
 import com.zaftech.mizan.auth.GooglePicker
 import com.zaftech.mizan.auth.Session
+import com.zaftech.mizan.cooking.CookAlert
 import com.zaftech.mizan.ui.body.LogMeasurementScreen
 import com.zaftech.mizan.ui.body.LogMeasurementViewModel
 import com.zaftech.mizan.ui.body.MeasurementsScreen
@@ -66,6 +71,14 @@ import com.zaftech.mizan.ui.log.MealSource
 import com.zaftech.mizan.ui.log.mealTypeAt
 import com.zaftech.mizan.ui.more.MoreActions
 import com.zaftech.mizan.ui.more.MoreScreen
+import com.zaftech.mizan.ui.recipes.CookingScreen
+import com.zaftech.mizan.ui.recipes.EditRecipeScreen
+import com.zaftech.mizan.ui.recipes.EditRecipeViewModel
+import com.zaftech.mizan.ui.recipes.RecipeActions
+import com.zaftech.mizan.ui.recipes.RecipeScreen
+import com.zaftech.mizan.ui.recipes.RecipeViewModel
+import com.zaftech.mizan.ui.recipes.RecipesScreen
+import com.zaftech.mizan.ui.recipes.RecipesViewModel
 import com.zaftech.mizan.ui.signin.ConfirmEmailScreen
 import com.zaftech.mizan.ui.signin.EmailSignInScreen
 import com.zaftech.mizan.ui.signin.ForgotPasswordScreen
@@ -99,12 +112,12 @@ import com.zaftech.mizan.ui.workouts.WorkoutsViewModel
 import com.zaftech.mizan.ui.workouts.toRow
 import com.zaftech.mizan.workouts.RestAlert
 import com.zaftech.mizan.workouts.add
-import com.zaftech.mizan.workouts.swapExercise
 import com.zaftech.mizan.workouts.emptyDraft
-import kotlinx.serialization.Serializable
+import com.zaftech.mizan.workouts.swapExercise
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
+import kotlinx.serialization.Serializable
 
 private const val PRIVACY_POLICY = "https://zaftech.co/privacy"
 private const val TERMS_OF_SERVICE = "https://zaftech.co/terms"
@@ -130,7 +143,13 @@ internal data object ForgotPasswordKey : NavKey
 private data class TodayKey(val visit: String) : NavKey
 
 @Serializable
-private data class LogKey(val visit: String, val date: String, val mealType: String, val food: Food? = null) : NavKey
+private data class LogKey(
+    val visit: String,
+    val date: String,
+    val mealType: String,
+    val food: Food? = null,
+    val recipe: Recipe? = null,
+) : NavKey
 
 /** A meal for the assistant to work out: what the person said it was, or the address of a [photo] of it. */
 @Serializable
@@ -164,6 +183,19 @@ private data class FoodKey(val visit: String, val id: String) : NavKey
 /** Without a [food] it adds one, called [name] to begin with and logged next when it was missing in [log]. */
 @Serializable
 private data class EditFoodKey(val visit: String, val food: Food? = null, val name: String = "", val log: LogKey? = null) : NavKey
+
+@Serializable
+private data class RecipesKey(val visit: String) : NavKey
+
+@Serializable
+private data class RecipeKey(val visit: String, val id: String) : NavKey
+
+/** Without a [recipe] it writes a new one. */
+@Serializable
+private data class EditRecipeKey(val visit: String, val recipe: RecipeDetails? = null) : NavKey
+
+@Serializable
+private data class CookKey(val visit: String, val id: String) : NavKey
 
 @Serializable
 private data class ReportPriceKey(val visit: String, val food: Food, val price: FoodPrice) : NavKey
@@ -303,6 +335,15 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
     }
     val training by services.workouts.state.collectAsStateWithLifecycle()
 
+    val cookAsked by services.cookAsked.collectAsStateWithLifecycle()
+    LaunchedEffect(cookAsked) {
+        val key = CookKey(visit, cookAsked ?: return@LaunchedEffect)
+        services.cookAsked.value = null
+        // The one page of this recipe may lie under others, such as the log.
+        backStack.remove(key)
+        backStack.add(key)
+    }
+
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
@@ -346,6 +387,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onBack = { close(key) },
                         onAsk = { open(key, AskKey(visit)) },
                         onFoods = { open(key, FoodsKey(visit)) },
+                        onRecipes = { open(key, RecipesKey(visit)) },
                         onGoal = { open(key, GoalKey(visit)) },
                         onWorkouts = { open(key, WorkoutsKey(visit)) },
                         onMeasurements = { open(key, MeasurementsKey(visit)) },
@@ -441,6 +483,79 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                 }
                 EditFoodScreen(state, isNew = key.food == null, onBack = { close(key) }, model::change, model::save)
             }
+            entry<RecipesKey> { key ->
+                val model = viewModel { RecipesViewModel(services.api) }
+                val state by model.state.collectAsStateWithLifecycle()
+                LifecycleResumeEffect(model) {
+                    model.refresh()
+                    onPauseOrDispose { }
+                }
+                RecipesScreen(
+                    state,
+                    model,
+                    onBack = { close(key) },
+                    onRecipe = { open(key, RecipeKey(visit, it.id)) },
+                    onAdd = { open(key, EditRecipeKey(visit)) },
+                )
+            }
+            entry<RecipeKey> { key ->
+                val context = LocalContext.current
+                val model = viewModel { RecipeViewModel(services.api, key.id) }
+                val picture by model.picture.collectAsStateWithLifecycle()
+                val kitchen by services.kitchen.state.collectAsStateWithLifecycle()
+                RecipeScreen(
+                    loaded(model) { close(key) },
+                    picture,
+                    isCooking = kitchen.orEmpty().any { it.recipe.id == key.id && !it.isIdle },
+                    RecipeActions(
+                        onBack = { close(key) },
+                        onRefresh = model::refresh,
+                        onLog = {
+                            val recipe = Recipe(it.id, it.title, it.nutrition)
+                            open(key, LogKey(visit, LocalDate.now().toString(), mealTypeAt(LocalTime.now().hour), recipe = recipe))
+                        },
+                        onCook = {
+                            services.kitchen.open(it)
+                            open(key, CookKey(visit, it.id))
+                        },
+                        onPin = model::togglePin,
+                        onShare = { shareLink(context, it.title, services.recipePage(it.slug)) },
+                        onEdit = { open(key, EditRecipeKey(visit, it)) },
+                        onSaveAsFood = model::saveAsFood,
+                        onDelete = model::delete,
+                        onSource = openPage,
+                    ),
+                )
+            }
+            entry<EditRecipeKey> { key ->
+                val model = viewModel { EditRecipeViewModel(services.api, key.recipe) }
+                val state by model.state.collectAsStateWithLifecycle()
+                val search = viewModel { FoodsViewModel(services.api).also { it.refresh() } }
+                val foods by search.state.collectAsStateWithLifecycle()
+                LaunchedEffect(state.saved) {
+                    val saved = state.saved ?: return@LaunchedEffect
+                    if (backStack.lastOrNull() != key) return@LaunchedEffect
+                    backStack.removeLastOrNull()
+                    if (key.recipe == null) backStack.add(RecipeKey(visit, saved))
+                }
+                EditRecipeScreen(
+                    state, foods, isNew = key.recipe == null, onBack = { close(key) }, model::change, search::search, model::save,
+                )
+            }
+            entry<CookKey> { key ->
+                val kitchen by services.kitchen.state.collectAsStateWithLifecycle()
+                val alert = askForAlerts(
+                    services.cookAlert?.alarms,
+                    { CookAlert.watched = if (it) key.id else null },
+                    notices.onNotifications,
+                )
+                val cooking = kitchen?.find { it.recipe.id == key.id }
+                val gone = kitchen != null && cooking == null
+                LaunchedEffect(gone) { if (gone) close(key) }
+                if (cooking != null) {
+                    CookingScreen(cooking, alert, onBack = { close(key) }, onChange = { services.kitchen.update(key.id, it) })
+                }
+            }
             entry<ReportPriceKey> { key ->
                 val model = viewModel { ReportPriceViewModel(services.api, key.food.id, key.price.quantity, key.price.unit) }
                 val state by model.state.collectAsStateWithLifecycle()
@@ -448,7 +563,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
             }
             entry<LogKey> { key ->
                 val context = LocalContext.current
-                val model = viewModel { LogViewModel(services.api, LocalDate.parse(key.date), key.mealType, key.food) }
+                val model = viewModel { LogViewModel(services.api, LocalDate.parse(key.date), key.mealType, key.food, key.recipe) }
                 val state by model.state.collectAsStateWithLifecycle()
                 val actions = remember(model) {
                     LogActions(
@@ -460,8 +575,8 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onRecipe = model::choose,
                         onSuggestion = model::choose,
                         onAmount = model::setAmount,
-                        // Opened for one food, there is no search to go back to.
-                        onClearChoice = { if (key.food == null) model.clearChoice() else close(key) },
+                        // Opened for one food or recipe, there is no search to go back to.
+                        onClearChoice = { if (key.food == null && key.recipe == null) model.clearChoice() else close(key) },
                         onSave = model::save,
                         onAddFood = { name ->
                             open(key, EditFoodKey(visit, name = name, log = key.copy(mealType = model.state.value.mealType)))
@@ -573,7 +688,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                 val end by model.state.collectAsStateWithLifecycle()
                 val performance by model.performance.collectAsStateWithLifecycle()
                 val unnamed = stringResource(R.string.workout)
-                val alert = askForRestAlert(services.restAlert, notices.onNotifications)
+                val alert = askForAlerts(services.restAlert?.alarms, { RestAlert.watched = it }, notices.onNotifications)
                 // Counts the visits to the exercises; not set while the session itself shows.
                 var picks by rememberSaveable { mutableIntStateOf(0) }
                 var picking by rememberSaveable { mutableStateOf(false) }
@@ -713,23 +828,28 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
     )
 }
 
+private fun shareLink(context: Context, title: String, address: String) {
+    val link = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, title).putExtra(Intent.EXTRA_TEXT, address)
+    context.startActivity(Intent.createChooser(link, null))
+}
+
 /**
- * While the session shows, the end of a rest needs no notification. The answer asks the person to let the
- * phone alert them the rest of the time: null once it does.
+ * While the page shows, [onWatched] says so: the end of a rest or a timer then needs no notification. The
+ * answer asks the person to let the phone alert them the rest of the time: null once it does.
  */
 @Composable
-private fun askForRestAlert(alert: RestAlert?, onNotifications: () -> Unit): (() -> Unit)? {
+private fun askForAlerts(alarms: Alarms?, onWatched: (Boolean) -> Unit, onNotifications: () -> Unit): (() -> Unit)? {
     val context = LocalContext.current
     var notifications by remember { mutableStateOf(true) }
     var exact by remember { mutableStateOf(true) }
-    LifecycleResumeEffect(alert) {
-        RestAlert.watched = true
+    LifecycleResumeEffect(alarms) {
+        onWatched(true)
         // Both change only in a dialog or the settings, from which the person comes back.
-        if (alert != null) {
-            notifications = alert.notificationsAllowed
-            exact = alert.exactAllowed
+        if (alarms != null) {
+            notifications = alarms.notificationsAllowed
+            exact = alarms.exactAllowed
         }
-        onPauseOrDispose { RestAlert.watched = false }
+        onPauseOrDispose { onWatched(false) }
     }
     return when {
         !notifications -> onNotifications

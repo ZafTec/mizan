@@ -48,6 +48,9 @@
         <receiver
             android:name=".workouts.RestReceiver"
             android:exported="false" />
+        <receiver
+            android:name=".cooking.CookReceiver"
+            android:exported="false" />
         <!-- No token exists until someone signs in. -->
         <meta-data
             android:name="firebase_messaging_auto_init_enabled"

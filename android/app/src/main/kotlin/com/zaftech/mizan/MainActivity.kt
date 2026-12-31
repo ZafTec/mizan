@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
     private fun handle(intent: Intent) {
         // Reopening from Recents delivers the old intent again.
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        intent.getStringExtra(COOK)?.let { services.cookAsked.value = it }
         webPageFor(intent.getStringExtra(PushService.LINK_EXTRA), BuildConfig.PUBLIC_ORIGIN)?.let(::openBrowser)
     }
 
@@ -94,5 +95,10 @@ class MainActivity : ComponentActivity() {
         true
     } catch (_: ActivityNotFoundException) {
         false
+    }
+
+    companion object {
+        /** The id of the recipe to go on cooking. */
+        const val COOK = "cook"
     }
 }

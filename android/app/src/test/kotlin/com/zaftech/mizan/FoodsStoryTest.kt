@@ -63,7 +63,7 @@ class FoodsStoryTest {
         compose.onNodeWithText("Log entry").performClick()
         await("Search foods and recipes")
         field("Search foods and recipes").performTextInput("Kolo")
-        await("Results")
+        await("No food or recipe matches “Kolo”.")
         scrollTo("Add a food")
         compose.onNodeWithText("Add a food").performClick()
 
