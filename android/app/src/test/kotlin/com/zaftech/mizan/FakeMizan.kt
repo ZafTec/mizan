@@ -2,6 +2,9 @@ package com.zaftech.mizan
 
 import com.zaftech.mizan.auth.AuthRecord
 import com.zaftech.mizan.auth.AuthStore
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -25,6 +28,12 @@ class MemoryAuthStore(@Volatile var record: AuthRecord = AuthRecord()) : AuthSto
 
 /** Where the workout in progress is kept: a new place for every test. */
 fun workoutFile(): File = Files.createTempDirectory("mizan").resolve("workout").toFile()
+
+/** One task at a time. Windows refuses to replace a file that is being read, so a story reads where the app writes. */
+fun oneAtATime(): CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
+
+/** The file's text, read on the [io] that the app writes it on, or nothing while there is no file. */
+fun File.textOn(io: CoroutineDispatcher): String = runBlocking(io) { if (exists()) readText() else "" }
 
 /** What the app sent, read once: a recorded body can only be consumed one time. */
 data class Sent(val line: String, val body: String, val bearer: String?, val idempotencyKey: String?)
@@ -71,6 +80,7 @@ class FakeMizan : AutoCloseable {
     val gym = FakeGym()
 
     val foods = FakeFoods()
+    val recipes = FakeRecipes()
 
     val assistant = FakeAssistant()
 
@@ -126,6 +136,9 @@ class FakeMizan : AutoCloseable {
 
         foods.answer(request.method, request.url, body)?.let { (status, answer) -> return json(answer, status) }
 
+        if (recipesFail && line == "GET /api/Recipes") return json("{}", 503)
+        recipes.answer(request.method, request.url, body)?.let { (status, answer) -> return json(answer, status) }
+
         chat.answer(request.method, request.url, body, key)?.let { (status, answer) ->
             val lost = chat.losesAnswers && line.startsWith("POST /api/Ai/chat")
             return if (lost) MockResponse.Builder().onResponseStart(SocketEffect.ShutdownConnection).build() else json(answer, status)
@@ -172,9 +185,6 @@ class FakeMizan : AutoCloseable {
                 json("""{"drink":{},"day":${hydration()}}""")
             }
             "GET /api/Meals/suggestions" -> json("""{"mealType":"LUNCH","quick":[],"paired":[]}""")
-            "GET /api/Recipes" -> if (recipesFail) json("{}", 503) else json(
-                """{"items":[{"id":"mujaddara","slug":"mujaddara","title":"Mujaddara","servings":4,"nutrition":{"caloriesPerServing":420.4}}],"totalCount":1}""",
-            )
             "POST /api/Meals/preview" -> json("""{"lines":[],"calories":195,"proteinGrams":4,"carbsGrams":42,"fatGrams":0,"complete":true}""")
             "POST /api/Nutrition/log", "POST /api/Meals" -> {
                 loggedByKey.putIfAbsent(checkNotNull(key), body)

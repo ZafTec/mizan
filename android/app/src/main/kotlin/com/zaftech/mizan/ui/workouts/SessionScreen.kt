@@ -224,7 +224,7 @@ private fun Steps(draft: WorkoutDraft, current: Int) {
  * otherwise be cleared at once, and its notification with it.
  */
 @Composable
-private fun secondsOfTheClock(): State<Instant> {
+internal fun secondsOfTheClock(): State<Instant> {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     return produceState(Instant.now(), lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {

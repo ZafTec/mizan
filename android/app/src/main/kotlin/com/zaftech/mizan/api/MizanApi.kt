@@ -73,6 +73,41 @@ class MizanApi(
     suspend fun searchRecipes(term: String): List<Recipe> =
         read<RecipePage>(url("Recipes", "SearchTerm" to term, "Page" to 1, "PageSize" to RESULTS)).items
 
+    /** Without [sortBy], the pinned and the last used ones come first. */
+    suspend fun recipes(term: String, pinned: Boolean, sortBy: String?, sortOrder: String?, page: Int, pageSize: Int): RecipePage {
+        val filters = listOfNotNull(
+            term.takeIf { it.isNotEmpty() }?.let { "SearchTerm" to it },
+            if (pinned) "FavoritesOnly" to true else null,
+            sortBy?.let { "SortBy" to it },
+            sortOrder?.let { "SortOrder" to it },
+            "Page" to page,
+            "PageSize" to pageSize,
+        )
+        return read(url("Recipes", *filters.toTypedArray()))
+    }
+
+    suspend fun recipe(id: String): RecipeDetails = read(url("Recipes/$id"))
+
+    suspend fun createRecipe(recipe: SaveRecipe, key: String): String =
+        decodeAnswer<CreatedId>(send(post("Recipes", MizanJson.encodeToString(recipe)).header(IDEMPOTENCY_KEY, key))).id
+
+    suspend fun changeRecipe(id: String, recipe: SaveRecipe) {
+        send(put("Recipes/$id", MizanJson.encodeToString(recipe)))
+    }
+
+    suspend fun deleteRecipe(id: String) {
+        send(Request.Builder().url(url("Recipes/$id")).delete())
+    }
+
+    /** Pins the recipe, or lets it go when it is pinned. */
+    suspend fun togglePin(id: String) {
+        send(post("Recipes/$id/favorite", "{}"))
+    }
+
+    /** Makes the finished batch a food of the person's own, weighed at [yieldGrams]. */
+    suspend fun saveAsFood(id: String, yieldGrams: Double): String =
+        decodeAnswer<SavedPreparation>(send(post("Recipes/$id/preparation", MizanJson.encodeToString(BatchWeight(yieldGrams))))).foodId
+
     suspend fun suggestions(mealType: String, date: LocalDate): List<Suggestion> =
         read<Suggestions>(url("Meals/suggestions", "mealType" to mealType, "date" to date, "count" to 8)).quick
 

@@ -10,6 +10,9 @@ import com.zaftech.mizan.auth.Auth
 import com.zaftech.mizan.auth.AuthStore
 import com.zaftech.mizan.auth.KeystoreAuthStore
 import com.zaftech.mizan.auth.Session
+import com.zaftech.mizan.cooking.CookAlert
+import com.zaftech.mizan.cooking.Kitchen
+import com.zaftech.mizan.cooking.KitchenTimer
 import com.zaftech.mizan.push.Push
 import com.zaftech.mizan.push.PushSetup
 import com.zaftech.mizan.push.firebaseTokens
@@ -23,8 +26,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
@@ -40,6 +45,8 @@ class MizanApp : Application() {
             File(noBackupFilesDir, "workout"),
             push,
             restAlert = RestAlert(this),
+            cookAlert = CookAlert(this),
+            cookingFile = File(noBackupFilesDir, "cooking"),
         )
     }
     val updates by lazy { StoreUpdates(AppUpdateManagerFactory.create(this)) }
@@ -47,6 +54,7 @@ class MizanApp : Application() {
     override fun onCreate() {
         super.onCreate()
         RestAlert(this).createChannel()
+        CookAlert(this).createChannel()
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(
                 getString(R.string.notification_channel),
@@ -57,28 +65,44 @@ class MizanApp : Application() {
     }
 }
 
-/** What the screens need, made once for the process. Without [pushSetup] the app has no push, without [restAlert] no alarm. */
+/** What the screens need, made once for the process. Without [pushSetup] the app has no push, without the alerts no alarms. */
 class Services(
-    publicOrigin: String,
+    private val publicOrigin: String,
     apiOrigin: String,
     store: AuthStore,
     workoutFile: File,
     pushSetup: PushSetup? = null,
     io: CoroutineDispatcher = Dispatchers.IO,
     val restAlert: RestAlert? = null,
+    val cookAlert: CookAlert? = null,
+    cookingFile: File = File(workoutFile.path + "-cooking"),
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val http = OkHttpClient()
     val auth = Auth(apiOrigin, http, store, scope, io)
     val api = MizanApi(apiOrigin, http, auth, io)
     val deleteAccountPage = "$publicOrigin/delete-account"
+
+    fun recipePage(slug: String) = "$publicOrigin/recipes/$slug"
+
     val push = pushSetup?.let { Push(it, api, auth, scope, io) }
 
     val workouts = WorkoutSession(api, workoutFile, scope, io)
+    val kitchen = Kitchen(cookingFile, scope, io)
+
+    /** The recipe whose timer the person tapped outside of the app, until its page is open. */
+    val cookAsked = MutableStateFlow<String?>(null)
 
     init {
         // Also covers a connection that ended without the person signing out.
-        scope.launch { auth.session.collect { if (it == Session.SignedOut) workouts.forget() } }
+        scope.launch {
+            auth.session.collect {
+                if (it == Session.SignedOut) {
+                    workouts.forget()
+                    kitchen.forget()
+                }
+            }
+        }
         if (restAlert != null) {
             scope.launch {
                 workouts.state
@@ -87,6 +111,15 @@ class Services(
                     .map { state -> state.draft?.restTimer?.let { Resting(it.endsAt, state.draft?.nextExercise?.name) } }
                     .distinctUntilChanged()
                     .collect(restAlert::plan)
+            }
+        }
+        if (cookAlert != null) {
+            scope.launch {
+                kitchen.state
+                    .filterNotNull()
+                    .map { all -> all.flatMap { cooking -> cooking.timers.map { KitchenTimer(cooking.recipe.id, cooking.recipe.title, it) } } }
+                    .distinctUntilChanged()
+                    .collect(cookAlert::plan)
             }
         }
     }

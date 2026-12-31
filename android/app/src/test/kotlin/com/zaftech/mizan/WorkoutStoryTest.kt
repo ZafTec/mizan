@@ -48,6 +48,7 @@ class WorkoutStoryTest {
     private val mizan = FakeMizan()
     private val gym = mizan.gym
     private val file = workoutFile()
+    private val io = oneAtATime()
     private var opened: String? = null
     private var running by mutableStateOf<Services?>(null)
 
@@ -73,7 +74,7 @@ class WorkoutStoryTest {
     /** Opens the app, or opens it again as after the phone closed it: only what is on the disk is left. */
     private fun open() {
         val services = Services(
-            mizan.origin, mizan.origin, MemoryAuthStore(AuthRecord(Tokens(mizan.access, "refresh-0", Long.MAX_VALUE))), file,
+            mizan.origin, mizan.origin, MemoryAuthStore(AuthRecord(Tokens(mizan.access, "refresh-0", Long.MAX_VALUE))), file, io = io,
         )
         running = services
         compose.waitForIdle()
@@ -133,7 +134,7 @@ class WorkoutStoryTest {
         mizan.unreachable = true
         tapDescribed("Set 1 of Bench press done")
         progress("1 of 3 sets done")
-        eventually { file.exists() && "completedAt" in file.readText() }
+        eventually { "completedAt" in file.textOn(io) }
 
         open()
         tap("Resume workout")
@@ -158,7 +159,7 @@ class WorkoutStoryTest {
         mizan.unreachable = true
         tapDescribed("Set 2 of Bench press done")
         progress("2 of 3 sets done")
-        eventually { file.readText().split("completedAt").size > 3 }
+        eventually { file.textOn(io).split("completedAt").size > 3 }
         mizan.unreachable = false
 
         open()

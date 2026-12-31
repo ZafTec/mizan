@@ -1,20 +1,14 @@
 package com.zaftech.mizan.workouts
 
-import android.Manifest
-import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.RingtoneManager
-import android.os.Build
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
+import com.zaftech.mizan.Alarms
 import com.zaftech.mizan.MainActivity
 import com.zaftech.mizan.R
 import java.time.Instant
@@ -27,8 +21,7 @@ data class Resting(val endsAt: Instant, val next: String?)
  * open. An alarm does it, because Android may stop the app meanwhile.
  */
 class RestAlert(private val context: Context) {
-    private val alarms = context.getSystemService(AlarmManager::class.java)
-    private val notifications = NotificationManagerCompat.from(context)
+    val alarms = Alarms(context)
 
     fun createChannel() = context.getSystemService(NotificationManager::class.java).createNotificationChannel(
         NotificationChannel(CHANNEL, context.getString(R.string.rest_channel), NotificationManager.IMPORTANCE_HIGH).apply {
@@ -40,55 +33,27 @@ class RestAlert(private val context: Context) {
         },
     )
 
-    val notificationsAllowed get() = notifications.areNotificationsEnabled()
-
-    /** Without it an alarm may come minutes late, which is no use for a rest. */
-    val exactAllowed get() = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
-
     /** Plans the alert for [rest], in place of the one before; null when nobody rests. */
     fun plan(rest: Resting?) {
-        notifications.cancel(NOTIFICATION)
+        alarms.notifications.cancel(NOTIFICATION)
         val alarm = PendingIntent.getBroadcast(
             context,
             0,
             Intent(context, RestReceiver::class.java).putExtra(NEXT, rest?.next),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        if (rest == null || !rest.endsAt.isAfter(Instant.now())) {
-            alarms.cancel(alarm)
-            return
-        }
-        val at = rest.endsAt.toEpochMilli()
-        try {
-            if (exactAllowed) {
-                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, alarm)
-            } else {
-                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, alarm)
-            }
-        } catch (_: SecurityException) {
-            // Taken back between the question and the alarm.
-            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, alarm)
-        }
+        if (rest == null || !rest.endsAt.isAfter(Instant.now())) alarms.cancel(alarm) else alarms.set(rest.endsAt, alarm)
     }
 
     internal fun show(next: String?) {
-        val allowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        if (!allowed || watched) return
-        notifications.notify(
+        if (watched) return
+        alarms.show(
+            null,
             NOTIFICATION,
-            NotificationCompat.Builder(context, CHANNEL)
-                .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(context.getString(R.string.rest_over))
-                .setContentText(next?.let { context.getString(R.string.next_exercise, it) })
-                .setCategory(NotificationCompat.CATEGORY_ALARM)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .setAutoCancel(true)
-                .setContentIntent(
-                    PendingIntent.getActivity(context, NOTIFICATION, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE),
-                )
-                .build(),
+            CHANNEL,
+            context.getString(R.string.rest_over),
+            next?.let { context.getString(R.string.next_exercise, it) },
+            PendingIntent.getActivity(context, NOTIFICATION, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE),
         )
     }
 

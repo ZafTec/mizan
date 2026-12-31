@@ -14,6 +14,7 @@ class MoreActions(
     val onBack: () -> Unit,
     val onAsk: () -> Unit,
     val onFoods: () -> Unit,
+    val onRecipes: () -> Unit,
     val onGoal: () -> Unit,
     val onWorkouts: () -> Unit,
     val onMeasurements: () -> Unit,
@@ -29,6 +30,7 @@ fun MoreScreen(actions: MoreActions) {
         item("pages") {
             LinkRow(stringResource(R.string.ask_mizan), stringResource(R.string.ask_mizan_detail), actions.onAsk)
             LinkRow(stringResource(R.string.foods), stringResource(R.string.foods_detail), actions.onFoods)
+            LinkRow(stringResource(R.string.recipes), stringResource(R.string.recipes_detail), actions.onRecipes)
             LinkRow(stringResource(R.string.goal), stringResource(R.string.goal_detail), actions.onGoal)
             LinkRow(stringResource(R.string.workouts), stringResource(R.string.workouts_detail), actions.onWorkouts)
             LinkRow(stringResource(R.string.measurements), stringResource(R.string.measurements_detail), actions.onMeasurements)

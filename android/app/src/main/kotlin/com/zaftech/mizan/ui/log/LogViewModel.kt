@@ -64,8 +64,14 @@ data class LogState(
     val error: IOException? = null,
 )
 
-/** With a [food], only the amount is left to say. */
-class LogViewModel(private val api: MizanApi, private val date: LocalDate, mealType: String, food: Food? = null) : ViewModel() {
+/** With a [food] or a [recipe], only the amount is left to say. */
+class LogViewModel(
+    private val api: MizanApi,
+    private val date: LocalDate,
+    mealType: String,
+    food: Food? = null,
+    recipe: Recipe? = null,
+) : ViewModel() {
     private val _state = MutableStateFlow(LogState(mealType))
     val state: StateFlow<LogState> = _state.asStateFlow()
 
@@ -77,6 +83,7 @@ class LogViewModel(private val api: MizanApi, private val date: LocalDate, mealT
     init {
         suggest()
         food?.let(::choose)
+        recipe?.let(::choose)
     }
 
     fun setMealType(mealType: String) {

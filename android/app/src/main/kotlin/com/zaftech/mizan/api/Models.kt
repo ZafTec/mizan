@@ -126,13 +126,133 @@ data class FoodPrice(
 data class PriceReport(val suggestedPrice: Double, val quantity: Double, val unit: String, val note: String?)
 
 @Serializable
-data class RecipePage(val items: List<Recipe>)
+data class RecipePage(val items: List<Recipe>, val totalCount: Int = 0)
 
 @Serializable
-data class Recipe(val id: String, val title: String, val nutrition: RecipeNutrition? = null)
+data class Recipe(
+    val id: String,
+    val title: String,
+    val nutrition: RecipeNutrition? = null,
+    val prepTimeMinutes: Int? = null,
+    val cookTimeMinutes: Int? = null,
+    /** Pinned: it comes first in the list. */
+    val isFavorited: Boolean = false,
+)
+
+/** What one serving holds. */
+@Serializable
+data class RecipeNutrition(
+    val caloriesPerServing: Double? = null,
+    val proteinGrams: Double? = null,
+    val carbsGrams: Double? = null,
+    val fatGrams: Double? = null,
+    val fiberGrams: Double? = null,
+    /** The protein's share of the calories, in percent. */
+    val proteinCalorieRatio: Double? = null,
+)
 
 @Serializable
-data class RecipeNutrition(val caloriesPerServing: Double? = null)
+data class RecipeDetails(
+    val id: String,
+    val slug: String,
+    val title: String,
+    val description: String? = null,
+    val servings: Int = 1,
+    val prepTimeMinutes: Int? = null,
+    val cookTimeMinutes: Int? = null,
+    val imageUrl: String? = null,
+    val isPublic: Boolean = false,
+    val isOwner: Boolean = false,
+    val isFavorited: Boolean = false,
+    val nutrition: RecipeNutrition? = null,
+    /** "calculated" from the ingredients, or "retained" from the recipe's source. */
+    val nutritionSource: String? = null,
+    val unmeasuredIngredients: List<String> = emptyList(),
+    val unresolvedIngredients: List<String> = emptyList(),
+    val ingredients: List<RecipeIngredient> = emptyList(),
+    val steps: List<RecipeStep> = emptyList(),
+    val notes: List<String> = emptyList(),
+    val sources: List<RecipeSource> = emptyList(),
+)
+
+@Serializable
+data class RecipeIngredient(
+    val foodId: String? = null,
+    val foodName: String? = null,
+    val amount: Double? = null,
+    val unit: String? = null,
+    /** The line as it was written, with its part in front: "Garlic sauce: 1 tbsp mayonnaise". */
+    val ingredientText: String? = null,
+    val name: String = "",
+    /** What to do with it, such as "chopped". */
+    val detail: String? = null,
+    val section: String? = null,
+    /** In place of an amount, such as "To taste". */
+    val note: String? = null,
+)
+
+@Serializable
+data class RecipeStep(
+    val text: String,
+    val section: String? = null,
+    /** Mizan's own guess: the recipe's source has no steps. */
+    val estimated: Boolean = false,
+    val ingredients: List<StepIngredient> = emptyList(),
+    val timers: List<StepTimer> = emptyList(),
+)
+
+@Serializable
+data class StepIngredient(val name: String, val amount: String)
+
+/** A time that the step names, in the step's own words. */
+@Serializable
+data class StepTimer(val seconds: Int, val label: String)
+
+@Serializable
+data class RecipeSource(val url: String, val label: String? = null, val siteName: String? = null, val site: String? = null)
+
+/** What is left out of a change to a recipe stays as it is only for steps, notes, sources and stated nutrition. */
+@Serializable
+data class SaveRecipe(
+    val id: String?,
+    val title: String,
+    val description: String?,
+    val servings: Int,
+    val prepTimeMinutes: Int?,
+    val cookTimeMinutes: Int?,
+    val imageUrl: String?,
+    val isPublic: Boolean,
+    val ingredients: List<SaveIngredient>,
+    val steps: List<SaveStep>,
+    val notes: List<String>,
+    val sources: List<SaveSource>,
+    val statedNutritionPerServing: StatedNutrition?,
+    val clearStatedNutrition: Boolean?,
+)
+
+@Serializable
+data class SaveIngredient(val foodId: String?, val ingredientText: String, val amount: Double?, val unit: String?)
+
+@Serializable
+data class SaveStep(val text: String, val section: String?, val estimated: Boolean)
+
+@Serializable
+data class SaveSource(val url: String, val label: String?)
+
+@Serializable
+data class StatedNutrition(
+    val calories: Double,
+    val proteinGrams: Double,
+    val carbsGrams: Double,
+    val fatGrams: Double,
+    val fiberGrams: Double?,
+)
+
+@Serializable
+data class BatchWeight(val yieldGrams: Double)
+
+@Serializable
+data class SavedPreparation(val foodId: String)
 
 @Serializable
 data class Suggestions(val quick: List<Suggestion> = emptyList())

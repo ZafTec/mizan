@@ -3,6 +3,7 @@ package com.zaftech.mizan.workouts
 import android.util.Log
 import com.zaftech.mizan.api.MizanApi
 import com.zaftech.mizan.api.MizanJson
+import com.zaftech.mizan.replaceWith
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -18,10 +19,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.time.Instant
 
 /** The newest known word on the session. No [draft] means it ended, which the server may not know yet. */
@@ -183,13 +182,7 @@ class WorkoutSession(
                     val _ = Files.deleteIfExists(file.toPath())
                     return@withLock
                 }
-                // Beside it first, so that a phone that dies halfway still has the last one whole.
-                val next = File(file.path + ".new")
-                FileOutputStream(next).use { out ->
-                    out.write(MizanJson.encodeToString(record).encodeToByteArray())
-                    out.fd.sync()
-                }
-                val _ = Files.move(next.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+                file.replaceWith(MizanJson.encodeToString(record))
             } catch (e: IOException) {
                 Log.w("Mizan", "The session could not be saved on the phone: ${e.javaClass.simpleName}")
             }
