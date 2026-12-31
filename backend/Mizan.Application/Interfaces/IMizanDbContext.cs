@@ -127,4 +127,10 @@ public interface IMizanDbContext
     /// it commits.
     /// </summary>
     Task<Household?> LockHouseholdAsync(Guid householdId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Inside a transaction on PostgreSQL, waits until no other request holds this lock for the same person. Two meals
+    /// logged at once both see that a badge or a streak is missing; the one that waits must look again before it adds it.
+    /// </summary>
+    Task LockRewardsAsync(Guid userId, CancellationToken cancellationToken = default);
 }

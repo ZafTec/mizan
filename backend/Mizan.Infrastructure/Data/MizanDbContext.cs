@@ -185,6 +185,13 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             .FirstOrDefaultAsync(cancellationToken);
     }
 
+    public async Task LockRewardsAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        if (!Database.IsNpgsql()) return;
+        var key = $"rewards:{userId}";
+        await Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken);
+    }
+
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         AssignSlugsAsync(sync: true, CancellationToken.None).GetAwaiter().GetResult();

@@ -65,9 +65,18 @@ public class StreakService : IStreakService
                 LongestCount = 1,
                 LastActivityDate = today,
             };
-            _context.Streaks.Add(streak);
-            await _context.SaveChangesAsync(cancellationToken);
-            return new StreakUpdate(streakType, 1, 1, true, true, today, false, 0);
+            var first = streak;
+            var existing = await _context.ExecuteInTransactionAsync(async ct =>
+            {
+                await _context.LockRewardsAsync(userId, ct);
+                var other = await _context.Streaks.FirstOrDefaultAsync(s => s.UserId == userId && s.StreakType == streakType, ct);
+                if (other is not null) return other;
+                _context.Streaks.Add(first);
+                await _context.SaveChangesAsync(ct);
+                return null;
+            }, cancellationToken);
+            if (existing is null) return new StreakUpdate(streakType, 1, 1, true, true, today, false, 0);
+            streak = existing;
         }
 
         var transition = StreakClock.Extend(
