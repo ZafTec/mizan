@@ -12,6 +12,8 @@ data class MyAccount(
     val image: String? = null,
     val timeZoneId: String? = null,
     val priceRegionCode: String? = null,
+    /** Whether notifications go to the connected Telegram chat too. */
+    val notifyByTelegram: Boolean = false,
 )
 
 /** Null leaves a part as it is. */
@@ -21,6 +23,7 @@ data class ChangeAccount(
     val image: String? = null,
     val timeZoneId: String? = null,
     val priceRegionCode: String? = null,
+    val notifyByTelegram: Boolean? = null,
 )
 
 /** A market that foods have prices in. */

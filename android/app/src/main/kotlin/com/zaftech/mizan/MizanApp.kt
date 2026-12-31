@@ -90,6 +90,9 @@ class Services(
     val inbox = Inbox(api, scope)
     val deleteAccountPage = "$publicOrigin/delete-account"
 
+    /** Where an assistant reaches the person's data. */
+    val assistantAddress = "$publicOrigin/mcp"
+
     /** Where a link of a notification goes; null when that is outside Mizan. */
     fun placeOf(link: String?): Place? = placeOf(link, publicOrigin)
 

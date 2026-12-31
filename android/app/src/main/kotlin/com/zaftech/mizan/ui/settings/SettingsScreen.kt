@@ -133,6 +133,8 @@ class SettingsActions(
     val onPermissions: () -> Unit,
     val onNotices: () -> Unit,
     val onReminders: () -> Unit,
+    val onApps: () -> Unit,
+    val onTelegram: () -> Unit,
     val onTheme: (Theme) -> Unit,
     val onBrowsers: () -> Unit,
     val onPassword: (hasPassword: Boolean) -> Unit,
@@ -194,6 +196,11 @@ fun SettingsScreen(
             Heading(R.string.notifications)
             LinkRow(stringResource(R.string.notification_settings), stringResource(R.string.notification_settings_detail), actions.onNotices)
             LinkRow(stringResource(R.string.reminders), stringResource(R.string.reminders_detail), actions.onReminders)
+        }
+        item("connections") {
+            Heading(R.string.connections)
+            LinkRow(stringResource(R.string.connected_apps), stringResource(R.string.connected_apps_detail), actions.onApps)
+            LinkRow(stringResource(R.string.telegram), stringResource(R.string.telegram_detail), actions.onTelegram)
         }
         item("theme") {
             Heading(R.string.appearance)

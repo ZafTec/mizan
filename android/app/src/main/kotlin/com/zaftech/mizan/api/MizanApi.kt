@@ -548,6 +548,29 @@ class MizanApi(
         send(Request.Builder().url(url("WorkoutTemplates/$id")).delete())
     }
 
+    suspend fun connectedApps(): List<ConnectedApp> = read(url("McpConnections"))
+
+    suspend fun scopeGroups(): List<ScopeGroup> = read(url("McpConnections/scopes"))
+
+    suspend fun changeAccess(app: String, access: ChangeAccess) {
+        send(Request.Builder().url(url("McpConnections/$app")).patch(MizanJson.encodeToString(access).toRequestBody(JSON_TYPE)))
+    }
+
+    suspend fun disconnect(app: String) {
+        send(Request.Builder().url(url("McpConnections/$app")).delete())
+    }
+
+    suspend fun appUsage(): AppUsage = read(url("McpConnections/analytics"))
+
+    suspend fun telegram(): TelegramLink = read(url("Telegram/link"))
+
+    /** An earlier invite then stops working. */
+    suspend fun inviteTelegram(): TelegramInvite = decodeAnswer(send(post("Telegram/link", "{}")))
+
+    suspend fun disconnectTelegram() {
+        send(Request.Builder().url(url("Telegram/link")).delete())
+    }
+
     suspend fun households(): MyHouseholds = read(url("Households/mine"))
 
     suspend fun household(id: String): Household = read(url("Households/$id"))

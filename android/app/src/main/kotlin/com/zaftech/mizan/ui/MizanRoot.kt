@@ -64,6 +64,16 @@ import com.zaftech.mizan.ui.chat.ChatsViewModel
 import com.zaftech.mizan.ui.chat.Opening
 import com.zaftech.mizan.ui.chat.PermissionsScreen
 import com.zaftech.mizan.ui.chat.PermissionsViewModel
+import com.zaftech.mizan.ui.connections.Access
+import com.zaftech.mizan.ui.connections.AddAppScreen
+import com.zaftech.mizan.ui.connections.AppUsageScreen
+import com.zaftech.mizan.ui.connections.AppUsageViewModel
+import com.zaftech.mizan.ui.connections.ConnectedAppsScreen
+import com.zaftech.mizan.ui.connections.ConnectedAppsViewModel
+import com.zaftech.mizan.ui.connections.EditAccessScreen
+import com.zaftech.mizan.ui.connections.EditAccessViewModel
+import com.zaftech.mizan.ui.connections.TelegramScreen
+import com.zaftech.mizan.ui.connections.TelegramViewModel
 import com.zaftech.mizan.ui.foods.EditFoodScreen
 import com.zaftech.mizan.ui.foods.EditFoodViewModel
 import com.zaftech.mizan.ui.foods.FoodScreen
@@ -305,6 +315,21 @@ private data class PasswordKey(val visit: String, val hasPassword: Boolean) : Na
 
 @Serializable
 private data class DeleteAccountKey(val visit: String) : NavKey
+
+@Serializable
+private data class ConnectedAppsKey(val visit: String) : NavKey
+
+@Serializable
+private data class EditAccessKey(val visit: String, val access: Access) : NavKey
+
+@Serializable
+private data class AppUsageKey(val visit: String) : NavKey
+
+@Serializable
+private data class AddAppKey(val visit: String) : NavKey
+
+@Serializable
+private data class TelegramKey(val visit: String) : NavKey
 
 @Serializable
 private data class PermissionsKey(val visit: String) : NavKey
@@ -677,6 +702,8 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                         onPermissions = { open(key, PermissionsKey(visit)) },
                         onNotices = { open(key, NoticeSettingsKey(visit)) },
                         onReminders = { open(key, RemindersKey(visit)) },
+                        onApps = { open(key, ConnectedAppsKey(visit)) },
+                        onTelegram = { open(key, TelegramKey(visit)) },
                         onTheme = services.themeChoice::choose,
                         onBrowsers = { open(key, BrowsersKey(visit)) },
                         onPassword = { open(key, PasswordKey(visit, it)) },
@@ -718,6 +745,32 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                 val state by model.state.collectAsStateWithLifecycle()
                 LaunchedEffect(state.saved) { if (state.saved != null) services.signOut() }
                 DeleteAccountScreen(model, onBack = { close(key) }, onDetails = { openPage(services.deleteAccountPage) })
+            }
+            entry<ConnectedAppsKey> { key ->
+                val model = viewModel { ConnectedAppsViewModel(services.api) }
+                ConnectedAppsScreen(
+                    loaded(model) { },
+                    model,
+                    onEdit = { open(key, EditAccessKey(visit, it)) },
+                    onUsage = { open(key, AppUsageKey(visit)) },
+                    onAdd = { open(key, AddAppKey(visit)) },
+                    onBack = { close(key) },
+                )
+            }
+            entry<EditAccessKey> { key ->
+                val model = viewModel { EditAccessViewModel(services.api, key.access) }
+                val state by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(state.saved) { if (state.saved != null) close(key) }
+                EditAccessScreen(key.access, state, model, onBack = { close(key) })
+            }
+            entry<AppUsageKey> { key ->
+                val model = viewModel { AppUsageViewModel(services.api) }
+                AppUsageScreen(loaded(model) { }, onBack = { close(key) }, model::refresh)
+            }
+            entry<AddAppKey> { key -> AddAppScreen(services.assistantAddress, onBack = { close(key) }) }
+            entry<TelegramKey> { key ->
+                val model = viewModel { TelegramViewModel(services.api) }
+                TelegramScreen(loaded(model) { }, model, onBack = { close(key) })
             }
             entry<PermissionsKey> { key ->
                 val model = viewModel { PermissionsViewModel(services.api) }
