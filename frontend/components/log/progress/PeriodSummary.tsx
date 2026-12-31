@@ -1,25 +1,23 @@
-import type { DailyNutritionSummary } from "@/data/meal";
+import type { DailyNutritionRange } from "@/data/meal";
 import type { ChartTargets, WeightPoint } from "./types";
 
 /** The period in four figures. */
 export function PeriodSummary({
-  loggedDays,
+  range,
   weightPoints,
   workoutCount,
   days,
   targets,
 }: {
-  loggedDays: DailyNutritionSummary[];
+  range: DailyNutritionRange;
   weightPoints: WeightPoint[];
   workoutCount: number;
   days: number;
   targets?: ChartTargets;
 }) {
-  const avgCalories = average(loggedDays.map((d) => d.calories));
-  const avgProtein = average(loggedDays.map((d) => d.protein));
-  const proteinHitDays = targets?.protein
-    ? loggedDays.filter((d) => d.protein >= targets.protein!).length
-    : null;
+  const avgCalories = range.averageCalories ?? null;
+  const avgProtein = range.averageProteinGrams ?? null;
+  const proteinHitDays = range.proteinTargetDays ?? null;
   const weightDelta =
     weightPoints.length > 1
       ? Math.round(
@@ -61,9 +59,9 @@ export function PeriodSummary({
             </span>
           )}
         </p>
-        {proteinHitDays !== null && loggedDays.length > 0 && (
+        {proteinHitDays !== null && range.days.length > 0 && (
           <p className="tabular-nums mt-1.5 text-xs text-teal">
-            Hit target {proteinHitDays} / {loggedDays.length} days
+            Hit target {proteinHitDays} / {range.days.length} days
           </p>
         )}
       </div>
@@ -99,10 +97,4 @@ export function PeriodSummary({
       </div>
     </section>
   );
-}
-
-function average(values: number[]) {
-  return values.length
-    ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length)
-    : null;
 }

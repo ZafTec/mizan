@@ -43,8 +43,13 @@ data class TodayState(
     val error: IOException? = null,
 )
 
-class TodayViewModel(private val api: MizanApi, private val clock: () -> LocalDate = LocalDate::now) : ViewModel() {
-    private val _state = MutableStateFlow(clock().let { TodayState(date = it, today = it) })
+class TodayViewModel(
+    private val api: MizanApi,
+    /** The day to open on, today by default. */
+    date: LocalDate? = null,
+    private val clock: () -> LocalDate = LocalDate::now,
+) : ViewModel() {
+    private val _state = MutableStateFlow(clock().let { TodayState(date = date ?: it, today = it) })
     val state: StateFlow<TodayState> = _state.asStateFlow()
 
     private var loading: Job? = null

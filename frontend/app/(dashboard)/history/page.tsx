@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getUserServer } from "@/helper/session";
 import {
-  getLogGoal,
   getLogNutrition,
   getLogWorkouts,
   getLogMeasurements,
@@ -17,6 +16,14 @@ import DateNavigator from "@/components/log/DateNavigator";
 
 export const metadata = { title: "History · Mizan" };
 
+const STANDINGS: Record<string, string> = {
+  InProgress: "In progress",
+  Logged: "Logged",
+  OnTarget: "On target",
+  Over: "Over",
+  Under: "Under",
+};
+
 export default async function HistoryPage({
   searchParams,
 }: {
@@ -26,26 +33,15 @@ export default async function HistoryPage({
   const today = dateInTimeZone(user.timeZoneId || "UTC");
   const end = isLogDate(params.end) && params.end <= today ? params.end : today;
   const start = shiftDate(end, -13);
-  const [nutrition, workouts, measurements, goal] = await Promise.all([
+  const [range, workouts, measurements] = await Promise.all([
     getLogNutrition(14, end),
     getLogWorkouts(start, end),
     getLogMeasurements(start, end),
-    getLogGoal(),
   ]);
+  const nutrition = range.days;
   const days = Array.from({ length: 14 }, (_, index) => shiftDate(end, -index));
   const adherenceDays = [...days].reverse();
-  const loggedDays = nutrition.filter((d) => d.calories > 0);
-  const avgCalories = loggedDays.length
-    ? Math.round(
-        loggedDays.reduce((s, d) => s + d.calories, 0) / loggedDays.length,
-      )
-    : null;
-  const avgProtein = loggedDays.length
-    ? Math.round(
-        loggedDays.reduce((s, d) => s + d.protein, 0) / loggedDays.length,
-      )
-    : null;
-  const calTarget = goal?.targetCalories ?? null;
+  const calTarget = range.targetCalories ?? null;
 
   return (
     <div className="log-page">
@@ -100,7 +96,7 @@ export default async function HistoryPage({
         <div>
           <p className="eyebrow">Days logged</p>
           <p className="tabular-nums mt-1.5 text-[24px] leading-none font-semibold">
-            {loggedDays.length}
+            {nutrition.length}
             <span className="ml-1 text-xs font-normal text-muted-foreground">
               / 14
             </span>
@@ -109,8 +105,8 @@ export default async function HistoryPage({
         <div>
           <p className="eyebrow">Avg calories</p>
           <p className="tabular-nums mt-1.5 text-[24px] leading-none font-semibold">
-            {avgCalories !== null ? avgCalories.toLocaleString() : "—"}
-            {avgCalories !== null && (
+            {range.averageCalories?.toLocaleString() ?? "—"}
+            {range.averageCalories != null && (
               <span className="ml-1 text-xs font-normal text-muted-foreground">
                 kcal
               </span>
@@ -120,8 +116,8 @@ export default async function HistoryPage({
         <div>
           <p className="eyebrow">Avg protein</p>
           <p className="tabular-nums mt-1.5 text-[24px] leading-none font-semibold">
-            {avgProtein !== null ? avgProtein : "—"}
-            {avgProtein !== null && (
+            {range.averageProteinGrams ?? "—"}
+            {range.averageProteinGrams != null && (
               <span className="ml-1 text-xs font-normal text-muted-foreground">
                 g
               </span>
@@ -148,9 +144,7 @@ export default async function HistoryPage({
               : food
                 ? 100
                 : 0;
-          const over = Boolean(
-            food && calTarget && food.calories > calTarget * 1.05,
-          );
+          const over = food?.standing === "Over";
           const weekday = formatLogDate(date, { weekday: "narrow" });
           const dayNum = Number(date.slice(8, 10));
           return (
@@ -209,18 +203,7 @@ export default async function HistoryPage({
             food && calTarget && calTarget > 0
               ? Math.min(100, (food.calories / calTarget) * 100)
               : null;
-          const status = !food
-            ? null
-            : date === today
-              ? "In progress"
-              : calTarget
-                ? food.calories <= calTarget * 1.08 &&
-                  food.calories >= calTarget * 0.8
-                  ? "On target"
-                  : food.calories > calTarget * 1.08
-                    ? "Over"
-                    : "Under"
-                : "Logged";
+          const status = food ? STANDINGS[food.standing] : null;
           return (
             <Link
               className={`grid grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto_20px] items-center gap-4 border-b border-border transition-colors hover:bg-muted max-sm:grid-cols-[1fr_1fr_16px] max-sm:gap-x-3 max-sm:gap-y-1.5 max-sm:px-2 ${

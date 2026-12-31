@@ -165,8 +165,9 @@ class FakeGym {
     }
 
     private fun page(url: HttpUrl): String {
-        val day = url.queryParameter("from")
-        val rows = workouts.values.filter { day == null || it.text("workoutDate").startsWith(day) }.sortedByDescending { it.text("workoutDate") }
+        val from = url.queryParameter("from").orEmpty()
+        val to = url.queryParameter("to") ?: "9999"
+        val rows = workouts.values.filter { it.text("workoutDate").take(10) in from..to }.sortedByDescending { it.text("workoutDate") }
         val size = url.queryParameter("pageSize")?.toInt() ?: 20
         val page = url.queryParameter("page")?.toInt() ?: 1
         return """{"items":${JsonArray(rows.drop((page - 1) * size).take(size))},"totalCount":${rows.size}}"""

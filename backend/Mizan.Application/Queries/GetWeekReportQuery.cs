@@ -37,29 +37,25 @@ public sealed class GetWeekReportQueryHandler : IRequestHandler<GetWeekReportQue
         var to = request.To is { } asked && asked < today ? asked : today;
         var from = to.AddDays(-6);
 
-        var logged = (await _sender.Send(new GetDailyNutritionRangeQuery { Days = 7, EndDate = to }, cancellationToken))
-            .Days.ToDictionary(day => day.Date);
-        var goal = await _sender.Send(new GetUserGoalQuery(), cancellationToken);
+        var food = await _sender.Send(new GetDailyNutritionRangeQuery { Days = 7, EndDate = to }, cancellationToken);
+        var logged = food.Days.ToDictionary(day => day.Date);
         var days = Enumerable.Range(0, 7).Select(from.AddDays)
             .Select(date => logged.TryGetValue(date, out var day)
                 ? new WeekReportDay(date, day.Calories, day.Protein, date == today)
                 : new WeekReportDay(date, null, null, date == today))
             .ToList();
 
-        var full = days.Where(day => day.Calories.HasValue && !day.IsToday).ToList();
-        var averaged = full.Count > 0 ? full : days.Where(day => day.Calories.HasValue).ToList();
-
         var report = new WeekReportDto
         {
             From = from,
             To = to,
             Days = days,
-            TargetCalories = goal?.TargetCalories is > 0 ? goal.TargetCalories : null,
-            TargetProteinGrams = goal?.TargetProteinGrams is > 0 ? goal.TargetProteinGrams : null,
-            LoggedDays = days.Count(day => day.Calories.HasValue),
-            AverageCalories = averaged.Count > 0 ? Math.Round(averaged.Average(day => day.Calories!.Value)) : null,
-            AverageProteinGrams = averaged.Count > 0 ? Math.Round(averaged.Average(day => day.ProteinGrams!.Value)) : null,
-            AverageLeavesOutToday = full.Count > 0 && days.Any(day => day is { IsToday: true, Calories: not null }),
+            TargetCalories = food.TargetCalories,
+            TargetProteinGrams = food.TargetProteinGrams,
+            LoggedDays = food.Days.Count,
+            AverageCalories = food.AverageCalories,
+            AverageProteinGrams = food.AverageProteinGrams,
+            AverageLeavesOutToday = food.AverageLeavesOutToday,
             Training = request.IncludeTraining ? await TrainingAsync(userId, from, to, cancellationToken) : null,
             Weight = request.IncludeBody ? await WeightAsync(userId, from, to, cancellationToken) : null,
         };

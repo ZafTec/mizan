@@ -1,6 +1,7 @@
 import { ApiError, convertKeysToCamelCase } from "@/lib/api";
 import { resolvePublicApiOrigin } from "@/lib/api-base";
 import { clientApi } from "@/lib/api.client";
+import type { DailyNutritionRange } from "@/data/meal";
 import type { McpUsageAnalyticsResult } from "@/types/mcp";
 
 export interface UserOverviewResponse {
@@ -23,17 +24,6 @@ export interface StreakResponse {
   longestStreak: number;
   lastActivityDate: string | null;
   isActiveToday: boolean;
-}
-
-export interface MealsRangeResponse {
-  days: Array<{
-    date: string;
-    calories: number;
-    protein: number;
-    carbs: number;
-    fat: number;
-    fiber: number;
-  }>;
 }
 
 export interface AchievementsResponse {
@@ -89,9 +79,9 @@ export async function getProfileObservations(): Promise<ProfileObservations> {
         lastActivityDate: null,
         isActiveToday: false,
       })),
-      clientApi<MealsRangeResponse>("/api/Meals/range?days=14").catch(() => ({
-        days: [],
-      })),
+      clientApi<DailyNutritionRange>("/api/Meals/range?days=14").catch(
+        (): DailyNutritionRange => ({ days: [], averageLeavesOutToday: false }),
+      ),
       clientApi<AchievementsResponse>(
         "/api/Achievements?page=1&pageSize=1",
       ).catch(() => ({
@@ -103,17 +93,13 @@ export async function getProfileObservations(): Promise<ProfileObservations> {
       ),
     ]);
 
-  const loggedDays = mealsRange.days.filter((day) => day.calories > 0);
-  const totalCalories = loggedDays.reduce((sum, day) => sum + day.calories, 0);
-
   return {
     joinedAt: user.createdAt,
     streakCount: streak.currentStreak || user.streakCount || 0,
     longestStreak: streak.longestStreak || 0,
     goalSummary: buildGoalSummary(user),
-    mealLoggingDays: loggedDays.length,
-    averageCalories:
-      loggedDays.length > 0 ? Math.round(totalCalories / loggedDays.length) : 0,
+    mealLoggingDays: mealsRange.days.length,
+    averageCalories: mealsRange.averageCalories ?? 0,
     achievementCount: achievements.earnedCount,
     totalAchievementPoints: achievements.totalPoints,
     mcpCalls: mcpAnalytics?.overview.totalCalls ?? 0,

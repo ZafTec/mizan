@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { dailyWeightTrend } from "@/lib/log-trends";
-import type { DailyNutritionSummary } from "@/data/meal";
+import type { DailyNutritionRange } from "@/data/meal";
 import type { BodyMeasurement } from "@/data/bodyMeasurement";
 import type { LogWorkout } from "@/data/log";
 import { NutritionTrends } from "./progress/NutritionTrends";
@@ -12,14 +12,14 @@ import { WeightTrend } from "./progress/WeightTrend";
 import type { ChartTargets } from "./progress/types";
 
 export default function ProgressCharts({
-  nutrition,
+  range,
   measurements,
   workouts,
   days,
   end,
   targets,
 }: {
-  nutrition: DailyNutritionSummary[];
+  range: DailyNutritionRange;
   measurements: BodyMeasurement[];
   workouts: LogWorkout[];
   days: number;
@@ -39,28 +39,27 @@ export default function ProgressCharts({
       };
     });
   }, [measurements]);
-  const loggedDays = nutrition.filter((d) => d.calories > 0);
+  const loggedDays = range.days.length;
 
   return (
     <div className="space-y-8">
       <PeriodSummary
-        loggedDays={loggedDays}
+        range={range}
         weightPoints={weightPoints}
         workoutCount={workouts.length}
         days={days}
         targets={targets}
       />
 
-      {loggedDays.length > 0 && loggedDays.length < 4 && (
+      {loggedDays > 0 && loggedDays < 4 && (
         <p className="border-l-2 border-l-teal bg-surface-inset px-3.5 py-2.5 text-xs text-muted-foreground">
-          Showing {loggedDays.length} logged{" "}
-          {loggedDays.length === 1 ? "day" : "days"} in this {days}-day window.
-          Keep logging to see clear patterns emerge.
+          Showing {loggedDays} logged {loggedDays === 1 ? "day" : "days"} in
+          this {days}-day window. Keep logging to see clear patterns emerge.
         </p>
       )}
 
       <NutritionTrends
-        nutrition={nutrition}
+        nutrition={range.days}
         days={days}
         end={end}
         targets={targets}

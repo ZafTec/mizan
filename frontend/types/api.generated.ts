@@ -16091,6 +16091,17 @@ export interface components {
         };
         DailyNutritionRangeResult: {
             days: components["schemas"]["DailyNutritionSummaryDto"][];
+            /** Format: double */
+            targetCalories?: number | null;
+            /** Format: double */
+            targetProteinGrams?: number | null;
+            /** Format: double */
+            averageCalories?: number | null;
+            /** Format: double */
+            averageProteinGrams?: number | null;
+            averageLeavesOutToday: boolean;
+            /** Format: int32 */
+            proteinTargetDays?: number | null;
         };
         DailyNutritionResult: {
             /** Format: double */
@@ -16126,6 +16137,7 @@ export interface components {
             fat: number;
             /** Format: double */
             fiber: number;
+            standing: string;
         };
         DailyTotalsDto: {
             /** Format: double */

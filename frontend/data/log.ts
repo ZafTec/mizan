@@ -1,7 +1,7 @@
 import "server-only";
 import { serverApi } from "@/lib/api.server";
 import { ApiError } from "@/lib/api";
-import type { DailyNutritionSummary } from "@/data/meal";
+import type { DailyNutritionRange } from "@/data/meal";
 import type { components } from "@/types/api.generated";
 import type { BodyMeasurement } from "@/data/bodyMeasurement";
 import type { WorkoutSummary } from "@/data/workout";
@@ -58,12 +58,11 @@ export function getHydrationDay(date: string) {
   );
 }
 
-export async function getLogNutrition(days: number, endDate: string) {
-  return (
-    await serverApi<{ days: DailyNutritionSummary[] }>(
-      `/api/Meals/range?days=${days}&endDate=${endDate}`,
-    )
-  ).days;
+/** The logged days up to a day, how each stood against the target, and their averages (#439). */
+export function getLogNutrition(days: number, endDate: string) {
+  return serverApi<DailyNutritionRange>(
+    `/api/Meals/range?days=${days}&endDate=${endDate}`,
+  );
 }
 
 export async function getLogGoal(): Promise<UserGoal | null> {

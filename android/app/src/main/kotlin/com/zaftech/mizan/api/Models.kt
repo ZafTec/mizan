@@ -53,6 +53,31 @@ data class DailyNutrition(
     val targetFat: Double? = null,
 )
 
+/** The days up to one, those with something logged only, and how they stood against the targets. */
+@Serializable
+data class LoggedDays(
+    /** Oldest first. */
+    val days: List<LoggedDay>,
+    val targetCalories: Double? = null,
+    val targetProteinGrams: Double? = null,
+    val averageCalories: Double? = null,
+    val averageProteinGrams: Double? = null,
+    val averageLeavesOutToday: Boolean = false,
+    /** Null without a protein target. */
+    val proteinTargetDays: Int? = null,
+)
+
+@Serializable
+data class LoggedDay(
+    val date: String,
+    val calories: Double,
+    val protein: Double,
+    /** InProgress, Logged, OnTarget, Over or Under. */
+    val standing: String,
+) {
+    val day: LocalDate get() = LocalDate.parse(date)
+}
+
 @Serializable
 data class Hydration(val totalMl: Int, val targetMl: Int, val percent: Double, val drinks: List<Drink> = emptyList())
 
