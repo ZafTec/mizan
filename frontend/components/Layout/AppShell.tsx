@@ -369,10 +369,11 @@ export default function AppShell({ user, children }: AppShellProps) {
               </Popover>
             </div>
           </header>
+          {/* Positioned, so a hidden label inside scrolls with it and the page never outgrows the screen. */}
           <div
             id="app-content"
             tabIndex={-1}
-            className="min-h-0 flex-1 scroll-pt-6 overflow-auto px-10 pt-[38px] pb-12 max-xl:px-7 max-xl:pt-8 max-xl:pb-11 max-lg:pb-[calc(100px+env(safe-area-inset-bottom,0px))] max-sm:px-5 max-sm:pt-7"
+            className="relative min-h-0 flex-1 scroll-pt-6 overflow-auto px-10 pt-[38px] pb-12 max-xl:px-7 max-xl:pt-8 max-xl:pb-11 max-lg:pb-[calc(100px+env(safe-area-inset-bottom,0px))] max-sm:px-5 max-sm:pt-7"
           >
             <div className="mx-auto w-full max-w-[1240px]">{children}</div>
           </div>
