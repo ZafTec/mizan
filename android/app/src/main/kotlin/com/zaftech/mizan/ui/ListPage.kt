@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -169,24 +170,26 @@ fun <T> LoadedPage(
 ) {
     // They come in above what the person was looking at.
     LaunchedEffect(state.error, notice) { if (state.error != null || notice != null) list.animateScrollToItem(0) }
-    ListPage(
-        title,
-        onBack,
-        modifier,
-        trailing = { state.value?.let { trailing(it) } },
-        bottom = bottom,
-        refreshing = state.loading && state.value != null,
-        onRefresh = onRefresh,
-        list = list,
-        tabs = tabs,
-    ) {
-        state.error?.let { error -> item("error") { ErrorNote(error, onRetry = onRefresh) } }
-        if (notice != null) item("notice") { MutedText(notice, Modifier.padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
-        val value = state.value
-        if (value != null) {
-            content(value)
-        } else if (state.loading) {
-            item("loading") { LoadingRows() }
+    CompositionLocalProvider(LocalChanging provides state.changing) {
+        ListPage(
+            title,
+            onBack,
+            modifier,
+            trailing = { state.value?.let { trailing(it) } },
+            bottom = bottom,
+            refreshing = state.loading && state.value != null,
+            onRefresh = onRefresh,
+            list = list,
+            tabs = tabs,
+        ) {
+            state.error?.let { error -> item("error") { ErrorNote(error, onRetry = onRefresh) } }
+            if (notice != null) item("notice") { MutedText(notice, Modifier.padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
+            val value = state.value
+            if (value != null) {
+                content(value)
+            } else if (state.loading) {
+                item("loading") { LoadingRows() }
+            }
         }
     }
 }

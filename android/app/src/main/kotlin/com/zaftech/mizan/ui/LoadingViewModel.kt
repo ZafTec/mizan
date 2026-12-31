@@ -22,6 +22,8 @@ data class Loaded<T>(
     /** Null until the first answer; a later failure keeps it. */
     val value: T? = null,
     val loading: Boolean = true,
+    /** A change is on its way, and another would be lost. */
+    val changing: Boolean = false,
     val error: IOException? = null,
     val next: Next? = null,
 )
@@ -98,13 +100,13 @@ abstract class LoadingViewModel<T> : ViewModel() {
         changing = changes
         working = viewModelScope.launch {
             before?.cancelAndJoin()
-            _state.update { it.copy(loading = true, error = null) }
+            _state.update { it.copy(loading = true, changing = changes, error = null) }
             try {
                 task()
             } catch (e: IOException) {
                 _state.update { it.copy(error = e) }
             } finally {
-                _state.update { it.copy(loading = false) }
+                _state.update { it.copy(loading = false, changing = false) }
             }
         }
     }

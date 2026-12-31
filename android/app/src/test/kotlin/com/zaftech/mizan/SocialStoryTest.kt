@@ -174,7 +174,6 @@ class SocialStoryTest {
         choose("New private link")
         answer("Make a new link")
         await { mizan.requests("POST /api/Social/profile/rotate-token").size == 1 }
-        await(hasContentDescription("Options for Sam"))
         choose("Delete profile")
         answer("Delete")
         await(hasText("Create a profile"))
@@ -191,7 +190,7 @@ class SocialStoryTest {
     }
 
     private fun choose(option: String) {
-        await(hasContentDescription("Options for Sam"))
+        await(hasContentDescription("Options for Sam") and isEnabled())
         compose.onNodeWithContentDescription("Options for Sam").performClick()
         compose.onNodeWithText(option).performClick()
     }
