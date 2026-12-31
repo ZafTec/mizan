@@ -3,23 +3,19 @@ package com.zaftech.mizan
 import com.zaftech.mizan.auth.Auth
 import com.zaftech.mizan.auth.AuthRecord
 import com.zaftech.mizan.auth.Session
-import com.zaftech.mizan.auth.SignInException
 import com.zaftech.mizan.auth.SignedOutException
 import com.zaftech.mizan.auth.Tokens
-import com.zaftech.mizan.auth.pkceChallenge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.net.URLEncoder
 import java.time.LocalDate
 
 class SignInStoryTest {
@@ -29,44 +25,7 @@ class SignInStoryTest {
 
     @After fun close() = mizan.close()
 
-    private fun services() = Services(PUBLIC_ORIGIN, mizan.origin, store, workoutFile())
-
-    private fun redirect(state: String?, issuer: String = "$PUBLIC_ORIGIN/api", rest: String = "code=c-1") =
-        "${Auth.REDIRECT_URI}?$rest&state=$state&iss=${URLEncoder.encode(issuer, "UTF-8")}"
-
-    @Test fun `a person signs in through the browser`() = runBlocking {
-        val auth = services().auth
-        val address = auth.begin().toHttpUrl()
-
-        assertEquals("/api/oauth/authorize", address.encodedPath)
-        assertEquals("mizan-android", address.queryParameter("client_id"))
-        assertEquals("$PUBLIC_ORIGIN/api", address.queryParameter("resource"))
-        assertEquals("S256", address.queryParameter("code_challenge_method"))
-        val verifier = store.record.pending!!.verifier
-        assertEquals(pkceChallenge(verifier), address.queryParameter("code_challenge"))
-
-        auth.complete(redirect(address.queryParameter("state")))
-
-        assertEquals(Session.SignedIn, auth.session.value)
-        assertTrue(mizan.requests("POST /api/oauth/token").single().body.contains("code_verifier=$verifier"))
-        assertNull("the verifier is used once", store.record.pending)
-    }
-
-    @Test fun `an answer for another sign-in, from another server, or a refusal does not sign in`() = runBlocking {
-        val auth = services().auth
-        auth.begin()
-        assertThrows(SignInException::class.java) { runBlocking { auth.complete(redirect("someone-elses")) } }
-        assertThrows(SignInException::class.java) {
-            runBlocking { auth.complete(redirect(store.record.pending!!.state, issuer = "https://evil.example/api")) }
-        }
-        auth.begin()
-        assertThrows(SignInException::class.java) {
-            runBlocking { auth.complete(redirect(store.record.pending!!.state, rest = "error=access_denied")) }
-        }
-
-        assertEquals(Session.SignedOut, auth.session.first { it != Session.Loading })
-        assertTrue(mizan.requests("POST /api/oauth/token").isEmpty())
-    }
+    private fun services() = Services("http://pages.example", mizan.origin, store, workoutFile())
 
     @Test fun `requests that find the token expired together refresh it once`() = runBlocking {
         store.record = expired
@@ -109,9 +68,5 @@ class SignInStoryTest {
         auth.signOut()
         assertEquals(AuthRecord(), store.record)
         assertTrue(mizan.requests("POST /api/oauth/revoke").single().body.contains("token=refresh-0"))
-    }
-
-    private companion object {
-        const val PUBLIC_ORIGIN = "http://pages.example"
     }
 }

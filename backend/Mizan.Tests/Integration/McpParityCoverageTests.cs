@@ -52,6 +52,7 @@ public class McpParityCoverageTests
         // OAuth and discovery: the protocol a connected app itself speaks.
         ["GET api/oauth/authorize"] = OAuth,
         ["POST api/oauth/token"] = OAuth,
+        ["POST api/oauth/password"] = OAuth,
         ["POST api/oauth/register"] = OAuth,
         ["POST api/oauth/revoke"] = OAuth,
         ["POST api/oauth/introspect"] = OAuth,

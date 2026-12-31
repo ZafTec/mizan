@@ -19,7 +19,6 @@ import androidx.compose.ui.test.performTextReplacement
 import com.zaftech.mizan.auth.AuthRecord
 import com.zaftech.mizan.auth.Tokens
 import com.zaftech.mizan.ui.MizanRoot
-import com.zaftech.mizan.ui.signin.SignInViewModel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -44,8 +43,7 @@ class MeasurementStoryTest {
             MemoryAuthStore(AuthRecord(Tokens("access-0", "refresh-0", Long.MAX_VALUE))),
             workoutFile(),
         )
-        val signIn = SignInViewModel(services.auth)
-        compose.setContent { MizanRoot(services, signIn, google = { _, _ -> null }, openBrowser = { true }) }
+        compose.setContent { MizanRoot(services, google = { _, _ -> null }, openBrowser = { true }) }
         compose.waitUntilAtLeastOneExists(hasText("1,240"), WAIT)
     }
 

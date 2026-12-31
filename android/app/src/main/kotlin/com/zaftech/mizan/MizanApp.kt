@@ -54,7 +54,7 @@ class Services(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val http = OkHttpClient()
-    val auth = Auth(publicOrigin, apiOrigin, http, store, scope, io)
+    val auth = Auth(apiOrigin, http, store, scope, io)
     val api = MizanApi(apiOrigin, http, auth, io)
     val deleteAccountPage = "$publicOrigin/delete-account"
     val push = pushSetup?.let { Push(it, api, auth, scope, io) }

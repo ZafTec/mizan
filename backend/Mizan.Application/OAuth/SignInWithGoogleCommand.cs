@@ -2,8 +2,6 @@ using MediatR;
 using Mizan.Application.Auth;
 using Mizan.Application.Exceptions;
 using Mizan.Application.Interfaces;
-using Mizan.Contracts.Mcp;
-using Mizan.Domain.Entities;
 
 namespace Mizan.Application.OAuth;
 
@@ -22,26 +20,20 @@ public record SignInWithGoogleCommand(string? ClientId, string? IdToken, string?
 
 public class SignInWithGoogleCommandHandler : IRequestHandler<SignInWithGoogleCommand, OAuthTokenResponse>
 {
-    private readonly IMizanDbContext _context;
-    private readonly IOAuthSettings _settings;
-    private readonly OAuthClientResolver _clients;
+    private readonly FirstPartyApps _apps;
     private readonly IGoogleSignIn _google;
     private readonly ExternalAccounts _accounts;
 
-    public SignInWithGoogleCommandHandler(
-        IMizanDbContext context, IOAuthSettings settings, OAuthClientResolver clients, IGoogleSignIn google, ExternalAccounts accounts)
+    public SignInWithGoogleCommandHandler(FirstPartyApps apps, IGoogleSignIn google, ExternalAccounts accounts)
     {
-        _context = context;
-        _settings = settings;
-        _clients = clients;
+        _apps = apps;
         _google = google;
         _accounts = accounts;
     }
 
     public async Task<OAuthTokenResponse> Handle(SignInWithGoogleCommand command, CancellationToken cancellationToken)
     {
-        if (_settings.FirstPartyClients.All(c => c.ClientId != command.ClientId))
-            throw new OAuthException("unauthorized_client", "Only Mizan's own apps may sign in this way.");
+        _apps.EnsureOurs(command.ClientId);
         if (string.IsNullOrWhiteSpace(command.IdToken) || command.CodeVerifier is null || !Pkce.IsVerifier(command.CodeVerifier))
             throw new OAuthException("invalid_request", "assertion and code_verifier are required.");
 
@@ -62,13 +54,6 @@ public class SignInWithGoogleCommandHandler : IRequestHandler<SignInWithGoogleCo
             throw new OAuthException("access_denied", ex.Message, 403);
         }
 
-        var client = (await _clients.ResolveAsync(command.ClientId, cancellationToken))!;
-        var now = DateTime.UtcNow;
-        var grant = await OAuthGrants.SetAsync(
-            _context, userId, client.Id, [McpScopes.Full], OAuthGrant.HouseholdsAll, [], now, cancellationToken);
-        var issued = OAuthTokens.Issue(
-            _context, await _settings.GetLifetimesAsync(cancellationToken), grant.Id, Guid.CreateVersion7(), OAuthToken.AudienceApi, now);
-        await _context.SaveChangesAsync(cancellationToken);
-        return OAuthTokenResponse.For(issued, grant);
+        return await _apps.SignInAsync(command.ClientId, userId, cancellationToken);
     }
 }

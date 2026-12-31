@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Mizan.Application.Auth;
 using Mizan.Application.Exceptions;
 using Mizan.Application.Features;
 using Mizan.Application.Interfaces;
@@ -56,20 +57,8 @@ public class CreateTelegramMiniAppSessionCommandHandler
 
         // The same doors a password sign-in checks, in the same order, so the
         // Mini App cannot be a way around any of them.
-        if (user.LockoutEnd is { } until && until > DateTime.UtcNow)
-        {
-            throw new AccountLockedException(until);
-        }
-
-        if (user.Banned && (user.BanExpires is null || user.BanExpires > DateTime.UtcNow))
-        {
-            throw new ForbiddenAccessException(user.BanReason ?? "This account is suspended.");
-        }
-
-        if (!user.EmailVerified)
-        {
-            throw new EmailNotVerifiedException();
-        }
+        PasswordSignIn.EnsureNotLocked(user);
+        PasswordSignIn.EnsureInGoodStanding(user);
 
         if (!(await _entitlements.GetAsync(user.Id, cancellationToken)).IsPro)
         {

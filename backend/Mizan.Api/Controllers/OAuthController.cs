@@ -117,15 +117,26 @@ public class OAuthController : ControllerBase
                 ? new SignInWithGoogleCommand(form.ClientId, form.Assertion, form.CodeVerifier, form.TimeZone)
                 : new ExchangeOAuthTokenCommand(
                     form.GrantType, form.ClientId, form.Code, form.CodeVerifier, form.RedirectUri, form.RefreshToken);
-            var result = await _mediator.Send(command);
-            return Ok(new
-            {
-                access_token = result.AccessToken,
-                token_type = result.TokenType,
-                expires_in = result.ExpiresIn,
-                refresh_token = result.RefreshToken,
-                scope = result.Scope,
-            });
+            return Tokens(await _mediator.Send(command));
+        }
+        catch (OAuthException ex)
+        {
+            return OAuthError(ex);
+        }
+    }
+
+    /// <summary>Email sign-in for Mizan's own apps. Answers like the token endpoint, under the limit of the website's sign-in.</summary>
+    [HttpPost("password")]
+    [AllowAnonymous]
+    [EnableRateLimiting("AuthCredentials")]
+    public async Task<IActionResult> Password([FromBody] PasswordBody body)
+    {
+        NoStore();
+        try
+        {
+            return Tokens(await _mediator.Send(new SignInWithPasswordCommand(
+                body.ClientId, body.Email, body.Password,
+                HttpContext.Connection.RemoteIpAddress?.ToString(), Request.Headers.UserAgent.ToString() is { Length: > 0 } agent ? agent : null)));
         }
         catch (OAuthException ex)
         {
@@ -199,8 +210,19 @@ public class OAuthController : ControllerBase
         Response.Headers.Pragma = "no-cache";
     }
 
+    private IActionResult Tokens(OAuthTokenResponse result) => Ok(new
+    {
+        access_token = result.AccessToken,
+        token_type = result.TokenType,
+        expires_in = result.ExpiresIn,
+        refresh_token = result.RefreshToken,
+        scope = result.Scope,
+    });
+
     private IActionResult OAuthError(OAuthException ex) =>
         StatusCode(ex.Status, new { error = ex.Error, error_description = ex.Message });
+
+    public sealed record PasswordBody(string? ClientId, string? Email, string? Password);
 
     public sealed class TokenForm
     {

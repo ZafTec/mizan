@@ -66,6 +66,10 @@ class FakeMizan : AutoCloseable {
     /** While true, nothing gets through, as in a gym without signal. */
     @Volatile var unreachable = false
 
+    /** Passwords by address. An address in [unconfirmed] cannot sign in yet. */
+    val accounts = mutableMapOf<String, String>()
+    val unconfirmed = mutableSetOf<String>()
+
     val logged: Collection<String> get() = synchronized(this) { loggedByKey.values.toList() }
 
     init {
@@ -90,6 +94,7 @@ class FakeMizan : AutoCloseable {
 
         if (line == "POST /api/oauth/token") return token(body)
         if (line == "POST /api/oauth/revoke") return json("{}")
+        account(line, body)?.let { return it }
         if (line == "GET /api/Auth/sign-in-options") return json(googleClientId?.let { """{"googleClientId":"$it"}""" } ?: """{"googleClientId":null}""")
         if (request.headers["Authorization"] != "Bearer $access") return json("""{"errorCode":"unauthorized","error":"Sign in."}""", 401)
 
@@ -138,6 +143,29 @@ class FakeMizan : AutoCloseable {
                 }
             }
             else -> json("""{"errorCode":"not_found","error":"Unexpected $line"}""", 404)
+        }
+    }
+
+    /** What the API does for a person who is not signed in. */
+    private fun account(line: String, body: String): MockResponse? {
+        fun field(name: String) = Json.parseToJsonElement(body).jsonObject.getValue(name).jsonPrimitive.content
+        return when (line) {
+            "POST /api/oauth/password" -> when {
+                accounts[field("email")] != field("password") ->
+                    json("""{"error":"invalid_grant","error_description":"Email or password is incorrect."}""", 400)
+                field("email") in unconfirmed ->
+                    json("""{"error":"email_not_verified","error_description":"Confirm your email address before signing in."}""", 403)
+                else -> token("")
+            }
+            "POST /api/Auth/register" -> if (field("email") in accounts) {
+                json("""{"errorCode":"domain_validation_failed","error":"An account with that email already exists."}""", 400)
+            } else {
+                accounts[field("email")] = field("password")
+                unconfirmed += field("email")
+                json("""{"message":"Check your inbox."}""", 202)
+            }
+            "POST /api/Auth/resend-verification", "POST /api/Auth/forgot-password" -> json("""{"message":"On its way."}""", 202)
+            else -> null
         }
     }
 

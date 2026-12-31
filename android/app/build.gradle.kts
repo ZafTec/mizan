@@ -22,7 +22,7 @@ android {
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
-        // Fixed: the backend registers the redirect com.zaftech.mizan:/oauth2redirect.
+        // Fixed: Google Play and the Google sign-in client know the app by it.
         applicationId = "com.zaftech.mizan"
         minSdk = 28
         targetSdk = 37
