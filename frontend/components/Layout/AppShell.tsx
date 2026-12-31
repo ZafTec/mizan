@@ -302,22 +302,27 @@ export default function AppShell({ user, children }: AppShellProps) {
             />
           )}
           <header className="flex min-h-[72px] shrink-0 items-center gap-3 border-b border-border px-8 max-lg:min-h-16 max-lg:px-6 max-sm:px-[18px]">
-            <Link
-              href="/today"
-              className="hidden min-h-11 items-center gap-2 text-[19px] font-semibold max-lg:flex"
-            >
-              <Image src={logoTransparent} alt="" width={28} height={28} />
-              <span>Mizan</span>
-            </Link>
+            {/* On a phone it takes the room the buttons leave, and the name wraps out of sight when that is too little. */}
+            <div className="min-w-7 shrink-0 max-md:flex-1 max-md:basis-7 lg:hidden">
+              <Link
+                href="/today"
+                className="flex h-11 w-fit max-w-full flex-wrap gap-x-2 overflow-hidden text-[19px] font-semibold"
+              >
+                <span className="flex h-11 items-center">
+                  <Image src={logoTransparent} alt="" width={28} height={28} />
+                </span>
+                <span className="flex h-11 items-center">Mizan</span>
+              </Link>
+            </div>
             <CommandPalette isAdmin={user.role === "admin"} date={logDate} />
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex min-w-0 items-center gap-2">
               <AssistantLauncher />
               <HouseholdSwitcher />
               <NotificationBell />
               <Popover open={accountOpen} onOpenChange={setAccountOpen}>
                 <PopoverTrigger asChild>
                   <button
-                    className="flex min-h-11 items-center gap-2 rounded-[3px] p-1.5 text-[13px] hover:bg-muted hover:text-foreground"
+                    className="flex min-h-11 shrink-0 items-center gap-2 rounded-[3px] p-1.5 text-[13px] hover:bg-muted hover:text-foreground"
                     aria-label="Account"
                   >
                     <UserMark user={user} />
