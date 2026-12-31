@@ -50,6 +50,7 @@ import com.zaftech.mizan.push.Place
 import com.zaftech.mizan.ui.achievements.AchievementsScreen
 import com.zaftech.mizan.ui.achievements.AchievementsViewModel
 import com.zaftech.mizan.ui.achievements.BadgeScreen
+import com.zaftech.mizan.ui.achievements.BadgeViewModel
 import com.zaftech.mizan.ui.achievements.FoldScreen
 import com.zaftech.mizan.ui.achievements.FoldViewModel
 import com.zaftech.mizan.ui.achievements.HabitsScreen
@@ -278,6 +279,9 @@ private data class AchievementsKey(val visit: String) : NavKey
 
 @Serializable
 private data class BadgeKey(val visit: String, val badge: Achievement) : NavKey
+
+@Serializable
+private data class LinkedBadgeKey(val visit: String, val slug: String) : NavKey
 
 @Serializable
 private data class FoldKey(val visit: String, val slug: String) : NavKey
@@ -603,7 +607,7 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
             Place.LogMeal -> LocalTime.now().let { LogKey(visit, LocalDate.now().toString(), mealTypeAt(it.hour)) }
             Place.Goal -> GoalKey(visit)
             Place.Achievements -> AchievementsKey(visit)
-            is Place.FoldGuide -> FoldKey(visit, place.badge)
+            is Place.Badge -> LinkedBadgeKey(visit, place.slug)
             Place.Workouts -> WorkoutsKey(visit)
             Place.Measurements -> MeasurementsKey(visit)
             Place.Household -> HouseholdKey(visit)
@@ -1424,8 +1428,9 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
                             model,
                             onBack = { close(key) },
                             onSettings = { open(key, NoticeSettingsKey(visit)) },
-                            onOpen = { notice, link ->
-                                if (notice.readAt == null) services.inbox.read(notice.id)
+                            onOpen = { notices, link ->
+                                val unread = notices.filter { it.readAt == null }.map { it.id }
+                                if (unread.isNotEmpty()) services.inbox.read(unread)
                                 if (backStack.lastOrNull() == key) services.placeOf(link)?.let(::goTo)
                             },
                             tabs = tabs,
@@ -1480,6 +1485,16 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
             }
             entry<BadgeKey> { key ->
                 BadgeScreen(key.badge, services.badges, onBack = { close(key) }, onFold = { open(key, FoldKey(visit, key.badge.slug)) })
+            }
+            entry<LinkedBadgeKey> { key ->
+                val model = viewModel { BadgeViewModel(services.api, key.slug) }
+                val state = loaded(model) { }
+                val badge = state.value
+                if (badge == null) {
+                    LoadedPage(stringResource(R.string.badge), state, { close(key) }, model::refresh) { }
+                } else {
+                    BadgeScreen(badge, services.badges, onBack = { close(key) }, onFold = { open(key, FoldKey(visit, badge.slug)) })
+                }
             }
             entry<FoldKey> { key ->
                 val model = viewModel { FoldViewModel(services.api, key.slug) }

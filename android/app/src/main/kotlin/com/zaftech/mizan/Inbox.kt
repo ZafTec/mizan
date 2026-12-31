@@ -16,7 +16,7 @@ class Inbox(private val api: MizanApi, private val scope: CoroutineScope) {
     fun refresh() = ask { }
 
     /** Runs to its end even when the page that it was read on is gone. */
-    fun read(id: String) = ask { api.readNotice(id) }
+    fun read(ids: List<String>) = ask { ids.forEach { api.readNotice(it) } }
 
     fun counted(unread: Int) {
         _unread.value = unread

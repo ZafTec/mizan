@@ -36,7 +36,8 @@ public static class NotificationMessages
     }
 
     /// <summary>The achievements page with this badge open.</summary>
-    public static string BadgePath(Achievement achievement) => $"{AchievementsPath}?badge={achievement.Slug}";
+    public static string BadgePath(Achievement achievement) =>
+        achievement.Slug.Length > 0 ? $"{AchievementsPath}?badge={achievement.Slug}" : AchievementsPath;
 
     public const string GoalPath = "/goal";
 

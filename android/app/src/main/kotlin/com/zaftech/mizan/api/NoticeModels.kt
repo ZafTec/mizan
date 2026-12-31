@@ -19,6 +19,7 @@ data class Notice(
     val imageUrl: String? = null,
     val actions: List<NoticeAction> = emptyList(),
     val facts: List<NoticeFact> = emptyList(),
+    val type: String? = null,
 )
 
 @Serializable

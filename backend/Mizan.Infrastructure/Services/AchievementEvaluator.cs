@@ -112,7 +112,7 @@ public class AchievementEvaluator : IAchievementEvaluator
                 if (_notifications is null) continue;
                 var image = _cards is null ? null : await _cards.ImageUrlAsync(a, ct);
                 await _notifications.SendAsync(
-                    new NotificationSend(userId, "achievement_unlocked", NotificationMessages.Achievement(a, image), NotificationMessages.AchievementsPath),
+                    new NotificationSend(userId, "achievement_unlocked", NotificationMessages.Achievement(a, image), NotificationMessages.BadgePath(a)),
                     ct);
             }
 

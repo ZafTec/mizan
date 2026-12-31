@@ -28,6 +28,7 @@ import {
   updateNotificationPreferences,
   type Notification,
 } from "@/lib/api/notifications";
+import { inRows } from "./rows";
 import { rowMotion } from "@/components/motion/list";
 import { changeList } from "@/components/motion/changeList";
 import { appToast } from "@/lib/toast";
@@ -219,19 +220,22 @@ function NotificationsInbox({
     }
   };
 
-  /** Opens the notification's link, or one of its actions' paths. */
-  async function open(item: Notification, path = item.linkUrl) {
+  /** Opens the row's link, or one of its actions' paths. */
+  async function open(
+    all: Notification[],
+    path = all.length > 1 ? "/achievements" : all[0].linkUrl,
+  ) {
     try {
-      if (!item.readAt) {
-        await markNotificationRead(item.id);
+      const unreadIds = all.filter((item) => !item.readAt).map(({ id }) => id);
+      if (unreadIds.length > 0) {
+        await Promise.all(unreadIds.map(markNotificationRead));
+        const now = new Date().toISOString();
         setItems((current) =>
           (current ?? []).map((value) =>
-            value.id === item.id
-              ? { ...value, readAt: new Date().toISOString() }
-              : value,
+            unreadIds.includes(value.id) ? { ...value, readAt: now } : value,
           ),
         );
-        setUnread((count) => Math.max(0, count - 1));
+        setUnread((count) => Math.max(0, count - unreadIds.length));
       }
       if (path) {
         // A drawer or sheet covers the page it would open, so it steps aside; a docked panel stays.
@@ -323,113 +327,113 @@ function NotificationsInbox({
           </p>
         ) : (
           <ul aria-labelledby="notifications-title">
-            {items.map((item, index) => (
-              <ViewTransition key={item.id} {...rowMotion}>
-                <li className="border-b border-border">
-                  <button
-                    type="button"
-                    data-autofocus={index === 0 ? "" : undefined}
-                    onClick={() => open(item)}
-                    className="flex min-h-14 w-full items-start gap-3 px-4 py-3 text-left transition-colors duration-fast ease-out hover:bg-muted"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "mt-1.5 size-2 shrink-0 rounded-full bg-teal transition-opacity duration-medium ease-out",
-                        item.readAt && "opacity-0",
-                      )}
-                    />
-                    {item.imageUrl && (
-                      // A badge from the app or the media host: a plain image, not an optimised one.
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={item.imageUrl}
-                        alt=""
-                        width={40}
-                        height={40}
-                        loading="lazy"
-                        className="size-10 shrink-0 rounded-md object-cover"
-                      />
-                    )}
-                    <span className="min-w-0 flex-1">
+            {inRows(items).map(
+              ({ item, title, detail, facts, actions, all, unread }, index) => (
+                <ViewTransition key={item.id} {...rowMotion}>
+                  <li className="border-b border-border">
+                    <button
+                      type="button"
+                      data-autofocus={index === 0 ? "" : undefined}
+                      onClick={() => open(all)}
+                      className="flex min-h-14 w-full items-start gap-3 px-4 py-3 text-left transition-colors duration-fast ease-out hover:bg-muted"
+                    >
                       <span
-                        className={cn(
-                          "block text-sm",
-                          !item.readAt && "font-semibold",
-                        )}
-                      >
-                        {item.title}
-                        {!item.readAt && (
-                          <span className="sr-only"> (unread)</span>
-                        )}
-                      </span>
-                      {item.body && (
-                        <span className="mt-0.5 block text-sm text-muted-foreground">
-                          {item.body}
-                        </span>
-                      )}
-                      {item.facts.length > 0 && (
-                        <span className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-                          {item.facts.map((fact) => (
-                            <span key={fact.label}>
-                              {fact.label}{" "}
-                              <span className="font-medium text-foreground tabular-nums">
-                                {fact.value}
-                              </span>
-                            </span>
-                          ))}
-                        </span>
-                      )}
-                      {/* The browser's zone differs from the server's; the first paint is corrected on the client. */}
-                      <time
-                        dateTime={item.createdAt}
-                        suppressHydrationWarning
-                        className="mt-1 block text-xs text-muted-foreground tabular-nums"
-                      >
-                        {new Date(item.createdAt).toLocaleString(
-                          undefined,
-                          TIME,
-                        )}
-                      </time>
-                    </span>
-                    {item.linkUrl && item.actions.length === 0 && (
-                      <ChevronRight
                         aria-hidden="true"
-                        size={17}
-                        strokeWidth={1.7}
-                        className="mt-0.5 shrink-0 text-muted-foreground"
+                        className={cn(
+                          "mt-1.5 size-2 shrink-0 rounded-full bg-teal transition-opacity duration-medium ease-out",
+                          !unread && "opacity-0",
+                        )}
                       />
-                    )}
-                  </button>
-                  {item.actions.length > 0 && (
-                    // Beside the row rather than inside it: a button cannot hold buttons.
-                    <div className="-mt-1 flex flex-wrap gap-2 pr-4 pb-3 pl-9">
-                      {item.actions.map((action) => (
-                        <button
-                          key={action.path}
-                          type="button"
-                          onClick={() => open(item, action.path)}
-                          className="tap inline-flex items-center rounded-md border border-border px-3 text-sm font-medium transition-[background-color,scale] duration-fast ease-out hover:bg-muted active:scale-[0.985]"
+                      {item.imageUrl && (
+                        // A badge from the app or the media host: a plain image, not an optimised one.
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={item.imageUrl}
+                          alt=""
+                          width={40}
+                          height={40}
+                          loading="lazy"
+                          className="size-10 shrink-0 rounded-md object-cover"
+                        />
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span
+                          className={cn(
+                            "block text-sm",
+                            unread && "font-semibold",
+                          )}
                         >
-                          {action.label}
+                          {title}
+                          {unread && <span className="sr-only"> (unread)</span>}
+                        </span>
+                        {detail && (
+                          <span className="mt-0.5 block text-sm text-muted-foreground">
+                            {detail}
+                          </span>
+                        )}
+                        {facts.length > 0 && (
+                          <span className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                            {facts.map((fact) => (
+                              <span key={fact.label}>
+                                {fact.label}{" "}
+                                <span className="font-medium text-foreground tabular-nums">
+                                  {fact.value}
+                                </span>
+                              </span>
+                            ))}
+                          </span>
+                        )}
+                        {/* The browser's zone differs from the server's; the first paint is corrected on the client. */}
+                        <time
+                          dateTime={item.createdAt}
+                          suppressHydrationWarning
+                          className="mt-1 block text-xs text-muted-foreground tabular-nums"
+                        >
+                          {new Date(item.createdAt).toLocaleString(
+                            undefined,
+                            TIME,
+                          )}
+                        </time>
+                      </span>
+                      {item.linkUrl && actions.length === 0 && (
+                        <ChevronRight
+                          aria-hidden="true"
+                          size={17}
+                          strokeWidth={1.7}
+                          className="mt-0.5 shrink-0 text-muted-foreground"
+                        />
+                      )}
+                    </button>
+                    {actions.length > 0 && (
+                      // Beside the row rather than inside it: a button cannot hold buttons.
+                      <div className="-mt-1 flex flex-wrap gap-2 pr-4 pb-3 pl-9">
+                        {actions.map((action) => (
+                          <button
+                            key={action.path}
+                            type="button"
+                            onClick={() => open(all, action.path)}
+                            className="tap inline-flex items-center rounded-md border border-border px-3 text-sm font-medium transition-[background-color,scale] duration-fast ease-out hover:bg-muted active:scale-[0.985]"
+                          >
+                            {action.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {item.kind === "marketing" && (
+                      <div className="-mt-1 pr-4 pb-3 pl-9">
+                        <button
+                          type="button"
+                          onClick={() => void stopMarketing()}
+                          className="tap inline-flex items-center text-sm text-muted-foreground underline-offset-2 hover:underline"
+                        >
+                          Turn off news and offers
                         </button>
-                      ))}
-                    </div>
-                  )}
-                  {item.kind === "marketing" && (
-                    <div className="-mt-1 pr-4 pb-3 pl-9">
-                      <button
-                        type="button"
-                        onClick={() => void stopMarketing()}
-                        className="tap inline-flex items-center text-sm text-muted-foreground underline-offset-2 hover:underline"
-                      >
-                        Turn off news and offers
-                      </button>
-                    </div>
-                  )}
-                </li>
-              </ViewTransition>
-            ))}
+                      </div>
+                    )}
+                  </li>
+                </ViewTransition>
+              ),
+            )}
           </ul>
         )}
       </div>

@@ -8,7 +8,7 @@ sealed interface Place {
     data object LogMeal : Place
     data object Goal : Place
     data object Achievements : Place
-    data class FoldGuide(val badge: String) : Place
+    data class Badge(val slug: String) : Place
     data object Workouts : Place
     data object Measurements : Place
     data object Household : Place
@@ -37,7 +37,7 @@ fun placeOf(link: String?, publicOrigin: String): Place? {
         "meal-plan" -> slug?.let { Place.Plan(it, page.queryParameter("day")) }
         "ingredients" -> slug?.let(Place::Food)
         "recipes" -> slug?.let(Place::Recipe)
-        "achievements" -> page.queryParameter("badge")?.takeIf { path.size == 1 && SLUG.matches(it) }?.let(Place::FoldGuide)
+        "achievements" -> page.queryParameter("badge")?.takeIf { path.size == 1 && SLUG.matches(it) }?.let(Place::Badge)
             ?: PAGES[path.joinToString("/")]
         else -> PAGES[path.joinToString("/")]
     } ?: Place.Website(page.toString())
