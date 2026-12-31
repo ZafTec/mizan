@@ -43,11 +43,15 @@ fun NumberCell(
     planned: Double? = null,
     whole: Boolean = false,
     max: Double = 1000.0,
+    large: Boolean = false,
 ) {
     var text by rememberSaveable { mutableStateOf(typed(value)) }
     // Changed by something other than these keys, such as a button beside the box.
     if (abs((typedFigure(text) ?: 0.0) - (value ?: 0.0)) >= 0.01) text = typed(value)
     val ink = MaterialTheme.colorScheme.onSurface
+    // A large one stands between its two buttons, which already say that it can change.
+    val style = if (large) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.bodyLarge
+    val frame = if (large) Modifier else Modifier.border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
     BasicTextField(
         text,
         { next ->
@@ -60,7 +64,7 @@ fun NumberCell(
         },
         modifier.semantics { contentDescription = description },
         singleLine = true,
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = ink, textAlign = TextAlign.Center),
+        textStyle = style.copy(color = ink, textAlign = TextAlign.Center),
         cursorBrush = SolidColor(ink),
         keyboardOptions = KeyboardOptions(
             keyboardType = if (whole) KeyboardType.Number else KeyboardType.Decimal,
@@ -68,8 +72,7 @@ fun NumberCell(
         ),
         decorationBox = { field ->
             Box(
-                Modifier
-                    .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
+                frame
                     .heightIn(min = 48.dp)
                     .padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
@@ -78,7 +81,7 @@ fun NumberCell(
                     Text(
                         typed(planned).ifEmpty { "0" },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = style,
                     )
                 }
                 field()

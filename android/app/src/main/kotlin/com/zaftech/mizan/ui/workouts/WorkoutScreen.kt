@@ -1,5 +1,6 @@
 package com.zaftech.mizan.ui.workouts
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -19,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
 import com.zaftech.mizan.api.Workout
+import com.zaftech.mizan.api.WorkoutExercise
 import com.zaftech.mizan.ui.HairRule
 import com.zaftech.mizan.ui.Loaded
 import com.zaftech.mizan.ui.LoadedPage
@@ -38,6 +40,7 @@ fun WorkoutScreen(
     onRepeat: (Workout) -> Unit,
     onEdit: (Workout) -> Unit,
     onSaveAsTemplate: () -> Unit,
+    onExercise: (WorkoutExercise) -> Unit,
     onRemove: () -> Unit,
 ) {
     var removing by remember { mutableStateOf(false) }
@@ -63,7 +66,7 @@ fun WorkoutScreen(
             MutedText(summaryText(shown), Modifier.padding(bottom = 16.dp))
         }
         itemsIndexed(shown.exercises) { _, exercise ->
-            ExerciseLine(exercise.exerciseName, setsDoneText(exercise), exercise.notes, exercise.supersetWithNext)
+            ExerciseLine(exercise.exerciseName, setsDoneText(exercise), exercise.notes, exercise.supersetWithNext) { onExercise(exercise) }
         }
         shown.notes?.let { notes -> item("notes") { MutedText(notes, Modifier.padding(top = 12.dp)) } }
         item("actions") {
@@ -91,9 +94,9 @@ fun WorkoutScreen(
 
 /** An exercise as it was done or is planned. */
 @Composable
-fun ExerciseLine(name: String, detail: String, notes: String?, supersetWithNext: Boolean) {
+fun ExerciseLine(name: String, detail: String, notes: String?, supersetWithNext: Boolean, onClick: (() -> Unit)? = null) {
     HairRule()
-    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+    Column((if (onClick == null) Modifier else Modifier.clickable(onClick = onClick)).fillMaxWidth().padding(vertical = 10.dp)) {
         Text(name, style = MaterialTheme.typography.labelLarge)
         MutedText(detail)
         if (!notes.isNullOrBlank()) MutedText(notes)

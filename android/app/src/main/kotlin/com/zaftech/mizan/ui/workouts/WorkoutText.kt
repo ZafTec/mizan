@@ -12,6 +12,8 @@ import com.zaftech.mizan.api.WorkoutTemplate
 import com.zaftech.mizan.ui.dateText
 import com.zaftech.mizan.ui.figure
 import com.zaftech.mizan.ui.measured
+import com.zaftech.mizan.workouts.DraftSet
+import com.zaftech.mizan.workouts.SetKind
 import com.zaftech.mizan.workouts.Tracking
 import java.text.NumberFormat
 import kotlin.math.roundToInt
@@ -43,8 +45,22 @@ fun setsText(count: Int): String = pluralStringResource(R.plurals.sets, count, c
 @Composable
 fun exercisesText(count: Int): String = pluralStringResource(R.plurals.exercises, count, count)
 
+/** A set as it was done, with its type and effort where those say something. */
 @Composable
 fun setText(set: WorkoutSet): String {
+    val kind = when (set.kind) {
+        SetKind.Working -> null
+        SetKind.WarmUp -> R.string.set_warm_up
+        SetKind.Drop -> R.string.set_drop
+        SetKind.Failure -> R.string.set_failure
+    }
+    val details = listOfNotNull(kind?.let { stringResource(it) }, set.rpe?.let { stringResource(R.string.effort_of, measured(it)) })
+    val done = doneText(set)
+    return if (details.isEmpty()) done else stringResource(R.string.set_with_details, done, details.joinToString(", ").replaceFirstChar(Char::lowercase))
+}
+
+@Composable
+private fun doneText(set: WorkoutSet): String {
     val seconds = set.durationSeconds?.takeIf { it > 0 }?.let { timeText(it) }
     val meters = set.distanceMeters?.takeIf { it > 0 }?.let { distanceText(it) }
     val weight = set.weightKg?.takeIf { it > 0 }
@@ -57,15 +73,37 @@ fun setText(set: WorkoutSet): String {
     }
 }
 
+/** A set of the workout in progress: what was done, or what is planned. */
+@Composable
+fun setText(set: DraftSet, tracking: Tracking): String = when (tracking) {
+    Tracking.WeightReps -> {
+        val weight = set.weightKg?.takeIf { it > 0 }
+        val reps = set.reps
+        when {
+            weight != null && reps != null -> stringResource(R.string.weight_by_reps, measured(weight), reps)
+            weight != null -> stringResource(R.string.kg, measured(weight))
+            else -> reps?.let { repsText(it) }.orEmpty()
+        }
+    }
+    Tracking.Reps -> set.reps?.let { repsText(it) }.orEmpty()
+    Tracking.Time -> set.seconds?.let { timeText(it) }.orEmpty()
+    Tracking.Distance -> listOfNotNull(
+        set.meters?.takeIf { it > 0 }?.let { distanceText(it) },
+        set.seconds?.takeIf { it > 0 }?.let { timeText(it) },
+    ).joinToString(" · ")
+}
+
 @Composable
 fun repsText(count: Int): String = pluralStringResource(R.plurals.reps, count, count)
 
 @Composable
+fun setsText(sets: List<WorkoutSet>): String = sets.map { setText(it) }.joinToString(" · ")
+
+@Composable
 fun setsDoneText(exercise: WorkoutExercise): String {
     val (done, missed) = exercise.sets.partition { it.completed }
-    val sets = done.map { setText(it) }
     val left = if (missed.isEmpty()) null else pluralStringResource(R.plurals.sets_not_done, missed.size, missed.size)
-    return (sets + listOfNotNull(left)).joinToString(" · ")
+    return listOfNotNull(setsText(done).ifEmpty { null }, left).joinToString(" · ")
 }
 
 /** "3 exercises · 9 sets · 48 min · 1,240 kg". */

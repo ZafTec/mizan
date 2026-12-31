@@ -1008,6 +1008,7 @@ function initialState(empty = false): FixtureState {
                 durationSeconds: null,
                 distanceMeters: null,
                 completed: true,
+                kind: "Working",
               })),
             },
           ],
@@ -1043,6 +1044,8 @@ function storedWorkout(body: WorkoutBody, catalogue: FixtureExercise[]) {
         durationSeconds: set.durationSeconds ?? null,
         distanceMeters: set.distanceMeters ?? null,
         completed: set.completed,
+        kind: set.kind ?? "Working",
+        rpe: set.rpe ?? null,
       })),
     };
   });

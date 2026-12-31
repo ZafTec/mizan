@@ -21,13 +21,34 @@ export function asTracking(value: string | null | undefined): Tracking {
     : "WeightReps";
 }
 
-/** "60 kg × 8", "30 reps", "45 s", "5 km in 28:00": a set by what it holds. */
-export function describeSet(set: {
+/** What a set was for, where it was more than a working set. */
+export function setKindLabel(kind: string | null | undefined) {
+  if (kind === "WarmUp") return "Warm-up";
+  if (kind === "Drop") return "Drop set";
+  if (kind === "Failure") return "To failure";
+  return null;
+}
+
+type Measures = {
   reps?: number | null;
   weightKg?: number | null;
   durationSeconds?: number | null;
   distanceMeters?: number | null;
-}) {
+};
+
+/** "60 kg × 8", "30 reps", "45 s", "5 km in 28:00", "20 kg × 10 (warm-up)": a set by what it holds. */
+export function describeSet(
+  set: Measures & { kind?: string | null; rpe?: number | null },
+) {
+  const notes = [
+    setKindLabel(set.kind)?.toLowerCase(),
+    set.rpe != null && `effort ${set.rpe}`,
+  ].filter(Boolean);
+  const measures = describeMeasures(set);
+  return notes.length ? `${measures} (${notes.join(", ")})` : measures;
+}
+
+function describeMeasures(set: Measures) {
   const time = set.durationSeconds ? formatSeconds(set.durationSeconds) : null;
   if (set.distanceMeters)
     return `${formatDistance(set.distanceMeters)}${time ? ` in ${time}` : ""}`;

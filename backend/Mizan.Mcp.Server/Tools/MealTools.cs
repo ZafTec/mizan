@@ -19,7 +19,7 @@ public sealed class MealTools
     public MealTools(IBackendApiClient api) => _api = api;
 
     [McpServerTool(Name = "log_day", Idempotent = false)]
-    [Description("Log meals, workout sets, and a weight for one date. mealsJson is an array of {foodId OR recipeId OR name,mealType,servings?,calories?,proteinGrams?,carbsGrams?,fatGrams?}. exercisesJson is an array of {exerciseId,sets:[{reps?,weightKg?,durationSeconds?,distanceMeters?}]}. Uses the existing logging APIs. If a write fails, returns a receipt of completed, failed, and remaining items: retry only remaining items, and check any unconfirmed write in the diary before retrying it.")]
+    [Description("Log meals, workout sets, and a weight for one date. mealsJson is an array of {foodId OR recipeId OR name,mealType,servings?,calories?,proteinGrams?,carbsGrams?,fatGrams?}. exercisesJson is an array of {exerciseId,sets:[{reps?,weightKg?,durationSeconds?,distanceMeters?,kind?,rpe?}]}. Uses the existing logging APIs. If a write fails, returns a receipt of completed, failed, and remaining items: retry only remaining items, and check any unconfirmed write in the diary before retrying it.")]
     public async Task<CallToolResult> LogDay(
         [Description("Date to log, YYYY-MM-DD")] string date,
         [Description("Optional JSON array of meal entries")] string? mealsJson = null,

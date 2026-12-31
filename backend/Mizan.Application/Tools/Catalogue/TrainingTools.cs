@@ -5,6 +5,7 @@ using Mizan.Application.Exceptions;
 using Mizan.Application.Queries;
 using Mizan.Contracts.Mcp;
 using Mizan.Contracts.Workouts;
+using Mizan.Domain;
 
 namespace Mizan.Application.Tools.Catalogue;
 
@@ -21,6 +22,8 @@ public static class TrainingTools
             ["distanceMeters"] = ToolSchema.Number("Distance, metres."),
             ["completed"] = ToolSchema.Boolean("False for a set planned but not done; true by default."),
             ["completedAt"] = ToolSchema.String("When it was done, ISO 8601."),
+            ["kind"] = ToolSchema.Enum("What the set was for; Working by default. A WarmUp counts in no record, volume or progression.", [.. SetKind.All]),
+            ["rpe"] = ToolSchema.Number("How hard it was (RPE), 1 to 10 in half steps, only when the person said."),
         });
 
     public static IReadOnlyList<TaskTool> All { get; } =
@@ -40,10 +43,11 @@ public static class TrainingTools
                 ["from"] = ToolSchema.Date("history, stats: first day, YYYY-MM-DD."),
                 ["to"] = ToolSchema.Date("history, stats: last day, YYYY-MM-DD."),
                 ["templateId"] = ToolSchema.Id("next_session: the template."),
+                ["exerciseId"] = ToolSchema.Id("exercise: the exercise."),
                 ["query"] = ToolSchema.String("exercises: part of the name."),
                 ["muscleGroup"] = ToolSchema.String("exercises: only this muscle group."),
                 ["category"] = ToolSchema.String("exercises: only this category."),
-                ["page"] = ToolSchema.Integer("history, exercises: page, from 1."),
+                ["page"] = ToolSchema.Integer("history, exercises, exercise: page, from 1."),
                 ["pageSize"] = ToolSchema.Integer("history: workouts per page, 10 at most and by default. exercises: results per page, 20 by default (at most 100)."),
             },
             Modes =
@@ -115,6 +119,15 @@ public static class TrainingTools
                     Replaces = ["get_next_workout_session"],
                     Build = (args, _) => new GetNextTemplateSessionQuery(args.RequiredGuid("templateId")),
                     NotFound = "There is no such workout template.",
+                },
+                new ToolMode
+                {
+                    Name = "exercise",
+                    Summary = "One exercise (exerciseId): how it is done, the person's records and estimated one-rep max in it, and their last sessions of it with every set.",
+                    Area = McpScopes.TrainingRead,
+                    Requests = [typeof(GetExerciseHistoryQuery)],
+                    Build = (args, _) => new GetExerciseHistoryQuery(args.RequiredGuid("exerciseId"), Math.Max(1, args.OptionalInt("page") ?? 1)),
+                    NotFound = "There is no such exercise.",
                 },
                 new ToolMode
                 {
@@ -379,8 +392,8 @@ public static class TrainingTools
                 e.ExerciseId,
                 e.ExerciseName,
                 e.MuscleGroup,
-                SetCount = e.Sets.Count,
-                TopSet = e.Sets.OrderByDescending(s => s.WeightKg ?? 0).ThenByDescending(s => s.Reps ?? 0)
+                SetCount = e.Sets.Count(s => s.Kind != SetKind.WarmUp),
+                TopSet = e.Sets.Where(s => s.Kind != SetKind.WarmUp).OrderByDescending(s => s.WeightKg ?? 0).ThenByDescending(s => s.Reps ?? 0)
                     .Select(s => new { s.Reps, s.WeightKg, s.DurationSeconds, s.DistanceMeters }).FirstOrDefault(),
             }),
         }),
@@ -392,7 +405,7 @@ public static class TrainingTools
 
     private static string WorkoutLine(WorkoutSummaryDto w) =>
         $"{w.Id} — {w.WorkoutDate:yyyy-MM-dd} {w.Name ?? "Workout"}: "
-        + string.Join(", ", w.Exercises.Select(e => $"{e.ExerciseName} {e.Sets.Count}x"));
+        + string.Join(", ", w.Exercises.Select(e => $"{e.ExerciseName} {e.Sets.Count(s => s.Kind != SetKind.WarmUp)}x"));
 
     private static string WorkoutText(WorkoutSummaryDto w) =>
         $"{w.Id} — {w.WorkoutDate:yyyy-MM-dd} {w.Name ?? "Workout"}"
@@ -400,6 +413,17 @@ public static class TrainingTools
         + "\n" + string.Join("\n", w.Exercises.Select(e => $"{e.ExerciseName}: " + string.Join(", ", e.Sets.Select(SetText))));
 
     private static string SetText(WorkoutSetDto s) =>
+        Amount(s)
+        + (s.Rpe is { } rpe ? $" at RPE {rpe:0.#}" : string.Empty)
+        + s.Kind switch
+        {
+            SetKind.WarmUp => " (warm-up)",
+            SetKind.Drop => " (drop set)",
+            SetKind.Failure => " (to failure)",
+            _ => string.Empty,
+        };
+
+    private static string Amount(WorkoutSetDto s) =>
         s.Reps is { } reps
             ? s.WeightKg is { } kg ? $"{reps}x{kg:0.##}kg" : $"{reps} reps"
             : s.DurationSeconds is { } seconds ? $"{seconds}s" : s.DistanceMeters is { } metres ? $"{metres:0.#}m" : "set";

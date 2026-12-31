@@ -3,6 +3,7 @@ import type { LogWorkout } from "@/data/log";
 import DeleteLogEntry from "@/components/log/DeleteLogEntry";
 import { LogEntryButton } from "@/components/logging/LogEntryButton";
 import { rowMotion } from "@/components/motion/list";
+import { describeSet } from "@/lib/workouts/sets";
 
 export function DayTraining({
   workouts,
@@ -46,10 +47,7 @@ export function DayTraining({
                       <p className="text-muted-foreground text-xs mt-1">
                         {exercise.sets
                           .filter((set) => set.completed)
-                          .map(
-                            (set) =>
-                              `${set.reps ?? "–"} reps${set.weightKg != null ? ` × ${set.weightKg} kg` : ""}`,
-                          )
+                          .map(describeSet)
                           .join(" · ") || "No completed sets"}
                       </p>
                     </li>

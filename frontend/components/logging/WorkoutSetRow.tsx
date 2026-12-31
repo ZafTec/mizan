@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 import type { EntrySet } from "@/lib/workouts/entry";
-import type { Tracking } from "@/lib/workouts/sets";
+import { setKindLabel, type Tracking } from "@/lib/workouts/sets";
 
 type Column = {
   measure: "weightKg" | "reps" | "durationSeconds" | "distanceMeters";
@@ -91,6 +91,7 @@ export function WorkoutSetRow({
   onRemove: () => void;
 }) {
   const name = `${exerciseName}, set ${number}`;
+  const kind = setKindLabel(set.kind);
   return (
     <li className="py-1">
       <div className={`grid ${setGrid(tracking)} items-center gap-2`}>
@@ -136,6 +137,7 @@ export function WorkoutSetRow({
           <X size={16} aria-hidden="true" />
         </button>
       </div>
+      {kind && <p className="pl-8 text-xs text-muted-foreground">{kind}</p>}
       {!set.completed && (
         <p className="flex items-center gap-2 pl-8 text-xs text-muted-foreground">
           Not done, so not counted.

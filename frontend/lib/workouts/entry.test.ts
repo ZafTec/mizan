@@ -43,8 +43,16 @@ const logged: WorkoutSummaryDto = {
           resistanceLevel: 3,
           completedAt: "2026-07-10T08:10:00Z",
           completed: true,
+          kind: "Failure",
+          rpe: 9.5,
         },
-        { setNumber: 2, reps: 8, weightKg: 60, completed: false },
+        {
+          setNumber: 2,
+          reps: 8,
+          weightKg: 60,
+          completed: false,
+          kind: "Working",
+        },
       ],
     },
     {
@@ -55,7 +63,15 @@ const logged: WorkoutSummaryDto = {
       sortOrder: 1,
       supersetWithNext: false,
       tracking: "WeightReps",
-      sets: [{ setNumber: 1, reps: 10, weightKg: 40, completed: true }],
+      sets: [
+        {
+          setNumber: 1,
+          reps: 10,
+          weightKg: 40,
+          completed: true,
+          kind: "Working",
+        },
+      ],
     },
   ],
 };
@@ -123,8 +139,10 @@ describe("a logged workout being corrected", () => {
           resistanceLevel: 3,
           completedAt: "2026-07-10T08:10:00Z",
           completed: true,
+          kind: "Failure",
+          rpe: 9.5,
         },
-        { reps: 8, weightKg: 60, completed: false },
+        { reps: 8, weightKg: 60, completed: false, kind: "Working" },
       ],
     });
   });

@@ -11,6 +11,10 @@ public record ExerciseSetDto
     public int? Steps { get; init; }
     public DateTime? CompletedAt { get; init; }
     public bool Completed { get; init; } = true;
+    /// <summary>Working, WarmUp, Drop or Failure. A warm-up counts in no record, volume or progression. Null is Working.</summary>
+    public string? Kind { get; init; }
+    /// <summary>How hard it was, 1 to 10 in half steps (RPE): 8 leaves about two repetitions.</summary>
+    public decimal? Rpe { get; init; }
 }
 
 public record WorkoutExerciseDto

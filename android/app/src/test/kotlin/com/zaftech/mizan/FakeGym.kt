@@ -66,7 +66,11 @@ class FakeGym {
                     200 to """{"id":"$new"}"""
                 }
             }
-            "Exercises" -> if (method == "GET") 200 to find(url) else {
+            "Exercises" -> if (id == "performance") {
+                200 to url.queryParameterValues("ids").filterNotNull().filter { sessions(it).isNotEmpty() }.map(::performance).toString()
+            } else if (path.getOrNull(2) == "history") {
+                200 to history(checkNotNull(id), url.queryParameter("page")?.toInt() ?: 1)
+            } else if (method == "GET") 200 to find(url) else {
                 val new = parse(body)
                 exercises["new"] = exercise("new", new.text("name"), new.text("category"), "Back", "Reps")
                 200 to """{"id":"new","name":"${new.text("name")}","success":true}"""
@@ -128,6 +132,38 @@ class FakeGym {
         return JsonObject(mapOf("templateId" to template.getValue("id"), "name" to template.getValue("name"), "exercises" to JsonArray(rows))).toString()
     }
 
+    /** Every time [id] was done, the newest first. */
+    private fun sessions(id: String): List<JsonObject> = workouts.values.sortedByDescending { it.text("workoutDate") }.flatMap { workout ->
+        workout.getValue("exercises").jsonArray.map { it.jsonObject }.filter { it.text("exerciseId") == id }.map { row ->
+            JsonObject(
+                mapOf(
+                    "workoutId" to workout.getValue("id"),
+                    "workoutName" to workout.getValue("name"),
+                    "date" to workout.getValue("workoutDate"),
+                    "sets" to row.getValue("sets"),
+                ),
+            )
+        }
+    }
+
+    private fun heaviest(session: JsonObject) = session.getValue("sets").jsonArray.maxOf { it.jsonObject.text("weightKg").toDouble() }
+
+    private fun records(id: String): String {
+        val best = sessions(id).maxByOrNull(::heaviest) ?: return "[]"
+        return """[{"measure":"Weight","value":${heaviest(best)},"date":${best["date"]}}]"""
+    }
+
+    private fun performance(id: String) = """{"exerciseId":"$id","last":[${sessions(id).first()}],"records":${records(id)}}"""
+
+    private fun history(id: String, page: Int): String {
+        val all = sessions(id)
+        val points = all.reversed().map { """{"date":${it["date"]},"measure":"Weight","best":${heaviest(it)}}""" }
+        val about = """"description":"Lower the bar to your chest.","videoUrl":"https://video.example/bench""""
+        val exercise = exercises.getValue(id).toString().dropLast(1) + ",$about}"
+        return """{"exercise":$exercise,"records":${records(id)},"estimatedOneRepMax":{"measure":"Weight","value":76,"date":"2026-12-20"},"points":$points,
+            "sessions":{"items":${JsonArray(all.drop((page - 1) * PAGE).take(PAGE))},"totalCount":${all.size}}}"""
+    }
+
     private fun page(url: HttpUrl): String {
         val day = url.queryParameter("from")
         val rows = workouts.values.filter { day == null || it.text("workoutDate").startsWith(day) }.sortedByDescending { it.text("workoutDate") }
@@ -153,6 +189,7 @@ class FakeGym {
     private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.content
 
     private companion object {
+        const val PAGE = 2
         val missing = 404 to """{"errorCode":"not_found","error":"Not found."}"""
         const val STATS = """{"workoutsPerWeek":2.5,"setsPerWeek":31,"averageSessionMinutes":48.4,"totalVolumeKg":12450,"personalRecordCount":3,
             "heaviestLift":{"name":"Bench press","weightKg":62.5,"date":"2026-12-20"},

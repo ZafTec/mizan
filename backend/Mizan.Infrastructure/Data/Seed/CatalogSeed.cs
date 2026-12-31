@@ -103,5 +103,5 @@ public static class CatalogSeed
                   (md5('mizan-achievement:reactions')::uuid,'social','reactions_given','React to 10 distinct feed items',NULL,'Hype Crew',40,10),
                   (md5('mizan-achievement:comments')::uuid,'social','comments_made','Comment on 5 distinct feed items',NULL,'Training Partner',40,5)
                 ON CONFLICT (id) DO NOTHING;
-""";
+""" + "\n" + ExerciseGuides.Sql;
 }

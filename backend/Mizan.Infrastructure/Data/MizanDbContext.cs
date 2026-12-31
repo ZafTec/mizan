@@ -1165,6 +1165,8 @@ public class MizanDbContext : DbContext, IMizanDbContext, IDataProtectionKeyCont
             entity.Property(e => e.Steps).HasColumnName("steps");
             entity.Property(e => e.CompletedAt).HasColumnName("completed_at");
             entity.Property(e => e.Completed).HasColumnName("completed").HasDefaultValue(false);
+            entity.Property(e => e.Kind).HasColumnName("kind").HasMaxLength(20).IsRequired().HasDefaultValue(SetKind.Working);
+            entity.Property(e => e.Rpe).HasColumnName("rpe").HasPrecision(3, 1);
             entity.HasOne(e => e.WorkoutExercise).WithMany(w => w.Sets).HasForeignKey(e => e.WorkoutExerciseId).OnDelete(DeleteBehavior.Cascade);
         });
 

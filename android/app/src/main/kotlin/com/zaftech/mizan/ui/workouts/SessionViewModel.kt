@@ -2,6 +2,7 @@ package com.zaftech.mizan.ui.workouts
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zaftech.mizan.api.ExercisePerformance
 import com.zaftech.mizan.api.IdempotencyKey
 import com.zaftech.mizan.api.LogWorkout
 import com.zaftech.mizan.api.LoggedWorkout
@@ -11,9 +12,13 @@ import com.zaftech.mizan.workouts.WorkoutSession
 import com.zaftech.mizan.workouts.finishSets
 import com.zaftech.mizan.workouts.onlyDone
 import com.zaftech.mizan.workouts.toLog
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.IOException
@@ -29,13 +34,44 @@ data class SessionEnd(
     val shared: Boolean = false,
 )
 
+/** What the person did before in the exercises of the session, by exercise. */
+typealias Performance = Map<String, ExercisePerformance>
+
 class SessionViewModel(private val api: MizanApi, private val session: WorkoutSession) : ViewModel() {
     private val _state = MutableStateFlow(SessionEnd())
     val state: StateFlow<SessionEnd> = _state.asStateFlow()
 
+    private val _performance = MutableStateFlow<Performance>(emptyMap())
+    val performance: StateFlow<Performance> = _performance.asStateFlow()
+
     private val logKey = IdempotencyKey<LogWorkout>()
     private val shareKey = IdempotencyKey<String?>()
     private var attempt: LogWorkout? = null
+
+    init {
+        viewModelScope.launch {
+            session.state
+                // Beside an earlier workout, "last time" would be a later one.
+                .map { state -> state.draft?.takeIf { !it.isEdit }?.exercises.orEmpty().map { it.exerciseId }.toSet() }
+                .distinctUntilChanged()
+                .collectLatest(::lookBack)
+        }
+    }
+
+    /** Asks until it has an answer for [ids]: a gym may have no signal, and the sets do not wait for it. */
+    private suspend fun lookBack(ids: Set<String>) {
+        val asked = ids - _performance.value.keys
+        while (asked.isNotEmpty()) {
+            try {
+                val known = api.exercisePerformance(asked).associateBy { it.exerciseId }
+                // One that was never done is known to be so.
+                _performance.update { it + asked.associateWith { id -> known[id] ?: ExercisePerformance(id) } }
+                return
+            } catch (_: IOException) {
+                delay(RETRY_MS)
+            }
+        }
+    }
 
     fun change(change: (WorkoutDraft) -> WorkoutDraft) {
         // What is on its way to the server is what the person finished.
@@ -80,5 +116,9 @@ class SessionViewModel(private val api: MizanApi, private val session: WorkoutSe
                 _state.update { it.copy(busy = false) }
             }
         }
+    }
+
+    private companion object {
+        const val RETRY_MS = 15_000L
     }
 }

@@ -5,6 +5,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -47,13 +48,21 @@ class WorkoutStoryTest {
     private val mizan = FakeMizan()
     private val gym = mizan.gym
     private val file = workoutFile()
+    private var opened: String? = null
     private var running by mutableStateOf<Services?>(null)
 
     @Before fun openSignedIn() {
         compose.setContent {
             running?.let { services ->
                 key(services) {
-                    MizanRoot(services, google = { _, _ -> null }, openBrowser = { true })
+                    MizanRoot(
+                        services,
+                        google = { _, _ -> null },
+                        openBrowser = { url ->
+                            opened = url
+                            true
+                        },
+                    )
                 }
             }
         }
@@ -86,14 +95,17 @@ class WorkoutStoryTest {
         compose.waitUntilDoesNotExist(hasText("Running"), WAIT)
         tap("Bench press")
 
-        shows("0 of 3 sets done")
+        progress("0 of 3 sets done")
+        scrollTo(cell("Weight (kg), set 1 of Bench press"))
         compose.onNode(cell("Weight (kg), set 1 of Bench press")).performTextReplacement("62,5")
         for (set in 1..3) {
-            compose.onNode(cell("Reps, set $set of Bench press")).performTextInput("8")
-            compose.onNode(done(set)).performClick()
+            scrollTo(cell("Reps, set $set of Bench press"))
+            compose.onNode(cell("Reps, set $set of Bench press")).performTextInput("7")
+            tapDescribed("More: Reps")
+            tap("Complete set")
         }
-        shows("3 of 3 sets done")
-        compose.waitUntilAtLeastOneExists(hasText("Rest 1:", substring = true), WAIT)
+        progress("3 of 3 sets done")
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Rest 1:", substring = true), WAIT)
         tap("Finish workout")
 
         shows("Workout complete")
@@ -117,19 +129,21 @@ class WorkoutStoryTest {
         gym.planned("Push day")
         openWorkouts()
         tap("Start workout")
-        shows("0 of 3 sets done")
+        progress("0 of 3 sets done")
         mizan.unreachable = true
-        compose.onNode(done(1)).performClick()
-        shows("1 of 3 sets done")
+        tapDescribed("Set 1 of Bench press done")
+        progress("1 of 3 sets done")
         eventually { file.exists() && "completedAt" in file.readText() }
 
         open()
         tap("Resume workout")
-        shows("1 of 3 sets done")
+        progress("1 of 3 sets done")
         mizan.unreachable = false
+        scrollTo(done(1))
         compose.onNode(done(1)).assertIsOn()
+        scrollTo(done(2))
         compose.onNode(done(2)).assertIsOff()
-        compose.onNode(done(2)).performClick()
+        tapDescribed("Set 2 of Bench press done")
         eventually { gym.draft?.contains("completedAt") == true }
     }
 
@@ -137,19 +151,19 @@ class WorkoutStoryTest {
         gym.planned("Push day")
         openWorkouts()
         tap("Start workout")
-        shows("0 of 3 sets done")
-        compose.onNode(done(1)).performClick()
+        progress("0 of 3 sets done")
+        tapDescribed("Set 1 of Bench press done")
         eventually { gym.draft?.contains("completedAt") == true }
         gym.draftSavedAt = Instant.now().plusSeconds(60).toString()
         mizan.unreachable = true
-        compose.onNode(done(2)).performClick()
-        shows("2 of 3 sets done")
+        tapDescribed("Set 2 of Bench press done")
+        progress("2 of 3 sets done")
         eventually { file.readText().split("completedAt").size > 3 }
         mizan.unreachable = false
 
         open()
         tap("Resume workout")
-        shows("2 of 3 sets done")
+        progress("2 of 3 sets done")
         eventually { gym.draft.orEmpty().split("completedAt").size == 3 }
     }
 
@@ -160,7 +174,8 @@ class WorkoutStoryTest {
         open()
         shows("1,240")
         tap("Resume workout")
-        shows("1 of 2 sets done")
+        progress("1 of 2 sets done")
+        tapDescribed("All exercises")
         tap("Finish workout")
         shows("1 set not done")
         tap("Leave them out")
@@ -173,12 +188,13 @@ class WorkoutStoryTest {
         gym.planned("Push day")
         openWorkouts()
         tap("Start workout")
-        shows("0 of 3 sets done")
+        progress("0 of 3 sets done")
         gym.losesAnswers = true
+        tapDescribed("All exercises")
         tap("Finish workout")
         tap("Mark them done")
         eventually { mizan.requests("POST /api/Workouts").isNotEmpty() }
-        shows("3 of 3 sets done")
+        progress("3 of 3 sets done")
         gym.losesAnswers = false
         compose.waitForIdle()
         tap("Finish workout")
@@ -193,7 +209,10 @@ class WorkoutStoryTest {
         openWorkouts()
         tap("Chest")
         tap("Change")
-        shows("2 of 2 sets done")
+        progress("2 of 2 sets done")
+        tap("Bench press")
+        tap("60 kg × 9")
+        scrollTo(cell("Reps, set 2 of Bench press"))
         compose.onNode(cell("Reps, set 2 of Bench press")).performTextReplacement("7")
         tap("Save changes")
         shows("Do it again")
@@ -202,7 +221,8 @@ class WorkoutStoryTest {
         assertEquals(LocalDate.now().minusDays(3).toString(), changed.text("workoutDate"))
 
         tap("Do it again")
-        shows("0 of 2 sets done")
+        progress("0 of 2 sets done")
+        tapDescribed("All exercises")
         tap("Discard")
         compose.onNode(dialogButton("Discard")).performClick()
         shows("Do it again")
@@ -238,6 +258,83 @@ class WorkoutStoryTest {
         assertNull(row["repsPerSet"])
     }
 
+    @Test fun `a person trains against last time, and a warm-up sets no record`() {
+        gym.benched(LocalDate.parse("2026-12-20"), "Push day", 60.0, 10, 8)
+        gym.planned("Push day")
+        openWorkouts()
+        tap("Start workout")
+        shows("Last time, Dec 20, 2026: 60 kg × 10 · 60 kg × 8")
+        shows("Record to beat: 60 kg")
+
+        scrollTo(cell("Weight (kg), set 1 of Bench press"))
+        compose.onNode(cell("Weight (kg), set 1 of Bench press")).performTextReplacement("70")
+        tapDescribed("Type and effort of set 1 of Bench press")
+        compose.onNode(dialogButton("Warm-up")).performClick()
+        compose.onNode(dialogButton("Done")).performClick()
+        tapDescribed("Set 1 of Bench press done")
+        progress("1 of 3 sets done")
+        shows("Record to beat: 60 kg")
+
+        scrollTo(cell("Weight (kg), set 2 of Bench press"))
+        compose.onNode(cell("Weight (kg), set 2 of Bench press")).performTextReplacement("62.5")
+        tapDescribed("Type and effort of set 2 of Bench press")
+        compose.onNode(dialogButton("9")).performClick()
+        compose.onNode(dialogButton("Done")).performClick()
+        tapDescribed("Set 2 of Bench press done")
+        shows("New record: 62.5 kg")
+
+        tapDescribed("Type and effort of set 3 of Bench press")
+        compose.onNode(dialogButton("Remove set")).performClick()
+        progress("2 of 2 sets done")
+        tap("Finish workout")
+        shows("Workout complete")
+        val sets = gym.workouts.getValue("w2").exercise(0).getValue("sets").jsonArray.map { it.jsonObject }
+        assertEquals("WarmUp", sets[0].text("kind"))
+        assertEquals("9.0", sets[1].text("rpe"))
+    }
+
+    @Test fun `a person whose bench is taken trains something else first, and hangs the right plates`() {
+        gym.planned("Push day")
+        openWorkouts()
+        tap("Start workout")
+        tapDescribed("Plates")
+        shows("20")
+        compose.onNode(hasText("kg on each side") and hasAnyAncestor(isDialog())).assertExists()
+        compose.onNode(dialogButton("Done")).performClick()
+
+        tapDescribed("All exercises")
+        tap("Add exercise")
+        tap("Running")
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Exercise 2 of 2", substring = true), WAIT)
+        tapDescribed("All exercises")
+        tapDescribed("Options for Bench press")
+        tap("Move down")
+        eventually { gym.draft?.let { it.indexOf("Running") < it.indexOf("Bench press") } == true }
+
+        tapDescribed("Options for Bench press")
+        tap("Swap exercise")
+        tap("Running")
+        eventually { gym.draft?.contains("Bench press") == false }
+    }
+
+    @Test fun `a person reads how an exercise is done and how they did it before`() {
+        for (day in 18..20) gym.benched(LocalDate.parse("2026-12-$day"), "Day $day", 40.0 + day, 5)
+        gym.planned("Push day")
+        openWorkouts()
+        tap("Start workout")
+        tapDescribed("How to and history")
+        shows("Lower the bar to your chest.")
+        tap("Watch a video")
+        assertEquals("https://video.example/bench", opened)
+        shows("76 kg")
+        shows("Dec 20, 2026 · Day 20")
+        assertTrue(compose.onAllNodes(hasText("Dec 18, 2026 · Day 18")).fetchSemanticsNodes().isEmpty())
+        tap("Older workouts")
+        shows("Dec 18, 2026 · Day 18")
+        tapDescribed("Back")
+        progress("0 of 3 sets done")
+    }
+
     @Test fun `a person makes an exercise that the catalogue does not have`() {
         openWorkouts()
         tap("Start an empty workout")
@@ -247,7 +344,7 @@ class WorkoutStoryTest {
         tap("Create exercise")
         tap("Back")
         tap("Create and add")
-        shows("0 of 3 sets done")
+        progress("0 of 3 sets done")
         assertEquals(
             """{"name":"Tibetan row","category":"Strength","muscleGroup":"Back","equipment":"Bodyweight"}""",
             mizan.requests("POST /api/Exercises").single().body,
@@ -264,6 +361,11 @@ class WorkoutStoryTest {
         eventually { mizan.requests("GET /api/Workouts/stats").size == 2 }
     }
 
+    /** Read out on the page of one exercise, written in the list of all. */
+    private fun progress(text: String) = compose.waitUntilAtLeastOneExists(hasText(text) or hasContentDescription(text, substring = true), WAIT)
+
+    private val scrollingList = hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+
     private fun cell(description: String) = hasContentDescription(description) and hasSetTextAction()
 
     private fun done(set: Int) = hasContentDescription("Set $set of Bench press done")
@@ -277,6 +379,13 @@ class WorkoutStoryTest {
         compose.onNode(node).performTextInput(text)
     }
 
+    private fun tapDescribed(description: String) {
+        val node = hasContentDescription(description)
+        find(node)
+        if (compose.onAllNodes(node and hasAnyAncestor(scrollingList)).fetchSemanticsNodes().isNotEmpty()) scrollTo(node)
+        compose.onNode(node).performClick()
+    }
+
     /** Scrolls to [text] where it is not on screen yet. */
     private fun shows(text: String) = find(hasText(text))
 
@@ -284,7 +393,7 @@ class WorkoutStoryTest {
         val node = hasText(text) and hasClickAction() and isEnabled()
         find(node)
         // A list also holds rows that are just outside the screen, where a tap would miss.
-        val listed = node and hasAnyAncestor(hasScrollToNodeAction())
+        val listed = node and hasAnyAncestor(scrollingList)
         if (compose.onAllNodes(listed).fetchSemanticsNodes().isNotEmpty()) scrollTo(node)
         compose.onNode(node).performClick()
     }
@@ -294,7 +403,7 @@ class WorkoutStoryTest {
         there() || (runCatching { scrollTo(node) }.isSuccess && there())
     }
 
-    private fun scrollTo(node: SemanticsMatcher) = compose.onNode(hasScrollToNodeAction()).performScrollToNode(node)
+    private fun scrollTo(node: SemanticsMatcher) = compose.onNode(scrollingList).performScrollToNode(node)
 
     /** For what happens outside the screen, which Compose does not wait for. */
     private fun eventually(happened: () -> Boolean) = compose.waitUntil(WAIT) {

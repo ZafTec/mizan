@@ -1,6 +1,8 @@
 package com.zaftech.mizan.ui.workouts
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
@@ -10,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -24,6 +27,7 @@ import com.zaftech.mizan.api.Exercise
 import com.zaftech.mizan.api.IdempotencyKey
 import com.zaftech.mizan.api.MizanApi
 import com.zaftech.mizan.api.NewExercise
+import com.zaftech.mizan.ui.ArrowButton
 import com.zaftech.mizan.ui.Choices
 import com.zaftech.mizan.ui.ErrorNote
 import com.zaftech.mizan.ui.LinkRow
@@ -181,7 +185,14 @@ private fun equipmentName(equipment: String) = stringResource(
 
 /** Finds one exercise, or makes one. It covers the screen that asked for it. */
 @Composable
-fun ExercisePicker(api: MizanApi, visit: Int, onPick: (Exercise) -> Unit, onBack: () -> Unit) {
+fun ExercisePicker(
+    api: MizanApi,
+    visit: Int,
+    onPick: (Exercise) -> Unit,
+    onBack: () -> Unit,
+    onShow: (Exercise) -> Unit,
+    title: Int = R.string.add_exercise,
+) {
     // A new search for every visit.
     val model = viewModel(key = "exercises-$visit") { ExercisePickerViewModel(api) }
     val state by model.state.collectAsStateWithLifecycle()
@@ -189,12 +200,19 @@ fun ExercisePicker(api: MizanApi, visit: Int, onPick: (Exercise) -> Unit, onBack
 
     val new = state.new
     BackHandler { if (new == null) onBack() else model.change(null) }
-    if (new == null) Find(state, model, onPick, onBack) else Create(state, new, model)
+    if (new == null) Find(state, model, title, onPick, onShow, onBack) else Create(state, new, model)
 }
 
 @Composable
-private fun Find(state: PickerState, model: ExercisePickerViewModel, onPick: (Exercise) -> Unit, onBack: () -> Unit) {
-    ListPage(stringResource(R.string.add_exercise), onBack) {
+private fun Find(
+    state: PickerState,
+    model: ExercisePickerViewModel,
+    title: Int,
+    onPick: (Exercise) -> Unit,
+    onShow: (Exercise) -> Unit,
+    onBack: () -> Unit,
+) {
+    ListPage(stringResource(title), onBack) {
         item("search") {
             OutlinedTextField(
                 state.query,
@@ -213,7 +231,11 @@ private fun Find(state: PickerState, model: ExercisePickerViewModel, onPick: (Ex
             results.isEmpty() -> item("none") { MutedText(stringResource(R.string.no_exercises)) }
             else -> items(results, key = { it.id }) { exercise ->
                 val detail = listOfNotNull(exercise.muscleGroup?.let { muscleName(it) }, exercise.equipment?.takeIf { it != "None" })
-                LinkRow(exercise.name, detail.joinToString(" · "), { onPick(exercise) })
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    MuscleThumbnail(exercise.muscleGroup)
+                    LinkRow(exercise.name, detail.joinToString(" · "), { onPick(exercise) }, Modifier.weight(1f))
+                    ArrowButton("›", stringResource(R.string.exercise_page_of, exercise.name), { onShow(exercise) })
+                }
             }
         }
         if (state.hasMore) {
