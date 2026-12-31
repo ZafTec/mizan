@@ -23,6 +23,7 @@ import com.zaftech.mizan.api.Measurement
 import com.zaftech.mizan.ui.ErrorNote
 import com.zaftech.mizan.ui.HairRule
 import com.zaftech.mizan.ui.ListPage
+import com.zaftech.mizan.ui.LoadingRows
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.PrimaryButton
 import com.zaftech.mizan.ui.RemoveDialog
@@ -56,7 +57,7 @@ fun MeasurementsScreen(
         }
         when {
             measurements == null ->
-                if (state.loading) item("loading") { MutedText(stringResource(R.string.loading)) }
+                if (state.loading) item("loading") { LoadingRows() }
 
             measurements.isEmpty() -> item("none") { MutedText(stringResource(R.string.nothing_measured)) }
 

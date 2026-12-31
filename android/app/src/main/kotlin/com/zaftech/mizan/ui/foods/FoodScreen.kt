@@ -3,7 +3,6 @@ package com.zaftech.mizan.ui.foods
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,13 +22,13 @@ import com.zaftech.mizan.api.Food
 import com.zaftech.mizan.api.FoodPrice
 import com.zaftech.mizan.api.MizanApi
 import com.zaftech.mizan.ui.HairRule
+import com.zaftech.mizan.ui.IconAction
 import com.zaftech.mizan.ui.Loaded
 import com.zaftech.mizan.ui.LoadedPage
 import com.zaftech.mizan.ui.LoadingViewModel
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.Next
 import com.zaftech.mizan.ui.PrimaryButton
-import com.zaftech.mizan.ui.QuietButton
 import com.zaftech.mizan.ui.RemoveDialog
 import com.zaftech.mizan.ui.Rule
 import com.zaftech.mizan.ui.SecondaryButton
@@ -38,10 +37,10 @@ import com.zaftech.mizan.ui.dateText
 import com.zaftech.mizan.ui.figure
 import com.zaftech.mizan.ui.measured
 import com.zaftech.mizan.ui.money
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import java.io.IOException
 import java.time.LocalDate
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
 /** [price] is null when it could not be read, which does not keep the food from showing. */
 data class FoodDetails(val food: Food, val price: FoodPrice?)
@@ -80,6 +79,12 @@ fun FoodScreen(
         onBack,
         onRefresh,
         bottom = food?.let { { PrimaryButton(stringResource(R.string.log_this_food), { onLog(it) }, Modifier.fillMaxWidth()) } },
+        trailing = { (shown) ->
+            if (shown.isMine) {
+                IconAction(R.drawable.ic_pencil, stringResource(R.string.edit), { onEdit(shown) })
+                IconAction(R.drawable.ic_trash, stringResource(R.string.delete), { deleting = true })
+            }
+        },
     ) { (shown, price) ->
         item("nutrition") { Nutrition(shown) }
         if (price != null) item("price") { Price(price) { onReportPrice(shown, price) } }
@@ -87,11 +92,7 @@ fun FoodScreen(
             item("own") {
                 Rule(Modifier.padding(top = 24.dp))
                 SectionHeader(stringResource(R.string.your_food))
-                MutedText(stringResource(R.string.only_you_see_it), Modifier.padding(bottom = 8.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SecondaryButton(stringResource(R.string.edit), { onEdit(shown) })
-                    QuietButton(stringResource(R.string.delete), { deleting = true })
-                }
+                MutedText(stringResource(R.string.only_you_see_it))
             }
         }
     }

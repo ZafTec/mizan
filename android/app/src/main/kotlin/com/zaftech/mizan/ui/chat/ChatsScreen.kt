@@ -27,8 +27,8 @@ import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
 import com.zaftech.mizan.api.ChatThread
 import com.zaftech.mizan.api.MizanApi
-import com.zaftech.mizan.ui.ArrowButton
 import com.zaftech.mizan.ui.HairRule
+import com.zaftech.mizan.ui.IconAction
 import com.zaftech.mizan.ui.LinkRow
 import com.zaftech.mizan.ui.Loaded
 import com.zaftech.mizan.ui.LoadedPage
@@ -36,6 +36,7 @@ import com.zaftech.mizan.ui.LoadingViewModel
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.PrimaryButton
 import com.zaftech.mizan.ui.RemoveDialog
+import com.zaftech.mizan.ui.atEdge
 import com.zaftech.mizan.ui.dayName
 import java.time.Instant
 import java.time.LocalDate
@@ -113,7 +114,7 @@ private fun ChatRow(chat: ChatThread, onOpen: () -> Unit, onRename: () -> Unit, 
                 MutedText(dayName(Instant.parse(chat.updatedAt).atZone(ZoneId.systemDefault()).toLocalDate(), LocalDate.now()))
             }
             Box {
-                ArrowButton("⋯", stringResource(R.string.options_for, chat.title), { open = true })
+                IconAction(R.drawable.ic_ellipsis_vertical, stringResource(R.string.options_for, chat.title), { open = true }, Modifier.atEdge())
                 DropdownMenu(open, { open = false }) {
                     DropdownMenuItem({ Text(stringResource(R.string.rename)) }, {
                         open = false

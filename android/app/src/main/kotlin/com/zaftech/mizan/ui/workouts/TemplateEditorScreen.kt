@@ -24,9 +24,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
-import com.zaftech.mizan.ui.ArrowButton
 import com.zaftech.mizan.ui.ErrorNote
+import com.zaftech.mizan.ui.IconAction
 import com.zaftech.mizan.ui.ListPage
+import com.zaftech.mizan.ui.LoadingRows
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.NamedNumber
 import com.zaftech.mizan.ui.PrimaryButton
@@ -35,6 +36,7 @@ import com.zaftech.mizan.ui.RemoveDialog
 import com.zaftech.mizan.ui.Rule
 import com.zaftech.mizan.ui.SecondaryButton
 import com.zaftech.mizan.ui.SectionHeader
+import com.zaftech.mizan.ui.atEdge
 import com.zaftech.mizan.workouts.Tracking
 import kotlin.math.roundToInt
 
@@ -62,7 +64,7 @@ fun TemplateEditorScreen(
     ) {
         state.error?.let { error -> item("error") { ErrorNote(error, onRetry = onRetry.takeIf { form == null }) } }
         if (form == null) {
-            if (state.busy) item("loading") { MutedText(stringResource(R.string.loading)) }
+            if (state.busy) item("loading") { LoadingRows() }
             return@ListPage
         }
         item("about") { About(form, onChange) }
@@ -132,8 +134,19 @@ private fun RowBlock(row: TemplateRow, index: Int, last: Int, onChange: ((Templa
     Column {
         Rule(Modifier.padding(top = 20.dp))
         SectionHeader(row.name) {
-            if (index > 0) ArrowButton("↑", stringResource(R.string.move_up, row.name), { onChange { it.move(row.uid, -1) } })
-            if (index < last) ArrowButton("↓", stringResource(R.string.move_down, row.name), { onChange { it.move(row.uid, 1) } })
+            Row(Modifier.atEdge()) {
+                if (index > 0) {
+                    IconAction(R.drawable.ic_arrow_up, stringResource(R.string.move_up, row.name), { onChange { it.move(row.uid, -1) } })
+                }
+                if (index < last) {
+                    IconAction(R.drawable.ic_arrow_down, stringResource(R.string.move_down, row.name), { onChange { it.move(row.uid, 1) } })
+                }
+                IconAction(
+                    R.drawable.ic_trash,
+                    stringResource(R.string.remove_named, row.name),
+                    { onChange { form -> form.copy(rows = form.rows.filter { it.uid != row.uid }) } },
+                )
+            }
         }
         Choice(stringResource(R.string.target), Target.entries, row.target, { targetName(it) }) { target -> edit { it.copy(target = target) } }
         FlowRow(
@@ -173,17 +186,12 @@ private fun RowBlock(row: TemplateRow, index: Int, last: Int, onChange: ((Templa
             label = { Text(stringResource(R.string.notes)) },
             keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences),
         )
-        // Lines its text up with the rest; the buttons keep their padding.
-        FlowRow(Modifier.offset(x = (-12).dp)) {
-            if (index < last) {
-                QuietButton(
-                    stringResource(if (row.supersetWithNext) R.string.end_superset else R.string.make_superset),
-                    { edit { it.copy(supersetWithNext = !it.supersetWithNext) } },
-                )
-            }
+        if (index < last) {
             QuietButton(
-                stringResource(R.string.remove_exercise),
-                { onChange { form -> form.copy(rows = form.rows.filter { it.uid != row.uid }) } },
+                stringResource(if (row.supersetWithNext) R.string.end_superset else R.string.make_superset),
+                { edit { it.copy(supersetWithNext = !it.supersetWithNext) } },
+                // Lines its text up with the rest; the button keeps its padding.
+                Modifier.offset(x = (-12).dp),
             )
         }
     }

@@ -33,7 +33,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
-import com.zaftech.mizan.ui.ArrowButton
 import com.zaftech.mizan.ui.HairRule
 import com.zaftech.mizan.ui.IconAction
 import com.zaftech.mizan.ui.MutedText
@@ -153,8 +152,10 @@ private fun Details(draft: WorkoutDraft, onChange: ((WorkoutDraft) -> WorkoutDra
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(shortDate(draft.date), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
             val move = { days: Long -> onChange { it.copy(workoutDate = it.date.plusDays(days).toString()) } }
-            ArrowButton("‹", stringResource(R.string.previous_day), { move(-1) })
-            if (draft.date < LocalDate.now()) ArrowButton("›", stringResource(R.string.next_day), { move(1) })
+            IconAction(R.drawable.ic_chevron_left, stringResource(R.string.previous_day), { move(-1) })
+            if (draft.date < LocalDate.now()) {
+                IconAction(R.drawable.ic_chevron_right, stringResource(R.string.next_day), { move(1) })
+            }
         }
         NamedNumber(
             stringResource(R.string.bodyweight_kg),

@@ -10,8 +10,8 @@
     <string name="email">Email</string>
     <string name="password">Password</string>
     <string name="password_hint">At least 10 characters.</string>
-    <string name="show_password">Show</string>
-    <string name="hide_password">Hide</string>
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
     <string name="forgot_password">Forgot your password?</string>
     <string name="create_account">Create an account</string>
     <string name="creating_account">Creating your account</string>
@@ -58,7 +58,6 @@
 
     <string name="nothing_logged">Nothing logged yet.</string>
     <string name="log_entry">Log entry</string>
-    <string name="add">Add</string>
     <string name="add_to_meal">Add to %1$s</string>
     <string name="remove_entry_title">Remove %1$s?</string>
     <string name="remove_entry_body">It leaves this day\'s totals.</string>
@@ -122,8 +121,8 @@
     <string name="log_food">Log</string>
     <string name="logging">Logging</string>
     <string name="speak">Speak</string>
-    <string name="take_photo">Camera</string>
-    <string name="choose_photo">Photos</string>
+    <string name="take_photo">Take a photo</string>
+    <string name="choose_photo">Choose a photo</string>
     <string name="say_what_you_ate">Say what you ate</string>
     <string name="no_app_for_it">This phone has no app for that.</string>
     <string name="work_it_out">Work it out for me</string>
@@ -135,7 +134,7 @@
     <string name="estimated_from_words">Estimated from your words, %1$s%% sure. Check the amounts.</string>
     <string name="estimated_from_photo">Estimated from your photo, %1$s%% sure. Check the amounts.</string>
     <string name="photo_kept">The photo is kept for 30 days.</string>
-    <string name="delete_photo">Delete it now</string>
+    <string name="delete_photo">Delete the photo now</string>
     <string name="photo_deleted">Photo deleted.</string>
     <string name="estimated">Estimate</string>
     <string name="your_recipe">Your recipe</string>
@@ -179,6 +178,8 @@
     <string name="no_workouts">No workouts logged.</string>
     <string name="older_workouts">Older workouts</string>
     <string name="edit">Change</string>
+    <string name="copied">Copied</string>
+    <string name="not_done">Not done</string>
     <string name="copy">Copy</string>
     <string name="save_as_template">Save as template</string>
     <string name="remove_workout_title">Remove this workout?</string>

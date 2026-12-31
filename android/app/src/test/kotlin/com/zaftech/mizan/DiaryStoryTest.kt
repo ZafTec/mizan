@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -112,7 +113,7 @@ class DiaryStoryTest {
     }
 
     @Test fun `a person finds the privacy policy and account deletion, signed in and signed out`() {
-        compose.onNodeWithText("More").performClick()
+        compose.onNodeWithContentDescription("More").performClick()
         for (link in listOf("Delete account", "Privacy policy", "Sign out")) {
             compose.waitUntilAtLeastOneExists(hasScrollToNodeAction(), WAIT)
             compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(link))

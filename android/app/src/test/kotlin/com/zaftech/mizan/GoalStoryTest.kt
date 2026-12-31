@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -61,7 +62,7 @@ class GoalStoryTest {
     @Test fun `a person changes their goal and reads what Mizan thinks of it`() {
         mizan.goalWarnings = """["That is little protein."]"""
         openToday()
-        compose.onNodeWithText("Goal").performClick()
+        compose.onNodeWithContentDescription("Goal").performClick()
 
         await("Protein 29% · Carbs 40% · Fat 30%")
         field("Fat (g)").assertTextContains("70.5")
@@ -85,14 +86,14 @@ class GoalStoryTest {
 
     @Test fun `a person removes a check-in, then the goal`() {
         openToday()
-        compose.onNodeWithText("Goal").performClick()
+        compose.onNodeWithContentDescription("Goal").performClick()
         await("Protein 29% · Carbs 40% · Fat 30%")
         compose.onNodeWithText("2,040 kcal · 78.5 kg", substring = true).performScrollTo().performClick()
         compose.onNodeWithText("Delete").performClick()
         compose.waitUntilDoesNotExist(hasText("2,040 kcal · 78.5 kg"), WAIT)
         assertEquals(1, mizan.requests("DELETE /api/Goals/progress/check-1").size)
 
-        compose.onNodeWithText("Delete goal").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Delete goal").performClick()
         compose.onNodeWithText("Delete").performClick()
         await("Set daily targets")
     }

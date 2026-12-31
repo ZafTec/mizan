@@ -2,6 +2,13 @@ package com.zaftech.mizan.ui.chat
 
 import android.content.ClipData
 import android.net.Uri
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +33,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -34,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -43,10 +53,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -56,18 +65,19 @@ import com.zaftech.mizan.R
 import com.zaftech.mizan.api.AiConsent
 import com.zaftech.mizan.api.AiPermission
 import com.zaftech.mizan.api.AssistantUnavailableException
-import com.zaftech.mizan.ui.ArrowButton
 import com.zaftech.mizan.ui.ErrorNote
+import com.zaftech.mizan.ui.IconAction
+import com.zaftech.mizan.ui.LoadingRows
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.PhoneInputs
 import com.zaftech.mizan.ui.PrimaryButton
-import com.zaftech.mizan.ui.QuietButton
 import com.zaftech.mizan.ui.Rule
 import com.zaftech.mizan.ui.ScreenPadding
 import com.zaftech.mizan.ui.SecondaryButton
 import com.zaftech.mizan.ui.SectionHeader
 import com.zaftech.mizan.ui.errorText
 import com.zaftech.mizan.ui.theme.ledger
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Questions to the assistant, its answers, and what it did. */
@@ -75,10 +85,10 @@ import kotlinx.coroutines.launch
 fun ChatScreen(state: ChatState, model: ChatViewModel, picture: () -> Uri, onBack: () -> Unit, onChats: () -> Unit) {
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { insets ->
         Column(Modifier.fillMaxSize().padding(insets), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(Modifier.padding(start = 8.dp, end = ScreenPadding - 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                ArrowButton("‹", stringResource(R.string.back), onBack)
+            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconAction(R.drawable.ic_chevron_left, stringResource(R.string.back), onBack)
                 SectionHeader(stringResource(R.string.ask_mizan), Modifier.weight(1f)) {
-                    QuietButton(stringResource(R.string.chats), onChats)
+                    IconAction(R.drawable.ic_messages_square, stringResource(R.string.chats), onChats)
                 }
             }
             val consent = state.consent
@@ -86,7 +96,7 @@ fun ChatScreen(state: ChatState, model: ChatViewModel, picture: () -> Uri, onBac
             when {
                 consent == null -> Column(body.padding(horizontal = ScreenPadding)) {
                     if (state.error == null) {
-                        MutedText(stringResource(R.string.loading))
+                        LoadingRows()
                     } else {
                         ErrorNote(state.error, onRetry = model::refresh)
                     }
@@ -195,7 +205,7 @@ private fun Transcript(state: ChatState, consent: AiConsent, model: ChatViewMode
             }
         }
         if (state.lines.isEmpty() && state.asked == null) {
-            if (state.loading) item("loading") { MutedText(stringResource(R.string.loading)) } else ideas(model)
+            if (state.loading) item("loading") { LoadingRows() } else ideas(model)
         }
     }
 }
@@ -262,30 +272,70 @@ private fun Photo(picture: Picture, load: suspend (Picture) -> ImageBitmap) = Lo
 
 @Composable
 private fun Reply(line: ChatLine, consent: AiConsent, state: ChatState, model: ChatViewModel) {
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
-    val label = stringResource(R.string.ask_mizan)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ReplyText(line.message.content)
         line.cards.forEach { CardView(it, model::picture) }
         line.performed.forEach { action ->
-            Text(
-                if (action.succeeded) "✓ ${action.summary}" else "✕ ${action.error ?: action.summary}",
-                color = if (action.succeeded) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            val color = if (action.succeeded) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error
+            Row(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(
+                    painterResource(if (action.succeeded) R.drawable.ic_check else R.drawable.ic_x),
+                    stringResource(if (action.succeeded) R.string.done else R.string.not_done),
+                    Modifier.size(20.dp),
+                    tint = color,
+                )
+                Text(
+                    if (action.succeeded) action.summary else action.error ?: action.summary,
+                    color = color,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
         if (line.needs.isNotEmpty()) Needs(line, consent, state, model)
-        QuietButton(
-            stringResource(R.string.copy),
-            {
-                scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(label, line.message.content))) }
-            },
-            // Its word lines up with the reply's.
-            Modifier.offset(x = (-12).dp),
-        )
+        CopyAction(line.message.content)
     }
 }
+
+/** Copies [text], and shows a tick for a moment once that is done. */
+@Composable
+private fun CopyAction(text: String) {
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    val label = stringResource(R.string.ask_mizan)
+    var copied by remember { mutableIntStateOf(0) }
+    LaunchedEffect(copied) {
+        if (copied > 0) {
+            delay(COPIED_MS)
+            copied = 0
+        }
+    }
+    val swap = tween<Float>(180, easing = LinearOutSlowInEasing)
+    IconButton(
+        {
+            scope.launch {
+                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(label, text)))
+                copied++
+            }
+        },
+        // Its drawing lines up with the reply's text.
+        Modifier.offset(x = (-14).dp).size(48.dp),
+    ) {
+        AnimatedContent(
+            copied > 0,
+            transitionSpec = { fadeIn(swap) + scaleIn(swap, 0.95f) togetherWith fadeOut(swap) },
+            label = "copy",
+        ) { done ->
+            Icon(
+                painterResource(if (done) R.drawable.ic_check else R.drawable.ic_copy),
+                stringResource(if (done) R.string.copied else R.string.copy),
+                Modifier.size(20.dp).semantics { if (done) liveRegion = LiveRegionMode.Polite },
+                tint = if (done) MaterialTheme.ledger.teal else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+private const val COPIED_MS = 2_000L
 
 /** Permissions that the answer went without, each with a button that gives just that one. */
 @Composable
@@ -335,7 +385,7 @@ private fun Composer(state: ChatState, model: ChatViewModel, picture: () -> Uri)
                 model::picture,
                 Modifier.size(48.dp),
             )
-            QuietButton(stringResource(R.string.remove_photo), model::detach)
+            IconAction(R.drawable.ic_x, stringResource(R.string.remove_photo), model::detach)
         }
     }
     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -349,14 +399,14 @@ private fun Composer(state: ChatState, model: ChatViewModel, picture: () -> Uri)
         Box(Modifier.heightIn(min = 56.dp), contentAlignment = Alignment.Center) {
             FilledIconButton(
                 model::send,
-                Modifier.size(48.dp).semantics { contentDescription = send },
+                Modifier.size(48.dp),
                 enabled = !state.draft.isEmpty && state.asked == null && !state.loading,
                 shape = CircleShape,
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = MaterialTheme.ledger.teal,
                     contentColor = MaterialTheme.colorScheme.background,
                 ),
-            ) { Text("↑", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge) }
+            ) { Icon(painterResource(R.drawable.ic_arrow_up), send, Modifier.size(24.dp)) }
         }
     }
     PhoneInputs(

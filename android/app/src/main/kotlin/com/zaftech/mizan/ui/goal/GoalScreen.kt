@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
@@ -44,11 +43,12 @@ import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
 import com.zaftech.mizan.api.CheckIn
 import com.zaftech.mizan.api.MacroSplit
-import com.zaftech.mizan.ui.ArrowButton
 import com.zaftech.mizan.ui.Choices
 import com.zaftech.mizan.ui.ErrorNote
 import com.zaftech.mizan.ui.HairRule
+import com.zaftech.mizan.ui.IconAction
 import com.zaftech.mizan.ui.LinkRow
+import com.zaftech.mizan.ui.LoadingRows
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.NumberField
 import com.zaftech.mizan.ui.PrimaryButton
@@ -58,6 +58,7 @@ import com.zaftech.mizan.ui.Rule
 import com.zaftech.mizan.ui.ScreenPadding
 import com.zaftech.mizan.ui.SecondaryButton
 import com.zaftech.mizan.ui.SectionHeader
+import com.zaftech.mizan.ui.atEdge
 import com.zaftech.mizan.ui.dateText
 import com.zaftech.mizan.ui.figure
 import com.zaftech.mizan.ui.measured
@@ -68,11 +69,16 @@ import java.time.ZoneOffset
 
 @Composable
 fun GoalScreen(state: GoalState, model: GoalViewModel, onBack: () -> Unit) {
+    var deleting by rememberSaveable { mutableStateOf(false) }
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { insets ->
         Column(Modifier.fillMaxSize().padding(insets), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(Modifier.padding(start = 8.dp, end = ScreenPadding), verticalAlignment = Alignment.CenterVertically) {
-                ArrowButton("‹", stringResource(R.string.back), onBack)
-                SectionHeader(stringResource(R.string.goal), Modifier.weight(1f))
+            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconAction(R.drawable.ic_chevron_left, stringResource(R.string.back), onBack)
+                SectionHeader(stringResource(R.string.goal), Modifier.weight(1f)) {
+                    if (state.goalId != null) {
+                        IconAction(R.drawable.ic_trash, stringResource(R.string.delete_goal), { deleting = true })
+                    }
+                }
             }
             if (state.ready) {
                 Form(state, model, Modifier.weight(1f).widthIn(max = 640.dp))
@@ -82,10 +88,22 @@ fun GoalScreen(state: GoalState, model: GoalViewModel, onBack: () -> Unit) {
             } else {
                 Column(Modifier.fillMaxWidth().padding(ScreenPadding)) {
                     state.error?.let { ErrorNote(it, onRetry = model::load) }
-                    if (state.busy) MutedText(stringResource(R.string.loading))
+                    if (state.busy) LoadingRows()
                 }
             }
         }
+    }
+    if (deleting) {
+        RemoveDialog(
+            stringResource(R.string.delete_goal_title),
+            stringResource(R.string.delete_goal_body),
+            onConfirm = {
+                deleting = false
+                model.delete()
+            },
+            onDismiss = { deleting = false },
+            confirm = stringResource(R.string.delete),
+        )
     }
 }
 
@@ -213,6 +231,7 @@ private fun Estimator(state: GoalState, model: GoalViewModel) {
                 stringResource(R.string.estimate_from)
             },
             model::toggleEstimator,
+            opens = false,
         )
         AnimatedVisibility(state.estimating) {
             Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -275,8 +294,9 @@ private fun TargetDate(date: LocalDate?, onDate: (LocalDate?) -> Unit) {
             date?.let { dateText(it, "dMMMy") } ?: stringResource(R.string.target_date_none),
             { choosing = true },
             Modifier.weight(1f),
+            opens = false,
         )
-        if (date != null) QuietButton(stringResource(R.string.clear_date), { onDate(null) })
+        if (date != null) IconAction(R.drawable.ic_x, stringResource(R.string.clear_date), { onDate(null) }, Modifier.atEdge())
     }
     if (choosing) {
         // The picker counts in days of UTC, whatever the phone's time zone.
@@ -294,21 +314,15 @@ private fun TargetDate(date: LocalDate?, onDate: (LocalDate?) -> Unit) {
     }
 }
 
-/** What belongs to the goal that is saved: its check-ins, and the way to remove it. */
+/** The check-ins of the goal that is saved. */
 @Composable
 private fun Saved(state: GoalState, model: GoalViewModel) {
     var removing by remember { mutableStateOf<CheckIn?>(null) }
-    var deleting by rememberSaveable { mutableStateOf(false) }
 
     if (state.checkIns.isNotEmpty()) {
         Rule(Modifier.padding(top = 24.dp))
         SectionHeader(stringResource(R.string.check_ins))
         state.checkIns.forEach { checkIn -> CheckInLine(checkIn) { removing = checkIn } }
-    }
-    if (state.goalId != null) {
-        Rule(Modifier.padding(top = 24.dp))
-        // Lines its text up with the rest; the button keeps its padding.
-        QuietButton(stringResource(R.string.delete_goal), { deleting = true }, Modifier.offset(x = (-12).dp))
     }
 
     removing?.let { checkIn ->
@@ -320,18 +334,6 @@ private fun Saved(state: GoalState, model: GoalViewModel) {
                 model.delete(checkIn)
             },
             onDismiss = { removing = null },
-            confirm = stringResource(R.string.delete),
-        )
-    }
-    if (deleting) {
-        RemoveDialog(
-            stringResource(R.string.delete_goal_title),
-            stringResource(R.string.delete_goal_body),
-            onConfirm = {
-                deleting = false
-                model.delete()
-            },
-            onDismiss = { deleting = false },
             confirm = stringResource(R.string.delete),
         )
     }
