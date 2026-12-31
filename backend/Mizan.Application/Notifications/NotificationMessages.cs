@@ -1,4 +1,5 @@
 using System.Globalization;
+using Mizan.Application.Achievements;
 using Mizan.Application.Interfaces;
 using Mizan.Contracts.Notifications;
 using Mizan.Domain.Entities;
@@ -66,34 +67,12 @@ public static class NotificationMessages
             [new NotificationFact("Streak", $"{days} days")]);
 
     /// <summary>The shipped badge for a streak milestone, as a site-relative path.</summary>
-    public static string StreakBadge(int days) => days switch
+    public static string StreakBadge(int days) => ShippedBadge.Achievement(days switch
     {
-        >= 100 => "/badges/512/achievement-gold-badge.png",
-        >= 30 => "/badges/512/achievement-monthly-master.png",
-        _ => "/badges/512/achievement-one-week-warrior.png",
-    };
-
-    /// <summary>
-    /// A shipped badge in the size Telegram shows well. The list uses the 128px file; the 512px file
-    /// has the same name. Uploaded icons pass through unchanged.
-    /// </summary>
-    public static string? LargeBadge(string? iconUrl) =>
-        iconUrl is not null && iconUrl.StartsWith("/badges/128/", StringComparison.Ordinal)
-            ? "/badges/512/" + iconUrl["/badges/128/".Length..]
-            : iconUrl;
-
-    /// <summary>
-    /// The sticker of a shipped badge, from its 512px address: the same name under /badges/sticker, as WebP
-    /// (design/achievement-badges/make_stickers.py). An uploaded or drawn picture has none.
-    /// </summary>
-    public static string? BadgeSticker(string? imageUrl) =>
-        imageUrl is not null && imageUrl.EndsWith(".png", StringComparison.Ordinal) && imageUrl.Contains("/badges/512/", StringComparison.Ordinal)
-            ? imageUrl.Replace("/badges/512/", "/badges/sticker/", StringComparison.Ordinal)[..^".png".Length] + ".webp"
-            : null;
-
-    /// <summary>The badge folding itself, as a Telegram video sticker: the same name as its sticker, as WebM. The level marks have none.</summary>
-    public static string? BadgeVideoSticker(string? imageUrl) =>
-        ShippedBadge.Key(imageUrl) is not null ? BadgeSticker(imageUrl)?.Replace(".webp", ".webm", StringComparison.Ordinal) : null;
+        >= 100 => "gold-badge",
+        >= 30 => "monthly-master",
+        _ => "one-week-warrior",
+    })!.Large;
 
     public static NotificationMessage PlanDrafted(string coachName, MealPlan plan) =>
         new(

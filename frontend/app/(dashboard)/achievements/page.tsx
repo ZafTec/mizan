@@ -38,20 +38,6 @@ function criteriaLabel(
 }
 
 /**
- * Badges are small PNGs shown as they are: the defaults ship under /badges
- * (design/achievement-badges/README.md) and admin uploads come from the media host.
- * The API returns the defaults as absolute URLs on the app origin, so the
- * images stay out of the optimizer, which would otherwise need that host
- * allowlisted and would fetch the app through its own public address.
- * Rookie has no level mark and Platinum has not been rendered yet.
- */
-const LEVEL_MARK: Record<string, string> = {
-  Bronze: "/badges/128/level-bronze.png",
-  Silver: "/badges/128/level-silver.png",
-  Gold: "/badges/128/level-gold.png",
-};
-
-/**
  * Earned first, then what is under way (with how far), then what is not
  * started. Within a group the API's order holds.
  */
@@ -85,6 +71,7 @@ export default async function AchievementsPage({
       totalPoints,
       earnedCount,
       levelName,
+      levelIconUrl,
       nextLevelName,
       pointsToNextLevel,
     },
@@ -139,9 +126,9 @@ export default async function AchievementsPage({
         <div>
           <p className="text-sm text-muted-foreground">Level</p>
           <p className="nutrition-value facts-level flex items-center gap-1.5">
-            {LEVEL_MARK[levelName] && (
+            {levelIconUrl && (
               <Image
-                src={LEVEL_MARK[levelName]}
+                src={levelIconUrl}
                 alt=""
                 width={28}
                 height={28}

@@ -1,5 +1,6 @@
 using Mizan.Application.Notifications;
 using Microsoft.EntityFrameworkCore;
+using Mizan.Application.Achievements;
 using Mizan.Application.Interfaces;
 using Mizan.Domain.Achievements;
 using Mizan.Domain.Entities;

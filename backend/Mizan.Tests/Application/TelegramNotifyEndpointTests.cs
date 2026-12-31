@@ -1,5 +1,5 @@
 using FluentAssertions;
-using Mizan.Application.Notifications;
+using Mizan.Application.Achievements;
 using Xunit;
 
 namespace Mizan.Tests.Application;
@@ -87,14 +87,16 @@ public class TelegramNotifyEndpointTests
     [Fact]
     public void EveryShippedBadgeFoldsItself_AndHasItsGuide()
     {
-        var badges = Path.Combine(RepositoryRoot(), "frontend", "public", "badges");
         var guides = new Mizan.Infrastructure.Services.FoldGuideLibrary();
-        foreach (var file in Directory.GetFiles(Path.Combine(badges, "512"), "achievement-*.png"))
+        var achievements = Directory.GetFiles(Path.Combine(Public(), "badges", "512"), "achievement-*.png");
+        achievements.Should().HaveCount(29);
+        foreach (var file in achievements)
         {
-            var address = $"https://mizan.test/badges/512/{Path.GetFileName(file)}";
-            var key = Mizan.Application.Interfaces.ShippedBadge.Key(address)!;
-            new FileInfo(Path.Combine(badges, "fold", $"achievement-{key}.webp")).Length.Should().BeInRange(1, 400_000, key);
-            new FileInfo(Path.Combine(badges, "sticker", Path.GetFileName(NotificationMessages.BadgeVideoSticker(address)!))).Length.Should().BeInRange(1, 256 * 1024, key);
+            var address = $"https://mizan.test/badges/128/{Path.GetFileName(file)}";
+            var key = ShippedBadge.Key(address)!;
+            var badge = ShippedBadge.Of(address)!;
+            Shipped(badge.Folding!).Length.Should().BeInRange(1, 400_000, key);
+            Shipped(badge.FoldingSticker!).Length.Should().BeInRange(1, 256 * 1024, key);
 
             var guide = guides.Find(key);
             guide.Should().NotBeNull(key);
@@ -103,31 +105,71 @@ public class TelegramNotifyEndpointTests
             guide.Steps.Should().OnlyContain(step => step.Text.Length > 0 && !step.Text.Contains('—'), key);
         }
 
-        NotificationMessages.BadgeVideoSticker("https://mizan.test/badges/512/level-gold.png").Should().BeNull();
-        Mizan.Application.Interfaces.ShippedBadge.Key("https://media.mizan.test/achievements/mine.png").Should().BeNull();
-        Mizan.Application.Interfaces.ShippedBadge.Key("/badges/128/achievement-../../secrets.png").Should().BeNull();
         guides.Find("no-such-badge").Should().BeNull();
     }
 
-    /// <summary>Every badge the app ships has its sticker, a WebP of 512 px that Telegram takes.</summary>
+    /// <summary>Every badge the app ships, a level mark too, has its sticker: a WebP of 512 px that Telegram takes.</summary>
     [Fact]
     public void EveryShippedBadgeHasItsSticker()
     {
-        var badges = Path.Combine(RepositoryRoot(), "frontend", "public", "badges");
-        var large = Directory.GetFiles(Path.Combine(badges, "512"), "*.png");
-        large.Should().NotBeEmpty();
-        foreach (var file in large)
+        foreach (var name in ShippedBadge.Revisions.Keys)
         {
-            var sticker = NotificationMessages.BadgeSticker($"https://mizan.test/badges/512/{Path.GetFileName(file)}")!;
-            var bytes = File.ReadAllBytes(Path.Combine(badges, "sticker", Path.GetFileName(sticker)));
+            var bytes = File.ReadAllBytes(Shipped(ShippedBadge.Of($"https://mizan.test/badges/512/{name}.png")!.Sticker).FullName);
             using var image = SkiaSharp.SKBitmap.Decode(bytes);
-            (image.Width, image.Height, bytes.Length <= 512_000).Should().Be((512, 512, true), file);
+            (image.Width, image.Height, bytes.Length <= 512_000).Should().Be((512, 512, true), name);
             image.GetPixel(0, 0).Alpha.Should().Be(0, "a sticker has a clear background");
         }
-
-        NotificationMessages.BadgeSticker("https://media.mizan.test/achievements/card-1.png").Should().BeNull();
-        NotificationMessages.BadgeSticker(null).Should().BeNull();
     }
+
+    /// <summary>
+    /// A badge that is drawn again must reach people who saw the old one, so its addresses change with its files.
+    /// package.py writes the revisions; this is what it does.
+    /// </summary>
+    [Fact]
+    public void TheAddressesOfABadge_ChangeWithItsPictures()
+    {
+        var revisions = Directory.GetFiles(Path.Combine(Public(), "badges", "512"), "*.png").ToDictionary(
+            file => Path.GetFileNameWithoutExtension(file),
+            file =>
+            {
+                var name = Path.GetFileNameWithoutExtension(file);
+                string[] forms = [$"512/{name}.png", $"128/{name}.png", $"sticker/{name}.webp", $"fold/{name}.webp", $"sticker/{name}.webm"];
+                var files = forms.Select(form => Path.Combine(Public(), "badges", form)).Where(File.Exists).SelectMany(File.ReadAllBytes).ToArray();
+                return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(files))[..8];
+            });
+
+        ShippedBadge.Revisions.Should().BeEquivalentTo(revisions, "design/achievement-badges/package.py writes both the pictures and badges.json");
+    }
+
+    [Fact]
+    public void ABadgesPictures_AreFoundFromTheOneOnItsRecord()
+    {
+        var revision = ShippedBadge.Revisions["achievement-first-meal"];
+        var badge = ShippedBadge.Of("https://mizan.test/badges/128/achievement-first-meal.png");
+        badge.Should().Be(new ShippedBadge(
+            $"https://mizan.test/badges/128/achievement-first-meal.png?v={revision}",
+            $"https://mizan.test/badges/512/achievement-first-meal.png?v={revision}",
+            $"https://mizan.test/badges/sticker/achievement-first-meal.webp?v={revision}",
+            $"https://mizan.test/badges/fold/achievement-first-meal.webp?v={revision}",
+            $"https://mizan.test/badges/sticker/achievement-first-meal.webm?v={revision}"));
+        ShippedBadge.Of("https://mizan.test/badges/512/achievement-first-meal.png?v=0ld").Should().BeNull("a revision is a hash");
+        ShippedBadge.Of("https://mizan.test/badges/512/achievement-first-meal.png?v=01d").Should().Be(badge, "an address from before the badge was drawn again leads to the new one");
+
+        foreach (var level in new[] { "Rookie", "Bronze", "Silver", "Gold", "Platinum" })
+        {
+            var mark = ShippedBadge.Level(level);
+            mark.Should().NotBeNull(level);
+            (mark!.Folding, mark.FoldingSticker).Should().Be((null, null), "a level mark only stands");
+            ShippedBadge.Key(mark.Large).Should().BeNull("a level mark has no guide");
+        }
+
+        foreach (var other in new[] { null, "", "https://media.mizan.test/achievements/mine.png", "/badges/128/achievement-../../secrets.png", "/badges/128/achievement-no-such-badge.png" })
+            (ShippedBadge.Of(other), ShippedBadge.Key(other)).Should().Be((null, null), other);
+    }
+
+    private static FileInfo Shipped(string address) => new(Public() + new Uri(address).AbsolutePath);
+
+    private static string Public() => Path.Combine(RepositoryRoot(), "frontend", "public");
 
     private static string RepositoryRoot()
     {

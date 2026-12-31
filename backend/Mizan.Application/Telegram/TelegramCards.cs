@@ -1,3 +1,4 @@
+using Mizan.Application.Achievements;
 using Mizan.Application.Interfaces;
 using Mizan.Application.Notifications;
 using Mizan.Contracts.Notifications;
@@ -21,6 +22,8 @@ public static class TelegramCards
     {
         var text = message.Body is { Length: > 0 } body ? $"{message.Title}\n{body}" : message.Title;
         var openPath = MiniAppPaths.ForLink(linkUrl);
+        // An uploaded or drawn picture has no sticker.
+        var badge = ShippedBadge.Of(message.ImageUrl);
 
         IReadOnlyList<TelegramNotifyButton> buttons = message.Actions is { Count: > 0 } actions
             // The bot sends the fold guide in the chat, so the link to it is left out.
@@ -42,9 +45,9 @@ public static class TelegramCards
                 message.Facts ?? [],
                 reminderId is { } id ? TelegramReminderCallbacks.For(id)
                 : message.Kind == NotificationKinds.Marketing ? TelegramMarketingCallbacks.For()
-                : message.FoldGuideOf is { } badge ? TelegramFoldCallbacks.For(badge)
+                : message.FoldGuideOf is { } achievement ? TelegramFoldCallbacks.For(achievement)
                 : null,
-                NotificationMessages.BadgeSticker(message.ImageUrl),
-                NotificationMessages.BadgeVideoSticker(message.ImageUrl)));
+                badge?.Sticker,
+                badge?.FoldingSticker));
     }
 }

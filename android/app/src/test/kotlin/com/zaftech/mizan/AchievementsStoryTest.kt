@@ -18,6 +18,7 @@ import com.zaftech.mizan.auth.AuthRecord
 import com.zaftech.mizan.auth.Tokens
 import com.zaftech.mizan.ui.MizanRoot
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -63,6 +64,7 @@ class AchievementsStoryTest {
         open("Achievements")
         compose.waitUntilAtLeastOneExists(hasText("Bronze"), WAIT)
         compose.onNodeWithText("90 to Silver").assertExists()
+        compose.waitUntil(WAIT) { mizan.requests("GET /pictures/level").isNotEmpty() }
         scrollTo(hasText("1 of 3"))
         scrollTo(hasText("Century Club") and hasText("40 of 100"))
 
@@ -70,6 +72,7 @@ class AchievementsStoryTest {
         scrollTo(earned)
         compose.onNode(earned).performClick()
         compose.waitUntilAtLeastOneExists(hasText("10 points", substring = true), WAIT)
+        compose.waitUntil(WAIT) { mizan.requests("GET /pictures/first-meal/large").isNotEmpty() }
         scrollTo(hasText("Fold it in paper"))
         compose.onNodeWithText("Fold it in paper").performClick()
 
@@ -91,6 +94,9 @@ class AchievementsStoryTest {
         compose.waitUntilAtLeastOneExists(hasText("0 of 100"), WAIT)
         scrollTo(hasText("Earn it to see how to fold it in paper."))
         compose.onNodeWithText("Fold it in paper").assertDoesNotExist()
+        // It stands still until it is earned.
+        compose.waitUntil(WAIT) { mizan.requests("GET /pictures/gold-badge/large").isNotEmpty() }
+        assertTrue(mizan.requests("GET /pictures/gold-badge/folding").isEmpty())
     }
 
     private fun open(page: String) {

@@ -4,6 +4,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Mizan.Application.Achievements;
 using Mizan.Application.Notifications;
 using Mizan.Contracts.Notifications;
 using Mizan.Contracts.Planning;
@@ -56,11 +57,12 @@ public class NotificationDeliveryTests
         var sent = _fixture.TelegramBot.Sent.Where(s => s.Card?.Title == "Achievement unlocked: Card badge").Should().ContainSingle().Subject;
         sent.TelegramUserId.Should().Be(2001);
         sent.Text.Should().Be("Achievement unlocked: Card badge\nLog a meal");
-        sent.Card!.ImageUrl.Should().Be("http://localhost:3000/badges/512/achievement-first-meal.png");
+        var badge = ShippedBadge.Of("http://localhost:3000/badges/128/achievement-first-meal.png")!;
+        sent.Card!.ImageUrl.Should().Be(badge.Large);
         sent.Card.Facts.Should().ContainEquivalentOf(new NotificationFact("Points", "+15"));
         sent.Card.Buttons.Should().ContainSingle().Which.Should().Be(new Mizan.Contracts.Telegram.TelegramNotifyButton("See achievements", null, "/achievements"));
         sent.Card.Callbacks.Should().ContainSingle("a shipped badge unlocks its fold guide").Which.Data.Should().StartWith("fg:");
-        sent.Card.VideoStickerUrl.Should().Be("http://localhost:3000/badges/sticker/achievement-first-meal.webm");
+        (sent.Card.StickerUrl, sent.Card.VideoStickerUrl).Should().Be((badge.Sticker, badge.FoldingSticker));
 
         // The app's own list carries the same picture and facts, and opens the badge.
         var list = await client.GetFromJsonAsync<NotificationListResult>("/api/Notifications");

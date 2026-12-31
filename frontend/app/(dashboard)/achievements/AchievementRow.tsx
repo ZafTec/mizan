@@ -7,7 +7,6 @@ import { Award, ChevronRight } from "lucide-react";
 import { Modal } from "@/components/ui/dialog";
 import type { AchievementDto } from "@/types/api-contracts";
 import { cn } from "@/lib/utils";
-import { foldingBadge, largeBadge } from "./badge";
 
 function earnedOn(value: string | null | undefined) {
   return value
@@ -26,7 +25,10 @@ const FoldGuide = dynamic(
 );
 
 /**
- * The badge on a row. An earned one is shown in its colours. One not yet
+ * The badge on a row. The API gives the address of every picture of a badge,
+ * absolute and in the size to show, so none goes through the image optimizer,
+ * which would need that host allowlisted and would fetch the app through its
+ * own public address. An earned one is shown in its colours. One not yet
  * earned is its shape in muted ink, solid rather than faded colour, so it
  * reads on light and dark paper alike: the filter blacks the shape out and
  * lifts it to the muted ink's lightness. A filter, not a mask, so a badge
@@ -176,26 +178,26 @@ export function LockedAchievementRow({
  * finished badge from the start. An uploaded one fades in.
  */
 function OpenBadge({
-  iconUrl,
+  src,
+  folding,
   name,
-  folds,
 }: {
-  iconUrl: string;
+  src: string;
+  folding: string | null | undefined;
   name: string;
-  folds: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   return (
     <picture className="contents">
-      {folds && !failed && (
+      {folding && !failed && (
         <source
-          srcSet={foldingBadge(iconUrl)}
+          srcSet={folding}
           type="image/webp"
           media="(prefers-reduced-motion: no-preference)"
         />
       )}
       <Image
-        src={largeBadge(iconUrl)}
+        src={src}
         alt={`${name} badge`}
         width={512}
         height={512}
@@ -271,11 +273,11 @@ export function EarnedAchievementRow({
           <FoldGuide slug={achievement.slug} />
         ) : (
           <div className="flex flex-col items-center gap-5 pb-2 text-center">
-            {achievement.iconUrl && (
+            {achievement.largeIconUrl && (
               <OpenBadge
-                iconUrl={achievement.iconUrl}
+                src={achievement.largeIconUrl}
+                folding={achievement.foldingIconUrl}
                 name={name}
-                folds={achievement.hasFoldGuide}
               />
             )}
             {achievement.description && <p>{achievement.description}</p>}

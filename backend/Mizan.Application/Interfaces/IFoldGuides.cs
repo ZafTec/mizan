@@ -1,5 +1,3 @@
-using System.Text.RegularExpressions;
-
 namespace Mizan.Application.Interfaces;
 
 /// <summary>
@@ -16,13 +14,3 @@ public interface IFoldGuides
 public sealed record FoldGuide(string Model, string Paper, bool Traditional, double Seconds, IReadOnlyList<FoldGuideStep> Steps, string VideoPath);
 
 public sealed record FoldGuideStep(string Text, double Start);
-
-public static partial class ShippedBadge
-{
-    /// <summary>The key in a shipped badge's address, or null for an uploaded icon or none.</summary>
-    public static string? Key(string? iconUrl) =>
-        iconUrl is not null && Address().Match(iconUrl) is { Success: true } match ? match.Groups[1].Value : null;
-
-    [GeneratedRegex(@"/badges/(?:128|512)/achievement-([a-z0-9]+(?:-[a-z0-9]+)*)\.png$", RegexOptions.CultureInvariant)]
-    private static partial Regex Address();
-}

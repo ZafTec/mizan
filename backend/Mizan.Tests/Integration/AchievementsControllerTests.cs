@@ -4,6 +4,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using Mizan.Application.Achievements;
 using Mizan.Domain.Entities;
 using Mizan.Infrastructure.Data;
 using Xunit;
@@ -441,8 +442,13 @@ public class AchievementsControllerTests
         // A default ships with the web app, so the API hands out an address on
         // the app origin that Telegram and the native client can fetch.
         byId[shipped].IconUrl.Should().Be("http://localhost:3000/badges/128/achievement-first-meal.png");
+        // The app works no address out: it gets the one to show at full size, and the one that folds itself.
+        var badge = ShippedBadge.Of(byId[shipped].IconUrl)!;
+        (byId[shipped].LargeIconUrl, byId[shipped].FoldingIconUrl).Should().Be((badge.Large, badge.Folding));
         byId[uploaded].IconUrl.Should().Be("https://media.example.test/achievements/2026/10/abc.png");
-        byId[bare].IconUrl.Should().BeNull();
+        (byId[uploaded].LargeIconUrl, byId[uploaded].FoldingIconUrl).Should().Be((byId[uploaded].IconUrl, null));
+        (byId[bare].IconUrl, byId[bare].LargeIconUrl, byId[bare].FoldingIconUrl).Should().Be((null, null, null));
+        list.LevelIconUrl.Should().Be("http://localhost:3000" + ShippedBadge.Level(list.LevelName)!.Small);
     }
 
     [Fact]
@@ -563,6 +569,7 @@ public class AchievementsControllerTests
         public int TotalPoints { get; init; }
         public int EarnedCount { get; init; }
         public string LevelName { get; init; } = string.Empty;
+        public string? LevelIconUrl { get; init; }
         public string? NextLevelName { get; init; }
         public int? PointsToNextLevel { get; init; }
     }
@@ -574,6 +581,8 @@ public class AchievementsControllerTests
         public string? Category { get; init; }
         public int Points { get; init; }
         public string? IconUrl { get; init; }
+        public string? LargeIconUrl { get; init; }
+        public string? FoldingIconUrl { get; init; }
     }
 
     private record AnalyticsResponse

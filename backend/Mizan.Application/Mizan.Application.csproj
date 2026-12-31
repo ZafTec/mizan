@@ -15,6 +15,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Achievements\badges.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Mizan.Domain\Mizan.Domain.csproj" />
     <ProjectReference Include="..\Mizan.Contracts\Mizan.Contracts.csproj" />
   </ItemGroup>

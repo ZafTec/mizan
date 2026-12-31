@@ -28,12 +28,17 @@ data class AchievementPage(
     val totalPoints: Int,
     val earnedCount: Int,
     val levelName: String,
+    val levelIconUrl: String? = null,
     val levelFloor: Int = 0,
     val nextLevelAt: Int? = null,
     val nextLevelName: String? = null,
     val pointsToNextLevel: Int? = null,
 )
 
+/**
+ * [iconUrl] is the badge in the size of a list, [largeIconUrl] at full size, and [foldingIconUrl] folding itself once;
+ * an icon that an administrator uploaded does not fold.
+ */
 @Serializable
 data class Achievement(
     val id: String,
@@ -41,6 +46,8 @@ data class Achievement(
     val name: String,
     val description: String? = null,
     val iconUrl: String? = null,
+    val largeIconUrl: String? = null,
+    val foldingIconUrl: String? = null,
     val points: Int = 0,
     val threshold: Int = 0,
     val progress: Int = 0,

@@ -56,7 +56,7 @@ class FakeMizan : AutoCloseable {
     private var issued = 0
 
     @Volatile var recipesFail = false
-    val badges = FakeBadges()
+    val badges = FakeBadges { origin }
 
     /** What the person set, or null for someone who has no goal yet. */
     @Volatile var goal: JsonObject? = Json.parseToJsonElement(
