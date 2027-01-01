@@ -95,7 +95,7 @@ class FakeMizan : AutoCloseable {
     val social = FakeSocial()
     val connections = FakeConnections()
     val foods = FakeFoods()
-    val recipes = FakeRecipes()
+    val recipes = FakeRecipes { origin }
     val shopping = FakeShopping()
     val plans = FakePlans()
     val clients = FakeClients(plans)
@@ -134,7 +134,7 @@ class FakeMizan : AutoCloseable {
     }
 
     override fun close() {
-        slowed.forEach(CountDownLatch::countDown)
+        letGo()
         server.close()
     }
 
@@ -144,6 +144,9 @@ class FakeMizan : AutoCloseable {
         slowed += wait
         slow.set(line to wait)
     }
+
+    /** Lets the answers that [neverAnswers] holds come after all. */
+    fun letGo() = slowed.forEach(CountDownLatch::countDown)
 
     /** Whether the request of [neverAnswers] is here. One that the app cancels sooner never arrives, and the next is held instead. */
     val holds: Boolean get() = slow.get() == null
@@ -158,6 +161,7 @@ class FakeMizan : AutoCloseable {
         if (unreachable) return MockResponse.Builder().onRequestStart(SocketEffect.ShutdownConnection).build()
         sent += Sent(line, body, request.headers["Authorization"], key)
 
+        if (line == "GET /pictures/mujaddara.png") return recipes.picture()
         if (line == "POST /api/oauth/token") return token(body)
         if (line == "POST /api/oauth/revoke") return json("{}")
         account(line, body)?.let { return it }

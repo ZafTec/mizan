@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -74,6 +75,30 @@ class RecipesStoryTest {
 
         await("195 kcal")
         assertTrue("mujaddara" in mizan.requests("POST /api/Meals/preview").last().body)
+    }
+
+    @Test fun `the page of a recipe stays still while its picture loads, and the title is under it`() {
+        mizan.neverAnswers("GET /pictures/mujaddara.png")
+        openRecipes()
+        compose.onNodeWithText("Mujaddara").performClick()
+        await("Lentils and rice under fried onions.")
+        val place = compose.onNodeWithContentDescription("Loading").getBoundsInRoot()
+        val title = compose.onNodeWithText("Mujaddara").getBoundsInRoot()
+        assertTrue("$title is not under $place", title.top >= place.bottom)
+
+        compose.waitUntil(WAIT) { compose.waitForIdle(); mizan.holds }
+        mizan.letGo()
+        compose.waitUntilDoesNotExist(hasContentDescription("Loading"), WAIT)
+        assertEquals(title, compose.onNodeWithText("Mujaddara").getBoundsInRoot())
+    }
+
+    @Test fun `a picture that is gone stops loading and leaves the page as it was`() {
+        mizan.recipes.pictureIsGone = true
+        openRecipes()
+        compose.onNodeWithText("Mujaddara").performClick()
+        await("Lentils and rice under fried onions.")
+        compose.waitUntilDoesNotExist(hasContentDescription("Loading"), WAIT)
+        compose.onNodeWithText("Mujaddara").assertExists()
     }
 
     @Test fun `a person cooks a recipe, and its timer rings on a locked phone`() {

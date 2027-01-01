@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import DirectionalTransition, {
   NAV_BACK,
@@ -13,6 +12,7 @@ import RecipeSources from "@/components/Recipes/RecipeSources";
 import RecipeSteps from "@/components/Recipes/RecipeSteps";
 import { redirectToSlug, slugOf } from "@/lib/slug";
 import RecipeActions from "./RecipeActions";
+import RecipePicture from "./RecipePicture";
 
 export async function generateMetadata({
   params,
@@ -71,6 +71,9 @@ export default async function RecipePage({
         >
           Recipes
         </Link>
+        {recipe.imageUrl && (
+          <RecipePicture src={recipe.imageUrl} alt={recipe.title} />
+        )}
         <header className="log-page-header">
           <div className="min-w-0">
             <SharedTitle name={`recipe-title-${recipe.id}`}>
@@ -134,17 +137,6 @@ export default async function RecipePage({
           </p>
         )}
         <RecipeSources recipe={recipe} />
-        {recipe.imageUrl && (
-          <div className="relative w-full h-64 sm:h-80 mb-8">
-            <Image
-              src={recipe.imageUrl}
-              alt={recipe.title}
-              fill
-              sizes="(max-width: 768px) 100vw, 896px"
-              className="object-cover rounded-md"
-            />
-          </div>
-        )}
         <p className="text-sm text-muted-foreground mb-3">
           Nutrition per serving
         </p>

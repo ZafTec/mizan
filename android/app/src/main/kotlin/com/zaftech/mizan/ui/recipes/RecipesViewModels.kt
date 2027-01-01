@@ -1,7 +1,6 @@
 package com.zaftech.mizan.ui.recipes
 
 import androidx.annotation.StringRes
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zaftech.mizan.R
@@ -12,6 +11,7 @@ import com.zaftech.mizan.api.RecipeDetails
 import com.zaftech.mizan.api.SaveRecipe
 import com.zaftech.mizan.ui.LoadingViewModel
 import com.zaftech.mizan.ui.Next
+import com.zaftech.mizan.ui.PagePicture
 import com.zaftech.mizan.ui.storedPicture
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -106,16 +106,27 @@ data class ShownRecipe(val recipe: RecipeDetails, val savedAsFood: Boolean)
 class RecipeViewModel(private val api: MizanApi, private val id: String) : LoadingViewModel<ShownRecipe>() {
     private var savedAsFood = false
 
-    private val _picture = MutableStateFlow<ImageBitmap?>(null)
+    private val _picture = MutableStateFlow<PagePicture?>(null)
+    private var pictured: String? = null
 
-    /** Comes after the recipe, which does not wait for it. */
-    val picture: StateFlow<ImageBitmap?> = _picture.asStateFlow()
+    /** Null for a recipe without one. It comes after the recipe, which does not wait for it. */
+    val picture: StateFlow<PagePicture?> = _picture.asStateFlow()
 
     override suspend fun load(): ShownRecipe {
         val recipe = api.recipe(id)
-        val address = recipe.imageUrl
-        if (address != null && _picture.value == null) viewModelScope.launch { _picture.value = storedPicture(api, address, WIDEST_PICTURE) }
+        showPicture(recipe.imageUrl)
         return ShownRecipe(recipe, savedAsFood)
+    }
+
+    private fun showPicture(address: String?) {
+        if (address == pictured && _picture.value != PagePicture.Missing) return
+        pictured = address
+        _picture.value = address?.let { PagePicture.Loading }
+        if (address == null) return
+        viewModelScope.launch {
+            val image = storedPicture(api, address, WIDEST_PICTURE)
+            if (pictured == address) _picture.value = image?.let { PagePicture.Here(it) } ?: PagePicture.Missing
+        }
     }
 
     fun togglePin() = change { api.togglePin(id) }

@@ -1,12 +1,10 @@
 package com.zaftech.mizan.ui.recipes
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -21,12 +19,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
@@ -40,6 +37,8 @@ import com.zaftech.mizan.ui.Loaded
 import com.zaftech.mizan.ui.LoadedPage
 import com.zaftech.mizan.ui.MutedText
 import com.zaftech.mizan.ui.NumberField
+import com.zaftech.mizan.ui.PagePicture
+import com.zaftech.mizan.ui.PicturePlace
 import com.zaftech.mizan.ui.PrimaryButton
 import com.zaftech.mizan.ui.QuietButton
 import com.zaftech.mizan.ui.RemoveDialog
@@ -65,12 +64,12 @@ class RecipeActions(
 
 /** [isCooking] is true while the person has a place or a timer in the recipe. */
 @Composable
-fun RecipeScreen(state: Loaded<ShownRecipe>, picture: ImageBitmap?, isCooking: Boolean, actions: RecipeActions) {
+fun RecipeScreen(state: Loaded<ShownRecipe>, picture: PagePicture?, isCooking: Boolean, actions: RecipeActions) {
     var deleting by rememberSaveable { mutableStateOf(false) }
     var weighing by rememberSaveable { mutableStateOf(false) }
     val recipe = state.value?.recipe
     LoadedPage(
-        recipe?.title ?: stringResource(R.string.recipe),
+        stringResource(R.string.recipe),
         state,
         actions.onBack,
         actions.onRefresh,
@@ -153,17 +152,16 @@ private fun Options(recipe: RecipeDetails, actions: RecipeActions, onWeigh: () -
 }
 
 @Composable
-private fun About(recipe: RecipeDetails, picture: ImageBitmap?, savedAsFood: Boolean) {
+private fun About(recipe: RecipeDetails, picture: PagePicture?, savedAsFood: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (savedAsFood) Text(stringResource(R.string.saved_as_ingredient), color = MaterialTheme.colorScheme.primary)
-        if (picture != null) {
-            Image(
-                picture,
-                null,
-                Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.small),
-                contentScale = ContentScale.Crop,
-            )
-        }
+        if (picture != null) PicturePlace(picture)
+        Text(
+            recipe.title,
+            Modifier.semantics { heading() },
+            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.headlineMedium,
+        )
         MutedText(
             listOfNotNull(
                 pluralStringResource(R.plurals.serves, recipe.servings, recipe.servings),
