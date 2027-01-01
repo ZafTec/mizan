@@ -140,3 +140,40 @@ test("a recipe with no source shows no links, and its owner can add one", async 
   ).toBeVisible();
   await expect(sources).toHaveCount(0);
 });
+
+// #501: the picture's place is there from the start, and the title is under it.
+test("the recipe's page stays still while its picture loads, and when it is gone", async ({
+  context,
+  page,
+}) => {
+  await context.request.post(`${apiURL}/__fixture/session`, {
+    data: { recipe: { imageUrl: "/placeholder-recipe.jpg" } },
+  });
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/_next/image*", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto(recipe, { waitUntil: "domcontentloaded" });
+  const picture = page.getByTestId("recipe-picture");
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(picture).toHaveAttribute("aria-busy", "true");
+  const place = (await picture.boundingBox())!;
+  const under = (await title.boundingBox())!;
+  expect(under.y).toBeGreaterThanOrEqual(place.y + place.height);
+
+  answer();
+  await expect(picture).toHaveAttribute("aria-busy", "false");
+  await expect(picture.getByRole("img")).toBeVisible();
+  expect((await title.boundingBox())!.y).toBe(under.y);
+
+  await page.unroute("**/_next/image*");
+  await page.route("**/_next/image*", (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  await page.reload();
+  await expect(picture).toHaveAttribute("aria-busy", "false");
+  await expect(picture.getByRole("img")).toHaveCount(0);
+  expect((await title.boundingBox())!.y).toBe(under.y);
+});

@@ -1,5 +1,6 @@
 package com.zaftech.mizan
 
+import android.graphics.Bitmap
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -9,10 +10,16 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import mockwebserver3.MockResponse
 import okhttp3.HttpUrl
+import okio.Buffer
+import java.io.ByteArrayOutputStream
 
 /** Public recipes and the person's own, as Mizan's API answers for them. */
-class FakeRecipes {
+class FakeRecipes(private val origin: () -> String) {
+    /** While true, a recipe names a picture that is no longer stored. */
+    @Volatile var pictureIsGone = false
+
     private val recipes = linkedMapOf<String, JsonObject>()
 
     init {
@@ -70,8 +77,18 @@ class FakeRecipes {
                 recipes.remove(id)
                 200 to """{"success":true}"""
             }
-            else -> 200 to recipe.toString()
+            else -> 200 to pictured(id, recipe).toString()
         }
+    }
+
+    private fun pictured(id: String, recipe: JsonObject) =
+        if (id == "mujaddara") JsonObject(recipe + ("imageUrl" to JsonPrimitive("${origin()}/pictures/mujaddara.png"))) else recipe
+
+    fun picture(): MockResponse {
+        if (pictureIsGone) return MockResponse.Builder().code(404).build()
+        val png = ByteArrayOutputStream()
+        Bitmap.createBitmap(40, 30, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, png)
+        return MockResponse.Builder().body(Buffer().write(png.toByteArray())).build()
     }
 
     private fun saved(body: String): String {
