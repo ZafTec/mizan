@@ -127,6 +127,37 @@ test("a refused write offers to allow just that, then sends the question again",
   });
 });
 
+test("while the assistant works, the words beside its mark change and a screen reader hears one sentence", async ({
+  context,
+  page,
+}) => {
+  await signIn(context, true);
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/api/Ai/chat", async (route) => {
+    if (route.request().method() === "POST") await held;
+    await route.continue();
+  });
+  await page.goto("/today");
+  await launcher(page).click();
+  const box = page.getByLabel("Message the assistant");
+  await box.fill("is oatmeal a good breakfast");
+  await box.press("Enter");
+
+  const thinking = page.getByTestId("thinking");
+  await expect(thinking.getByText("Thinking…")).toBeVisible();
+  await expect(thinking.getByText("Weighing it up…")).toBeVisible();
+  await expect(thinking.getByRole("status")).toHaveText(
+    "The assistant is writing…",
+  );
+
+  answer();
+  await expect(
+    page.getByText("You asked: is oatmeal a good breakfast"),
+  ).toBeVisible();
+  await expect(thinking).toHaveCount(0);
+});
+
 test("the launcher opens a docked panel that leaves the page usable, and Escape closes it back to the launcher", async ({
   context,
   page,

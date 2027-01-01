@@ -665,6 +665,10 @@
     <string name="send">Send</string>
     <string name="you">You</string>
     <string name="assistant_writing">The assistant is writing…</string>
+    <string name="thinking">Thinking…</string>
+    <string name="weighing_it_up">Weighing it up…</string>
+    <string name="checking_the_numbers">Checking the numbers…</string>
+    <string name="putting_it_together">Putting it together…</string>
     <string name="show_earlier">Show earlier messages</string>
     <string name="chat_unavailable">The assistant is not answering right now. Your question is kept below.</string>
     <string name="photo_you_sent">The photo you sent</string>

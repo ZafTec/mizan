@@ -47,6 +47,8 @@
   --animate-palette-in: palette-in 120ms var(--ease-out) both;
   --animate-palette-out: palette-out 100ms var(--ease-out) both;
   --animate-enter: fade-up 200ms var(--ease-out) both;
+  --animate-bowl-middle: bowl-middle 2600ms var(--ease-out) infinite;
+  --animate-bowl-top: bowl-top 2600ms var(--ease-out) infinite;
 }
 
 /*
@@ -425,6 +427,41 @@ html {
   50% {
     opacity: 1;
     transform: scale(1);
+  }
+}
+/* The thinking mark: the top bowl lifts off, then the middle one; they land in the other order. */
+@keyframes bowl-middle {
+  0%,
+  26% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  39%,
+  50% {
+    opacity: 0;
+    transform: translateY(-7px);
+  }
+  63%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes bowl-top {
+  0%,
+  16% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  29%,
+  66% {
+    opacity: 0;
+    transform: translateY(-7px);
+  }
+  79%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 /* An earned badge settles into its modal just after the panel arrives. */

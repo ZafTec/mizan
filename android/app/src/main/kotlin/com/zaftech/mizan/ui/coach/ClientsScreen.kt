@@ -27,9 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
@@ -58,6 +56,7 @@ import com.zaftech.mizan.ui.atEdge
 import com.zaftech.mizan.ui.chat.AnswerActions
 import com.zaftech.mizan.ui.chat.ReplyText
 import com.zaftech.mizan.ui.chat.ReportDialog
+import com.zaftech.mizan.ui.chat.Thinking
 import com.zaftech.mizan.ui.dateText
 import com.zaftech.mizan.ui.dayName
 import com.zaftech.mizan.ui.figure
@@ -256,7 +255,7 @@ fun AskClientScreen(name: String, state: AskClientState, model: AskClientViewMod
                 item("asked") {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Bubble(question)
-                        MutedText(stringResource(R.string.assistant_writing), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                        Thinking()
                     }
                 }
             }

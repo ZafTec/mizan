@@ -197,6 +197,19 @@ class ChatStoryTest {
         assertEquals(setOf("enabled", "shareNutrition", "shareBody", "allowWrites", "writeNutrition"), mizan.chat.allowed())
     }
 
+    @Test fun `while the assistant works, a screen reader hears one sentence and not the words that change`() {
+        openChat()
+        await("What can the assistant use?")
+        compose.onNodeWithText("Not now").performClick()
+        await("I can't see your log yet. Allow access to get answers about your data.")
+        mizan.neverAnswers("POST /api/Ai/chat")
+        ask("What can I eat?")
+        await("The assistant is writing…")
+        compose.onNodeWithText("Thinking…").assertDoesNotExist()
+        compose.mainClock.advanceTimeBy(6_000)
+        compose.onNodeWithText("The assistant is writing…").assertExists()
+    }
+
     private fun ask(question: String) {
         compose.onNode(hasSetTextAction()).performTextInput(question)
         compose.onNodeWithContentDescription("Send").performClick()
