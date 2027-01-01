@@ -52,6 +52,7 @@ import { usePhotoPreviews } from "./usePhotoPreviews";
 import { PermissionNeeded, ConfirmationCard, Lightbox } from "./cards";
 import { ConversationList } from "./ConversationList";
 import { EmptyState } from "./EmptyChat";
+import { Thinking } from "./Thinking";
 
 /** The conversation and the list of conversations replace each other with a short fade. */
 const PANEL_VIEW = "panel-view";
@@ -613,10 +614,8 @@ export default function AiChat({
       liveExtras?.confirmations.length)
       ? { id: live.id, fromUser: false, content: live.text, createdAt: "" }
       : null;
-  const status = !pending
-    ? null
-    : (live?.running.at(-1)?.label ??
-      (live?.text ? null : "The assistant is writing…"));
+  const doing = live?.running.at(-1)?.label;
+  const thinking = pending && (doing !== undefined || !live?.text);
 
   const missing = consentMissing(consent);
   const asking = missing && !notNow;
@@ -712,14 +711,7 @@ export default function AiChat({
             )}
             {liveReply && replyView(liveReply, true)}
 
-            {status && (
-              <div
-                role="status"
-                className="text-sm text-muted-foreground transition-opacity duration-medium ease-out starting:opacity-0"
-              >
-                {status}
-              </div>
-            )}
+            {thinking && <Thinking doing={doing} />}
 
             {error && <ErrorNote>{error}</ErrorNote>}
           </div>

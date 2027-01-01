@@ -40,9 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.zaftech.mizan.R
@@ -183,10 +181,7 @@ private fun Transcript(state: ChatState, consent: AiConsent, model: ChatViewMode
             item("asked") {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Bubble(question.text) { question.photo?.let { Photo(Picture.Attached(it), model::picture) } }
-                    MutedText(
-                        stringResource(R.string.assistant_writing),
-                        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    )
+                    Thinking()
                 }
             }
         }

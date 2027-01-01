@@ -135,6 +135,7 @@ Motion explains a change; it never decorates. A surface moves only when it would
   - `SharedTitle` carries a title into the page it opens: recipe row to recipe, plan row to plan, and the Mini App home rows to **Log a meal**, the plan and the list. Names are unique per item (`recipe-title-<id>`). The links prefetch the whole page on hover, focus or touch (`IntentLink`), and the Mini App home preloads its plan and list, because the title only travels when the page renders at once.
   - Rows the person adds, removes or clears (Today's entries, shopping list items, plan entries, arriving notifications) fade in or out and the rows around them move, through `rowMotion` and `changeList` in [list.ts](frontend/components/motion/list.ts). A new day, a refresh or a navigation changes the same list in place. In the admin price lists, which a person works through quickly, only the row that leaves fades: a row that takes part in a view transition cannot be pressed until it ends.
   - The assistant's conversation and its list of conversations replace each other with a short fade.
+- **The assistant at work:** Mizan's bowls lift off and stack again beside a few words that change every 2.6 seconds with a fade, until the answer starts ([app](android/app/src/main/kotlin/com/zaftech/mizan/ui/chat/Thinking.kt), [web](frontend/components/ai/Thinking.tsx)). A screen reader hears one sentence. With reduced motion the mark is whole and still, and only the words change.
 - **Pages in the Android app:** one page fades out and then the next fades in, 160ms in all, without scaling or sliding ([PageFade.kt](android/app/src/main/kotlin/com/zaftech/mizan/ui/PageFade.kt)). Opening, going back and the back swipe are the same.
 - **Reduced motion:** the system setting and the **Reduce animations** appearance setting both end every animation, transition and view transition at once.
 
@@ -183,7 +184,7 @@ Controls and panels use the shared corner token; structural rules are (1px). Cir
 - **Do** write a colour as its role and check both themes.
 - **Do** pair color states with readable labels or explicit control states.
 - **Do** keep numeric columns aligned and actions reachable on small screens.
-- **Don't** add display typefaces, gradients, surface shadows, or looping icon motion.
+- **Don't** add display typefaces, gradients, surface shadows, or looping icon motion. The one exception is the assistant's thinking mark, because it says that work goes on.
 - **Don't** add a second version of something in `components/ui`, `components/charts` or the shared classes; extend the one that is there.
 - **Don't** turn every record into a card or every label into a badge.
 - **Don't** add an icon that only decorates. An icon stays when it is the control and its meaning is universal: close, delete on a row, paging and date chevrons, the magnifier in a search field, a dropdown chevron, the checkbox tick, a provider logo, the primary Log entry plus, and a chevron on a row that opens something. Glyphs beside headings or button labels, empty-state and alert glyphs, icon tiles, category glyphs in lists and arrows inside buttons are removed.
