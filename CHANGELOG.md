@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.13.0](https://github.com/ZafTec/mizan/compare/v4.12.0...v4.13.0) (2027-01-01)
+
+
+### Features
+
+* the assistant shows that it is thinking ([#506](https://github.com/ZafTec/mizan/issues/506)) ([007f3b5](https://github.com/ZafTec/mizan/commit/007f3b5484bbe99da21e5c2c48e4f5469d74585e))
+
+
+### Bug Fixes
+
+* a recipe's picture keeps its place while it loads ([#504](https://github.com/ZafTec/mizan/issues/504)) ([ed444d4](https://github.com/ZafTec/mizan/commit/ed444d466486fb9c5a156bae3b96b6cda4e6b028))
+* **android:** pages fade instead of shrinking away ([#505](https://github.com/ZafTec/mizan/issues/505)) ([f70bbe8](https://github.com/ZafTec/mizan/commit/f70bbe8f3c8c6e9236714e0e3916f05d74d96041))
+
 ## [4.12.0](https://github.com/ZafTec/mizan/compare/v4.11.0...v4.12.0) (2027-01-01)
 
 
