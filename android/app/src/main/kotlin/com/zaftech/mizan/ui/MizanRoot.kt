@@ -559,6 +559,9 @@ private fun SignedOut(services: Services, google: GooglePicker, openPage: (Strin
     NavDisplay(
         backStack = backStack,
         onBack = { back() },
+        transitionSpec = { pageFade() },
+        popTransitionSpec = { pageFade() },
+        predictivePopTransitionSpec = { _ -> pageFade() },
         entryProvider = entryProvider {
             entry<WelcomeKey> { key ->
                 SignInScreen(
@@ -720,6 +723,9 @@ private fun SignedIn(services: Services, openPage: (String) -> Unit, notices: No
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
         ),
+        transitionSpec = { pageFade() },
+        popTransitionSpec = { pageFade() },
+        predictivePopTransitionSpec = { _ -> pageFade() },
         entryProvider = entryProvider {
             entry<TodayKey> { key -> DayPage(key, null, null) }
             entry<DayKey> { key -> DayPage(key, LocalDate.parse(key.date)) { close(key) } }
