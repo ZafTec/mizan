@@ -6,14 +6,17 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.zaftech.mizan.auth.GooglePicker
 import com.zaftech.mizan.auth.GoogleUnavailableException
 import com.zaftech.mizan.auth.NoGoogleAccountException
 import com.zaftech.mizan.auth.pkceChallenge
+import com.zaftech.mizan.auth.signInFailure
 import com.zaftech.mizan.ui.MizanRoot
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -86,6 +89,18 @@ class GoogleSignInStoryTest {
         compose.onNodeWithText("Use email").performClick()
         shown("Password")
         assertTrue("no web page takes part", opened.isEmpty())
+    }
+
+    @Test fun `an app that Google does not accept says so, although Google calls it cancelled`() {
+        open { _, _ -> throw signInFailure(GetCredentialCancellationException("[16] Account reauth failed."))!! }
+        compose.onNodeWithText("Continue with Google").performClick()
+        shown(UNAVAILABLE)
+    }
+
+    @Test fun `a person who closes the sheet is told nothing`() {
+        for (words in listOf("activity is cancelled by the user.", "[16] Cancelled by user.", "User canceled the selector", null)) {
+            assertNull(words, signInFailure(GetCredentialCancellationException(words)))
+        }
     }
 
     @Test fun `a phone without a Google account is told so`() {
