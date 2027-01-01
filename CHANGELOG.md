@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.12.0](https://github.com/ZafTec/mizan/compare/v4.11.0...v4.12.0) (2027-01-01)
+
+
+### Features
+
+* **android:** a page for the plan, its renewal and its invoices ([#488](https://github.com/ZafTec/mizan/issues/488)) ([629b54c](https://github.com/ZafTec/mizan/commit/629b54c88cdfe1d12c77d69dbaba439ae099df58))
+
+
+### Bug Fixes
+
+* **android:** say when Google refuses the sign-in ([#498](https://github.com/ZafTec/mizan/issues/498)) ([1be6cd8](https://github.com/ZafTec/mizan/commit/1be6cd83043fb588200d1929acc5369c27156b1f))
+* **web:** the messaging page fits a phone ([#489](https://github.com/ZafTec/mizan/issues/489)) ([5214440](https://github.com/ZafTec/mizan/commit/521444099998c2e990e478ea27cbed91215d9cfe))
+
 ## [4.11.0](https://github.com/ZafTec/mizan/compare/v4.10.0...v4.11.0) (2026-12-31)
 
 
